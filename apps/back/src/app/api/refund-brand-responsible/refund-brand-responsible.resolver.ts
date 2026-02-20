@@ -27,8 +27,24 @@ export class RefundBrandResponsibleResolver {
 	) {}
 
 	private mapEntityToOutput(entity: RefundBrandResponsibleEntity): RefundBrandResponsibleOutput {
+		// Безопасное получение ID из связей
+		// Если связи не загружены, пытаемся получить ID из Reference или из raw данных
 		const userId = entity.user?.id ?? (entity as unknown as { user_id?: number }).user_id;
 		const brandId = entity.brand?.id ?? (entity as unknown as { brand_id?: number }).brand_id;
+		
+		// Проверяем, что entity имеет ID
+		if (!entity.id) {
+			throw new Error('Entity has no id');
+		}
+		
+		// Проверяем, что userId и brandId определены
+		if (!userId) {
+			throw new Error(`User ID is undefined for entity with id ${entity.id}`);
+		}
+		if (!brandId) {
+			throw new Error(`Brand ID is undefined for entity with id ${entity.id}`);
+		}
+		
 		const user = entity.user
 			? ({
 					id: entity.user.id,
@@ -37,7 +53,7 @@ export class RefundBrandResponsibleResolver {
 					lastName: entity.user.lastName ?? undefined,
 					email: entity.user.email ?? undefined,
 				} as RefundBrandResponsibleUserOutput)
-			: ({ id: userId ?? 0 } as RefundBrandResponsibleUserOutput);
+			: ({ id: userId } as RefundBrandResponsibleUserOutput);
 		const brand = entity.brand
 			? ({
 					id: entity.brand.id,
@@ -45,14 +61,14 @@ export class RefundBrandResponsibleResolver {
 					name: entity.brand.name,
 				} as RefundBrandResponsibleBrandOutput)
 			: ({
-					id: brandId ?? 0,
+					id: brandId,
 					name: '—',
 					code: undefined,
 				} as RefundBrandResponsibleBrandOutput);
 		return {
 			id: entity.id,
-			userId: userId ?? 0,
-			brandId: brandId ?? 0,
+			userId: userId,
+			brandId: brandId,
 			user,
 			brand,
 		};
@@ -67,23 +83,33 @@ export class RefundBrandResponsibleResolver {
 
 	@Mutation(() => RefundBrandResponsibleOutput)
 	async createRefundBrandResponsible(
-		@Args('input') input: RefundBrandResponsibleCreateInput,
+		@Args('input', { type: () => RefundBrandResponsibleCreateInput }) input: RefundBrandResponsibleCreateInput,
 	): Promise<RefundBrandResponsibleOutput> {
+		if (!input?.userId || !input?.brandId) {
+			throw new Error(`Invalid input: userId=${input?.userId}, brandId=${input?.brandId}`);
+		}
+		
 		const entity = await this.refundBrandResponsibleService.create(input.userId, input.brandId);
-		await this.em.populate(entity, ['user', 'brand', 'brand.mainBrand']);
 		return this.mapEntityToOutput(entity);
 	}
 
 	@Mutation(() => RefundBrandResponsibleOutput)
 	async updateRefundBrandResponsible(
-		@Args('input') input: RefundBrandResponsibleUpdateInput,
+		@Args('input', { type: () => RefundBrandResponsibleUpdateInput }) input: RefundBrandResponsibleUpdateInput,
 	): Promise<RefundBrandResponsibleOutput> {
+		if (!input?.id) {
+			throw new Error(`Input id is required. Received: id=${input?.id}`);
+		}
+		if (!input?.userId || !input?.brandId) {
+			throw new Error(`Input userId and brandId are required. Received: userId=${input?.userId}, brandId=${input?.brandId}`);
+		}
+
 		const entity = await this.refundBrandResponsibleService.update(
 			input.id,
 			input.userId,
 			input.brandId,
 		);
-		await this.em.populate(entity, ['user', 'brand', 'brand.mainBrand']);
+		
 		return this.mapEntityToOutput(entity);
 	}
 

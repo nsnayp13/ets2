@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { AdminScrollLayoutComponent } from '../../shared/layouts/admin-scroll-layout/admin-scroll-layout.component';
 
 export const adminRoutes: Route[] = [
 	{
@@ -99,9 +100,15 @@ export const adminRoutes: Route[] = [
 	},
 	{
 		path: 'refund-brand-responsibles',
-		loadComponent: () =>
-			import(
-				'./refund-brand-responsibles-page/refund-brand-responsibles-page.component'
-			).then(m => m.RefundBrandResponsiblesPageComponent),
+		component: AdminScrollLayoutComponent,
+		children: [
+			{
+				path: '',
+				loadComponent: () =>
+					import(
+						'./refund-brand-responsibles-page/refund-brand-responsibles-page.component'
+					).then(m => m.RefundBrandResponsiblesPageComponent),
+			},
+		],
 	},
 ];

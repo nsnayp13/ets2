@@ -12,9 +12,12 @@ export class RefundBrandDocumentEntity {
 	})
 	refundBrandResponsible!: RefundBrandResponsibleEntity;
 
-	@Property({ length: 255 })
+	@Property({ length: 255, fieldName: 'filename' })
 	fileName!: string;
 
-	@Property({ length: 500, nullable: true })
+	@Property({ length: 10, fieldName: 'ext' })
+	ext!: string;
+
+	@Property({ length: 500, nullable: true, fieldName: 'filepath' })
 	filePath?: string;
 }

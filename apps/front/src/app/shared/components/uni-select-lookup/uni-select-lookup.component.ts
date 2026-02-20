@@ -114,6 +114,9 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** CSS класс для шрифта текста (например, 'text-sm', 'text-lg') */
 	@Input() textFontClass?: string;
 
+	/** Ширина для p-select (по умолчанию '100%') */
+	@Input() width: string = '100%';
+
 	/** Событие изменения режима редактирования */
 	@Output() editModeChange = new EventEmitter<boolean>();
 
@@ -493,7 +496,10 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	 */
 	onChangeValue(value: number | null): void {
 		this._value = value;
+		// Вызываем onChange для уведомления формы об изменении
 		this.onChange(value);
+		// Обновляем UI для OnPush
+		this.cdr.markForCheck();
 		if (value != null) {
 			// Проверяем, есть ли уже опция в списке
 			const existingOption = this.options().find(opt => opt.value === value);

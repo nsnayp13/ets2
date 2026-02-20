@@ -1,26 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { Apollo } from 'apollo-angular';
-import { map } from 'rxjs/operators';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { FileUploadModule } from 'primeng/fileupload';
+import { FileUploadModule, FileUpload } from 'primeng/fileupload';
 import { InputTextModule } from 'primeng/inputtext';
 import { CardModule } from 'primeng/card';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageModule } from 'primeng/message';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
 import {
-	GET_REFUND_BRAND_RESPONSIBLES,
-	CREATE_REFUND_BRAND_RESPONSIBLE,
-	UPDATE_REFUND_BRAND_RESPONSIBLE,
-	DELETE_REFUND_BRAND_RESPONSIBLE,
-	GET_REFUND_DOCUMENTS,
-	DELETE_REFUND_DOCUMENT,
-} from './refund-brand-responsibles-page.graphql';
+	RefundBrandResponsiblesPageFacade,
+	RefundBrandResponsible,
+	RefundDocument,
+} from './refund-brand-responsibles-page.facade';
 import { BrandLookupComponent } from '../../../components/admin/client-panel/tabs/level_prices/brand-lookup/brand-lookup.component';
 import {
 	UniSelectLookupComponent,
@@ -29,34 +22,9 @@ import {
 	createGetUsersQuery,
 } from '../../../shared/components/uni-select-lookup';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
-import { LoggerService } from '../../../core/services/logger.service';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@environments/environment';
 
-interface RefundBrandResponsible {
-	id: number;
-	userId: number;
-	brandId: number;
-	user: {
-		id: number;
-		name?: string;
-		secondName?: string;
-		lastName?: string;
-		email?: string;
-	};
-	brand: {
-		id: number;
-		name: string;
-		code?: string;
-	};
-}
-
-interface RefundDocument {
-	id: number;
-	refundBrandResponsibleId: number;
-	fileName: string;
-	filePath?: string | null;
-}
 
 @Component({
 	selector: 'ets-refund-brand-responsibles-page',
@@ -73,22 +41,18 @@ interface RefundDocument {
 		CardModule,
 		ProgressSpinnerModule,
 		MessageModule,
-		ToastModule,
 		BrandLookupComponent,
 		UniSelectLookupComponent,
 	],
-	providers: [MessageService],
 	templateUrl: './refund-brand-responsibles-page.component.html',
 	styleUrl: './refund-brand-responsibles-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RefundBrandResponsiblesPageComponent {
-	private apollo = inject(Apollo);
+	private facade = inject(RefundBrandResponsiblesPageFacade);
 	private fb = inject(FormBuilder);
 	private notificationToastService = inject(NotificationToastService);
-	private logger = inject(LoggerService);
 	private http = inject(HttpClient);
-	private messageService = inject(MessageService);
 
 	// Signals
 	responsibles = signal<RefundBrandResponsible[]>([]);
@@ -98,14 +62,17 @@ export class RefundBrandResponsiblesPageComponent {
 	showAddDialog = signal<boolean>(false);
 	editingId = signal<number | null>(null);
 	selectedBrandId = signal<number | null>(null);
-	selectedUserId = signal<number | null>(null);
 	/** Выбранная привязка (id из refund_brand_responsible) для блока «Файлы» */
 	selectedResponsibleIdForDocuments = signal<number | null>(null);
 	/** Алиас для совместимости (шаблон мог кэшироваться как selectedUserIdForDocuments) */
 	get selectedUserIdForDocuments() {
 		return this.selectedResponsibleIdForDocuments;
 	}
+	@ViewChild('fileUpload') fileUploadComponent?: FileUpload;
+
 	uploadedFiles = signal<File[]>([]);
+	uploadingFiles = signal<boolean>(false);
+	searchQuery = signal<string>('');
 
 	// Form
 	form = this.fb.group({
@@ -133,82 +100,73 @@ export class RefundBrandResponsiblesPageComponent {
 		return this.documents().filter(doc => doc.refundBrandResponsibleId === responsibleId);
 	});
 
+	// Отфильтрованные привязки по поисковому запросу
+	filteredResponsibles = computed(() => {
+		const query = this.searchQuery().toLowerCase().trim();
+		if (!query) return this.responsibles();
+
+		return this.responsibles().filter(responsible => {
+			const userName = this.getUserName(responsible.user).toLowerCase();
+			const brandName = this.getBrandName(responsible.brand).toLowerCase();
+			const userEmail = responsible.user.email?.toLowerCase() || '';
+			
+			return (
+				userName.includes(query) ||
+				brandName.includes(query) ||
+				userEmail.includes(query)
+			);
+		});
+	});
+
 	constructor() {
 		this.loadData();
 	}
 
 	loadData() {
 		this.loading.set(true);
-		this.apollo
-			.watchQuery<{ refundBrandResponsibles: RefundBrandResponsible[] }>({
-				query: GET_REFUND_BRAND_RESPONSIBLES,
-				fetchPolicy: 'network-only',
-			})
-			.valueChanges.pipe(map(result => result.data?.refundBrandResponsibles ?? []))
-			.subscribe({
-				next: responsibles => {
-					this.logger.info(
-						'[RefundBrandResponsibles] Загружено привязок:',
-						responsibles.length,
-					);
-					responsibles.forEach((r, i) => {
-						this.logger.info(`[RefundBrandResponsibles] Привязка ${i + 1}:`, {
-							id: r.id,
-							userId: r.userId,
-							brandId: r.brandId,
-							brand: r.brand,
-							user: r.user,
-						});
-					});
-					this.responsibles.set(responsibles);
-					this.loadDocuments();
-					this.loading.set(false);
-				},
-				error: error => {
-					this.notificationToastService.addToast(
-						'Ошибка загрузки данных: ' + error.message,
-						'error',
-					);
-					this.loading.set(false);
-				},
-			});
+		this.facade.getRefundBrandResponsibles().subscribe({
+			next: responsibles => {
+				this.responsibles.set(responsibles);
+				this.loadDocuments();
+				this.loading.set(false);
+			},
+			error: error => {
+				this.notificationToastService.addToast(
+					'Ошибка загрузки данных: ' + error.message,
+					'error',
+				);
+				this.loading.set(false);
+			},
+		});
 	}
 
 	loadDocuments(refundBrandResponsibleId?: number) {
-		this.apollo
-			.query<{ refundDocuments: RefundDocument[] }>({
-				query: GET_REFUND_DOCUMENTS,
-				variables: { refundBrandResponsibleId: refundBrandResponsibleId ?? null },
-				fetchPolicy: 'network-only',
-			})
-			.pipe(map(result => result.data?.refundDocuments ?? []))
-			.subscribe({
-				next: documents => {
-					this.documents.set(documents);
-				},
-				error: error => {
-					this.logger.error(
-						'[RefundBrandResponsibles] Ошибка загрузки документов:',
-						error,
-					);
-				},
-			});
+		this.facade.getRefundDocuments(refundBrandResponsibleId).subscribe({
+			next: documents => {
+				this.documents.set(documents);
+			},
+			error: () => {
+				// Ошибка загрузки документов игнорируется
+			},
+		});
 	}
 
 	onAdd() {
 		this.editingId.set(null);
 		this.form.reset();
-		this.selectedUserId.set(null);
 		this.showAddDialog.set(true);
 	}
 
 	onEdit(responsible: RefundBrandResponsible) {
+		if (!responsible.id) {
+			this.notificationToastService.addToast('Ошибка: ID привязки не найден', 'error');
+			return;
+		}
 		this.editingId.set(responsible.id);
 		this.form.patchValue({
 			userId: responsible.userId,
 			brandId: responsible.brandId,
 		});
-		this.selectedUserId.set(responsible.userId);
 		this.showAddDialog.set(true);
 	}
 
@@ -216,7 +174,17 @@ export class RefundBrandResponsiblesPageComponent {
 		this.showAddDialog.set(false);
 		this.form.reset();
 		this.editingId.set(null);
-		this.selectedUserId.set(null);
+	}
+
+	onDialogHide() {
+		// Закрываем диалог только если не идет сохранение
+		// НЕ сбрасываем editingId здесь, так как это может произойти до отправки мутации
+		if (!this.saving()) {
+			this.showAddDialog.set(false);
+			this.form.reset();
+			// НЕ сбрасываем editingId здесь, чтобы не потерять его при закрытии диалога
+			// editingId будет сброшен в onCancel() или после успешного сохранения
+		}
 	}
 
 	onSave() {
@@ -229,7 +197,7 @@ export class RefundBrandResponsiblesPageComponent {
 		const userId = formValue.userId;
 		const brandId = formValue.brandId;
 
-		if (!userId || !brandId) {
+		if (!userId || !brandId || typeof userId !== 'number' || typeof brandId !== 'number') {
 			this.notificationToastService.addToast('Выберите пользователя и бренд', 'error');
 			return;
 		}
@@ -239,23 +207,20 @@ export class RefundBrandResponsiblesPageComponent {
 
 		if (editingId) {
 			// Update
-			this.apollo
-				.mutate<{ updateRefundBrandResponsible: RefundBrandResponsible }>({
-					mutation: UPDATE_REFUND_BRAND_RESPONSIBLE,
-					variables: {
-						input: {
-							id: editingId,
-							userId,
-							brandId,
-						},
-					},
+			this.facade
+				.updateRefundBrandResponsible({
+					id: Number(editingId),
+					userId: Number(userId),
+					brandId: Number(brandId),
 				})
 				.subscribe({
 					next: () => {
 						this.notificationToastService.addToast('Привязка успешно обновлена', 'ok');
 						this.loadData();
-						this.onCancel();
 						this.saving.set(false);
+						this.showAddDialog.set(false);
+						this.form.reset();
+						this.editingId.set(null);
 					},
 					error: error => {
 						this.notificationToastService.addToast(
@@ -267,15 +232,10 @@ export class RefundBrandResponsiblesPageComponent {
 				});
 		} else {
 			// Create
-			this.apollo
-				.mutate<{ createRefundBrandResponsible: RefundBrandResponsible }>({
-					mutation: CREATE_REFUND_BRAND_RESPONSIBLE,
-					variables: {
-						input: {
-							userId,
-							brandId,
-						},
-					},
+			this.facade
+				.createRefundBrandResponsible({
+					userId,
+					brandId,
 				})
 				.subscribe({
 					next: () => {
@@ -300,28 +260,18 @@ export class RefundBrandResponsiblesPageComponent {
 			return;
 		}
 
-		this.apollo
-			.mutate<{ deleteRefundBrandResponsible: boolean }>({
-				mutation: DELETE_REFUND_BRAND_RESPONSIBLE,
-				variables: { id },
-			})
-			.subscribe({
-				next: () => {
-					this.notificationToastService.addToast('Привязка успешно удалена', 'ok');
-					this.loadData();
-				},
-				error: error => {
-					this.notificationToastService.addToast(
-						'Ошибка удаления: ' + error.message,
-						'error',
-					);
-				},
-			});
-	}
-
-	onUserChange(userId: number | null) {
-		this.selectedUserId.set(userId);
-		this.form.patchValue({ userId });
+		this.facade.deleteRefundBrandResponsible(id).subscribe({
+			next: () => {
+				this.notificationToastService.addToast('Привязка успешно удалена', 'ok');
+				this.loadData();
+			},
+			error: error => {
+				this.notificationToastService.addToast(
+					'Ошибка удаления: ' + error.message,
+					'error',
+				);
+			},
+		});
 	}
 
 	onBrandChange(brandId: number | null) {
@@ -330,9 +280,11 @@ export class RefundBrandResponsiblesPageComponent {
 	}
 
 	onResponsibleChangeForDocuments(responsibleId: number | null) {
-		this.selectedResponsibleIdForDocuments.set(responsibleId);
-		if (responsibleId !== null) {
-			this.loadDocuments(responsibleId);
+		// Нормализуем ID для корректного сравнения
+		const normalizedId = responsibleId !== null ? Number(responsibleId) : null;
+		this.selectedResponsibleIdForDocuments.set(normalizedId);
+		if (normalizedId !== null) {
+			this.loadDocuments(normalizedId);
 		} else {
 			this.loadDocuments();
 		}
@@ -340,38 +292,118 @@ export class RefundBrandResponsiblesPageComponent {
 
 	/** Клик по строке таблицы привязок — показываем файлы этой привязки справа */
 	onResponsibleRowClick(responsible: RefundBrandResponsible) {
-		this.onResponsibleChangeForDocuments(responsible.id);
+		// Убеждаемся, что ID правильно сравнивается
+		const responsibleId = Number(responsible.id);
+		this.onResponsibleChangeForDocuments(responsibleId);
+	}
+
+	/** Проверка, выбрана ли строка */
+	isResponsibleSelected(responsibleId: number): boolean {
+		const selectedId = this.selectedResponsibleIdForDocuments();
+		if (selectedId === null) return false;
+		return Number(selectedId) === Number(responsibleId);
 	}
 
 	onFileSelect(event: { files: File[] }) {
-		this.uploadedFiles.set([...event.files]);
+		const files = event.files;
+		if (!files?.length) return;
+		
+		const allowedExtensions = ['.txt', '.rtf', '.pdf', '.doc', '.docx', '.odt', '.pages', '.wps', '.wpd', '.xps'];
+		const maxSize = 10 * 1024 * 1024; // 10 MB
+		
+		const invalidFiles: string[] = [];
+		const validFiles: File[] = [];
+		
+		for (const file of files) {
+			const ext = this.getFileExtension(file.name);
+			const isValidExt = allowedExtensions.includes(ext.toLowerCase());
+			const isValidSize = file.size <= maxSize;
+			
+			if (!isValidExt || !isValidSize) {
+				if (!isValidExt) {
+					invalidFiles.push(`${file.name} (недопустимый тип: ${ext})`);
+				}
+				if (!isValidSize) {
+					invalidFiles.push(`${file.name} (размер превышает ${maxSize / 1024 / 1024}MB)`);
+				}
+			} else {
+				validFiles.push(file);
+			}
+		}
+		
+		if (invalidFiles.length > 0) {
+			this.notificationToastService.addToast(
+				`Некорректные файлы: ${invalidFiles.join(', ')}`,
+				'error',
+			);
+		}
+		
+		this.uploadedFiles.set(validFiles);
 	}
 
-	onFileUpload(event: { files: File[] }, refundBrandResponsibleId: number | null) {
-		const files = event.files;
+	onSaveFiles() {
+		const files = this.uploadedFiles();
 		if (files.length === 0) return;
+		
+		const refundBrandResponsibleId = this.selectedResponsibleIdForDocuments();
+		if (!refundBrandResponsibleId) {
+			this.notificationToastService.addToast('Выберите ответственного за бренд', 'error');
+			return;
+		}
 
+		this.uploadingFiles.set(true);
+		
 		const formData = new FormData();
 		files.forEach(file => {
 			formData.append('files', file);
 		});
-		if (refundBrandResponsibleId) {
-			formData.append('refundBrandResponsibleId', refundBrandResponsibleId.toString());
-		}
+		formData.append('refundBrandResponsibleId', refundBrandResponsibleId.toString());
 
 		this.http.post(`${environment.apiUrl}/refund/documents/upload`, formData).subscribe({
-			next: (_response: unknown) => {
-				this.notificationToastService.addToast('Файлы успешно загружены', 'ok');
+			next: (response: any) => {
+				this.uploadingFiles.set(false);
+				
+				if (response.errors && response.errors.length > 0) {
+					const errorMessages = response.errors.map((e: any) => `${e.fileName}: ${e.error}`).join('; ');
+					this.notificationToastService.addToast(
+						`Загружено ${response.documents?.length || 0} из ${files.length} файлов. Ошибки: ${errorMessages}`,
+						'warning',
+					);
+				} else {
+					this.notificationToastService.addToast(
+						`Файлы успешно загружены (${response.documents?.length || 0})`,
+						'ok',
+					);
+				}
+				
 				this.uploadedFiles.set([]);
-				this.loadDocuments(refundBrandResponsibleId ?? undefined);
+				this.loadDocuments(refundBrandResponsibleId);
 			},
-			error: error => {
+			error: (error: any) => {
+				this.uploadingFiles.set(false);
+				const errorMessage = error.error?.message || error.message || 'Неизвестная ошибка';
 				this.notificationToastService.addToast(
-					'Ошибка загрузки файлов: ' + error.message,
+					`Ошибка загрузки файлов: ${errorMessage}`,
 					'error',
 				);
 			},
 		});
+	}
+
+	onCancelFileUpload() {
+		this.uploadedFiles.set([]);
+		// Очищаем компонент FileUpload
+		if (this.fileUploadComponent) {
+			this.fileUploadComponent.clear();
+		}
+	}
+
+	formatFileSize(bytes: number): string {
+		if (bytes === 0) return '0 Bytes';
+		const k = 1024;
+		const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+		const i = Math.floor(Math.log(bytes) / Math.log(k));
+		return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
 	}
 
 	onFileRemove(documentId: number) {
@@ -379,23 +411,18 @@ export class RefundBrandResponsiblesPageComponent {
 			return;
 		}
 
-		this.apollo
-			.mutate<{ deleteRefundDocument: boolean }>({
-				mutation: DELETE_REFUND_DOCUMENT,
-				variables: { id: documentId },
-			})
-			.subscribe({
-				next: () => {
-					this.notificationToastService.addToast('Файл успешно удален', 'ok');
-					this.loadDocuments(this.selectedResponsibleIdForDocuments() ?? undefined);
-				},
-				error: error => {
-					this.notificationToastService.addToast(
-						'Ошибка удаления файла: ' + error.message,
-						'error',
-					);
-				},
-			});
+		this.facade.deleteRefundDocument(documentId).subscribe({
+			next: () => {
+				this.notificationToastService.addToast('Файл успешно удален', 'ok');
+				this.loadDocuments(this.selectedResponsibleIdForDocuments() ?? undefined);
+			},
+			error: error => {
+				this.notificationToastService.addToast(
+					'Ошибка удаления файла: ' + error.message,
+					'error',
+				);
+			},
+		});
 	}
 
 	getUserName(user: RefundBrandResponsible['user']): string {
@@ -404,10 +431,7 @@ export class RefundBrandResponsiblesPageComponent {
 	}
 
 	getBrandName(brand: RefundBrandResponsible['brand']): string {
-		if (!brand) {
-			this.logger.warn('[RefundBrandResponsibles] Brand is null or undefined');
-			return 'Не указан';
-		}
+		if (!brand) return 'Не указан';
 		return brand.code || brand.name || `ID: ${brand.id}`;
 	}
 

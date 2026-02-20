@@ -40,23 +40,25 @@ import { Popover } from 'primeng/popover';
   ],
   template: `
     <header
-      class="flex items-center gap-4 px-6 py-3 bg-white border-b border-gray-200 min-h-14"
+      class="fixed top-0 left-0 right-0 z-10 flex items-center px-4 py-3 md:px-6 bg-white border-b border-gray-200 min-h-14"
     >
-      <div class="max-w-7xl mx-auto flex flex-row w-full items-center gap-4 justify-between">
-        <div class="font-semibold text-lg">
-          <a routerLink="/" class="no-underline text-gray-900 whitespace-nowrap">
-            <img src="https://siteapi.etsgroup.ru/logo.png" alt="Logo" class="h-12" />
+      <div class="max-w-7xl mx-auto flex flex-row w-full items-center gap-2 md:gap-4">
+        <!-- Логотип -->
+        <div class="font-semibold text-lg shrink-0">
+          <a routerLink="/layout/main" class="no-underline text-gray-900 whitespace-nowrap">
+            <img src="https://siteapi.etsgroup.ru/logo.png" alt="Logo" class="h-10 md:h-12" />
           </a>
         </div>
 
+        <!-- Поиск: занимает всё пространство между лого и кнопками (на всех устройствах) -->
         @if (isAuthenticated()) {
-          <div class="relative flex items-center gap-1.5 flex-1 max-w-md">
-            <div class="relative flex-1 flex items-center">
+          <div class="relative flex items-center gap-1.5 flex-1 min-w-0">
+            <div class="relative flex-1 flex items-center min-w-0">
               <input
                 pInputText
                 type="text"
                 placeholder="Поиск товара..."
-                class="flex-1 w-full pr-11"
+                class="flex-1 w-full min-w-0 pr-11"
                 [ngModel]="searchQuery()"
                 (ngModelChange)="searchQuery.set($event)"
                 (keydown.enter)="onSearch()"
@@ -69,7 +71,7 @@ import { Popover } from 'primeng/popover';
               pButton
               type="button"
               label="Найти"
-              class="p-button-primary"
+              class="p-button-primary shrink-0 max-md:!hidden"
               [loading]="searchLoading()"
               [disabled]="searchLoading()"
               (click)="onSearch()"
@@ -96,22 +98,33 @@ import { Popover } from 'primeng/popover';
           </div>
         }
 
-        <div class='flex flex-row gap-2'>
+        <!-- Корзина + пользователь -->
+        <div class="flex flex-row items-center gap-2 shrink-0">
           <app-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
-          <div class="flex items-center">
+          <div class="flex items-center gap-2">
             @if (isAuthenticated()) {
+              <!-- Мобильная: круглая иконка пользователя -->
+              <button
+                pButton
+                type="button"
+                class="p-button-outlined p-button-rounded w-10! h-10! p-0! md:hidden!"
+                icon="pi pi-user"
+                (click)="toggleUserPopover($event)"
+              ></button>
+              <!-- Десктоп: кнопка с email (скрыта на мобильной) -->
               <button
                 #userPopoverTrigger
                 pButton
                 type="button"
                 [label]="userName()"
+                class="text-sm! truncate max-w-[120px] md:max-w-none max-md:!hidden md:!inline-flex"
                 (click)="toggleUserPopover($event)"
               ></button>
               <p-popover
                 #userPopover
                 [appendTo]="'body'"
-                styleClass="user-popover min-w-[720px] bg-white rounded-lg shadow-lg border border-gray-200 p-4"
+                styleClass="user-popover !w-screen md:!w-auto md:!min-w-[720px] bg-white rounded-lg shadow-lg border border-gray-200 p-4"
               >
                 <app-header-user-menu (closePopover)="userPopover.hide()" />
               </p-popover>
@@ -147,8 +160,8 @@ export class HeaderComponent {
   @ViewChild('userPopoverTrigger', { static: false }) userPopoverTrigger!: ElementRef<HTMLButtonElement>;
 
   toggleUserPopover(event: Event): void {
-    if (!this.userPopover || !this.userPopoverTrigger) return;
-    this.userPopover.target = this.userPopoverTrigger.nativeElement;
+    if (!this.userPopover) return;
+    this.userPopover.target = (event?.currentTarget as HTMLElement) ?? this.userPopoverTrigger?.nativeElement;
     this.userPopover.toggle(event);
   }
 

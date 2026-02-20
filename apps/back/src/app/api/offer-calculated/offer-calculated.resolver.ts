@@ -1,13 +1,10 @@
 import { HttpException, NotFoundException, UseGuards } from '@nestjs/common';
-import { Args, Query, Resolver } from '@nestjs/graphql';
-import { HitService } from '@ets/service';
-import { AccountEntity } from '@ets/service';
-import { OfferService } from '@ets/service';
-import { ProductService } from '@ets/service';
-import { BasketService } from '@ets/service';
+import { Args, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { AccountEntity, HitService, OfferService, ProductService, BasketService } from '@ets/service';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
 import { OfferCalculated } from './offer-calculated.model';
+import { ProductInCatalogsDataLoader } from './loaders/product-in-catalogs.loader';
 
 @Resolver(() => OfferCalculated)
 @UseGuards(AuthGuard)
@@ -17,7 +14,15 @@ export class OfferCalculatedResolver {
 		private offerService: OfferService,
 		private productService: ProductService,
 		private basketService: BasketService,
+		private productInCatalogsLoader: ProductInCatalogsDataLoader,
 	) {}
+
+	@ResolveField(() => Boolean, { nullable: true })
+	async inCatalogs(@Parent() offer: OfferCalculated): Promise<boolean> {
+		const productId = offer.productId;
+		if (productId == null) return false;
+		return this.productInCatalogsLoader.inCatalogs().load(productId);
+	}
 
 	@Query(() => [OfferCalculated])
 	async offersCalculated(

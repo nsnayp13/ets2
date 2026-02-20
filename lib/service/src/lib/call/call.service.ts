@@ -63,13 +63,17 @@ export class CallService {
 		const callDate = new Date(parseProviderDate(payload.start).getTime());
 		const providerId = 5;
 
-		// Определяем пользователя по telnum через phoneWork (только активные пользователи)
+		// Определяем пользователя по telnum через phonesLinked (только активные пользователи)
 		let userEntity: UserEntity | null = null;
 		if (payload.telnum) {
-			userEntity = await this.em.getRepository(UserEntity).findOne({
-				phoneWork: payload.telnum,
-				active: true,
-			});
+			const telnumDigits = String(payload.telnum).replace(/\D/g, '');
+			const telnumNumeric = telnumDigits ? Number(telnumDigits) : NaN;
+			if (!Number.isNaN(telnumNumeric)) {
+				userEntity = await this.em.getRepository(UserEntity).findOne({
+					phonesLinked: { $contains: [telnumNumeric] } as unknown as number[],
+					active: true,
+				});
+			}
 		}
 
 		const status = await this.callStatusRepo.findOneOrFail({ status: payload.status });

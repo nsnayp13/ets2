@@ -20,6 +20,8 @@ export interface UserFormData {
 	roles?: number[]; // Массив ID ролей
 	accessDepartments?: number[]; // Массив ID подразделений доступа
 	photoFileId?: number | null; // ID файла фото
+	/** Связанные телефоны (номера). В форме — массив строк для ввода/отображения. */
+	phonesLinked?: string[] | null;
 }
 
 // Интерфейс для опций партнера

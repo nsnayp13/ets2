@@ -23,6 +23,7 @@ export const GET_USERS = gql`
 			}
 			email
 			phoneWork
+			phonesLinked
 			showInListManager
 			showInMonitor
 			photoFileId
@@ -49,6 +50,7 @@ export const GET_USER = gql`
 			}
 			email
 			phoneWork
+			phonesLinked
 			position
 			showInListManager
 			showInMonitor
@@ -88,6 +90,7 @@ export const CREATE_USER = gql`
 			departmentId
 			email
 			phoneWork
+			phonesLinked
 			showInListManager
 			showInMonitor
 			userExts {
@@ -129,6 +132,7 @@ export const UPDATE_USER = gql`
 			}
 			email
 			phoneWork
+			phonesLinked
 			position
 			showInListManager
 			showInMonitor
@@ -204,6 +208,7 @@ export interface UserResponse {
 		title?: string;
 	}[];
 	photoFileId?: number | null;
+	phonesLinked?: number[] | null;
 }
 
 export interface GetUsersResponse {

@@ -2029,6 +2029,7 @@ export type OfferCalculated = {
   hitId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор оффера (предложения) */
   id: Scalars['Float']['output'];
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
   inSale: Scalars['Boolean']['output'];
   /** Признак актуальности цены товара */
@@ -2065,6 +2066,8 @@ export type OfferCalculatedDelivery = {
 
 export type OfferCalculatedPricelist = {
   __typename?: 'OfferCalculatedPricelist';
+  /** ID направления (department/партнёр склада) для группировки авиа по направлениям */
+  departmentId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор прайс-листа (склада) */
   id: Scalars['Float']['output'];
   /** Признак, что это наш (ЕТС) склад */
@@ -2559,6 +2562,7 @@ export type ProductOffer = {
   associated?: Maybe<Array<ProductStockModel>>;
   complexReplaces?: Maybe<Array<ComplexReplace>>;
   images: Array<ProductImage>;
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   kits?: Maybe<Array<Kit>>;
   offers: Array<OfferCalculated>;
   params?: Maybe<Array<ProductParam>>;
@@ -3025,7 +3029,7 @@ export type QueryProductArgs = {
 
 export type QueryProductOfferArgs = {
   basketId?: InputMaybe<Scalars['Float']['input']>;
-  hitId: Scalars['Float']['input'];
+  hitId?: InputMaybe<Scalars['Int']['input']>;
   productId: Scalars['Float']['input'];
 };
 
@@ -3343,12 +3347,24 @@ export type SettlementRowOutput = {
   company_name?: Maybe<Scalars['String']['output']>;
   /** Приход */
   credit1?: Maybe<Scalars['Float']['output']>;
-  /** Расход */
+  /** Дней просрочено */
+  days_past_due?: Maybe<Scalars['Int']['output']>;
+  /** Расход / Сумма реализации */
   debit?: Maybe<Scalars['Float']['output']>;
-  /** Хоз. операция */
+  /** Отсрочка (дней) */
+  debt_payment_term?: Maybe<Scalars['Int']['output']>;
+  /** Хоз. операция / Реализация */
   doc?: Maybe<Scalars['String']['output']>;
   /** Договор */
   dog_name?: Maybe<Scalars['String']['output']>;
+  /** Срок оплаты */
+  due_date?: Maybe<Scalars['DateTime']['output']>;
+  /** ГДЗ — грядущая дебиторская задолженность */
+  gdz?: Maybe<Scalars['Float']['output']>;
+  /** ОДЗ — общая дебиторская задолженность */
+  odz?: Maybe<Scalars['Float']['output']>;
+  /** ПДЗ — просроченная дебиторская задолженность */
+  pdz?: Maybe<Scalars['Float']['output']>;
   /** Дата операции */
   period?: Maybe<Scalars['DateTime']['output']>;
 };
@@ -3550,6 +3566,7 @@ export type UserCreateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  phonesLinked?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   photoFileId?: InputMaybe<Scalars['Int']['input']>;
   position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -3608,6 +3625,7 @@ export type UserOutput = {
   name?: Maybe<Scalars['String']['output']>;
   name1c?: Maybe<Scalars['String']['output']>;
   phoneWork?: Maybe<Scalars['String']['output']>;
+  phonesLinked?: Maybe<Array<Scalars['BigInt']['output']>>;
   photoFile?: Maybe<FileOutput>;
   photoFileId?: Maybe<Scalars['Int']['output']>;
   position?: Maybe<Scalars['String']['output']>;
@@ -3659,6 +3677,7 @@ export type UserUpdateInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   name1c?: InputMaybe<Scalars['String']['input']>;
   phoneWork?: InputMaybe<Scalars['String']['input']>;
+  phonesLinked?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   photoFileId?: InputMaybe<Scalars['Int']['input']>;
   position?: InputMaybe<Scalars['String']['input']>;
   roles?: InputMaybe<Array<Scalars['Int']['input']>>;

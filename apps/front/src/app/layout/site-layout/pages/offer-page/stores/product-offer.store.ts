@@ -2,16 +2,21 @@ import { Injectable, computed, effect, inject, signal, PLATFORM_ID } from '@angu
 import { isPlatformBrowser } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { map } from 'rxjs/operators';
 import { ProductSearch, ProductOffer, OfferCalculated, Kit, KitWithQnt } from '@common/back-gql/graphql';
 import { BasketStore } from '../../../stores';
-import { GET_PRODUCT_SEARCH, GET_PRODUCT_OFFER, GET_OFFERS_CALCULATED } from '../../../graphql';
+import { GET_PRODUCT_SEARCH, GET_PRODUCT_OFFER } from '../../../graphql';
 
 export interface OfferPageParams {
   brand: string;
   article: string;
   hitId?: number;
   productId?: number;
+}
+
+/** Контекст только для правой панели (offers): images и kits под-товара при клике на комплект/связанный. */
+export interface OffersPanelContext {
+  images: ProductOffer['images'];
+  kits: ProductOffer['kits'];
 }
 
 /**
@@ -30,8 +35,8 @@ export interface OfferPageParams {
  * 3. При смене корзины → effect принудительно сбрасывает все данные
  *    и перезапрашивает с новой корзиной.
  *
- * 4. selectKit / selectKitItem → лёгкий запрос offersCalculated,
- *    заменяет только offers, остальное не трогает.
+ * 4. selectKit / selectKitItem / selectRelatedProduct → полный productOffer по productId,
+ *    заполняются _offers и _offersPanelContext (images, kits). Левая колонка не меняется.
  *
  * 5. Race condition: _requestId инкрементируется при каждом запросе.
  *    Если к моменту ответа id устарел — результат отбрасывается.
@@ -65,6 +70,9 @@ export class ProductOfferStore {
 
   /** Выбранный связанный товар (альтернатива / сопутствующий / из комплексной замены). По клику загружаем его офферы, как у комплектов. */
   private readonly _selectedRelatedProduct = signal<{ productId: number; label: string } | null>(null);
+
+  /** Контекст для правой панели: images и kits под-товара (комплект/элемент/связанный). null = используем основной productOffer. */
+  private readonly _offersPanelContext = signal<OffersPanelContext | null>(null);
 
   /** Кэш офферов каталога по контексту (main / kit-{id} / kitItem-{id} / related-{id}) для восстановления при «Назад». basketItem приходит через overlay из BasketStore. */
   private readonly _offersCache = new Map<string, OfferCalculated[]>();
@@ -104,11 +112,22 @@ export class ProductOfferStore {
     });
   });
 
+  readonly inCatalogs = computed(() => this._productOffer()?.inCatalogs ?? false);
   readonly images = computed(() => this._productOffer()?.images ?? []);
   readonly alternatives = computed(() => this._productOffer()?.alternatives ?? []);
   readonly associated = computed(() => this._productOffer()?.associated ?? []);
   readonly complexReplaces = computed(() => this._productOffer()?.complexReplaces ?? []);
   readonly kits = computed(() => this._productOffer()?.kits ?? []);
+
+  /** Для правой панели: при выборе комплекта/связанного — images под-товара, иначе основной товар. */
+  readonly offersPanelImages = computed(
+    () => this._offersPanelContext()?.images ?? this._productOffer()?.images ?? [],
+  );
+  /** Для правой панели и модалки комплектов: при выборе комплекта/связанного — kits под-товара, иначе основной товар. */
+  readonly offersPanelKits = computed(
+    () => this._offersPanelContext()?.kits ?? this._productOffer()?.kits ?? [],
+  );
+
   readonly selectedKit = this._selectedKit.asReadonly();
   readonly selectedKitItem = this._selectedKitItem.asReadonly();
   readonly selectedRelatedProduct = this._selectedRelatedProduct.asReadonly();
@@ -181,7 +200,7 @@ export class ProductOfferStore {
 
   /**
    * Клик по связанному товару (альтернатива, сопутствующий, из комплексной замены).
-   * Загружает offers для этого productId на той же странице, без перехода по роуту.
+   * Запрашивает полный productOffer по productId (как при клике на комплект): offers, images, kits для правой панели. Левая колонка не меняется.
    */
   selectRelatedProduct(productId: number, label: string): void {
     this.saveOffersToCache();
@@ -199,6 +218,7 @@ export class ProductOfferStore {
     this._selectedKit.set(null);
     this._selectedKitItem.set(null);
     this._selectedRelatedProduct.set(null);
+    this._offersPanelContext.set(null);
     const cached = this._offersCache.get('main');
     this._offers.set(cached ?? this._productOffer()?.offers ?? []);
     this._error.set(null);
@@ -218,6 +238,7 @@ export class ProductOfferStore {
     this._selectedKit.set(null);
     this._selectedKitItem.set(null);
     this._selectedRelatedProduct.set(null);
+    this._offersPanelContext.set(null);
     this._offersCache.clear();
     this._error.set(null);
     this._offersLoading.set(false);
@@ -298,8 +319,8 @@ export class ProductOfferStore {
   }
 
   /**
-   * Общий метод для selectKit и selectKitItem.
-   * Загружает offersCalculated по productId, заменяет _offers и сохраняет в кэш по resultCacheKey.
+   * Общий метод для selectKit, selectKitItem и selectRelatedProduct.
+   * Загружает полный productOffer по productId: заполняет _offers и _offersPanelContext (images, kits) для правой панели. _productOffer не трогаем.
    */
   private async fetchSubProductOffers(
     productId: number,
@@ -312,21 +333,30 @@ export class ProductOfferStore {
     const po = this._productOffer();
     if (!po) return;
 
-    const hitId = this._searchResult()?.hitId ?? po.offers?.[0]?.hitId ?? 0;
     const requestId = ++this._requestId;
 
     this._offersLoading.set(true);
     this._error.set(null);
 
     try {
-      console.log('[NEW] ProductOfferStore — fetchSubProductOffers:', label, '| productId:', productId);
-      const offers = await this.fetchOffersCalculated(productId, hitId, Number(basketId));
+      // По клику на комплект/связанный: запрос без hitId — hit создаётся на бэкенде по клику
+      console.log('[NEW] ProductOfferStore — fetchSubProductOffers:', label, '| productId:', productId, '(no hitId)');
+      const productOffer = await this.fetchProductOffer(productId, undefined, Number(basketId));
 
       if (this._requestId !== requestId) return; // устарел
 
+      const offers = productOffer?.offers ?? [];
       this._offers.set(offers);
       this._offersCache.set(resultCacheKey, offers);
-      console.log('[NEW] ProductOfferStore — sub-product offers loaded:', offers.length);
+      this._offersPanelContext.set(
+        productOffer
+          ? {
+              images: productOffer.images ?? [],
+              kits: productOffer.kits ?? [],
+            }
+          : null,
+      );
+      console.log('[NEW] ProductOfferStore — sub-product loaded: offers:', offers.length, ', images:', productOffer?.images?.length ?? 0, ', kits:', productOffer?.kits?.length ?? 0);
     } catch (err) {
       if (this._requestId !== requestId) return;
       console.error('[NEW] ProductOfferStore — fetchSubProductOffers error:', err);
@@ -359,40 +389,26 @@ export class ProductOfferStore {
 
   private async fetchProductOffer(
     productId: number,
-    hitId: number,
+    hitId: number | undefined,
     basketId: number,
   ): Promise<ProductOffer | null> {
-    console.log('[NEW] ProductOfferStore — fetchProductOffer: productId=', productId, ', hitId=', hitId, ', basketId=', basketId);
+    const variables: { productId: number; hitId?: number; basketId: number } = {
+      productId,
+      basketId,
+    };
+    if (hitId != null) {
+      variables.hitId = hitId;
+    }
+    console.log('[NEW] ProductOfferStore — fetchProductOffer: productId=', productId, ', hitId=', hitId ?? '(create by click)', ', basketId=', basketId);
 
     const result = await firstValueFrom(
       this.apollo.query<{ productOffer: ProductOffer }>({
         query: GET_PRODUCT_OFFER,
-        variables: { productId, hitId, basketId },
+        variables,
         fetchPolicy: 'network-only',
       }),
     );
 
     return result.data?.productOffer ?? null;
-  }
-
-  /**
-   * offersCalculated — лёгкий запрос, только offers.
-   */
-  private async fetchOffersCalculated(
-    productId: number,
-    hitId: number,
-    basketId: number,
-  ): Promise<OfferCalculated[]> {
-    console.log('[NEW] ProductOfferStore — fetchOffersCalculated: productId=', productId, ', hitId=', hitId, ', basketId=', basketId);
-
-    const result = await firstValueFrom(
-      this.apollo.query<{ offersCalculated: OfferCalculated[] }>({
-        query: GET_OFFERS_CALCULATED,
-        variables: { productId, hitId, basketId },
-        fetchPolicy: 'network-only',
-      }),
-    );
-
-    return result.data?.offersCalculated ?? [];
   }
 }

@@ -1,7 +1,16 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { UserUpdateType } from '@ets/service';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { UserExtInput } from './user-ext.input';
-import { IsString, IsInt, IsBoolean, IsOptional, ValidateNested, IsArray } from 'class-validator';
+import {
+	IsString,
+	IsInt,
+	IsBoolean,
+	IsOptional,
+	ValidateNested,
+	IsArray,
+	IsNumber,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 
 @InputType()
@@ -108,4 +117,10 @@ export class UserUpdateInput implements UserUpdateType {
 	@IsOptional()
 	@IsInt()
 	photoFileId?: number | null;
+
+	@Field(() => [BigIntScalar], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	phonesLinked?: number[] | null;
 }

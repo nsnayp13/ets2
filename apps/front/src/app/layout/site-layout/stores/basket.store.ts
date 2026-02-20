@@ -272,7 +272,7 @@ export class BasketStore {
             } as OfferCalculated,
           ];
         }
-        const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+        const sum = this.computeBasketSum(nextOffers);
         return { ...basket, offers: nextOffers, sum };
       };
       this._activeBasket.set(prevActive ? addToBasket(prevActive) : null);
@@ -328,7 +328,7 @@ export class BasketStore {
       const offers = basket.offers ?? [];
       if (params.qty <= 0) {
         const nextOffers = offers.filter((o) => o.basketItem?.id !== params.itemId);
-        const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+        const sum = this.computeBasketSum(nextOffers);
         return { ...basket, offers: nextOffers, sum };
       }
       const newSum = params.price * params.qty;
@@ -346,7 +346,7 @@ export class BasketStore {
           },
         };
       });
-      const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      const sum = this.computeBasketSum(nextOffers);
       return { ...basket, offers: nextOffers, sum };
     };
 
@@ -400,7 +400,7 @@ export class BasketStore {
     // Оптимистичное обновление: убираем позицию и пересчитываем сумму
     const removeFromBasket = (basket: BasketModel): BasketModel => {
       const nextOffers = (basket.offers ?? []).filter((o) => Number(o.id) !== offerIdNum);
-      const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      const sum = this.computeBasketSum(nextOffers);
       return { ...basket, offers: nextOffers, sum };
     };
     this._activeBasket.set(prevActive ? removeFromBasket(prevActive) : null);
@@ -449,7 +449,7 @@ export class BasketStore {
       existingIdx >= 0
         ? offers.map((o, i) => (i === existingIdx ? payload.offer : o))
         : [...offers, payload.offer];
-    const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+    const sum = this.computeBasketSum(nextOffers);
     const updatedBasket = { ...basket, offers: nextOffers, sum };
     this._baskets.set(
       prevBaskets.map((b) => (Number(b.id) === payload.basketId ? updatedBasket : b))
@@ -471,7 +471,7 @@ export class BasketStore {
     });
     const updateSum = (basket: BasketModel): BasketModel => {
       const offers = basket.offers ?? [];
-      const sum = offers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+      const sum = this.computeBasketSum(offers);
       return { ...basket, sum };
     };
     const updated = prevBaskets.map((b) =>
@@ -495,7 +495,7 @@ export class BasketStore {
     const offers = basket.offers ?? [];
     const offerId = Number(payload.offer.id);
     const nextOffers = offers.map((o) => (Number(o.id) === offerId ? payload.offer : o));
-    const sum = nextOffers.reduce((acc, o) => acc + (Number(o.basketItem?.sum) ?? 0), 0);
+    const sum = this.computeBasketSum(nextOffers);
     const updatedBasket = { ...basket, offers: nextOffers, sum };
     this._baskets.set(
       prevBaskets.map((b) => (Number(b.id) === payload.basketId ? updatedBasket : b))
@@ -523,6 +523,30 @@ export class BasketStore {
   }
 
   // ── Private ────────────────────────────────────────────
+
+  /**
+   * Сумма корзины по списку офферов: позиции по базовой цене + авиа по направлениям (одна доплата на department).
+   * Используется в оптимистичных обновлениях и при применении подписок (без refetch).
+   */
+  private computeBasketSum(offers: OfferCalculated[]): number {
+    const itemsSum = offers.reduce((acc, o) => {
+      const qty = o.basketItem?.quantity ?? 0;
+      const price = o.basketItem?.price ?? o.prices?.price ?? 0;
+      return acc + price * qty;
+    }, 0);
+    const aviaByKey = new Map<number, number>();
+    for (const o of offers) {
+      if (o.basketItem?.avia !== true) continue;
+      const aviaPrice = o.delivery?.aviaPrice;
+      if (aviaPrice == null || Number(aviaPrice) <= 0) continue;
+      const key = o.pricelist?.departmentId ?? o.pricelist?.id;
+      if (key != null && !aviaByKey.has(key)) {
+        aviaByKey.set(key, Number(aviaPrice));
+      }
+    }
+    const aviaTotal = [...aviaByKey.values()].reduce((a, b) => a + b, 0);
+    return itemsSum + aviaTotal;
+  }
 
   /**
    * Загружает список корзин через GraphQL и выбирает активную.

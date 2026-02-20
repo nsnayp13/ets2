@@ -25,6 +25,7 @@ const OFFER_CALCULATED_FIELDS = gql`
     }
     pricelist {
       id
+      departmentId
       isEts
       name
       shortName

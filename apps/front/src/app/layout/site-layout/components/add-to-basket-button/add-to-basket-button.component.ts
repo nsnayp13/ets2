@@ -13,19 +13,45 @@ import { ButtonModule } from 'primeng/button';
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule],
   template: `
-    <div
-      class="basket-switcher"
-      [class.basket-switcher--in-cart]="isInCart()"
-      [class.basket-switcher--disabled]="disabled() && !isInCart()"
-    >
-      <!-- Состояние: не в корзине (input + иконка-кнопка) -->
+    @if (isInCart()) {
+      <!-- В корзине: кнопка на всё место, клик = удалить -->
+
+ <!-- Не в корзине: input + кнопка «в корзину» -->
+ <div
+        class="flex items-center justify-between w-[76px]  p-0.5 rounded-lg overflow-hidden transition-all duration-200 bg-ets-red" 
+
+        (click)="removeFromBasket.emit()"
+      >
+        <input
+        disabled
+          type="number"
+          class="basket-qty-input w-10 h-7 px-1 text-[0.8125rem] text-center border-0 rounded-lg bg-ets-gray-500 text-black focus:outline-none"
+          [(ngModel)]="inputQuantity"
+  
+        
+        />
+     
+        <i class="pi pi-times  px-2 text-white"  style='font-size:14px'></i>
+      </div>
+
+      <!-- <button
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 w-[76px] h-8 px-2 rounded-lg cursor-pointer transition-all duration-200 text-ets-red bg-ets-dark-gray"
+        (click)="removeFromBasket.emit()"
+      >
+        <span class="text-sm">{{ quantityInCart() }}</span>
+        <i class="pi pi-times " style='font-size:14px'></i>
+      </button> -->
+    } @else {
+      <!-- Не в корзине: input + кнопка «в корзину» -->
       <div
-        class="basket-switcher__state basket-switcher__state--add"
-        [class.is-active]="!isInCart()"
+        class="flex items-center justify-between w-[76px]  p-0.5 rounded-lg overflow-hidden transition-all duration-200  p-button-secondary" 
+        [class.opacity-70]="disabled()"
+        [class.cursor-not-allowed]="disabled()"
       >
         <input
           type="number"
-          class="basket-switcher__input"
+          class="basket-qty-input w-10 h-7 px-1 text-[0.8125rem] text-center border-0 rounded-lg bg-white text-black focus:outline-none"
           [min]="minQuantity()"
           [max]="maxQuantity()"
           [step]="multiplicity()"
@@ -33,127 +59,20 @@ import { ButtonModule } from 'primeng/button';
           (ngModelChange)="onQuantityChange($event)"
           (click)="$event.stopPropagation()"
         />
-        <button
-          pButton
-          type="button"
-          icon="pi pi-shopping-cart"
-          class="p-button-sm p-button-text basket-switcher__add-btn"
-          [disabled]="disabled()"
-          (click)="onAddClick(); $event.stopPropagation()"
-        ></button>
+     
+        <i class="pi pi-shopping-cart  px-2 text-ets-red"  style='font-size:14px' (click)="onAddClick(); $event.stopPropagation()"></i>
       </div>
-
-      <!-- Состояние: в корзине (иконка + число, клик = удалить) -->
-      <div
-        class="basket-switcher__state basket-switcher__state--in-cart"
-        [class.is-active]="isInCart()"
-        (click)="removeFromBasket.emit()"
-      >
-        <i class="pi pi-shopping-cart basket-switcher__icon"></i>
-        <span class="basket-switcher__qty">{{ quantityInCart() }}</span>
-      </div>
-    </div>
+    }
   `,
   styles: [
     `
-      .basket-switcher {
-        --switcher-height: 2rem;
-        --switcher-radius: 9999px;
-        position: relative;
-        display: inline-flex;
-        align-items: center;
-        width: 7.25rem;
-        min-width: 7.25rem;
-        height: var(--switcher-height);
-        padding: 0 0.25rem;
-        border: 1px solid var(--p-input-border-color, #ced4da);
-        border-radius: var(--switcher-radius);
-        background: var(--p-input-bg, #fff);
-        cursor: pointer;
-        overflow: hidden;
-        transition:
-          border-color 0.2s ease,
-          box-shadow 0.2s ease,
-          background 0.2s ease;
-      }
-
-      .basket-switcher:hover:not(.basket-switcher--disabled) {
-        border-color: var(--p-primary-color, #3b82f6);
-        box-shadow: 0 0 0 1px var(--p-primary-color, #3b82f6);
-      }
-
-      .basket-switcher--in-cart {
-        border-color: var(--p-primary-color, #3b82f6);
-        background: color-mix(in srgb, var(--p-primary-color, #3b82f6) 12%, transparent);
-      }
-
-      .basket-switcher--in-cart:hover {
-        background: color-mix(in srgb, var(--p-primary-color, #3b82f6) 20%, transparent);
-      }
-
-      .basket-switcher--disabled {
-        cursor: not-allowed;
-        opacity: 0.7;
-      }
-
-      .basket-switcher__state {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
-        padding: 0 0.5rem;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.25s ease;
-      }
-
-      .basket-switcher__state.is-active {
-        opacity: 1;
-        pointer-events: auto;
-      }
-
-      .basket-switcher__state--add {
-        justify-content: space-between;
-      }
-
-      .basket-switcher__input {
-        width: 2.5rem;
-        height: 1.5rem;
-        padding: 0 0.25rem;
-        font-size: 0.8125rem;
-        text-align: center;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
+      .basket-qty-input {
         -moz-appearance: textfield;
       }
-
-      .basket-switcher__input::-webkit-outer-spin-button,
-      .basket-switcher__input::-webkit-inner-spin-button {
+      .basket-qty-input::-webkit-outer-spin-button,
+      .basket-qty-input::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
-      }
-
-      .basket-switcher__input:focus {
-        outline: none;
-        background: color-mix(in srgb, currentColor 6%, transparent);
-      }
-
-      .basket-switcher__add-btn {
-        min-width: 1.75rem;
-        height: 1.75rem;
-        padding: 0;
-      }
-
-      .basket-switcher__icon {
-        font-size: 0.9rem;
-      }
-
-      .basket-switcher__qty {
-        font-size: 0.875rem;
-        font-weight: 600;
       }
     `,
   ],

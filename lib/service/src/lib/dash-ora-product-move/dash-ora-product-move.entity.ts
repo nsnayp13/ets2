@@ -24,7 +24,14 @@ export class DashOraProductMoveEntity {
 		columnType: 'jsonb',
 		nullable: true,
 	})
-	bitrix?: { dealId: string; statusId?: number } | null;
+	/** Данные синхронизации с Bitrix: dealId, последние отправленные statusId, deadline, mark_del */
+	bitrix?: {
+		dealId: string;
+		statusId?: number;
+		/** Дата в формате YYYY-MM-DD для сравнения при выборке */
+		deadline?: string | null;
+		mark_del?: boolean;
+	} | null;
 
 	@Property({
 		columnType: 'timestamp',
@@ -32,4 +39,21 @@ export class DashOraProductMoveEntity {
 		defaultRaw: 'now()',
 	})
 	dm!: Date;
+
+	/** Пометка на удаление (UF_CRM_1771571794471 в Bitrix) */
+	@Property({
+		columnType: 'boolean',
+		fieldName: 'mark_del',
+		nullable: false,
+		default: false,
+	})
+	mark_del!: boolean;
+
+	/** Срок завершения (CLOSEDATE в Bitrix), timestamp without time zone */
+	@Property({
+		columnType: 'timestamp',
+		fieldName: 'deadline',
+		nullable: true,
+	})
+	deadline?: Date | null;
 }

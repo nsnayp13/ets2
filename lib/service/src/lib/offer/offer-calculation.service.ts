@@ -221,10 +221,11 @@ export class OfferCalculationService {
 					},
 					pricelist: {
 						id: o.priceList.id,
+						departmentId: o.priceList.department?.id ?? null,
 						isEts: isOurSklad,
 						probability: o.priceList.deliveryProb,
 						name: o.priceList.name,
-						shortName: isOurSklad ? 'ЕТС' : 'ПС', // Можно расширить по бизнес-логике
+						shortName: isOurSklad ? ('ЕТС '+o.priceList.department?.title) : 'Партнерская сеть',
 					},
 					rest: o.rest,
 					inSale:

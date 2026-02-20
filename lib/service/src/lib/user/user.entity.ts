@@ -85,6 +85,9 @@ export class UserEntity {
 	@Property({ columnType: 'int8', nullable: true })
 	bitrixId?: number | null;
 
+	@Property({ type: 'bigint[]', nullable: true, default: null, fieldName: 'phones_linked' })
+	phonesLinked: number[] | null = null;
+
 	@OneToOne(() => EmployeOnecEntity, employeOnec => employeOnec.user, { nullable: true })
 	employeOnec?: EmployeOnecEntity | null;
 

@@ -3,6 +3,7 @@ import { UserFormData } from './user-form.interface';
 import {
 	createFormConfig,
 	createStringField,
+	createStringArrayField,
 	createNumberField,
 	createBooleanField,
 	createArrayField,
@@ -151,6 +152,10 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 	), // moduleId = 5 для фильтрации ролей
 	accessDepartments: createDepartmentConstraintArrayField('Доступ в подразделения', {
 		placeholder: 'Выберите подразделения доступа',
+		required: false,
+	}),
+	phonesLinked: createStringArrayField('Связанные телефоны', {
+		itemPlaceholder: '+7 (999) 000-00-00',
 		required: false,
 	}),
 });

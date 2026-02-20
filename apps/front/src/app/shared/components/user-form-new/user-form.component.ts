@@ -133,6 +133,7 @@ export class UserFormComponent implements OnInit {
 				roles: [],
 				accessDepartments: [],
 				photoFileId: null,
+				phonesLinked: [],
 			};
 			this.isFormReady = true;
 		}
@@ -198,6 +199,10 @@ export class UserFormComponent implements OnInit {
 			// Если accessDepartments изменились или присутствуют, передаем полный массив ID
 			if (data.values.accessDepartments !== undefined) {
 				updateData.accessDepartments = data.values.accessDepartments;
+			}
+
+			if (data.values.phonesLinked !== undefined) {
+				updateData.phonesLinked = data.values.phonesLinked;
 			}
 
 			// Обновление существующего пользователя

@@ -2,12 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
-import {
-	DashOraProductMoveEntity,
-	UserEntity,
-	DepartmentEntity,
-	BitrixService,
-} from '@ets/service';
+import { DashOraProductMoveEntity, UserEntity, BitrixService } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
 /** Маппинг status.id (dash_ora_product_move_status) → стадия Bitrix воронки MOVES (24) */
@@ -25,7 +20,7 @@ const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
 
 /**
  * Сервис для обработки записей dash_ora_product_move и создания/обновления сделок в Bitrix24 воронке 24.
- * Обрабатываются только записи, у которых bitrix пусто или entity.status.id !== bitrix.statusId.
+ * Обрабатываются записи, у которых bitrix пусто или изменились status_id, deadline или mark_del.
  */
 @Injectable()
 export class BitrixMoveHandlerService {
@@ -48,12 +43,16 @@ export class BitrixMoveHandlerService {
 		await job.log('[НАЧАЛО] Обработка перемещений из dash_ora_product_move');
 
 		try {
+			// Ключи deadline/mark_del в bitrix могут отсутствовать у старых записей — COALESCE обрабатывает NULL
 			const moves = await this.em
 				.createQueryBuilder(DashOraProductMoveEntity, 'm')
 				.leftJoinAndSelect('m.status', 's')
 				.where(
 					raw(
-						`(m.bitrix IS NULL OR (m.bitrix->>'statusId')::int IS DISTINCT FROM m.status_id)`,
+						`(m.bitrix IS NULL
+							OR (m.bitrix->>'statusId')::int IS DISTINCT FROM m.status_id
+							OR COALESCE(m.bitrix->>'deadline', '') IS DISTINCT FROM COALESCE(to_char(m.deadline, 'YYYY-MM-DD'), '')
+							OR COALESCE((m.bitrix->>'mark_del')::boolean, false) IS DISTINCT FROM m.mark_del)`,
 					),
 				)
 				.orderBy({ documentId: 'ASC' })
@@ -108,44 +107,52 @@ export class BitrixMoveHandlerService {
 	): Promise<{ created: boolean; updated: boolean }> {
 		const info = move.info;
 		if (!info) {
-			await job.log(
-				`[ПРОПУСК] document_id=${move.documentId}: нет данных info`,
-			);
+			await job.log(`[ПРОПУСК] document_id=${move.documentId}: нет данных info`);
 			return { created: false, updated: false };
 		}
 
 		const existingDealId = move.bitrix?.dealId;
 		const existingStatusId = move.bitrix?.statusId;
-		const newStageId =
-			STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
+		const newStageId = STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
 
 		const user = await this.em.findOne(UserEntity, { id: info.responsibleId });
 		const assignedById = user?.bitrixId ?? this.DEFAULT_ASSIGNED_BY_ID;
 
-		let targetDepartmentTitle = '';
-		if (info.targetDepartmentId != null) {
-			const department = await this.em.findOne(DepartmentEntity, {
-				id: info.targetDepartmentId,
-			});
-			targetDepartmentTitle = department?.title ?? '';
-		}
-	
-		const dealTitle = [info.numberDoc, targetDepartmentTitle]
-			.filter(Boolean)
-			.join(', ');
+		/** В названии сделки — только номер документа */
+		const dealTitle = info.numberDoc;
 		const opportunity = Number(info.sumDoc) || 0;
+
+		/** Поля воронки 24: склад отправитель, склад получатель, пометка на удаление, дата завершения (CLOSEDATE) */
+		const funnelFields: Record<string, unknown> = {
+			UF_CRM_1771571758541: info.warehouseSource ?? '',
+			UF_CRM_1771571770026: info.warehouseTarget ?? '',
+			UF_CRM_1771571794471: move.mark_del === true,
+			...(move.deadline && {
+				CLOSEDATE: new Date(move.deadline).toISOString().split('T')[0],
+			}),
+		};
 
 		if (existingDealId) {
 			const statusChanged = existingStatusId !== move.status.id;
-			if (!statusChanged) {
+			const deadlineStr = move.deadline
+				? new Date(move.deadline).toISOString().split('T')[0]
+				: null;
+			const deadlineChanged = (move.bitrix?.deadline ?? null) !== (deadlineStr ?? null);
+			const markDelChanged = (move.bitrix?.mark_del ?? false) !== move.mark_del;
+
+			if (!statusChanged && !deadlineChanged && !markDelChanged) {
 				await job.log(
-					`[ПРОПУСК] document_id=${move.documentId}, сделка: ${existingDealId}, статус не изменился (${move.status.id})`,
+					`[ПРОПУСК] document_id=${move.documentId}, сделка: ${existingDealId}, данные не изменились`,
 				);
 				return { created: false, updated: false };
 			}
 
+			const changeParts: string[] = [];
+			if (statusChanged) changeParts.push(`статус ${existingStatusId}→${move.status.id}`);
+			if (deadlineChanged) changeParts.push('deadline');
+			if (markDelChanged) changeParts.push('mark_del');
 			await job.log(
-				`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}, статус: ${existingStatusId} -> ${move.status.id} (${newStageId})`,
+				`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}, ${changeParts.join(', ')}`,
 			);
 
 			const updateFields: Record<string, unknown> = {
@@ -153,6 +160,7 @@ export class BitrixMoveHandlerService {
 				OPPORTUNITY: opportunity,
 				ASSIGNED_BY_ID: assignedById,
 				TITLE: dealTitle,
+				...funnelFields,
 			};
 
 			try {
@@ -161,6 +169,8 @@ export class BitrixMoveHandlerService {
 				if (!move.bitrix) move.bitrix = { dealId: existingDealId };
 				move.bitrix.dealId = existingDealId;
 				move.bitrix.statusId = move.status.id;
+				move.bitrix.deadline = deadlineStr ?? undefined;
+				move.bitrix.mark_del = move.mark_del;
 				await this.em.persistAndFlush(move);
 
 				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId}`);
@@ -190,6 +200,7 @@ export class BitrixMoveHandlerService {
 			ASSIGNED_BY_ID: assignedById,
 			BEGINDATE: beginDate,
 			COMMENTS: `Перемещение товара.\nНомер: ${info.numberDoc}\nОт: ${info.warehouseSource}\nК: ${info.warehouseTarget}`,
+			...funnelFields,
 		};
 
 		try {
@@ -203,17 +214,22 @@ export class BitrixMoveHandlerService {
 
 			const dealId = String(createResult.result);
 
-			move.bitrix = { dealId, statusId: move.status.id };
+			const deadlineStr = move.deadline
+				? new Date(move.deadline).toISOString().split('T')[0]
+				: null;
+			move.bitrix = {
+				dealId,
+				statusId: move.status.id,
+				deadline: deadlineStr ?? undefined,
+				mark_del: move.mark_del,
+			};
 			await this.em.persistAndFlush(move);
 
 			await job.log(`[СОЗДАНО] ✓ Сделка ${dealId} для ${info.numberDoc}`);
 			this.logger.log(`Создана сделка ${dealId} для перемещения ${info.numberDoc}`);
 			return { created: true, updated: false };
 		} catch (error) {
-			this.logger.error(
-				`Ошибка создания сделки для document_id=${move.documentId}:`,
-				error,
-			);
+			this.logger.error(`Ошибка создания сделки для document_id=${move.documentId}:`, error);
 			await job.log(`[ОШИБКА] Не удалось создать сделку: ${(error as Error).message}`);
 			throw error;
 		}

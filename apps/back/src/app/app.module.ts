@@ -204,6 +204,7 @@ import {
 } from './api/offer-request/offer-request.resolver';
 import { OfferRequestController } from './api/offer-request/offer-request.controller';
 import { ProductReportController } from './api/products/product-report.controller';
+import { OldEtsQueryController } from './api/old-ets-query/old-ets-query.controller';
 import { OfferRequestOutputMapper } from './api/offer-request/mappers/offer-request-output.mapper';
 import { OfferRequestItemOutputMapper } from './api/offer-request/mappers/offer-request-item-output.mapper';
 import { OfferRequestMessageOutputMapper } from './api/offer-request/mappers/offer-request-message-output.mapper';
@@ -294,21 +295,28 @@ import { PubSubModule } from './pubsub/pubsub.module';
 						const { req, res, connection, extra } = opts;
 						// graphql-ws: opts = Context с extra, connectionParams (без connection)
 						// Apollo: opts = { connection, extra }
-						const wsExtra = (extra ?? (connection as Record<string, unknown>)?.extra) as
+						const wsExtra = (extra ??
+							(connection as Record<string, unknown>)?.extra) as
 							| { req?: { headers?: Record<string, string>; account?: unknown } }
 							| undefined;
-						const connectionParams =
-							(opts.connectionParams ?? (connection as Record<string, unknown>)?.connectionParams) as
-								| Record<string, string>
-								| undefined;
+						const connectionParams = (opts.connectionParams ??
+							(connection as Record<string, unknown>)?.connectionParams) as
+							| Record<string, string>
+							| undefined;
 
 						if (wsExtra || connectionParams) {
 							let reqForCtx = wsExtra?.req;
 							if (!reqForCtx?.headers && connectionParams) {
 								reqForCtx = {
 									headers: {
-										authorization: connectionParams.Authorization ?? connectionParams.authorization ?? '',
-										'account-id': connectionParams['Account-Id'] ?? connectionParams['account-id'] ?? '',
+										authorization:
+											connectionParams.Authorization ??
+											connectionParams.authorization ??
+											'',
+										'account-id':
+											connectionParams['Account-Id'] ??
+											connectionParams['account-id'] ??
+											'',
 									},
 								};
 							}
@@ -408,6 +416,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		OfferRequestController,
 		UserImgController,
 		ProductReportController,
+		OldEtsQueryController,
 	],
 	providers: [
 		AuthGuard,

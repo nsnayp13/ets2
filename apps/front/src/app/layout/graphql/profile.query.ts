@@ -5,15 +5,16 @@ import { gql } from 'apollo-angular';
  * Повторяет GET_PROFILE из shared/graphql/profile/profile.query.ts.
  */
 export const GET_PROFILE = gql`
-  query NEW_profile {
-    profile {
-      accountId
-      email
-      role
-      componentRights {
-        id
-        name
-      }
-    }
-  }
-`; 
+	query NEW_profile {
+		profile {
+			accountId
+			userId
+			email
+			role
+			componentRights {
+				id
+				name
+			}
+		}
+	}
+`;

@@ -16,6 +16,9 @@ export const GET_USERS = gql`
 			email
 			showInListManager
 			showInMonitor
+			photoFile {
+				filepath
+			}
 			department {
 				id
 			}

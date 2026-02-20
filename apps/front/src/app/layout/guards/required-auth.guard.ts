@@ -3,36 +3,45 @@ import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthStore } from '../stores';
 
+export interface RequiredAuthGuardOptions {
+	/** Если задано — дополнительно проверяется, что роль пользователя из профиля совпадает. */
+	role?: string;
+}
+
 /**
- * RequiredAuthGuard — проверяет валидность Auth.
+ * RequiredAuthGuard — проверяет авторизацию и опционально роль из профиля.
  *
- * Используется для:
- * - Offer Page
- * - Admin Pages
+ * Использование:
+ * - requiredAuthGuard() — только проверка isAuthenticated
+ * - requiredAuthGuard({ role: 'MANAGER' }) — проверка авторизации и что profile.role === 'MANAGER'
  *
  * На сервере (SSR) — всегда пропускает (localStorage недоступен).
- * На клиенте — дожидается init() AuthStore, затем проверяет isAuthenticated.
+ * На клиенте — дожидается init() AuthStore, затем проверяет isAuthenticated и при необходимости роль.
  */
-export const requiredAuthGuard: CanActivateFn = async () => {
-  const platformId = inject(PLATFORM_ID);
+export function requiredAuthGuard(options?: RequiredAuthGuardOptions): CanActivateFn {
+	return async () => {
+		const platformId = inject(PLATFORM_ID);
 
-  // SSR: пропускаем — на сервере нет localStorage, авторизация проверится на клиенте
-  if (!isPlatformBrowser(platformId)) {
-    return true;
-  }
+		if (!isPlatformBrowser(platformId)) {
+			return true;
+		}
 
-  const authStore = inject(AuthStore);
-  const router = inject(Router);
+		const authStore = inject(AuthStore);
+		const router = inject(Router);
 
-  // init() идемпотентен — если уже вызван, вернёт тот же промис
-  await authStore.init();
+		await authStore.init();
 
-  const authenticated = authStore.isAuthenticated();
-  console.log('[NEW] requiredAuthGuard — isAuthenticated:', authenticated);
+		if (!authStore.isAuthenticated()) {
+			return router.createUrlTree(['/auth/sign-in']);
+		}
 
-  if (authenticated) {
-    return true;
-  }
+		if (options?.role != null) {
+			const userRole = authStore.role();
+			if (userRole !== options.role) {
+				return router.createUrlTree(['/auth/sign-in']);
+			}
+		}
 
-  return router.createUrlTree(['/auth/sign-in']);
-};
+		return true;
+	};
+}

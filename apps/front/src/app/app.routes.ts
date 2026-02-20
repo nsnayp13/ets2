@@ -5,72 +5,13 @@ import { EmptyLayoutComponent } from './shared/layouts/empty-layout/empty-layout
 import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
 import { ProductResolver } from './pages/site/product-page/product.resolver';
-import { SiteLayoutComponent } from './layout/site-layout';
-import { AdminLayoutComponent } from './layout/admin-layout';
-import { requiredAuthGuard } from './layout/guards';
 
 export const appRoutes: Route[] = [
-	// ── SiteLayout: один экземпляр для всех публичных страниц ─
 	{
 		path: 'layout',
-		component: SiteLayoutComponent,
-		children: [
-			{
-				path: 'main',
-				loadComponent: () =>
-					import('./layout/site-layout/pages/main-page/main-page.component').then(
-						m => m.MainPageComponent,
-					),
-			},
-			{
-				path: 'offers/:brand/:article',
-				canActivate: [requiredAuthGuard],
-				loadComponent: () =>
-					import('./layout/site-layout/pages/offer-page/offer-page.component').then(
-						m => m.OfferPageComponent,
-					),
-			},
-			{
-				path: 'baskets',
-				canActivate: [requiredAuthGuard],
-				loadComponent: () =>
-					import('./layout/site-layout/pages/baskets-page/baskets-page.component').then(
-						m => m.BasketsPageComponent,
-					),
-			},
-			{
-				path: 'settlements',
-				canActivate: [requiredAuthGuard],
-				loadComponent: () =>
-					import('./layout/site-layout/pages/settlements-page/settlements-page.component').then(
-						m => m.SettlementsPageComponent,
-					),
-			},
-			{
-				path: 'orders',
-				canActivate: [requiredAuthGuard],
-				loadComponent: () =>
-					import('./layout/site-layout/pages/orders-page/orders-page.component').then(
-						m => m.OrdersPageComponent,
-					),
-			},
-		],
+		loadChildren: () => import('./layout/layout.routes').then(m => m.layoutRoutes),
 	},
-	// ── AdminLayout ──────────────────────────────────────
-	{
-		path: 'layout/admin',
-		component: AdminLayoutComponent,
-		canActivate: [requiredAuthGuard],
-		children: [
-			{
-				path: '',
-				loadComponent: () =>
-					import('./layout/admin-layout/pages/admin-page/admin-page.component').then(
-						m => m.AdminPageComponent,
-					),
-			},
-		],
-	},
+
 	{
 		path: 'auth',
 		canActivate: [NoAuthGuard],

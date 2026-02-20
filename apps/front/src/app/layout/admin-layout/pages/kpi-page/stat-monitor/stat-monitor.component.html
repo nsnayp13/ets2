@@ -1,0 +1,115 @@
+<div
+  style="
+    display: flex;
+    width: 100%;
+    background: #fff;
+    padding: 32px;
+    column-gap: 32px;
+    height: 100%;
+  "
+>
+  <div style="width: 150px; max-width: 150px; box-sizing: border-box">
+    <select
+      style="margin-bottom: 32px; background: #e8e8e8; width: 100%; max-width: 100%; box-sizing: border-box"
+      class="form-control"
+      (change)="selectSection($event)"
+    >
+      <option [value]="">Все</option>
+      <option *ngFor="let option of treeSections" [value]="option.id">
+        {{ option.title }}
+      </option>
+    </select>
+
+    <div>
+      <div
+        style="
+          position: relative;
+          margin-bottom: 0;
+          min-height: 120px;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+        "
+      >
+        <i
+          class="fa fa-calendar-o"
+          aria-hidden="true"
+          style="font-size: 100px"
+        ></i>
+        <div style="position: absolute; top: 34px">
+          <div style="text-align: center; font-size: 12px">{{ monthName }}</div>
+          <div style="font-size: 40px; line-height: 34px; text-align: center">
+            {{ date.getDate() }}
+          </div>
+        </div>
+      </div>
+
+      <div
+        style="
+          margin-top: 48px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        "
+      >
+        <div style="font-size: 16px; position: relative; left: -32px; top: 19px">
+          {{ workDays.workDays }}
+        </div>
+        <div
+          style="
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: flex-end;
+          "
+        >
+          <div>
+            <div
+              *ngFor="let i of workDays.w1"
+              style="
+                height: 8px;
+                width: 8px;
+                border-right: 1px solid #a6a6a6;
+                border-bottom: 1px solid #a6a6a6;
+              "
+            ></div>
+          </div>
+          <div style="margin-left: 4px">
+            <div
+              style="
+                font-size: 16px;
+                position: relative;
+                left: -40px;
+                top: 20px;
+              "
+            >
+              {{ workDays.workDays - workDays.restWorkDays }}
+            </div>
+            <div
+              *ngFor="let i of workDays.w2"
+              style="
+                height: 8px;
+                width: 9px;
+                background: #474747;
+                border-bottom: 1px solid #474747;
+              "
+            ></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ittWrap" style="overflow-y: scroll; height: 100%">
+    <div class="itt" *ngFor="let item of data">
+      <ets-stat-monitor-user
+        (visibleChange)="onVisibleChange($event)"
+        [tableVisible]="getVisible(item.userId)"
+        [users]="managers"
+        [data]="item"
+        style="display: flex; width: 100%"
+      ></ets-stat-monitor-user>
+    </div>
+  </div>
+</div>

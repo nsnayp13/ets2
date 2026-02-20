@@ -325,6 +325,7 @@ export * from './user/user-tg.entity';
 export * from './user/user.mapper';
 export * from './user/user.repository';
 export * from './user/user-access-department.entity';
+export * from './user/user-access-division.entity';
 
 // User-ext module
 export * from './user-ext/user-ext.entity';

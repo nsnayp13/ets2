@@ -1,0 +1,17 @@
+.ittWrap {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-content: baseline;
+  width: calc(100% - 150px);
+  background: #fff;
+  column-gap: 32px;
+}
+.itt {
+  display: flex;
+  max-width: 620px;
+  min-width: 600px;
+  width: 47%;
+  float: left;
+  margin-bottom: 32px;
+}

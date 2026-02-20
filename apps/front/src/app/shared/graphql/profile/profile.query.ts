@@ -4,6 +4,7 @@ export const GET_PROFILE = gql`
 	query profile {
 		profile {
 			accountId
+			userId
 			email
 			role
 			componentRights {

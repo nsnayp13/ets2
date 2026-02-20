@@ -17,7 +17,7 @@ export { accountIdInterceptor } from './interceptors';
 export { HeaderComponent } from './site-layout';
 
 // ── Guards ───────────────────────────────────────────────
-export { requiredAuthGuard, accountRequiredGuard, basketReadyGuard } from './guards';
+export { requiredAuthGuard } from './guards';
 
 // ── Models ───────────────────────────────────────────────
 export type { ProfileModel } from './models';

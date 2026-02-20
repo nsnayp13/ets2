@@ -1,0 +1,589 @@
+<!-- Шаблон ячейки «Клиент» — название с ссылкой на etsgroup.ru/admin/client/company_department_id -->
+<ng-template #companyNameTpl let-data>
+	<a
+		[href]="getClientLink(data.company_department_id)"
+		target="_blank"
+		rel="noopener noreferrer"
+		style="color: #005fa4; text-decoration: underline; font-weight: 500"
+	>
+		{{ data.company_name || '—' }}
+	</a>
+</ng-template>
+
+<!-- Шаблон ячейки «Выполнение» — прогресс-бар как в etsgroup9 -->
+<ng-template #planDonePercentTpl let-data>
+	<div style="display: flex; align-items: center; gap: 6px; width: 100%">
+		<div
+			style="
+				flex: 1;
+				min-width: 40px;
+				height: 14px;
+				background: #eee;
+				border-radius: 2px;
+				overflow: hidden;
+			"
+		>
+			<div
+				[style.width.%]="
+					(data?.planDonePercent ?? 0) > 100 ? 100 : (data?.planDonePercent ?? 0)
+				"
+				style="
+					height: 100%;
+					background: #5cb85c;
+					border-radius: 2px;
+					transition: width 0.2s;
+				"
+			></div>
+		</div>
+		<span style="white-space: nowrap; font-size: 12px">{{ data?.planDonePercent ?? 0 }}%</span>
+	</div>
+</ng-template>
+
+<div style="display: flex; flex-direction: column; width: 100%">
+	<div style="display: flex; flex-direction: row; width: 100%; gap: 12px">
+		<div style="display: flex; flex-direction: column; width: 100px">
+			<div>
+				<img
+					[src]="avatarSrc()"
+					style="width: 100%; border-radius: 50%; width: 100px; height: 100px"
+					alt=""
+				/>
+			</div>
+			<div
+				style="
+					text-align: center;
+					font-size: 23px;
+					font-weight: bold;
+					color: #b5b5b5;
+					cursor: pointer;
+				"
+				(click)="toggle()"
+			>
+				<i
+					class="fa"
+					[ngClass]="{
+						'fa-chevron-right': !tableVisible,
+						'fa-chevron-down': tableVisible,
+					}"
+				></i>
+			</div>
+		</div>
+		<div style="display: flex; flex-direction: column; width: 100%">
+			<div style="font-size: 23px">{{ data.manager?.fullName }}</div>
+			<div style="display: flex; flex-direction: row; width: 100%; gap: 12px">
+				<div style="display: flex; flex-direction: column; width: 70%">
+					<div style="display: flex; flex-direction: row; justify-content: space-between">
+						<div>
+							<span style="color: #767676; margin-right: 8px; font-size: 12px">
+								{{ data.clientsWithPotential }}
+							</span>
+							<span style="color: #a6a6a6; font-size: 12px">Потенциал</span>
+						</div>
+						<div style="padding-right: 10px">
+							<span style="color: #767676; margin-right: 8px; font-size: 12px">
+								{{ data.clientsWithPlan }}
+							</span>
+							<span style="color: #a6a6a6; font-size: 12px">План</span>
+						</div>
+					</div>
+
+					<div
+						style="
+							display: flex;
+							flex-direction: row;
+							justify-content: space-between;
+							background-color: #005fa4;
+							color: #fff;
+							font-size: 19px;
+							align-items: center;
+							height: 25px;
+							gap: 30px;
+						"
+					>
+						<div style="text-align: right; width: 40%">
+							{{ data.potential | numberFormat }}
+						</div>
+						<div style="width: 20%"></div>
+						<div style="text-align: right; width: 40%; padding-right: 10px">
+							{{ data.plan | numberFormat }}
+						</div>
+					</div>
+
+					<div
+						style="
+              display: flex;
+              flex-direction: row;
+              gap: 2px;
+              max-width: 101%;
+              width: {{ data.percents[2] }}%;
+            "
+					>
+						<div
+							style="
+                height: 8px;
+                background-color: #79b678;
+                width: {{ data.percents[0] }}%;
+              "
+						></div>
+						<div
+							style="
+                height: 8px;
+                background-color: #f0ad4e;
+                width: {{ data.percents[1] }}%;
+              "
+						></div>
+					</div>
+
+					<div style="display: flex; flex-direction: row; gap: 30px">
+						<div style="width: 40%">
+							<div style="width: 100%; display: flex; justify-content: space-between">
+								<span style="color: #767676; margin-right: 8px; font-size: 12px">
+									{{ data.clientsWithOrder }}
+								</span>
+								<span style="font-size: 19px">{{ data.fact | numberFormat }}</span>
+							</div>
+							<div style="text-align: right; width: 100%">
+								<span
+									style="
+										color: #a6a6a6;
+										font-size: 12px;
+										position: relative;
+										top: -5px;
+									"
+								>
+									Факт
+								</span>
+							</div>
+						</div>
+						<div
+							style="
+								width: 20%;
+								display: flex;
+								justify-content: flex-start;
+								position: relative;
+								top: 4px;
+								align-items: center;
+								flex-direction: column;
+							"
+						>
+							<div style="position: relative">
+								<img [src]="scaleImage" style="width: 50px" alt="" />
+								<div
+									style="
+										display: block;
+										width: 38px;
+										height: 38px;
+										position: absolute;
+										top: 9px;
+										left: 5px;
+										transform: rotate(0deg);
+									"
+									[ngStyle]="{ transform: 'rotate(' + data.percDeg + 'deg)' }"
+								>
+									<img
+										[src]="arrowImage"
+										style="
+											width: 30px;
+											transform: rotate(-153deg);
+											display: block;
+											position: relative;
+											top: 7px;
+											left: -6px;
+										"
+										alt=""
+									/>
+								</div>
+							</div>
+							<div
+								style="
+									color: #462424;
+									font-weight: bold;
+									font-size: 20px;
+									position: relative;
+									top: 2px;
+									text-align: center;
+								"
+							>
+								{{ data.planDonePercent }} %
+							</div>
+						</div>
+						<div style="width: 40%; padding-right: 10px">
+							<div style="text-align: right">
+								<span style="font-size: 19px">
+									{{ data.forecast | numberFormat }}
+								</span>
+							</div>
+							<div style="text-align: right">
+								<span
+									style="
+										color: #a6a6a6;
+										font-size: 12px;
+										position: relative;
+										top: -5px;
+									"
+								>
+									Прогноз
+								</span>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div style="width: 30%">
+					<div style="text-align: center">{{ data.planTodayDonePercent }} %</div>
+					<div style="background: #eee; width: 100%; max-width: 100%; margin-bottom: 4px">
+						<div
+							style="
+                background: #337ab7;
+                width: {{ data.planTodayDonePercent }}%;
+                max-width: 100%;
+                height: 21px;
+              "
+						></div>
+					</div>
+					<div
+						style="
+							width: 100%;
+							height: 8px;
+							display: flex;
+							flex-direction: row;
+							position: relative;
+						"
+					>
+						<div style="background: #1d9722; width: 100%; height: 8px"></div>
+						<div style="background: #d4473e; width: 100%; height: 8px"></div>
+						<div
+							style="
+                position: absolute;
+                top: 0;
+                max-width: 100%;
+                width: {{ data.pdzPercent }}%;
+              "
+						>
+							<i
+								class="fa fa-caret-right"
+								style="
+									font-size: 22px;
+									text-shadow: 0px 0px 3px #fff;
+									position: relative;
+									float: right;
+									top: -7px;
+									right: -5px;
+								"
+								[ngStyle]="{
+									transform:
+										data.pdzPercent < 50 ? 'rotate(180deg)' : 'rotate(0deg)',
+								}"
+							></i>
+						</div>
+					</div>
+					<div style="text-align: center">{{ data.pdzNow | numberFormat }}</div>
+					<div
+						style="text-align: center; font-weight: bold; color: green; cursor: pointer"
+					>
+						<a (click)="gotoSaleSumUser(data.manager?.id ?? 0)" style="cursor: pointer">
+							{{ data.percent | numberFormat }} %
+						</a>
+					</div>
+					<div
+						style="text-align: center; font-weight: bold; color: green; cursor: pointer"
+					>
+						<a
+							(click)="gotoInvoiceReceivedFalse(data.manager?.id ?? 0)"
+							style="cursor: pointer"
+						>
+							<span style="color: #ff4444">
+								{{ data.invoice_received_false | numberFormat }}
+							</span>
+							/
+							{{
+								data.invoice_received + data.invoice_received_false | numberFormat
+							}}.
+							{{
+								100 -
+									(data.invoice_received_false /
+										(data.invoice_received + data.invoice_received_false)) *
+										100 | numberFormat
+							}}%
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Таблица через dx-extended (ets-dx-data-grid-extended) -->
+	<div *ngIf="tableVisible" style="margin-top: 12px; height: 400px; min-height: 200px">
+		<ets-dx-data-grid-extended
+			[showCalendar]="false"
+			[showStateManager]="false"
+			[loading]="tableLoading"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+
+	<div *ngIf="data?.reportResponsible" style="display: flex; flex-direction: row; gap: 12px">
+		<div style="width: 100px">
+			<div
+				style="
+					text-align: center;
+					font-size: 23px;
+					font-weight: bold;
+					color: #b5b5b5;
+					cursor: pointer;
+				"
+				(click)="toggle2()"
+			>
+				<i
+					class="fa"
+					[ngClass]="{
+						'fa-chevron-right': !tableVisible2,
+						'fa-chevron-down': tableVisible2,
+					}"
+				></i>
+			</div>
+		</div>
+		<div style="display: flex; flex-direction: column; width: calc(100% - 100px)">
+			<div
+				style="
+					width: 100%;
+					height: 10px;
+					background: #eee;
+					display: flex;
+					flex-direction: row;
+				"
+			>
+				<div
+					style="
+            min-width: 30px;
+            max-width: 33.3%;
+            width: {{ (data?.reportResponsible?.callsOff ?? 1) / 3 }}%;
+            background: green;
+            height: 10px;
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+          "
+				>
+					<div
+						style="
+							width: auto;
+							display: block;
+							float: left;
+							border-radius: 4px;
+							position: absolute;
+							top: 10px;
+						"
+					>
+						{{ data?.reportResponsible?.callsOff }}%
+					</div>
+				</div>
+				<div
+					style="
+            min-width: 30px;
+            max-width: 33.3%;
+            width: {{ (data?.reportResponsible?.fillsOff ?? 1) / 3 }}%;
+            background: red;
+            height: 10px;
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+          "
+				>
+					<div
+						style="
+							width: auto;
+							display: block;
+							float: left;
+							border-radius: 4px;
+							position: absolute;
+							top: 10px;
+						"
+					>
+						{{ data?.reportResponsible?.fillsOff }}%
+					</div>
+				</div>
+				<div
+					style="
+            min-width: 30px;
+            max-width: 33.3%;
+            width: {{ (data?.reportResponsible?.sellsOff ?? 1) / 3 }}%;
+            background: #f0ad4e;
+            height: 10px;
+            position: relative;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+          "
+				>
+					<div
+						style="
+							width: auto;
+							display: block;
+							float: left;
+							border-radius: 4px;
+							position: absolute;
+							top: 10px;
+						"
+					>
+						{{ data?.reportResponsible?.sellsOff }}%
+					</div>
+				</div>
+			</div>
+
+			<div
+				*ngIf="tableVisible2"
+				style="
+					width: 100%;
+					display: flex;
+					flex-direction: column;
+					gap: 8px;
+					margin-top: 16px;
+					font-size: 14px;
+				"
+			>
+				<div style="">
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%"><b>Показатель</b></div>
+						<div style="width: 16%"><b>План</b></div>
+						<div style="width: 16%"><b>Факт</b></div>
+						<div style="width: 16%"><b>Откл</b></div>
+					</div>
+				</div>
+
+				<div style="border: 1px solid green">
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Новых клиентов</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNewPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNew | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNewOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Созвонов с действующими клиентами</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.callsClientsFDMPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.callsClientsFDM | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.callsClientsFDMOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Встречи с клиентами в тек месяце</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.meetingsPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.meetings | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.meetingsOff | numberFormat }}%
+						</div>
+					</div>
+				</div>
+
+				<div style="border: 1px solid red">
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Заведенный потенциал в тек месяце</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialPositivePlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialPositive | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialPositiveOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Выбывший потенциал в тек месяце</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialNegativePlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialNegative | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialNegativeOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Соответствие потенциала и продаж</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialFillPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialFill | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.potentialFillOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Заполнение полей карточек клиента</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNowUnfilledPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNowUnfilled | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.clientsNowUnfilledOff | numberFormat }}%
+						</div>
+					</div>
+				</div>
+				<div style="border: 1px solid #f0ad4e">
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Продажи новым клиентам</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.realizationClientsNewPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.realizationClientsNew | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.realizationClientsNewOff | numberFormat }}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Сумма покупок по новым клиентам</div>
+						<div style="width: 16%">
+							{{
+								data?.reportResponsible?.realizationClientsNewSumPlan | numberFormat
+							}}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.realizationClientsNewSum | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{
+								data?.reportResponsible?.realizationClientsNewSumOff | numberFormat
+							}}%
+						</div>
+					</div>
+					<div style="display: flex; flex-direction: row; width: 100%">
+						<div style="width: 50%">Удержание наценки свыше 40%</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.marginPlan | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.margin | numberFormat }}
+						</div>
+						<div style="width: 16%">
+							{{ data?.reportResponsible?.marginOff | numberFormat }}%
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>

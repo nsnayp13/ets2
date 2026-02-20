@@ -1999,6 +1999,7 @@ export type OfferCalculated = {
   hitId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор оффера (предложения) */
   id: Scalars['Float']['output'];
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   /** Признак, что товар доступен к продаже (актуален, есть в наличии, склад активен) */
   inSale: Scalars['Boolean']['output'];
   /** Признак актуальности цены товара */
@@ -2035,6 +2036,8 @@ export type OfferCalculatedDelivery = {
 
 export type OfferCalculatedPricelist = {
   __typename?: 'OfferCalculatedPricelist';
+  /** ID направления (department/партнёр склада) для группировки авиа по направлениям */
+  departmentId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор прайс-листа (склада) */
   id: Scalars['Float']['output'];
   /** Признак, что это наш (ЕТС) склад */
@@ -2529,6 +2532,7 @@ export type ProductOffer = {
   associated?: Maybe<Array<ProductStockModel>>;
   complexReplaces?: Maybe<Array<ComplexReplace>>;
   images: Array<ProductImage>;
+  inCatalogs?: Maybe<Scalars['Boolean']['output']>;
   kits?: Maybe<Array<Kit>>;
   offers: Array<OfferCalculated>;
   params?: Maybe<Array<ProductParam>>;

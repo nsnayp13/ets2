@@ -5,7 +5,7 @@
 
 Чтобы собирались стили
 "node_modules/devextreme/dist/css/dx.light.css",
-"src/styles.scss"
+"src/styles.css"
 
 # Creating Web Components in Angular 17 with Angular Elements
 

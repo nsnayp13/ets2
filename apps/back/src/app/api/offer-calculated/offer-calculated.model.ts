@@ -14,6 +14,11 @@ export class OfferCalculatedDelivery {
 
 @ObjectType()
 export class OfferCalculatedPricelist {
+	@Field(() => Number, {
+		nullable: true,
+		description: 'ID направления (department/партнёр склада) для группировки авиа по направлениям',
+	})
+	departmentId?: number | null;
 	@Field(() => Number, { description: 'Идентификатор прайс-листа (склада)' })
 	id: number;
 	@Field(() => Boolean, { description: 'Признак, что это наш (ЕТС) склад' })
@@ -126,4 +131,8 @@ export class OfferCalculated implements OfferCalculatedType {
 
 	@Field(() => Number, { nullable: true, description: 'Идентификатор пробоя если есть' })
 	hitId?: number;
+
+	/** Признак наличия товара (productId) в каталогах (catalog). Резолвится через FieldResolver. */
+	@Field(() => Boolean, { nullable: true })
+	inCatalogs?: boolean;
 }

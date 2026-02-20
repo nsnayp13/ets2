@@ -43,9 +43,9 @@ import { AuthStore } from '../stores';
     AccountHashRoutingService,
   ],
   template: `
-    <div class="site-layout">
+    <div class="site-layout ">
       <app-header />   
-      <main class="site-layout__content pt-14 px-0 py-4 md:px-6 md:py-6">
+      <main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  mt-[73px]">
       <div class="max-w-7xl mx-auto flex flex-col w-full gap-4">
         <img class="w-full" src="https://siteapi.etsgroup.ru/media/images/site/%D0%91%D0%B0%D0%BD%D0%B5%D1%80_%D0%B1%D0%BE%D0%BD%D1%83%D1%81%D0%BD%D0%B0%D1%8F%2030.jpg" alt="" />
         <router-outlet />

@@ -7,6 +7,7 @@ import { gql } from 'apollo-angular';
 export const GET_PRODUCT_OFFER = gql`
   query NEW_ProductOffer($productId: Float!, $hitId: Int, $basketId: Float) {
     productOffer(productId: $productId, hitId: $hitId, basketId: $basketId) {
+      inCatalogs
       product {
         id
         brand
@@ -22,6 +23,7 @@ export const GET_PRODUCT_OFFER = gql`
         crossGroupId
         rest
         inSale
+        inCatalogs
         isActual
         loyaltyScope
         multyQty

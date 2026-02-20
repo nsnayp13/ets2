@@ -21,10 +21,10 @@
 						"outputPath": "dist/ets-dex-table",
 						"browser": "src/main.ts",
 						"tsConfig": "tsconfig.app.json",
-						"inlineStyleLanguage": "scss",
+						"inlineStyleLanguage": "css",
 						"styles": [
 							"node_modules/devextreme/dist/css/dx.light.css",
-							"src/styles.scss"
+							"src/styles.css"
 						],
 						"externalDependencies": [],
 						"extractLicenses": false
@@ -85,7 +85,7 @@
 						],
 						"styles": [
 							"@angular/material/prebuilt-themes/rose-red.css",
-							"src/styles.scss"
+							"src/styles.css"
 						],
 						"scripts": []
 					}

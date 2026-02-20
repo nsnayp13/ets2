@@ -53,6 +53,7 @@ export function mapOfferCalculatedToOutput(offer: OfferCalculatedInterface): Off
 		},
 		pricelist: {
 			id: offer.pricelist.id,
+			departmentId: offer.pricelist.departmentId,
 			isEts: offer.pricelist.isEts,
 			probability: offer.pricelist.probability,
 			name: offer.pricelist.name,

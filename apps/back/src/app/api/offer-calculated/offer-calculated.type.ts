@@ -18,6 +18,7 @@ export type OfferCalculatedType = {
 	};
 	pricelist: {
 		id: number;
+		departmentId?: number | null;
 		isEts: boolean;
 		probability: number;
 		name: string;

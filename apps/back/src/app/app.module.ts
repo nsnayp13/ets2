@@ -36,6 +36,7 @@ import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
 import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
 import { ComponentResolver } from './api/component/component.resolver';
+import { RefundBrandResponsibleResolver } from './api/refund-brand-responsible/refund-brand-responsible.resolver';
 import { ComponentOutputMapper } from './api/component/mappers/component-output.mapper';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
@@ -74,7 +75,9 @@ import { CompanyResolver } from './api/company/company.resolver';
 
 import { PricelistResolver } from './api/pricelist/pricelist.resolver';
 import { PricelistFileController } from './api/pricelist/pricelist-file.controller';
+import { RefundBrandDocumentFileController } from './api/refund-brand-responsible/refund-brand-document-file.controller';
 import { PricelistFileService } from './api/pricelist/pricelist-file.service';
+import { RefundBrandDocumentFileService } from './api/refund-brand-responsible/refund-brand-document-file.service';
 import { FileController } from './api/file/file.controller';
 import { FileService } from './api/file/file.service';
 import { UserImgController } from './api/user-img/user-img.controller';
@@ -294,21 +297,28 @@ import { PubSubModule } from './pubsub/pubsub.module';
 						const { req, res, connection, extra } = opts;
 						// graphql-ws: opts = Context с extra, connectionParams (без connection)
 						// Apollo: opts = { connection, extra }
-						const wsExtra = (extra ?? (connection as Record<string, unknown>)?.extra) as
+						const wsExtra = (extra ??
+							(connection as Record<string, unknown>)?.extra) as
 							| { req?: { headers?: Record<string, string>; account?: unknown } }
 							| undefined;
-						const connectionParams =
-							(opts.connectionParams ?? (connection as Record<string, unknown>)?.connectionParams) as
-								| Record<string, string>
-								| undefined;
+						const connectionParams = (opts.connectionParams ??
+							(connection as Record<string, unknown>)?.connectionParams) as
+							| Record<string, string>
+							| undefined;
 
 						if (wsExtra || connectionParams) {
 							let reqForCtx = wsExtra?.req;
 							if (!reqForCtx?.headers && connectionParams) {
 								reqForCtx = {
 									headers: {
-										authorization: connectionParams.Authorization ?? connectionParams.authorization ?? '',
-										'account-id': connectionParams['Account-Id'] ?? connectionParams['account-id'] ?? '',
+										authorization:
+											connectionParams.Authorization ??
+											connectionParams.authorization ??
+											'',
+										'account-id':
+											connectionParams['Account-Id'] ??
+											connectionParams['account-id'] ??
+											'',
 									},
 								};
 							}
@@ -408,6 +418,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		OfferRequestController,
 		UserImgController,
 		ProductReportController,
+		RefundBrandDocumentFileController,
 	],
 	providers: [
 		AuthGuard,
@@ -420,6 +431,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		DepartmentMapResolver,
 		DepartmentMapOutputMapper,
 		ComponentResolver,
+		RefundBrandResponsibleResolver,
 		ComponentOutputMapper,
 		CurrencyResolver,
 		CurrencyOutputMapper,
@@ -467,6 +479,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		PricelistResolver,
 		PricelistFileService,
 		FileService,
+		RefundBrandDocumentFileService,
 		PriceListUploadResolver,
 		PriceListUploadDataLoader,
 		UserExtDataLoader,

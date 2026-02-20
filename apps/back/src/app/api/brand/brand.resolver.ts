@@ -21,12 +21,20 @@ export class BrandResolver {
 	): Promise<BrandOutput[]> {
 		const qb = this.brandRepository.createQueryBuilder('b');
 
-		if (filter?.code) {
-			qb.andWhere({ code: { $like: `%${filter.code}%` } });
-		}
+		// Если переданы оба фильтра (обычно они одинаковые для поиска), используем OR логику через raw SQL
+		if (filter?.code && filter?.name) {
+			const searchText = filter.code; // Используем один текст для поиска
+			// Используем raw SQL для OR условий, так как QueryBuilder может не поддерживать $or напрямую
+			qb.where('(b.code ILIKE ? OR b.name ILIKE ?)', [`%${searchText}%`, `%${searchText}%`]);
+		} else {
+			// Если передан только один фильтр, используем его
+			if (filter?.code) {
+				qb.where({ code: { $like: `%${filter.code}%` } });
+			}
 
-		if (filter?.name) {
-			qb.andWhere({ name: { $like: `%${filter.name}%` } });
+			if (filter?.name) {
+				qb.where({ name: { $like: `%${filter.name}%` } });
+			}
 		}
 
 		const entities = await qb.getResult();

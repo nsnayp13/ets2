@@ -1619,6 +1619,7 @@ type Mutation {
   createOzonBonus(bonusPersonId: ID!, notifyBySms: Boolean, points: Int!, reason: String!): OzonBonusHistory!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
+  createRefundBrandResponsible(input: RefundBrandResponsibleCreateInput!): RefundBrandResponsibleOutput!
   createTask(input: TaskCreateInput!): TaskOutput!
   createUser(input: UserCreateInput!): UserOutput!
   deleteClientPotentialQuery(id: Float!): Boolean!
@@ -1628,6 +1629,8 @@ type Mutation {
   deleteOzon(id: ID!): Boolean!
   deleteOzonBrandRate(id: ID!): Boolean!
   deleteOzonDepartment(id: ID!): Boolean!
+  deleteRefundBrandResponsible(id: Int!): Boolean!
+  deleteRefundDocument(id: Int!): Boolean!
   deleteTableState(id: Int!): Boolean!
   deleteTask(id: String!): Boolean!
   deleteUser(id: Int!): Boolean!
@@ -1653,8 +1656,10 @@ type Mutation {
   updateOzonBrandRate(input: OzonBrandRateUpdateInput!): OzonBrandRateOutput!
   updateOzonDepartment(input: OzonDepartmentUpdateInput!): OzonDepartmentOutput!
   updatePricelist(input: PriceListUpdateInput!): PriceListOutput!
+  updateRefundBrandResponsible(input: RefundBrandResponsibleUpdateInput!): RefundBrandResponsibleOutput!
   updateTask(input: TaskUpdateInput!): TaskOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
+  uploadRefundDocument(input: RefundDocumentUploadInput!): RefundDocumentOutput!
 }
 
 type OfferCalculated {
@@ -2357,6 +2362,8 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
+  refundBrandResponsibles: [RefundBrandResponsibleOutput!]!
+  refundDocuments(refundBrandResponsibleId: Int): [RefundDocumentOutput!]!
   role(id: Int!): RoleOutput
   roles(moduleId: Int): [RoleOutput!]!
 
@@ -2463,6 +2470,52 @@ input RealizationSummaryFilterInputClientCtx {
 
   """Filter by authors (resolved to authorIds before query)"""
   user: UserFilterInput
+}
+
+type RefundBrandResponsibleBrandOutput {
+  code: String
+  id: Int!
+  name: String!
+}
+
+input RefundBrandResponsibleCreateInput {
+  brandId: Int!
+  userId: Int!
+}
+
+type RefundBrandResponsibleOutput {
+  brand: RefundBrandResponsibleBrandOutput!
+  brandId: Int!
+  id: Int!
+  user: RefundBrandResponsibleUserOutput!
+  userId: Int!
+}
+
+input RefundBrandResponsibleUpdateInput {
+  brandId: Int!
+  id: Int!
+  userId: Int!
+}
+
+type RefundBrandResponsibleUserOutput {
+  email: String
+  id: Int!
+  lastName: String
+  name: String
+  secondName: String
+}
+
+type RefundDocumentOutput {
+  fileName: String!
+  filePath: String
+  id: Int!
+  refundBrandResponsibleId: Int!
+}
+
+input RefundDocumentUploadInput {
+  fileName: String!
+  filePath: String!
+  refundBrandResponsibleId: Int!
 }
 
 type RefundRequestModel {

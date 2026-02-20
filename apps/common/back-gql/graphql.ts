@@ -1626,6 +1626,7 @@ export type Mutation = {
   createOzonBonus: OzonBonusHistory;
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
+  createRefundBrandResponsible: RefundBrandResponsibleOutput;
   createTask: TaskOutput;
   createUser: UserOutput;
   deleteClientPotentialQuery: Scalars['Boolean']['output'];
@@ -1635,6 +1636,8 @@ export type Mutation = {
   deleteOzon: Scalars['Boolean']['output'];
   deleteOzonBrandRate: Scalars['Boolean']['output'];
   deleteOzonDepartment: Scalars['Boolean']['output'];
+  deleteRefundBrandResponsible: Scalars['Boolean']['output'];
+  deleteRefundDocument: Scalars['Boolean']['output'];
   deleteTableState: Scalars['Boolean']['output'];
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
@@ -1660,8 +1663,10 @@ export type Mutation = {
   updateOzonBrandRate: OzonBrandRateOutput;
   updateOzonDepartment: OzonDepartmentOutput;
   updatePricelist: PriceListOutput;
+  updateRefundBrandResponsible: RefundBrandResponsibleOutput;
   updateTask: TaskOutput;
   updateUser: UserOutput;
+  uploadRefundDocument: RefundDocumentOutput;
 };
 
 
@@ -1802,6 +1807,11 @@ export type MutationCreatePricelistIn1CArgs = {
 };
 
 
+export type MutationCreateRefundBrandResponsibleArgs = {
+  input: RefundBrandResponsibleCreateInput;
+};
+
+
 export type MutationCreateTaskArgs = {
   input: TaskCreateInput;
 };
@@ -1844,6 +1854,16 @@ export type MutationDeleteOzonBrandRateArgs = {
 
 export type MutationDeleteOzonDepartmentArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteRefundBrandResponsibleArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteRefundDocumentArgs = {
+  id: Scalars['Int']['input'];
 };
 
 
@@ -1976,6 +1996,11 @@ export type MutationUpdatePricelistArgs = {
 };
 
 
+export type MutationUpdateRefundBrandResponsibleArgs = {
+  input: RefundBrandResponsibleUpdateInput;
+};
+
+
 export type MutationUpdateTaskArgs = {
   input: TaskUpdateInput;
 };
@@ -1983,6 +2008,11 @@ export type MutationUpdateTaskArgs = {
 
 export type MutationUpdateUserArgs = {
   input: UserUpdateInput;
+};
+
+
+export type MutationUploadRefundDocumentArgs = {
+  input: RefundDocumentUploadInput;
 };
 
 export type OfferCalculated = {
@@ -2693,6 +2723,8 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   products: Array<ProductOutput>;
   profile: ProfileModel;
+  refundBrandResponsibles: Array<RefundBrandResponsibleOutput>;
+  refundDocuments: Array<RefundDocumentOutput>;
   role?: Maybe<RoleOutput>;
   roles: Array<RoleOutput>;
   /** Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта. */
@@ -3020,6 +3052,11 @@ export type QueryProductsArgs = {
 };
 
 
+export type QueryRefundDocumentsArgs = {
+  refundBrandResponsibleId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
 export type QueryRoleArgs = {
   id: Scalars['Int']['input'];
 };
@@ -3147,6 +3184,56 @@ export type RealizationSummaryFilterInputClientCtx = {
   sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by authors (resolved to authorIds before query) */
   user?: InputMaybe<UserFilterInput>;
+};
+
+export type RefundBrandResponsibleBrandOutput = {
+  __typename?: 'RefundBrandResponsibleBrandOutput';
+  code?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type RefundBrandResponsibleCreateInput = {
+  brandId: Scalars['Int']['input'];
+  userId: Scalars['Int']['input'];
+};
+
+export type RefundBrandResponsibleOutput = {
+  __typename?: 'RefundBrandResponsibleOutput';
+  brand: RefundBrandResponsibleBrandOutput;
+  brandId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+  user: RefundBrandResponsibleUserOutput;
+  userId: Scalars['Int']['output'];
+};
+
+export type RefundBrandResponsibleUpdateInput = {
+  brandId: Scalars['Int']['input'];
+  id: Scalars['Int']['input'];
+  userId: Scalars['Int']['input'];
+};
+
+export type RefundBrandResponsibleUserOutput = {
+  __typename?: 'RefundBrandResponsibleUserOutput';
+  email?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  lastName?: Maybe<Scalars['String']['output']>;
+  name?: Maybe<Scalars['String']['output']>;
+  secondName?: Maybe<Scalars['String']['output']>;
+};
+
+export type RefundDocumentOutput = {
+  __typename?: 'RefundDocumentOutput';
+  fileName: Scalars['String']['output'];
+  filePath?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  refundBrandResponsibleId: Scalars['Int']['output'];
+};
+
+export type RefundDocumentUploadInput = {
+  fileName: Scalars['String']['input'];
+  filePath: Scalars['String']['input'];
+  refundBrandResponsibleId: Scalars['Int']['input'];
 };
 
 export type RefundRequestModel = {

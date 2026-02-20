@@ -80,6 +80,9 @@ import { RefundRequestEntity } from './refund-request/refund-request.entity';
 import { RefundRequestProductsEntity } from './refund-request/refund-request-products.entity';
 import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
+import { RefundBrandResponsibleEntity } from './refund/refund-brand-responsible.entity';
+import { RefundDocumentEntity } from './refund/refund-document.entity';
+import { RefundBrandDocumentEntity } from './refund/refund-brand-document.entity';
 import { OffersOutgoingEntity } from './offer/offers-outgoing.entity';
 import { LoyaltyRewardEntity } from './loyalty/reward/loyalty-reward.entity';
 import { OutboxTaskEntity } from './outbox-task/domain/outbox-task.entity';
@@ -197,6 +200,9 @@ export const ALL_ENTITIES = [
 	RefundRequestProductsEntity,
 	RefundRequestReasonEntity,
 	RefundRequestStatusEntity,
+	RefundBrandResponsibleEntity,
+	RefundDocumentEntity,
+	RefundBrandDocumentEntity,
 	OffersOutgoingEntity,
 	OutboxTaskEntity,
 	WarehouseEntity,

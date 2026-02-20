@@ -969,6 +969,44 @@
         ]
       }
     },
+    "/api/refund/documents/upload": {
+      "post": {
+        "operationId": "RefundBrandDocumentFileController_uploadFiles",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "description": "Upload refund brand document files",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    }
+                  },
+                  "refundBrandResponsibleId": {
+                    "type": "number"
+                  }
+                },
+                "$ref": "#/components/schemas/"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Refund Brand Documents"
+        ]
+      }
+    },
     "/metrics": {
       "get": {
         "operationId": "MetricsController_getMetrics",

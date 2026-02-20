@@ -66,8 +66,12 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 
 	private filterSubject = new Subject<string>();
 
-	private onChange: (value: number | null) => void = () => {};
-	private onTouched: () => void = () => {};
+	private onChange: (value: number | null) => void = () => {
+		void 0;
+	};
+	private onTouched: () => void = () => {
+		void 0;
+	};
 	disabled = false;
 
 	constructor() {
@@ -96,7 +100,9 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 			.subscribe({
 				next: res => {
 					const brand = res.data?.brand;
-					const label = brand ? (brand.code ?? brand.name ?? String(brand.id)) : String(id);
+					const label = brand
+						? (brand.code ?? brand.name ?? String(brand.id))
+						: String(id);
 					this.brandOptions.set([{ label, value: id }]);
 					this.loadingById.set(false);
 				},
@@ -109,6 +115,7 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 
 	/**
 	 * Поиск брендов на бэке при вводе от 2 символов.
+	 * Ищем и по code, и по name одновременно.
 	 */
 	private searchBrands(searchText: string): void {
 		const trimmed = (searchText ?? '').trim();
@@ -124,10 +131,11 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 		}
 
 		this.searching.set(true);
+		// Ищем и по code, и по name - бэкенд поддерживает оба фильтра одновременно
 		this.apollo
 			.query<GetBrandsResponse, GetBrandsVariables>({
 				query: GET_BRANDS,
-				variables: { filter: { code: trimmed } },
+				variables: { filter: { code: trimmed, name: trimmed } },
 				fetchPolicy: 'network-only',
 			})
 			.pipe(takeUntil(this.destroy$))

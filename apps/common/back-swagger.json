@@ -969,6 +969,76 @@
         ]
       }
     },
+    "/api/old-ets/kpi/stat-monitor/all": {
+      "post": {
+        "operationId": "OldEtsQueryController_statMonitorAll",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatMonitorAllBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/kpi/stat-monitor/user/{id}": {
+      "get": {
+        "operationId": "OldEtsQueryController_statMonitorUser",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/kpi/allowed-sections/{userId}": {
+      "get": {
+        "operationId": "OldEtsQueryController_getAllowedSections",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
     "/api/refund/documents/upload": {
       "post": {
         "operationId": "RefundBrandDocumentFileController_uploadFiles",
@@ -1004,6 +1074,43 @@
         },
         "tags": [
           "Refund Brand Documents"
+        ]
+      }
+    },
+    "/api/refund/generated-documents/{token}": {
+      "get": {
+        "operationId": "RefundGeneratedDocumentController_download",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "RefundGeneratedDocument"
+        ]
+      }
+    },
+    "/api/refund/attachments/upload": {
+      "post": {
+        "operationId": "RefundAttachmentUploadController_upload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "RefundAttachmentUpload"
         ]
       }
     },
@@ -1379,6 +1486,10 @@
           "mimeType",
           "base64"
         ]
+      },
+      "StatMonitorAllBodyDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

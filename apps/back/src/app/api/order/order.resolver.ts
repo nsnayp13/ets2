@@ -1,4 +1,5 @@
 import { Query, Resolver, Args, Mutation, ResolveField, Parent, Float } from '@nestjs/graphql';
+import { UseGuards } from '@nestjs/common';
 import {
 	AccountEntity,
 	BasketService,
@@ -22,6 +23,7 @@ import { ItemOutputMapper } from '../item/mappers/item-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { AccountOutput } from '../accounts/account.output';
 import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
+import { AuthGuard } from '../../guards/auth.guard';
 
 /**
  * Order Resolver - Резолвер для работы с Order
@@ -32,8 +34,10 @@ import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
  * - ResolveField всегда запрашивает даталоадер, который ищет entity, и обязательно мапит их в другой Output
  * - Все функции должны быть типизированы
  * - Все Input должны иметь валидаторы и иметь соответствующий тип в lib/service
+ * - Запросы с контекстом аккаунта (ordersAccountCtx) защищены AuthGuard для установки req.account и ролей.
  */
 @Resolver(() => OrderOutput)
+@UseGuards(AuthGuard)
 export class OrderResolver {
 	constructor(
 		private readonly orderService: OrderService,
@@ -49,11 +53,14 @@ export class OrderResolver {
 
 	@Query(() => [Order])
 	async ordersAccountCtx(@AccountCtx() account: AccountEntity): Promise<Order[]> {
+		if (!account?.id) {
+			return [];
+		}
 		const orders = await this.orderRepo.find(
-			{ account },
+			{ account: account.id },
 			{
 				populate: ['items.offer.product.brand'],
-				limit: 10,
+				limit: 100,
 				orderBy: { id: 'desc' },
 			},
 		);

@@ -2,8 +2,8 @@ import { ServerRoute, RenderMode } from '@angular/ssr';
 
 /**
  * Конфигурация серверных роутов для Angular SSR
- * Роуты admin, auth и layout/old-layout исключены из SSR и рендерятся на клиенте
- * Все остальные роуты обрабатываются через SSR
+ * Роуты admin, auth, layout/admin и layout/profile/** (заказы, корзины, взаиморасчёты, возвраты) рендерятся на клиенте.
+ * Запросы на этих страницах зависят от Account-Id и не кэшируются.
  */
 export const serverRoutes: ServerRoute[] = [
 	{
@@ -20,6 +20,10 @@ export const serverRoutes: ServerRoute[] = [
 	},
 	{
 		path: 'layout/admin/**',
+		renderMode: RenderMode.Client,
+	},
+	{
+		path: 'layout/profile/**',
 		renderMode: RenderMode.Client,
 	},
 	{

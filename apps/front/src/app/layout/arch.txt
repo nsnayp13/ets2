@@ -33,7 +33,7 @@
 
 ## 3. Baskets Page (публичная, защищённая)
 
-* Роут: `/layout/baskets`
+* Роут: `/layout/profile/baskets`
 * Требует валидный Auth (requiredAuthGuard)
 * Список корзин текущего account с выбором активной
 * Использует Header (через SiteLayout)
@@ -409,7 +409,7 @@ BasketStore не зависит от страниц.
 * **Аккаунт**: отображение clientName, метка "(мой)" для собственного
 * **Смена аккаунта** (только MANAGER): кнопки "Войти под 12100" / "Войти под собой"
   * accountStore.switchAccount(id)
-* **Корзина**: ссылка на `/layout/baskets`, показывает количество товаров
+* **Корзина**: ссылка на `/layout/profile/baskets`, показывает количество товаров
 * **Logout**: authStore.logout()
 
 ---
@@ -463,7 +463,7 @@ AuthStore (root, providedIn: 'root')
         ├── Header
         │     ├── search → productSearch(query) → navigate with state
         │     ├── account switch (MANAGER) → accountStore.switchAccount()
-        │     ├── basket link → /layout/baskets
+        │     ├── basket link → /layout/profile/baskets
         │     └── logout → authStore.logout()
         │
         ├── OfferPage (providers: ProductOfferStore)

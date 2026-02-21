@@ -12,10 +12,12 @@ import { Notifications } from '../../../core/constants/notifications.constants';
 import { Router } from '@angular/router';
 import { AccountSignalStore } from '../../../shared/signal-store/account.signal-store';
 import { BasketStore } from '../../../shared/store/basket-store.store';
+import { AuthStore } from '../../../layout/stores/auth.store';
 
 @Injectable({ providedIn: 'root' })
 export class SignInFacade {
 	private accountStore = inject(AccountSignalStore);
+	private authStore = inject(AuthStore);
 	private authenticationService = inject(AuthenticationService);
 	private notificationToastService = inject(NotificationToastService);
 	private localStorageSyncService = inject(LocalStorageSyncService);
@@ -24,14 +26,25 @@ export class SignInFacade {
 	private router = inject(Router);
 	private basketStore = inject(BasketStore);
 
-	login(email: string, password: string): Observable<void> {
+	/**
+	 * @param returnUrl — URL для редиректа после входа (например из queryParams страницы входа).
+	 * Должен быть относительным путём (начинаться с /), иначе игнорируется (защита от open redirect).
+	 */
+	login(email: string, password: string, returnUrl?: string | null): Observable<void> {
 		return new Observable<void>(observer => {
 			this.authenticationService
 				.login(email, password)
 				.pipe(take(1))
 				.subscribe({
 					next: () => {
-						this.router.navigateByUrl('/');
+						// Чтобы guard при переходе на returnUrl подхватил новый токен и загрузил профиль
+						this.authStore.reinitAfterLogin();
+						// returnUrl только если был редирект с защищённой страницы; иначе — главная layout
+						const safeUrl =
+							returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//')
+								? returnUrl
+								: '/layout/main';
+						this.router.navigateByUrl(safeUrl);
 						this.notificationToastService.addToast(
 							Notifications.OK_NOTIFICATION_TEXT || 'ОК',
 							'ok',

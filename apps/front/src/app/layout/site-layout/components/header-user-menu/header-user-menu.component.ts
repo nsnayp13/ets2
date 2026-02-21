@@ -22,194 +22,234 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
  * Эмитит closePopover когда нужно закрыть popover (после смены аккаунта или выхода).
  */
 @Component({
-  selector: 'app-header-user-menu',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule],
-  template: `
-    <div class="flex flex-col gap-4 w-[280px]">
-      <div class="text-sm font-medium text-gray-700 truncate" [title]="userName()">
-        {{ userName() }}
-      </div>
+	selector: 'ets-header-user-menu',
+	standalone: true,
+	imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule],
+	template: `
+		<div class="flex flex-col gap-4 w-[280px]">
+			<div class="text-sm font-medium text-gray-700 truncate" [title]="userName()">
+				{{ userName() }}
+			</div>
 
-      @if (isManager()) {
-        <div class="flex flex-col gap-2">
-          <label class="text-xs font-medium text-gray-500">Войти под клиентом</label>
-          <input
-            pInputText
-            type="text"
-            placeholder="Поиск по email или названию..."
-            class="w-full"
-            [ngModel]="accountSearchQuery()"
-            (ngModelChange)="accountSearchQuery.set($event)"
-            (keydown.enter)="onAccountSearch()"
-          />
-          <button
-            pButton
-            type="button"
-            label="Найти"
-            class="p-button-outlined p-button-sm"
-            [loading]="accountSearchLoading()"
-            [disabled]="accountSearchLoading() || !accountSearchQuery().trim()"
-            (click)="onAccountSearch()"
-          ></button>
+			@if (isManager()) {
+				<div class="flex flex-col gap-2">
+					<label for="accountSearchInput" class="text-xs font-medium text-gray-500">
+						Войти под клиентом
+					</label>
+					<input
+						id="accountSearchInput"
+						pInputText
+						type="text"
+						placeholder="Поиск по email или названию..."
+						class="w-full"
+						[ngModel]="accountSearchQuery()"
+						(ngModelChange)="accountSearchQuery.set($event)"
+						(keydown.enter)="onAccountSearch()"
+					/>
+					<button
+						pButton
+						type="button"
+						label="Найти"
+						class="p-button-outlined p-button-sm"
+						[loading]="accountSearchLoading()"
+						[disabled]="accountSearchLoading() || !accountSearchQuery().trim()"
+						(click)="onAccountSearch()"
+					>
+						Найти
+					</button>
 
-          @if (recentAccounts().length > 0) {
-            <div class="flex flex-col gap-1">
-              <span class="text-xs text-gray-500">Недавние</span>
-              <div
-                class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-40 overflow-y-auto"
-              >
-                @for (acc of recentAccounts(); track acc.id) {
-                  <button
-                    type="button"
-                    class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex flex-col gap-0.5"
-                    (click)="onSelectRecentAccount(acc)"
-                  >
-                    <span class="font-medium text-gray-900">{{ acc.clientName || acc.email }}</span>
-                    <span class="text-xs text-gray-500">{{ acc.email }}</span>
-                  </button>
-                }
-              </div>
-            </div>
-          }
+					@if (recentAccounts().length > 0) {
+						<div class="flex flex-col gap-1">
+							<span class="text-xs text-gray-500">Недавние</span>
+							<div
+								class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-40 overflow-y-auto"
+							>
+								@for (acc of recentAccounts(); track acc.id) {
+									<button
+										type="button"
+										class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex flex-col gap-0.5"
+										(click)="onSelectRecentAccount(acc)"
+									>
+										<span class="font-medium text-gray-900">
+											{{ acc.clientName || acc.email }}
+										</span>
+										<span class="text-xs text-gray-500">{{ acc.email }}</span>
+									</button>
+								}
+							</div>
+						</div>
+					}
 
-          @if (accountSearchResults().length > 0) {
-            <div
-              class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-48 overflow-y-auto"
-            >
-              @for (acc of accountSearchResults(); track acc.id) {
-                <button
-                  type="button"
-                  class="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-50 transition-colors flex flex-col gap-0.5"
-                  (click)="onSelectAccount(acc)"
-                >
-                  <span class="font-medium text-gray-900">{{ acc.clientName ?? acc.email }}</span>
-                  <span class="text-xs text-gray-500">{{ acc.email }}</span>
-                </button>
-              }
-            </div>
-          }
+					@if (accountSearchResults().length > 0) {
+						<div
+							class="border border-gray-200 rounded-md divide-y divide-gray-100 max-h-48 overflow-y-auto"
+						>
+							@for (acc of accountSearchResults(); track acc.id) {
+								<button
+									type="button"
+									class="w-full text-left px-3 py-2.5 text-sm hover:bg-gray-50 transition-colors flex flex-col gap-0.5"
+									(click)="onSelectAccount(acc)"
+								>
+									<span class="font-medium text-gray-900">
+										{{ acc.clientName ?? acc.email }}
+									</span>
+									<span class="text-xs text-gray-500">{{ acc.email }}</span>
+								</button>
+							}
+						</div>
+					}
 
-          @if (isNotOwnAccount()) {
-            <button
-              pButton
-              type="button"
-              label="Войти под собой"
-              icon="pi pi-user"
-              class="p-button-outlined p-button-sm w-full"
-              [loading]="accountStore.loading()"
-              (click)="onSwitchToOwnAccount()"
-            ></button>
-          }
-        </div>
-      }
+					@if (isNotOwnAccount()) {
+						<button
+							pButton
+							type="button"
+							label="Войти под собой"
+							icon="pi pi-user"
+							class="p-button-outlined p-button-sm w-full"
+							[loading]="accountStore.loading()"
+							(click)="onSwitchToOwnAccount()"
+						>
+							Войти под собой
+						</button>
+					}
+				</div>
+			}
 
-      <a
-        routerLink="/layout/orders"
-        pButton
-        type="button"
-        label="Мои заказы"
-        icon="pi pi-shopping-cart"
-        class="p-button-text p-button-sm w-full justify-start"
-        (click)="closePopover.emit()"
-      ></a>
-      <a
-        routerLink="/layout/settlements"
-        pButton
-        type="button"
-        label="Взаиморасчёты"
-        icon="pi pi-list"
-        class="p-button-text p-button-sm w-full justify-start"
-        (click)="closePopover.emit()"
-      ></a>
+			<a
+				routerLink="/layout/profile/orders"
+				pButton
+				type="button"
+				label="Мои заказы"
+				icon="pi pi-shopping-cart"
+				class="p-button-text p-button-sm w-full justify-start"
+				(click)="closePopover.emit()"
+			>
+				Мои заказы
+			</a>
+			<a
+				routerLink="/layout/profile/baskets"
+				pButton
+				type="button"
+				label="Корзины"
+				icon="pi pi-shopping-bag"
+				class="p-button-text p-button-sm w-full justify-start"
+				(click)="closePopover.emit()"
+			>
+				Корзины
+			</a>
+			<a
+				routerLink="/layout/profile/settlements"
+				pButton
+				type="button"
+				label="Взаиморасчёты"
+				icon="pi pi-list"
+				class="p-button-text p-button-sm w-full justify-start"
+				(click)="closePopover.emit()"
+			>
+				Взаиморасчёты
+			</a>
+			<a
+				routerLink="/layout/profile/refunds"
+				pButton
+				type="button"
+				label="Возвраты"
+				icon="pi pi-replay"
+				class="p-button-text p-button-sm w-full justify-start"
+				(click)="closePopover.emit()"
+			>
+				Возвраты
+			</a>
 
-      <button
-        pButton
-        type="button"
-        label="Выйти"
-        icon="pi pi-sign-out"
-        class="p-button-text p-button-sm w-full justify-start"
-        (click)="onLogout()"
-      ></button>
-    </div>
-  `,
+			<button
+				pButton
+				type="button"
+				label="Выйти"
+				icon="pi pi-sign-out"
+				class="p-button-text p-button-sm w-full justify-start"
+				(click)="onLogout()"
+			>
+				Выйти
+			</button>
+		</div>
+	`,
 })
 export class HeaderUserMenuComponent implements OnInit {
-  private readonly authStore = inject(AuthStore);
-  readonly accountStore = inject(AccountStore);
-  private readonly apollo = inject(Apollo);
-  private readonly recentService = inject(AccountRecentService);
+	private readonly authStore = inject(AuthStore);
+	readonly accountStore = inject(AccountStore);
+	private readonly apollo = inject(Apollo);
+	private readonly recentService = inject(AccountRecentService);
 
-  /** Родитель должен закрыть popover при emit. */
-  closePopover = output<void>();
+	/** Родитель должен закрыть popover при emit. */
+	closePopover = output<void>();
 
-  readonly isManager = () => this.authStore.role() === 'MANAGER';
-  readonly isNotOwnAccount = () => this.accountStore.hasAccount() && !this.accountStore.isOwnAccount();
-  readonly userName = () => this.accountStore.accountDetail()?.email ?? '';
+	readonly isManager = () => this.authStore.role() === 'MANAGER';
+	readonly isNotOwnAccount = () =>
+		this.accountStore.hasAccount() && !this.accountStore.isOwnAccount();
+	readonly userName = () => this.accountStore.accountDetail()?.email ?? '';
 
-  readonly accountSearchQuery = signal('');
-  readonly accountSearchResults = signal<AccountSearch[]>([]);
-  readonly accountSearchLoading = signal(false);
-  /** Недавние аккаунты (без текущего). */
-  readonly recentAccounts = signal<AccountDetail[]>([]);
+	readonly accountSearchQuery = signal('');
+	readonly accountSearchResults = signal<AccountSearch[]>([]);
+	readonly accountSearchLoading = signal(false);
+	/** Недавние аккаунты (без текущего). */
+	readonly recentAccounts = signal<AccountDetail[]>([]);
 
-  ngOnInit(): void {
-    this.refreshRecentAccounts();
-  }
+	ngOnInit(): void {
+		this.refreshRecentAccounts();
+	}
 
-  private refreshRecentAccounts(): void {
-    const all = this.recentService.getRecent();
-    const currentId = this.accountStore.accountId();
-    const filtered = currentId != null ? all.filter((a) => a.id !== currentId) : all;
-    this.recentAccounts.set(filtered);
-  }
+	private refreshRecentAccounts(): void {
+		const all = this.recentService.getRecent();
+		const currentId = this.accountStore.accountId();
+		const filtered = currentId != null ? all.filter(a => a.id !== currentId) : all;
+		this.recentAccounts.set(filtered);
+	}
 
-  onAccountSearch(): void {
-    const query = this.accountSearchQuery().trim();
-    if (!query) return;
+	onAccountSearch(): void {
+		const query = this.accountSearchQuery().trim();
+		if (!query) return;
 
-    this.accountSearchLoading.set(true);
-    this.accountSearchResults.set([]);
+		this.accountSearchLoading.set(true);
+		this.accountSearchResults.set([]);
 
-    firstValueFrom(
-      this.apollo
-        .watchQuery<{ accountSearch: AccountSearch[] }>({
-          query: GET_ACCOUNT_SEARCH,
-          variables: { query },
-          fetchPolicy: 'network-only',
-        })
-        .valueChanges.pipe(map((res) => res.data?.accountSearch ?? [])),
-    )
-      .then((results) => this.accountSearchResults.set(results))
-      .catch(() => this.accountSearchResults.set([]))
-      .finally(() => this.accountSearchLoading.set(false));
-  }
+		firstValueFrom(
+			this.apollo
+				.watchQuery<{ accountSearch: AccountSearch[] }>({
+					query: GET_ACCOUNT_SEARCH,
+					variables: { query },
+					fetchPolicy: 'network-only',
+				})
+				.valueChanges.pipe(map(res => res.data?.accountSearch ?? [])),
+		)
+			.then(results => this.accountSearchResults.set(results))
+			.catch(() => this.accountSearchResults.set([]))
+			.finally(() => this.accountSearchLoading.set(false));
+	}
 
-  async onSelectAccount(account: AccountSearch): Promise<void> {
-    await this.accountStore.switchAccount(account.id);
-    this.accountSearchQuery.set('');
-    this.accountSearchResults.set([]);
-    this.refreshRecentAccounts();
-    this.closePopover.emit();
-  }
+	async onSelectAccount(account: AccountSearch): Promise<void> {
+		await this.accountStore.switchAccount(account.id);
+		this.accountSearchQuery.set('');
+		this.accountSearchResults.set([]);
+		this.refreshRecentAccounts();
+		this.closePopover.emit();
+	}
 
-  onSelectRecentAccount(detail: AccountDetail): void {
-    this.accountStore.setAccountFromDetail(detail);
-    this.accountSearchQuery.set('');
-    this.accountSearchResults.set([]);
-    this.refreshRecentAccounts();
-    this.closePopover.emit();
-  }
+	onSelectRecentAccount(detail: AccountDetail): void {
+		this.accountStore.setAccountFromDetail(detail);
+		this.accountSearchQuery.set('');
+		this.accountSearchResults.set([]);
+		this.refreshRecentAccounts();
+		this.closePopover.emit();
+	}
 
-  async onSwitchToOwnAccount(): Promise<void> {
-    const defaultId = this.authStore.defaultAccountId();
-    if (defaultId == null) return;
-    await this.accountStore.switchAccount(defaultId);
-    this.closePopover.emit();
-  }
+	async onSwitchToOwnAccount(): Promise<void> {
+		const defaultId = this.authStore.defaultAccountId();
+		if (defaultId == null) return;
+		await this.accountStore.switchAccount(defaultId);
+		this.closePopover.emit();
+	}
 
-  onLogout(): void {
-    this.authStore.logout();
-    this.closePopover.emit();
-  }
+	onLogout(): void {
+		this.authStore.logout();
+		this.closePopover.emit();
+	}
 }

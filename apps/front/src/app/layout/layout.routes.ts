@@ -30,28 +30,52 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
-				path: 'baskets',
+				path: 'profile',
 				canActivate: [requiredAuthGuard()],
-				loadComponent: () =>
-					import('./site-layout/pages/baskets-page/baskets-page.component').then(
-						m => m.BasketsPageComponent,
-					),
-			},
-			{
-				path: 'settlements',
-				canActivate: [requiredAuthGuard()],
-				loadComponent: () =>
-					import('./site-layout/pages/settlements-page/settlements-page.component').then(
-						m => m.SettlementsPageComponent,
-					),
-			},
-			{
-				path: 'orders',
-				canActivate: [requiredAuthGuard()],
-				loadComponent: () =>
-					import('./site-layout/pages/orders-page/orders-page.component').then(
-						m => m.OrdersPageComponent,
-					),
+				children: [
+					{
+						path: 'orders',
+						loadComponent: () =>
+							import('./site-layout/pages/orders-page/orders-page.component').then(
+								m => m.OrdersPageComponent,
+							),
+					},
+					{
+						path: 'baskets',
+						loadComponent: () =>
+							import('./site-layout/pages/baskets-page/baskets-page.component').then(
+								m => m.BasketsPageComponent,
+							),
+					},
+					{
+						path: 'settlements',
+						loadComponent: () =>
+							import(
+								'./site-layout/pages/settlements-page/settlements-page.component'
+							).then(m => m.SettlementsPageComponent),
+					},
+					{
+						path: 'refunds/new',
+						loadComponent: () =>
+							import(
+								'./site-layout/pages/create-refund-page/create-refund-page.component'
+							).then(m => m.CreateRefundPageComponent),
+					},
+					{
+						path: 'refunds',
+						loadComponent: () =>
+							import('./site-layout/pages/refunds-page/refunds-page.component').then(
+								m => m.RefundsPageComponent,
+							),
+					},
+					{
+						path: 'refunds/:key',
+						loadComponent: () =>
+							import(
+								'./site-layout/pages/refund-detail-page/refund-detail-page.component'
+							).then(m => m.RefundDetailPageComponent),
+					},
+				],
 			},
 		],
 	},

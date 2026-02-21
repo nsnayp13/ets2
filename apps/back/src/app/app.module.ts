@@ -70,6 +70,12 @@ import { OzonBrandRateDataLoader } from './api/ozon/loaders/ozon-brand-rate.load
 import { OzonDepartmentDataLoader } from './api/ozon/loaders/ozon-department.loader';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
+import { Upd1cService } from './api/refund-request/upd-1c.service';
+import { RefundDocumentGenerateService } from './api/refund-request/refund-document-generate.service';
+import { RefundRequestCreateService } from './api/refund-request/refund-request-create.service';
+import { RefundGeneratedDocumentController } from './api/refund-request/refund-generated-document.controller';
+import { RefundAttachmentUploadController } from './api/refund-request/refund-attachment-upload.controller';
+import { RefundAttachmentUploadService } from './api/refund-request/refund-attachment-upload.service';
 import { ClientResolver } from './api/client/client.resolver';
 import { CompanyResolver } from './api/company/company.resolver';
 
@@ -138,6 +144,7 @@ import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
 import { ContractorResolver } from './api/contractor/contractor.resolver';
+import { ContractorAccountCtxResolver } from './api/contractor/contractor-account-ctx.resolver';
 import { ClientOutputMapper } from './api/client/mappers/client-output.mapper';
 import { CompanyOutputMapper } from './api/company/mappers/company-output.mapper';
 import { AccountOutputMapper } from './api/accounts/mappers/account-output.mapper';
@@ -421,6 +428,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ProductReportController,
 		OldEtsQueryController,
 		RefundBrandDocumentFileController,
+		RefundGeneratedDocumentController,
+		RefundAttachmentUploadController,
 	],
 	providers: [
 		AuthGuard,
@@ -475,9 +484,14 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		AppGateway,
 		GraphQLContextInterceptor,
 		RefundRequestResolver,
+		Upd1cService,
+		RefundDocumentGenerateService,
+		RefundRequestCreateService,
+		RefundAttachmentUploadService,
 		ClientResolver,
 		CompanyResolver,
 		ContractorResolver,
+		ContractorAccountCtxResolver,
 		PricelistResolver,
 		PricelistFileService,
 		FileService,

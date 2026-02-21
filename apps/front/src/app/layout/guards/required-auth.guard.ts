@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthStore } from '../stores';
 
 export interface RequiredAuthGuardOptions {
@@ -15,11 +15,14 @@ export interface RequiredAuthGuardOptions {
  * - requiredAuthGuard() — только проверка isAuthenticated
  * - requiredAuthGuard({ role: 'MANAGER' }) — проверка авторизации и что profile.role === 'MANAGER'
  *
+ * При редиректе на /auth/sign-in передаётся returnUrl — страница, на которую пользователь пытался попасть.
+ * После успешной авторизации выполняется переход по returnUrl.
+ *
  * На сервере (SSR) — всегда пропускает (localStorage недоступен).
  * На клиенте — дожидается init() AuthStore, затем проверяет isAuthenticated и при необходимости роль.
  */
 export function requiredAuthGuard(options?: RequiredAuthGuardOptions): CanActivateFn {
-	return async () => {
+	return async (_route, state: RouterStateSnapshot) => {
 		const platformId = inject(PLATFORM_ID);
 
 		if (!isPlatformBrowser(platformId)) {
@@ -31,14 +34,19 @@ export function requiredAuthGuard(options?: RequiredAuthGuardOptions): CanActiva
 
 		await authStore.init();
 
+		const redirectToSignIn = () =>
+			router.createUrlTree(['/auth/sign-in'], {
+				queryParams: { returnUrl: state.url },
+			});
+
 		if (!authStore.isAuthenticated()) {
-			return router.createUrlTree(['/auth/sign-in']);
+			return redirectToSignIn();
 		}
 
 		if (options?.role != null) {
 			const userRole = authStore.role();
 			if (userRole !== options.role) {
-				return router.createUrlTree(['/auth/sign-in']);
+				return redirectToSignIn();
 			}
 		}
 

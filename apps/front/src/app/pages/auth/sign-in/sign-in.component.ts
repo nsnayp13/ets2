@@ -77,11 +77,13 @@ export class SignInComponent implements OnInit {
 		if (this.loginForm.invalid) {
 			return;
 		}
+		const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? undefined;
 		this.loading = true;
 		this.signInFacade
 			.login(
 				this.loginForm.controls.login.value || '',
 				this.loginForm.controls.password.value || '',
+				returnUrl,
 			)
 			.pipe(untilDestroyed(this))
 			.subscribe({

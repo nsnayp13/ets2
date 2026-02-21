@@ -43,7 +43,7 @@ import { HeaderComponent } from './components';
 	],
 	template: `
 		<div class="site-layout ">
-			<app-header />
+			<ets-header />
 			<main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  mt-[73px]">
 				<div class="max-w-7xl mx-auto flex flex-col w-full gap-4">
 					<img

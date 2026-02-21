@@ -1,0 +1,527 @@
+import {
+	Component,
+	computed,
+	effect,
+	inject,
+	signal,
+	ChangeDetectionStrategy,
+	DestroyRef,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
+import { Apollo } from 'apollo-angular';
+import {
+	GET_CONTRACTORS_ACCOUNT_CTX,
+	FIND_UPDS,
+	GENERATE_REFUND_DOCUMENTS,
+	CREATE_REFUND_REQUEST,
+} from '../../graphql';
+import { environment } from '@environments/environment';
+import { AuthenticationService } from '../../../../core/services/authentication.service';
+import type {
+	FindUpdsResponseType,
+	UpdDocumentType,
+	UpdContactType,
+	UpdProductItemType,
+} from '@common/back-gql/graphql';
+
+export interface ContractorOption {
+	id?: number | null;
+	title?: string | null;
+	code1c?: string | null;
+	fullName?: string | null;
+	inn?: string | null;
+	kpp?: string | null;
+}
+
+/** Данные findUpds (типы из кодогена). */
+export type FindUpdsData = FindUpdsResponseType;
+
+/** Payload для generateRefundDocuments (ключи как в старом бэкенде / шаблоне). */
+export interface GenerateRefundDocumentPayload {
+	contractor: { title?: string | null; code1c?: string | null };
+	contact: {
+		fullName?: string | null;
+		position?: string | null;
+		fullNameRp?: string | null;
+		positionRp?: string | null;
+	};
+	document: { documentNumber: string; documentDate: string };
+	reasonId: number;
+	brand?: string | null;
+	products: Array<{
+		article?: string | null;
+		name?: string | null;
+		qtyPurchased: number;
+		qtyReturn: number;
+		price?: number | null;
+		brand?: string | null;
+		gtd?: string | null;
+	}>;
+}
+
+@Component({
+	selector: 'ets-create-refund-form',
+	standalone: true,
+	imports: [CommonModule, FormsModule, ReactiveFormsModule],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	templateUrl: './create-refund-form.component.html',
+})
+export class CreateRefundFormComponent {
+	private readonly apollo = inject(Apollo);
+	private readonly router = inject(Router);
+	private readonly destroyRef = inject(DestroyRef);
+	private readonly authService = inject(AuthenticationService);
+	private readonly http = inject(HttpClient);
+	private readonly fb = inject(FormBuilder);
+
+	/** Реактивная форма заявки (данные для createRefundRequest). */
+	readonly refundForm: FormGroup = this.fb.group({
+		contractor: this.fb.group({ title: [null], code1c: [null] }),
+		contact: this.fb.group({
+			fullName: [null],
+			fullNameRp: [null],
+			position: [null],
+			positionRp: [null],
+		}),
+		document: this.fb.group({ documentNumber: [null], documentDate: [null] }),
+		reasonId: [null],
+		brand: [null],
+		products: this.fb.array([]),
+	});
+
+	readonly contractors = signal<ContractorOption[]>([]);
+	readonly contractorsLoading = signal(true);
+	readonly selectedContractor = signal<ContractorOption | null>(null);
+
+	readonly updsData = signal<FindUpdsData | null>(null);
+	readonly updsLoading = signal(false);
+	readonly updsError = signal<string | null>(null);
+
+	readonly selectedContact = signal<unknown>(null);
+	readonly selectedDocument = signal<unknown>(null);
+	readonly selectedReason = signal<string | null>(null);
+	readonly selectedBrand = signal<string | null>(null);
+	/** По индексу в productsForTable — количество к возврату */
+	readonly productQuantities = signal<Record<number, number>>({});
+	/** Индекс строки, по которой только что ограничили количество (показать сообщение) */
+	readonly lastClampedProductIndex = signal<number | null>(null);
+
+	readonly updsList = computed(() => {
+		const data = this.updsData();
+		const list = data?.updDocuments;
+		return Array.isArray(list) ? list : [];
+	});
+
+	readonly contactsList = computed(() => {
+		const data = this.updsData();
+		const list = data?.contacts?.list;
+		return Array.isArray(list) ? list : [];
+	});
+
+	readonly selectedDocumentData = computed(
+		() => this.selectedDocument() as UpdDocumentType | null,
+	);
+
+	readonly brandsList = computed(() => {
+		const doc = this.selectedDocumentData();
+		const list = doc?.products?.list;
+		if (!list) return [];
+		const arr = Array.isArray(list) ? list : [list];
+		const brands = new Set<string>();
+		for (const item of arr) {
+			const b = (item as UpdProductItemType)?.manufacturer;
+			if (b) brands.add(String(b));
+		}
+		return [...brands].sort();
+	});
+
+	readonly productsForTable = computed(() => {
+		const doc = this.selectedDocumentData();
+		const reason = this.selectedReason();
+		const brand = this.selectedBrand();
+		const list = doc?.products?.list;
+		if (!list) return [];
+		let arr: UpdProductItemType[] = Array.isArray(list) ? list : list ? [list] : [];
+		if (reason === '2' && brand) {
+			arr = arr.filter(i => i?.manufacturer === brand);
+		}
+		return arr;
+	});
+
+	readonly downloadDocumentsLoading = signal(false);
+	readonly downloadDocumentsError = signal<string | null>(null);
+
+	/** Можно скачивать документы: выбраны документ, контакт, причина возврата и есть хотя бы одна позиция с qtyReturn > 0 */
+	readonly canDownloadDocuments = computed(() => {
+		if (!this.selectedDocument() || !this.selectedContact() || !this.selectedReason())
+			return false;
+		const products = this.productsForTable();
+		const qty = this.productQuantities();
+		return products.some((_, i) => (qty[i] ?? 0) > 0);
+	});
+
+	/** Письмо на возврат (обязательно) — один файл */
+	readonly returnLetterFile = signal<File | null>(null);
+	/** Прочие документы (необязательно) — несколько файлов */
+	readonly otherDocumentsFiles = signal<File[]>([]);
+
+	/** Можно подать заявку: можно скачать документы и приложено письмо на возврат */
+	readonly canSubmitRequest = computed(
+		() => this.canDownloadDocuments() && this.returnLetterFile() !== null,
+	);
+
+	readonly submitRequestLoading = signal(false);
+	readonly submitRequestError = signal<string | null>(null);
+
+	constructor() {
+		this.loadContractors();
+		effect(
+			() => {
+				const c = this.selectedContractor();
+				if (c?.code1c) this.loadUpds(c.code1c);
+			},
+			{ allowSignalWrites: true },
+		);
+	}
+
+	private loadContractors(): void {
+		this.contractorsLoading.set(true);
+		this.apollo
+			.watchQuery<{ contractorsAccountCtx: ContractorOption[] }>({
+				query: GET_CONTRACTORS_ACCOUNT_CTX,
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: res => {
+					this.contractorsLoading.set(false);
+					this.contractors.set(res.data?.contractorsAccountCtx ?? []);
+				},
+				error: () => {
+					this.contractorsLoading.set(false);
+					this.contractors.set([]);
+				},
+			});
+	}
+
+	private loadUpds(contractorCode: string): void {
+		this.updsLoading.set(true);
+		this.updsError.set(null);
+		this.updsData.set(null);
+		this.selectedContact.set(null);
+		this.selectedDocument.set(null);
+		this.selectedBrand.set(null);
+		this.productQuantities.set({});
+		this.lastClampedProductIndex.set(null);
+
+		const dateEnd = new Date();
+		const dateBegin = new Date();
+		dateBegin.setFullYear(dateBegin.getFullYear() - 1);
+		const dateBeginStr = dateBegin.toISOString().slice(0, 10);
+		const dateEndStr = dateEnd.toISOString().slice(0, 10);
+
+		this.apollo
+			.watchQuery<{ findUpds: FindUpdsData }>({
+				query: FIND_UPDS,
+				variables: {
+					contractorCode,
+					dateBegin: dateBeginStr,
+					dateEnd: dateEndStr,
+				},
+				fetchPolicy: 'network-only',
+			})
+			.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: res => {
+					this.updsLoading.set(false);
+					const data = res.data?.findUpds;
+					if (data) this.updsData.set(data);
+				},
+				error: (err: { message?: string }) => {
+					this.updsLoading.set(false);
+					this.updsError.set(err?.message ?? 'Ошибка загрузки документов');
+				},
+			});
+	}
+
+	onContractorChange(value: ContractorOption | null): void {
+		this.selectedContractor.set(value ?? null);
+	}
+
+	onDocumentChange(value: unknown): void {
+		this.selectedDocument.set(value ?? null);
+		this.selectedBrand.set(null);
+		this.productQuantities.set({});
+		this.lastClampedProductIndex.set(null);
+	}
+
+	contactLabel(contact: unknown): string {
+		const c = contact as UpdContactType;
+		const pos = c?.position ?? '';
+		const name = c?.fullName ?? '';
+		return [pos, name].filter(Boolean).join(' ') || '—';
+	}
+
+	formatDate(v: unknown): string {
+		if (!v) return '—';
+		try {
+			const d = new Date(v as string);
+			return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('ru-RU');
+		} catch {
+			return String(v);
+		}
+	}
+
+	docKey(doc: unknown): string {
+		const d = doc as UpdDocumentType;
+		return (
+			[d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random())
+		);
+	}
+
+	getDocNumber(doc: unknown): string {
+		return (doc as UpdDocumentType)?.documentNumber ?? '—';
+	}
+
+	getDocDate(doc: unknown): string | undefined {
+		return (doc as UpdDocumentType)?.documentDate;
+	}
+
+	getItemBrand(item: UpdProductItemType | unknown): string {
+		return (item as UpdProductItemType)?.manufacturer ?? '';
+	}
+
+	getItemArticle(item: UpdProductItemType | unknown): string {
+		return (item as UpdProductItemType)?.article ?? '';
+	}
+
+	getItemName(item: UpdProductItemType | unknown): string {
+		return (item as UpdProductItemType)?.nomenclatureName ?? '';
+	}
+
+	getItemQty(item: UpdProductItemType | unknown): number {
+		const q = Number((item as UpdProductItemType)?.quantity);
+		return Number.isFinite(q) ? q : 0;
+	}
+
+	getItemPrice(item: UpdProductItemType | unknown): number | string {
+		const p = (item as UpdProductItemType)?.price;
+		return p != null ? p : '—';
+	}
+
+	/** Номер ГТД (для шаблона и payload) */
+	getItemGtd(item: UpdProductItemType | unknown): string | undefined {
+		const g = (item as UpdProductItemType)?.gtdNumber;
+		return g && String(g).trim() !== '' ? String(g).trim() : undefined;
+	}
+
+	itemKey(item: UpdProductItemType | unknown): string {
+		const i = item as UpdProductItemType;
+		return (
+			[i?.nomenclatureCode, i?.gtdNumber].filter(Boolean).join('_') || String(Math.random())
+		);
+	}
+
+	getProductQty(index: number): number {
+		return this.productQuantities()[index] ?? 0;
+	}
+
+	setProductQty(index: number, value: number | string, maxQty: number): void {
+		const n = typeof value === 'string' ? parseInt(value, 10) : value;
+		const raw = isNaN(n) ? 0 : Math.max(0, n);
+		const clamped = maxQty >= 0 ? Math.min(raw, maxQty) : raw;
+		this.productQuantities.update(prev => ({ ...prev, [index]: clamped }));
+		this.lastClampedProductIndex.set(raw > clamped ? index : null);
+	}
+
+	onReturnLetterSelected(event: Event): void {
+		const input = event.target as HTMLInputElement;
+		const file = input.files?.[0];
+		if (file) this.returnLetterFile.set(file);
+		input.value = '';
+	}
+
+	removeReturnLetter(): void {
+		this.returnLetterFile.set(null);
+	}
+
+	onOtherDocumentsSelected(event: Event): void {
+		const input = event.target as HTMLInputElement;
+		const files = input.files ? Array.from(input.files) : [];
+		if (files.length) this.otherDocumentsFiles.update(prev => [...prev, ...files]);
+		input.value = '';
+	}
+
+	removeOtherDocument(index: number): void {
+		this.otherDocumentsFiles.update(prev => prev.filter((_, i) => i !== index));
+	}
+
+	private buildGeneratePayload(): GenerateRefundDocumentPayload | null {
+		const contractor = this.selectedContractor();
+		const contact = this.selectedContact() as UpdContactType | null;
+		const doc = this.selectedDocumentData();
+		const reason = this.selectedReason();
+		const brand = this.selectedBrand();
+		const products = this.productsForTable();
+		const qtyMap = this.productQuantities();
+		if (!contractor || !contact || !doc) return null;
+		if (reason !== '1' && reason !== '2') return null;
+		const docNumber = doc.documentNumber ?? '';
+		const docDate = doc.documentDate ?? '';
+		const reasonId = reason === '2' ? 2 : 1;
+		const productPayload = products.map((item, i) => {
+			const qtyPurchased = this.getItemQty(item);
+			const qtyReturn = Math.min(qtyPurchased, qtyMap[i] ?? 0);
+			return {
+				article: this.getItemArticle(item) || undefined,
+				name: this.getItemName(item) || undefined,
+				qtyPurchased,
+				qtyReturn,
+				price: Number(this.getItemPrice(item)) || undefined,
+				brand: this.getItemBrand(item) ?? undefined,
+				gtd: this.getItemGtd(item) ?? undefined,
+			};
+		});
+		if (productPayload.every(p => p.qtyReturn === 0)) return null;
+		return {
+			contractor: {
+				title: contractor.title ?? contractor.fullName ?? undefined,
+				code1c: contractor.code1c ?? undefined,
+			},
+			contact: {
+				fullName: contact.fullName ?? undefined,
+				position: contact.position ?? undefined,
+				fullNameRp: contact.fullNameRp ?? undefined,
+				positionRp: contact.positionRp ?? undefined,
+			},
+			document: { documentNumber: docNumber, documentDate: docDate },
+			reasonId,
+			brand: brand ?? undefined,
+			products: productPayload,
+		};
+	}
+
+	downloadDocuments(): void {
+		const payload = this.buildGeneratePayload();
+		if (!payload) return;
+		this.downloadDocumentsError.set(null);
+		this.downloadDocumentsLoading.set(true);
+		this.apollo
+			.mutate<{ generateRefundDocuments: { downloadUrl: string } }>({
+				mutation: GENERATE_REFUND_DOCUMENTS,
+				variables: { input: payload },
+			})
+			.subscribe({
+				next: res => {
+					this.downloadDocumentsLoading.set(false);
+					const url = res.data?.generateRefundDocuments?.downloadUrl;
+					if (url) {
+						const base = (environment.apiUrl ?? '').replace(/\/$/, '');
+						const fullUrl = base + (url.startsWith('/') ? url : `/${url}`);
+						const token = this.authService.getAccessToken();
+						fetch(fullUrl, {
+							headers: token ? { Authorization: `Bearer ${token}` } : {},
+							credentials: 'include',
+						})
+							.then(r =>
+								r.ok ? r.blob() : Promise.reject(new Error('Download failed')),
+							)
+							.then(blob => {
+								const u = URL.createObjectURL(blob);
+								const a = document.createElement('a');
+								a.href = u;
+								a.download = 'Документы_возврат.zip';
+								a.click();
+								URL.revokeObjectURL(u);
+							})
+							.catch(() =>
+								this.downloadDocumentsError.set('Не удалось скачать файл'),
+							);
+					}
+				},
+				error: (err: { message?: string }) => {
+					this.downloadDocumentsLoading.set(false);
+					this.downloadDocumentsError.set(err?.message ?? 'Ошибка генерации документов');
+				},
+			});
+	}
+
+	onSubmit(): void {
+		const formData = this.buildGeneratePayload();
+		const letter = this.returnLetterFile();
+		const others = this.otherDocumentsFiles();
+		if (!formData || !letter) return;
+		this.submitRequestError.set(null);
+		this.submitRequestLoading.set(true);
+		const allFiles = [letter, ...others];
+		const formDataUpload = new FormData();
+		allFiles.forEach(f => formDataUpload.append('files', f));
+		const base = (environment.apiUrl ?? '').replace(/\/$/, '');
+		const uploadUrl = `${base}/refund/attachments/upload`;
+		const token = this.authService.getAccessToken();
+		const headers: Record<string, string> = {};
+		if (token) headers['Authorization'] = `Bearer ${token}`;
+		this.http
+			.post<{ files: Array<{ id: string; fileName: string }> }>(uploadUrl, formDataUpload, {
+				headers,
+				withCredentials: true,
+			})
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: res => {
+					const ids = res.files?.map(f => f.id) ?? [];
+					if (ids.length === 0) {
+						this.submitRequestLoading.set(false);
+						this.submitRequestError.set('Не получены идентификаторы файлов');
+						return;
+					}
+					const returnLetterFileId = ids[0];
+					const otherAttachmentIds = ids.slice(1);
+					this.apollo
+						.mutate<{
+							createRefundRequest: {
+								id: number;
+								uuid?: string;
+								documentNumber: string;
+							};
+						}>({
+							mutation: CREATE_REFUND_REQUEST,
+							variables: {
+								input: {
+									formData: formData as unknown as Record<string, unknown>,
+									returnLetterFileId,
+									otherAttachmentIds,
+								},
+							},
+						})
+						.pipe(takeUntilDestroyed(this.destroyRef))
+						.subscribe({
+							next: mutationRes => {
+								this.submitRequestLoading.set(false);
+								const created = mutationRes.data?.createRefundRequest;
+								if (created?.id != null) {
+									const key = created.uuid ?? String(created.id);
+									this.router.navigate(['/layout/profile/refunds', key]);
+								} else {
+									this.submitRequestError.set('Заявка не создана');
+								}
+							},
+							error: (err: { message?: string }) => {
+								this.submitRequestLoading.set(false);
+								this.submitRequestError.set(
+									err?.message ?? 'Ошибка создания заявки',
+								);
+							},
+						});
+				},
+				error: (err: { message?: string }) => {
+					this.submitRequestLoading.set(false);
+					this.submitRequestError.set(err?.message ?? 'Ошибка загрузки файлов');
+				},
+			});
+	}
+}

@@ -1,10 +1,55 @@
 import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/core';
+import { RefundRequestEntity } from './refund-request.entity';
 import { RefundRequestProductsEntity } from './refund-request-products.entity';
 
 @Injectable()
 export class RefundRequestService {
 	constructor(private readonly em: EntityManager) {}
+
+	async getRefundRequestsByAccount(accountId: number) {
+		return this.em.getRepository(RefundRequestEntity).find(
+			{ customer: { id: accountId } },
+			{
+				populate: ['contractor', 'status', 'reason'],
+				orderBy: { dateCreate: 'desc' },
+			},
+		);
+	}
+
+	async getById(id: number, accountId: number) {
+		return this.em.findOne(
+			RefundRequestEntity,
+			{ id, customer: { id: accountId } },
+			{ populate: ['contractor', 'status', 'reason'] },
+		);
+	}
+
+	/** Поиск заявки по key (uuid или числовой id в строке) для текущего аккаунта */
+	async getByKey(key: string, accountId: number) {
+		if (!key?.trim()) return null;
+		const byUuid = await this.em.findOne(
+			RefundRequestEntity,
+			{ uuid: key.trim(), customer: { id: accountId } },
+			{ populate: ['contractor', 'status', 'reason'] },
+		);
+		if (byUuid) return byUuid;
+		const numId = parseInt(key, 10);
+		if (!Number.isNaN(numId)) {
+			return this.getById(numId, accountId);
+		}
+		return null;
+	}
+
+	async getProductsByRefundId(refundId: number) {
+		return this.em.find(
+			RefundRequestProductsEntity,
+			{ refundRequest: { id: refundId } },
+			{
+				populate: ['product'],
+			},
+		);
+	}
 
 	async getRefundRequestProducts() {
 		return this.em.getRepository(RefundRequestProductsEntity).find(

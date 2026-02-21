@@ -1,0 +1,259 @@
+<div class="rounded-xl border border-gray-200 bg-white p-6 shadow space-y-6">
+	<div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
+		<p class="font-medium">Для возврата денежных средств необходимо:</p>
+		<ol class="mt-2 list-decimal list-inside space-y-1">
+			<li>Заполнить форму ниже и нажать «Скачать документы».</li>
+			<li>Распечатать скачанные документы, подписать их и отсканировать.</li>
+			<li>Приложить к заявке на возврат подписанное письмо на возврат (обязательно) и при необходимости — другие документы.</li>
+		</ol>
+	</div>
+
+	@if (contractorsLoading()) {
+		<p class="text-gray-500">Загрузка списка контрагентов...</p>
+	} @else {
+		<div class="space-y-2">
+			<label class="block text-sm font-medium text-gray-700">Контрагент</label>
+			<p class="text-xs text-gray-500">Данные по выбранному контрагенту могут загружаться пару минут.</p>
+			<select
+				class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+				[ngModel]="selectedContractor()"
+				(ngModelChange)="onContractorChange($event)"
+			>
+				<option [ngValue]="null">Не выбрано</option>
+				@for (c of contractors(); track c?.id ?? c?.title) {
+					<option [ngValue]="c">{{ c?.title ?? c?.fullName ?? '—' }}</option>
+				}
+			</select>
+		</div>
+	}
+
+	@if (selectedContractor() && updsLoading()) {
+		<div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+			Загрузка документов и контактов…
+		</div>
+	}
+
+	@if (selectedContractor() && updsError()) {
+		<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+			{{ updsError() }}
+		</div>
+	}
+
+	@if (selectedContractor() && updsData() && !updsLoading() && updsList().length === 0) {
+		<div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+			Документы не найдены. По выбранному контрагенту за последний год не найдено ни одного документа УПД.
+		</div>
+	}
+
+	@if (selectedContractor() && updsData() && !updsLoading() && updsList().length > 0) {
+		<div class="space-y-4">
+			<div class="space-y-2">
+				<label class="block text-sm font-medium text-gray-700">Контактное лицо</label>
+				<select
+					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+					[ngModel]="selectedContact()"
+					(ngModelChange)="selectedContact.set($event)"
+				>
+					<option [ngValue]="null">Не выбрано</option>
+					@for (contact of contactsList(); track $index) {
+						<option [ngValue]="contact">
+							{{ contactLabel(contact) }}
+						</option>
+					}
+				</select>
+			</div>
+
+			<div class="space-y-2">
+				<label class="block text-sm font-medium text-gray-700">Документ (УПД)</label>
+				<p class="text-xs text-gray-500">
+					В списке представлены документы за последний год. Если вы нашли номер документа, возможно, по нему уже оформлен возврат — уточните номер корректировки у вашего менеджера.
+				</p>
+				<select
+					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+					[ngModel]="selectedDocument()"
+					(ngModelChange)="onDocumentChange($event)"
+				>
+					<option [ngValue]="null">Не выбрано</option>
+					@for (doc of updsList(); track docKey(doc)) {
+						<option [ngValue]="doc">
+							{{ getDocNumber(doc) }} от {{ formatDate(getDocDate(doc)) }}
+						</option>
+					}
+				</select>
+			</div>
+
+			@if (selectedDocument()) {
+				<div class="space-y-2">
+					<label class="block text-sm font-medium text-gray-700">Причина возврата <span class="text-red-600">*</span></label>
+					<select
+						class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+						[ngModel]="selectedReason()"
+						(ngModelChange)="selectedReason.set($event)"
+					>
+						<option [ngValue]="null">Не выбрано</option>
+						<option [ngValue]="'1'">Нет потребности</option>
+						<option [ngValue]="'2'">Качество</option>
+					</select>
+				</div>
+
+				@if (selectedReason() === '2') {
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Производитель (бренд)</label>
+						<select
+							class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+							[ngModel]="selectedBrand()"
+							(ngModelChange)="selectedBrand.set($event)"
+						>
+							<option [ngValue]="null">Не выбрано</option>
+							@for (b of brandsList(); track b) {
+								<option [ngValue]="b">{{ b }}</option>
+							}
+						</select>
+					</div>
+				}
+
+				@if (selectedReason() === '1' || (selectedReason() === '2' && selectedBrand())) {
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Позиции для возврата</label>
+						<div class="overflow-x-auto rounded border border-gray-200">
+							<table class="min-w-full text-sm">
+								<thead class="bg-gray-100 text-left text-xs font-medium text-gray-600">
+									<tr>
+										<th class="px-3 py-2">Артикул</th>
+										<th class="px-3 py-2">Наименование</th>
+										<th class="px-3 py-2">Куплено шт</th>
+										<th class="px-3 py-2">Цена</th>
+										<th class="px-3 py-2">К возврату шт</th>
+									</tr>
+								</thead>
+								<tbody>
+									@for (item of productsForTable(); track itemKey(item); let i = $index) {
+										<tr class="border-t border-gray-100">
+											<td class="px-3 py-2">
+												{{ getItemBrand(item) }} {{ getItemArticle(item) }}
+											</td>
+											<td class="px-3 py-2">{{ getItemName(item) }}</td>
+											<td class="px-3 py-2">{{ getItemQty(item) }}</td>
+											<td class="px-3 py-2">{{ getItemPrice(item) }}</td>
+											<td class="px-3 py-2">
+												<input
+													type="number"
+													min="0"
+													[max]="getItemQty(item)"
+													class="w-20 rounded border border-gray-300 px-2 py-1 text-sm"
+													[ngModel]="getProductQty(i)"
+													(ngModelChange)="setProductQty(i, $event, getItemQty(item))"
+												/>
+												@if (lastClampedProductIndex() === i) {
+													<p class="text-xs text-amber-700 mt-0.5">Указанное количество превышало возможное.</p>
+												}
+											</td>
+										</tr>
+									}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				}
+			}
+		</div>
+	}
+
+	@if (downloadDocumentsError()) {
+		<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+			{{ downloadDocumentsError() }}
+		</div>
+	}
+
+	@if (selectedDocument() && productsForTable().length > 0 && canDownloadDocuments()) {
+		<div class="pt-4 space-y-4">
+			<div class="flex flex-wrap gap-2 items-center">
+				<button
+					type="button"
+					class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+					[disabled]="downloadDocumentsLoading()"
+					(click)="downloadDocuments()"
+				>
+					@if (downloadDocumentsLoading()) {
+						Загрузка…
+					} @else {
+						Скачать документы
+					}
+				</button>
+			</div>
+
+			<!-- Приложенные документы: письмо на возврат (обязательно) и прочие (необязательно) -->
+			<div class="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-4">
+				<p class="text-sm font-medium text-gray-700">Приложенные документы</p>
+
+				<div class="space-y-2">
+					<label class="block text-sm font-medium text-gray-700">
+						Письмо на возврат <span class="text-red-600">*</span>
+					</label>
+					@if (returnLetterFile()) {
+						<div class="flex items-center gap-2">
+							<span class="text-sm text-gray-600">{{ returnLetterFile()!.name }}</span>
+							<button
+								type="button"
+								class="text-sm text-red-600 hover:underline"
+								(click)="removeReturnLetter()"
+							>
+								Удалить
+							</button>
+						</div>
+					} @else {
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-blue-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							(change)="onReturnLetterSelected($event)"
+						/>
+					}
+				</div>
+
+				<div class="space-y-2">
+					<label class="block text-sm font-medium text-gray-700">Прочие документы (необязательно)</label>
+					@for (f of otherDocumentsFiles(); track $index) {
+						<div class="flex items-center gap-2 text-sm text-gray-600">
+							<span>{{ f.name }}</span>
+							<button
+								type="button"
+								class="text-red-600 hover:underline"
+								(click)="removeOtherDocument($index)"
+							>
+								Удалить
+							</button>
+						</div>
+					}
+					<input
+						type="file"
+						class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+						accept=".pdf,.jpg,.jpeg,.png"
+						multiple
+						(change)="onOtherDocumentsSelected($event)"
+					/>
+				</div>
+			</div>
+
+			@if (submitRequestError()) {
+				<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+					{{ submitRequestError() }}
+				</div>
+			}
+			<div class="flex flex-wrap gap-2 items-center">
+				<button
+					type="button"
+					class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+					[disabled]="!canSubmitRequest() || submitRequestLoading()"
+					(click)="onSubmit()"
+				>
+					@if (submitRequestLoading()) {
+						Отправка…
+					} @else {
+						Подать заявку на возврат
+					}
+				</button>
+			</div>
+		</div>
+	}
+</div>

@@ -33,14 +33,14 @@ export function createApollo(
 	const isBrowser = isPlatformBrowser(platformId);
 	const authLink = setContext((operation, { headers }) => {
 		const authService = injector.get(AuthenticationService);
+		const layoutContext = injector.get(LayoutAccountContext, { optional: true });
 		const accountStore = injector.get(AccountSignalStore);
 
 		// const token = authService.getRefreshToken();
 		const token = authService.getAccessToken();
 
-		// Используем accountId из accountDetail для запросов к бэку
-		// accountDetail заполняется либо из profile.accountId (основной аккаунт), либо из поиска клиентов (вход под клиентом)
-		const accountId = accountStore.accountDetail()?.id ?? null;
+		// В site-layout источник аккаунта — LayoutAccountContext (AccountStore); иначе — AccountSignalStore
+		const accountId = layoutContext?.accountId() ?? accountStore.accountDetail()?.id ?? null;
 
 		const newHeaders = {
 			...headers,
@@ -257,12 +257,17 @@ export function createApollo(
 				console.log('[GraphQL WS] connectionParams', {
 					hasToken: !!token,
 					accountId,
-					source: layoutContext?.accountId() != null ? 'LayoutAccountContext' : 'AccountSignalStore',
+					source:
+						layoutContext?.accountId() != null
+							? 'LayoutAccountContext'
+							: 'AccountSignalStore',
 				});
 
 				if (!token) {
 					// eslint-disable-next-line no-console
-					console.warn('[GraphQL WS] No access token available, connection will be rejected');
+					console.warn(
+						'[GraphQL WS] No access token available, connection will be rejected',
+					);
 				}
 
 				return {
@@ -307,8 +312,10 @@ export function createApollo(
 
 		// Proxy: при каждом subscribe получаем актуальный client (после disconnect — новый)
 		const clientProxy = {
-			subscribe: (args: Parameters<Client['subscribe']>[0], sinks: Parameters<Client['subscribe']>[1]) =>
-				wsController.getClient().subscribe(args, sinks),
+			subscribe: (
+				args: Parameters<Client['subscribe']>[0],
+				sinks: Parameters<Client['subscribe']>[1],
+			) => wsController.getClient().subscribe(args, sinks),
 			dispose: () => wsController.disconnect(),
 		} as Client;
 		const wsLink = new GraphQLWsLink(clientProxy);

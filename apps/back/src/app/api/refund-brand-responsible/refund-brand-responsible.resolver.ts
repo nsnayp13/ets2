@@ -90,7 +90,7 @@ export class RefundBrandResponsibleResolver {
 		
 		if (userIds.length > 0) {
 			// Используем raw SQL для загрузки только нужных полей user, исключая phones_linked
-			const placeholders = userIds.map((_, i) => `$${i + 1}`).join(', ');
+			const placeholders = userIds.map(() => '?').join(', ');
 			const sql = `
 				SELECT id, name, second_name as "secondName", last_name as "lastName", email
 				FROM mngr."user"

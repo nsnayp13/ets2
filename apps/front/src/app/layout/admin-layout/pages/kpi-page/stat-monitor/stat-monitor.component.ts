@@ -52,7 +52,7 @@ const months = [
 @Component({
 	selector: 'ets-stat-monitor',
 	standalone: true,
-	imports: [CommonModule, StatMonitorUserComponent, NumberFormatPipe],
+	imports: [CommonModule, StatMonitorUserComponent],
 	templateUrl: './stat-monitor.component.html',
 	styleUrl: './stat-monitor.component.css',
 })

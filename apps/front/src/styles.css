@@ -38,6 +38,11 @@
 .p-overlay {
 	z-index: 1600 !important;
 }
+
+.p-megamenu-overlay {
+	z-index: 4 !important;
+	top: 52px;
+}
 .dx-overlay-wrapper.dx-popup-wrapper {
 	background: #4b4b4b1a;
 }

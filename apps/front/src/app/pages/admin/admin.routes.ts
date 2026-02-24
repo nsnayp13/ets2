@@ -33,6 +33,13 @@ export const adminRoutes: Route[] = [
 			),
 	},
 	{
+		path: 'price-downloads-list',
+		loadComponent: () =>
+			import('./price-downloads-list-page/price-downloads-list-page.component').then(
+				m => m.PriceDownloadsListPageComponent,
+			),
+	},
+	{
 		path: 'clients2',
 		loadComponent: () =>
 			import('./client-layout/client-layout.component').then(m => m.ClientLayoutComponent),
@@ -110,5 +117,5 @@ export const adminRoutes: Route[] = [
 					).then(m => m.RefundBrandResponsiblesPageComponent),
 			},
 		],
-	},
+	}
 ];

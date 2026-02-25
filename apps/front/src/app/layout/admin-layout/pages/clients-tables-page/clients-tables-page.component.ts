@@ -45,6 +45,9 @@ import { AuthStore } from '../../../stores/auth.store';
 import { AdminUserStore } from '../../stores/user.store';
 import { AdminDepartmentStore } from '../../stores/department.store';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
+import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
+import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
+import { CatalogTreeComponent } from '../../../../shared/modules/catalog-tree/catalog-tree.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any; 
 
@@ -283,6 +286,7 @@ export class ClientsTablesPageComponent implements OnInit {
 	@ViewChild('potentialTpl', { static: true }) potentialTpl!: TemplateRef<Any>;
 	@ViewChild('abcTpl', { static: true }) abcTpl!: TemplateRef<Any>;
 	@ViewChild('taskTitleTpl', { static: true }) taskTitleTpl!: TemplateRef<Any>;
+	@ViewChild('catalogNameTpl', { static: true }) catalogNameTpl!: TemplateRef<Any>;
 
 	private cdr = inject(ChangeDetectorRef);
 	private router = inject(Router);
@@ -294,6 +298,11 @@ export class ClientsTablesPageComponent implements OnInit {
 	private userStore = inject(AdminUserStore);
 	private departmentStore = inject(AdminDepartmentStore);
 	private notificationToast = inject(NotificationToastService);
+	private catalogFacade = inject(CatalogFacade);
+	private catalogProducts = inject(CatalogProductsStore);
+
+	/** hitId для открытого в попапе каталога (при клике по узлу дерева подгружаем продукты по этому hitId). */
+	private currentCatalogHitId: number | null = null;
 
 	/** Экземпляр грида клиентов — для обновления колонок при загрузке lookup-сторов */
 	private clientDxInstance: Any = null;
@@ -368,7 +377,10 @@ export class ClientsTablesPageComponent implements OnInit {
 	get allTasksColumnsT4(): Any[] {
 		return this.getTaskColumnsWithTpl(applyTasksColumnsLookups(ALL_TASKS_COLUMNS_T4, this.userStore.users()));
 	}
-	readonly hitsColumns = HITS_COLUMNS;
+	/** Колонки таблицы пробоев с шаблоном для «Вероятный каталог» (открытие каталога в окне). */
+	get hitsColumns(): Any[] {
+		return this.getHitsColumnsWithTpl();
+	}
 	readonly hitsDetailColumns = HITS_DETAIL_COLUMNS;
 	readonly ordersColumns = ORDERS_COLUMNS;
 	readonly orderDetailColumns = ORDER_DETAIL_COLUMNS;
@@ -630,6 +642,49 @@ export class ClientsTablesPageComponent implements OnInit {
 		return out;
 	}
 
+	/** Открыть каталог в контексте пробоя: передаём только hitId — на бэке дерево строится по getChainsByHitId (пробои клиента за день), продукты помечаются пробил/заказал. */
+	openCatalogPopup(data: Any): void {
+		if (!data) return;
+		const hitId = data.id != null ? Number(data.id) : null;
+		if (hitId == null || !Number.isFinite(hitId)) return;
+		this.currentCatalogHitId = hitId;
+		this.catalogFacade.loadTree({
+			hitId,
+			limit: 1000,
+		});
+		this.catalogProducts.load({ catalogLevelId: null });
+		this.popupDynamicLayout.addPopup(
+			CatalogTreeComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '1200px',
+				height: '800px',
+			},
+			{
+				treeData: [],
+				products: [],
+				catalogLevels: [],
+				panelSizes: [20, 20, 60],
+				imageSrc: null,
+				analogue: false,
+				activeId: null,
+				menuOpenId: null,
+				stateOptions: [],
+				stateValue: null,
+				nodeClickCallback: (nodeId: string | number | null) => {
+					const id = typeof nodeId === 'string' ? Number(nodeId) : (nodeId as number | null);
+					if (id != null && Number.isFinite(id))
+						this.catalogProducts.loadFor(id, { hitId: this.currentCatalogHitId });
+				},
+				activeToggle: () => {},
+				menuToggle: () => {},
+				menuClose: () => {},
+			},
+		);
+	}
+
 	/** Открыть в окне: client — ClientPanel по company_department_id; account — AccountLeadPanel по id (лид); company — ClientPanel по company_id. */
 	openClientDialog(data: Any, mode: 'company' | 'client' | 'account'): void {
 		if (!data) return;
@@ -686,6 +741,14 @@ export class ClientsTablesPageComponent implements OnInit {
 		setLookup('department_id', departments, 'id', 'title');
 		setLookup('user_id', users, 'id', 'fullName');
 		setLookup('department_ruk', users, 'id', 'fullName');
+		return cols;
+	}
+
+	/** Колонки таблицы пробоев с cellTpl для «Вероятный каталог» (ссылка — открытие каталога в окне). */
+	private getHitsColumnsWithTpl(): Any[] {
+		const cols = HITS_COLUMNS.map(c => ({ ...c }));
+		const col = cols.find(c => c.dataField === 'catalog_name');
+		if (col && this.catalogNameTpl) col.cellTpl = this.catalogNameTpl;
 		return cols;
 	}
 
@@ -953,6 +1016,19 @@ export class ClientsTablesPageComponent implements OnInit {
 				keyExpr: 'id',
 				selection: { mode: 'single' },
 				summary: { totalItems: [{ column: 'company_name', summaryType: 'count', displayFormat: 'кол-во - {0}' }] },
+				onCellPrepared: (cell: Any) => {
+					if (cell.rowType === 'data' && cell.column?.cellTpl) {
+						const container = cell.cellElement;
+						container.innerHTML = '';
+						const viewRef = cell.column.cellTpl.createEmbeddedView({
+							$implicit: cell.data,
+						});
+						this.appRef.attachView(viewRef);
+						viewRef.rootNodes.forEach((node: Any) => {
+							container.appendChild(node);
+						});
+					}
+				},
 				onRowPrepared: (e: Any) => {
 					if (e.rowType === 'data' && e.data?.srok === 0) e.rowElement.classList.add('row_in_stock');
 				},

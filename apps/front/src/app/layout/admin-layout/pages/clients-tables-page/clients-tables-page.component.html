@@ -51,6 +51,19 @@
 		{{ data?.potential != null ? formatPotential(data.potential) : '' }}
 	</div>
 </ng-template>
+<ng-template #catalogNameTpl let-data>
+	@if (data?.catalog_name && (data.id != null || data.product_id != null)) {
+		<a
+			class="font-bold text-blue-600"
+			href="javascript:void(0)"
+			(click)="openCatalogPopup(data)"
+		>
+			{{ data.catalog_name }}
+		</a>
+	} @else {
+		{{ data?.catalog_name ?? '—' }}
+	}
+</ng-template>
 <ng-template #abcTpl let-data>
 	@if (data?.abc_string) {
 		<div

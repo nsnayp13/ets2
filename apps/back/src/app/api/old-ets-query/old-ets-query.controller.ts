@@ -627,6 +627,7 @@ where product_id in (select product_id from ho group by product_id) and price_id
 		if (isManager) {
 			sql = `select h.id, h.dc, h.type as type_hit, h.text, h.product_id, h.mobile, x.email, h.customer_id, x.company_name, p.oem,
 b.code, ho.price, ho.srok, p1.oem oem_answer, b1.code brand_answer, oi.count_ordered,
+cl.name as catalog_name,
 case when (oi.count_ordered)::int >0 then true else false end as ordered,
 case when (ob.count_basket)::int >0 then true else false end as in_basket
 from (
@@ -641,6 +642,8 @@ group by h.id,c.email, com.name
 )x
 left join hstry.hit h on h.id = x.h_id
 left join hstry.hit_offer ho on x.ho_id = ho.id
+left join hstry.hit_catalog hc on hc.hit_id = h.id
+left join catalog.catalog_level cl on cl.id = hc.catalog_level_id
 left join prdt.product p on h.product_id = p.id
 left join prdt.brand b on b.id = p.brand_id
 left join prdt.offer o1 on ho.offer_id = o1.id
@@ -652,6 +655,7 @@ order by h.id desc`;
 		} else {
 			sql = `select h.id, h.dc, h.text, h.type as type_hit, h.mobile, h.product_id, x.email, h.customer_id, h.manager_id, x.company_name,
 p.oem, b.code, ho.price, ho.srok, p1.oem oem_answer, b1.code brand_answer, oi.count_ordered, p.name as name, u.name as manager_name, u.last_name as manager_last_name,
+cl.name as catalog_name,
 case when (oi.count_ordered)::int >0 then true else false end as ordered,
 case when (ob.count_basket)::int >0 then true else false end as in_basket
 from (
@@ -665,6 +669,8 @@ group by h.id,c.email, com.name
 left join hstry.hit h on h.id = x.h_id
 left join mngr.user u on h.manager_id = u.id
 left join hstry.hit_offer ho on x.ho_id = ho.id
+left join hstry.hit_catalog hc on hc.hit_id = h.id
+left join catalog.catalog_level cl on cl.id = hc.catalog_level_id
 left join prdt.product p on h.product_id = p.id
 left join prdt.brand b on b.id = p.brand_id
 left join prdt.offer o1 on ho.offer_id = o1.id
@@ -684,7 +690,6 @@ order by h.id desc`;
 				row['oem'] === row['oem_answer'] &&
 				row['code'] === row['brand_answer'];
 		}
-		// catalog_name без HTML (в PHP подставляли ссылку) — при желании можно добавить на фронте
 		return r;
 	}
 

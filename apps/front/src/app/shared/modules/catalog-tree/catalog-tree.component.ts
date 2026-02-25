@@ -35,6 +35,12 @@ type NodeWithKey = { key?: string | number; data?: NodeDataWithImage };
 type NodeClickPayload = string | number | null | undefined | NodeWithKey;
 type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | null };
 
+/** Пропсы при открытии в popup: сервис передаёт один объект componentProps. */
+interface CatalogTreeComponentProps {
+	nodeClickCallback?: (nodeId: string | number | null) => void;
+	[key: string]: unknown;
+}
+
 @Component({
 	selector: 'ets-catalog-tree',
 	standalone: true,
@@ -55,6 +61,16 @@ type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | n
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogTreeComponent {
+	/** Опциональный callback при клике по узлу (для открытия в popup, когда (nodeClick) недоступен). */
+	@Input() nodeClickCallback?: (nodeId: string | number | null) => void;
+
+	/** При открытии в popup сюда приходит весь объект пропсов; достаём nodeClickCallback отсюда. */
+	private nodeClickCallbackFromProps?: (nodeId: string | number | null) => void;
+	@Input() set componentProps(v: CatalogTreeComponentProps | undefined) {
+		this.nodeClickCallbackFromProps =
+			typeof v?.nodeClickCallback === 'function' ? v.nodeClickCallback : undefined;
+	}
+
 	@Output() nodeClick = new EventEmitter<string | number | null>();
 	@Output() activeToggle = new EventEmitter<number>();
 	@Output() menuToggle = new EventEmitter<number>();
@@ -329,6 +345,8 @@ export class CatalogTreeComponent {
 			typeof payload === 'object'
 				? ((payload as NodeWithKey).key ?? null)
 				: ((payload as string | number | null) ?? null);
+		const cb = this.nodeClickCallbackFromProps ?? this.nodeClickCallback;
+		if (cb) cb(emitted);
 		this.nodeClick.emit(emitted);
 
 		// Активируем карточку товара по id узла, если он числовой

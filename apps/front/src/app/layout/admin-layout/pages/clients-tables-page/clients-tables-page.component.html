@@ -1,0 +1,414 @@
+<!-- Шаблон ID: показываем company_department_id ?? id; одна ссылка — по clientId (company_department_id), вторая — по accountId (id). -->
+<ng-template #idTpl let-data>
+	@if (data != null) {
+		@let displayId = data.company_department_id ?? data.id;
+		@if (displayId != null) {
+			@if (data.company_department_id != null) {
+				<a
+					class="font-bold text-blue-600"
+					href="javascript:void(0)"
+					(click)="openClientDialog(data, 'client')"
+				>
+					{{ displayId }}
+				</a>
+			} @else {
+				<a
+					class="font-bold text-blue-600"
+					href="javascript:void(0)"
+					(click)="openClientDialog(data, 'account')"
+				>
+					{{ displayId }}
+				</a>
+			}
+		}
+	}
+</ng-template>
+<ng-template #companyIdTpl let-data>
+	@if (data?.company_id) {
+		<a
+			class="font-bold text-blue-600"
+			href="javascript:void(0)"
+			(click)="openClientDialog(data, 'company')"
+		>
+			{{ data.company_name ?? data.company_id }}
+		</a>
+	}
+</ng-template>
+<ng-template #activeTpl let-data>
+	<div
+		class="px-1"
+		[class.cell-active-yes]="data?.active === true"
+		[class.cell-active-no]="data?.active !== true"
+	>
+		{{ data?.active === true ? 'Да' : 'Нет' }}
+	</div>
+</ng-template> 
+<ng-template #potentialTpl let-data>
+	<div
+		class="px-1"
+		[class.cell-potential-locked]="data?.potential_locked"
+	>
+		{{ data?.potential != null ? formatPotential(data.potential) : '' }}
+	</div>
+</ng-template>
+<ng-template #abcTpl let-data>
+	@if (data?.abc_string) {
+		<div
+			class="px-1 text-center text-white"
+			[class.cell-abc-a]="data.abc_string[0] === 'A'"
+			[class.cell-abc-b]="data.abc_string[0] === 'B'"
+			[class.cell-abc-c]="data.abc_string[0] === 'C'"
+			[class.cell-abc-d]="data.abc_string[0] === 'D'"
+		>
+			{{ data.abc_string }}
+		</div>
+	}
+</ng-template>
+
+<!-- Шаблон ячейки «Задача» в таблицах задач: ссылка для открытия формы задачи -->
+<ng-template #taskTitleTpl let-data>
+	@if (data?.id != null) {
+		<a
+			class="font-bold text-blue-600 hover:underline cursor-pointer"
+			href="javascript:void(0)"
+			(click)="openTaskInForm(data.id)"
+		>
+			{{ data?.title ?? data.id }}
+		</a>
+	} @else {
+		{{ data?.title ?? '' }}
+	}
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<p-splitter
+		[panelSizes]="[50, 50]"
+		layout="vertical"
+		[style]="{ height: '100%', border: 0, width: '100%' }"
+		class="mb-8"
+	>
+		<ng-template #panel>
+			<div class="h-full w-full flex flex-col">
+				<div class="flex flex-wrap items-center gap-2 mb-2">
+					<button
+						type="button"
+						class="rounded border px-3 py-1.5 text-sm"
+						[class.border-blue-500]="clientSelectionMultiple"
+						[class.bg-blue-50]="clientSelectionMultiple"
+						[class.border-gray-300]="!clientSelectionMultiple"
+						[class.bg-white]="!clientSelectionMultiple"
+						[class.hover:bg-gray-100]="!clientSelectionMultiple"
+						[class.hover:bg-blue-100]="clientSelectionMultiple"
+						(click)="toggleCompaniesSelection()"
+					>
+						{{ clientSelectionMultiple ? 'Скрыть выбор компаний' : 'Открыть выбор компаний' }}
+					</button>
+					<button
+						type="button"
+						class="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
+						[disabled]="!clientSelectionMultiple || ((selectedKeysForTask()?.companyIds?.length ?? 0) === 0 && (selectedKeysForTask()?.accountIds?.length ?? 0) === 0 && (selectedKeysForTask()?.clientIds?.length ?? 0) === 0)"
+						(click)="openTaskUrl()"
+					>
+						Создать задачу
+					</button>
+					<button
+						type="button"
+						class="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-100"
+						(click)="openAllTasksDialog()"
+					>
+						Открыть все задачи
+					</button>
+					<button
+						type="button"
+						class="rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-100"
+						(click)="openMyTasksDialog()"
+					>
+						Мои задачи
+					</button>
+				</div>
+				<div class="h-full w-full flex-1 min-h-0">
+					<ets-dx-data-grid-extended
+						tableName="clients-tables-clients"
+						[showCalendar]="true"
+						[showStateManager]="true"
+						[loading]="(clientLoading | async) ?? false"
+						[refreshButtonConfig]="{ callback: refreshClientList }"
+						(dgInstance)="onClientDgInstance($event)"
+						(periodChange)="onClientPeriodChange($any($event))"
+					></ets-dx-data-grid-extended>
+				</div>
+			</div>
+		</ng-template>
+
+		<ng-template #panel>
+			<p-tabs
+				[(value)]="rightPanelActiveTab"
+				class="h-full w-full"
+				[style.--p-tabs-tab-padding]="'8px 12px'"
+				style="display: flex; flex-direction: column; height: 100%"
+			>
+				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+					@for (tab of tabs; track tab.value) {
+						<p-tab [value]="tab.value">{{ tab.label }}</p-tab>
+					}
+				</p-tablist>
+				<p-tabpanels
+					class="h-full"
+					style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
+				>
+					<!-- Пробои: слева таблица пробоев, справа детализация пробоя (вертикальный сплиттер) -->
+					<p-tabpanel value="0">
+						<p-splitter
+							[panelSizes]="[50, 50]"
+							layout="horizontal"
+							[style]="{ height: '100%', border: 0, width: '100%' }"
+							class="mb-8"
+						>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											tableName="clients-tables-hits"
+											[showCalendar]="true"
+											[showStateManager]="true"
+											[loading]="(hitLoading | async) ?? false"
+											[refreshButtonConfig]="{ callback: refreshHits }"
+											(dgInstance)="onHitsDgInstance($event)"
+											(periodChange)="onHitPeriodChange($any($event))"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											tableName="clients-tables-hits-detail"
+											[showCalendar]="false"
+											[showStateManager]="true"
+											[loading]="(hitDetailLoading | async) ?? false"
+											(dgInstance)="onHitsDetailDgInstance($event)"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
+						</p-splitter>
+					</p-tabpanel>
+
+					<!-- Корзина -->
+					<p-tabpanel value="1">
+						<div class="h-full w-full flex flex-col">
+							<div class="h-full w-full">
+								<ets-dx-data-grid-extended
+									tableName="clients-tables-basket"
+									[showCalendar]="false"
+									[showStateManager]="true"
+									[loading]="(basketLoading | async) ?? false"
+									(dgInstance)="onBasketDgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</div>
+					</p-tabpanel>
+
+					<!-- Заказы: слева заказы, справа детализация заказа (вертикальный сплиттер) -->
+					<p-tabpanel value="2">
+						<p-splitter
+							[panelSizes]="[50, 50]"
+							layout="horizontal"
+							[style]="{ height: '100%', border: 0, width: '100%' }"
+							class="mb-8"
+						>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											tableName="clients-tables-orders"
+											[showCalendar]="false"
+											[showStateManager]="true"
+											[loading]="(orderLoading | async) ?? false"
+											(dgInstance)="onOrdersDgInstance($event)"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
+							<ng-template #panel>
+								<div class="h-full w-full flex flex-col">
+									<div class="h-full w-full">
+										<ets-dx-data-grid-extended
+											tableName="clients-tables-order-detail"
+											[showCalendar]="false"
+											[showStateManager]="true"
+											[loading]="(orderDetailLoading | async) ?? false"
+											(dgInstance)="onOrderDetailDgInstance($event)"
+										></ets-dx-data-grid-extended>
+									</div>
+								</div>
+							</ng-template>
+						</p-splitter>
+					</p-tabpanel>
+
+					<!-- Карта клиентов: рендерится только при активном табе -->
+					<p-tabpanel value="3" style="width: 100%;">
+						<div class="clients-map-tab h-full w-full flex flex-col min-h-0">
+							@if (rightPanelActiveTab === '3') {
+								<app-clients-map [clientData]="(clientData$ | async) ?? []" class="w-full"></app-clients-map>
+							}
+						</div>
+					</p-tabpanel>
+				</p-tabpanels>
+			</p-tabs>
+		</ng-template>
+	</p-splitter>
+
+	<p-dialog
+		header="Задачи"
+		[(visible)]="allTasksDialogVisible"
+		(onHide)="closeAllTasksDialog()"
+		[style]="{ width: '95vw', maxWidth: '1400px' }"
+		[contentStyle]="{ overflow: 'auto', height: '80vh' }"
+		[modal]="true"
+		[draggable]="false"
+		[resizable]="true"
+		[focusOnShow]="false"
+	>
+		@if (allTasksDialogVisible) {
+	<div class="wh-full">
+		<div class="mb-2 h-self flex flex-row items-center gap-3">
+			<p-datepicker
+				[(ngModel)]="allTasksPeriod"
+				(ngModelChange)="onAllTasksPeriodChange()"
+				selectionMode="range"
+				[numberOfMonths]="2"
+				[showIcon]="true"
+				dateFormat="dd.mm.yy"
+				[firstDayOfWeek]="1"
+				placeholder="Период"
+				[size]="'small'"
+			></p-datepicker>
+			<ets-uni-select-lookup 
+				entityType="user"
+				[config]="allTasksUserLookupConfig"
+				[getItemQuery]="getUserQuery"
+				[getItemsQuery]="getUsersQuery"
+				size="small"
+				[(ngModel)]="allTasksFilterUserId"
+				(ngModelChange)="onAllTasksFilterUserChange()"
+			></ets-uni-select-lookup>
+		</div> 
+		<p-splitter class="h-fill" [panelSizes]="[50, 50]" layout="vertical" [style]="{ height: '100%' }">
+			<ng-template #panel>
+				<p-splitter [panelSizes]="[50, 50]" [style]="{ height: '100%' }">
+					<ng-template #panel>
+						<div class=" h-full flex flex-col min-h-0">
+							<div class="flex-1 min-h-0">
+								<ets-dx-data-grid-extended
+									tableName="all-tasks-t1"
+									[showCalendar]="false"
+									[showStateManager]="false"
+									[loading]="(allTasksLoading$ | async) ?? false"
+									(dgInstance)="onAllTasksT1DgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</div>
+					</ng-template>
+					<ng-template #panel>
+						<div class=" h-full flex flex-col min-h-0">
+							<div class="flex-1 min-h-0">
+								<ets-dx-data-grid-extended
+									tableName="all-tasks-t2"
+									[showCalendar]="false"
+									[showStateManager]="false"
+									[loading]="(allTasksLoading$ | async) ?? false"
+									(dgInstance)="onAllTasksT2DgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</div>
+					</ng-template>
+				</p-splitter>
+			</ng-template>
+			<ng-template #panel>
+				<p-splitter [panelSizes]="[50, 50]" [style]="{ height: '100%' }">
+					<ng-template #panel>
+						<div class=" h-full flex flex-col min-h-0">
+							<div class="flex-1 min-h-0">
+								<ets-dx-data-grid-extended
+									tableName="all-tasks-t3"
+									[showCalendar]="false"
+									[showStateManager]="false"
+									[loading]="(allTasksLoading$ | async) ?? false"
+									(dgInstance)="onAllTasksT3DgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</div>
+					</ng-template>
+					<ng-template #panel>
+						<div class=" h-full flex flex-col min-h-0">
+							<div class="flex-1 min-h-0 h-full">
+								<ets-dx-data-grid-extended
+								class="h-full"
+									tableName="all-tasks-t4"
+									[showCalendar]="false"
+									[showStateManager]="false"
+									[loading]="(allTasksLoading$ | async) ?? false"
+									(dgInstance)="onAllTasksT4DgInstance($event)"
+								></ets-dx-data-grid-extended>
+							</div>
+						</div>
+					</ng-template>
+				</p-splitter>
+			</ng-template>
+		</p-splitter>
+	</div>
+		}
+	</p-dialog>
+
+	<p-dialog
+		header="Мои задачи"
+		[(visible)]="myTasksDialogVisible"
+		(onHide)="closeMyTasksDialog()"
+		[style]="{ width: '95vw', maxWidth: '1400px' }"
+		[contentStyle]="{ overflow: 'auto', height: '80vh' }"
+		[modal]="true"
+		[draggable]="false"
+		[resizable]="true"
+		[focusOnShow]="false"
+	>
+		@if (myTasksDialogVisible) {
+		<div class="wh-full h-full flex flex-col min-h-0">
+			<div class="flex-1 min-h-0">
+				<ets-dx-data-grid-extended
+					tableName="my-tasks"
+					[showCalendar]="false"
+					[showStateManager]="false"
+					[loading]="(myTasksLoading$ | async) ?? false"
+					(dgInstance)="onMyTasksDgInstance($event)"
+				></ets-dx-data-grid-extended>
+			</div>
+		</div>
+		}
+	</p-dialog>
+
+	<p-dialog
+		header="Создать задачу"
+		[(visible)]="taskCreateDialogVisible"
+		(onHide)="closeTaskCreateDialog()"
+		[style]="{ width: '520px' }"
+		[modal]="true"
+		[draggable]="false"
+		[resizable]="false"
+		[focusOnShow]="false"
+	>
+		@if (taskCreateDialogVisible) {
+			<ets-admin-task-create-form
+				[companyIds]="selectedKeysForTask()?.companyIds ?? []"
+				[accountIds]="selectedKeysForTask()?.accountIds ?? []"
+				[clientIds]="selectedKeysForTask()?.clientIds ?? []"
+				(submitForm)="onTaskCreateSubmit($event)"
+				(tasksCreated)="onTasksCreated($event)"
+				(createError)="onTaskCreateError($event)"
+				(cancel)="onTaskCreateCancel()"
+			></ets-admin-task-create-form>
+		}
+	</p-dialog>
+</div>
+

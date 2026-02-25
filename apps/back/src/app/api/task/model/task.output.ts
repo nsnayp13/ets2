@@ -31,6 +31,10 @@ export class TaskOutput {
 	@Field(() => Date, { nullable: true })
 	dateClose?: Date | null;
 
+	/** Просрочена: дата закрытия позже дедлайна или дедлайн уже прошёл при открытой задаче */
+	@Field(() => Boolean)
+	outOfDate: boolean;
+
 	@Field(() => Int, { nullable: true })
 	ownerId?: number | null;
 
@@ -42,6 +46,10 @@ export class TaskOutput {
 
 	@Field({ nullable: true })
 	entityId?: string | null;
+
+	/** Имя клиента: для entityType company — company.name, для account — account.email (резолвится через DataLoader). */
+	@Field({ nullable: true })
+	clientName?: string | null;
 
 	@Field()
 	title: string;

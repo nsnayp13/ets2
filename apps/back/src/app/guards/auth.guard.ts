@@ -36,35 +36,41 @@ export class AuthGuard implements CanActivate {
 
 	@CreateRequestContext()
 	async canActivate(context: ExecutionContext): Promise<boolean> {
-		// Получаем контекст GraphQL
-		const gqlContext = GqlExecutionContext.create(context);
-		const ctx = gqlContext.getContext();
-
-		// Для подписок context может быть в разных местах (context передаёт _wsConnection, _wsExtra)
 		type ReqLike = { headers?: Record<string, string>; account?: { id: number }; user?: { id: number }; [k: string]: unknown };
-		const conn = (ctx._wsConnection ?? ctx.connection) as Record<string, unknown> | undefined;
-		const ext = (ctx._wsExtra ?? ctx.extra) as { req?: ReqLike } | undefined;
+		let req: ReqLike;
 
-		let req: ReqLike =
-			(ctx.req as ReqLike) ??
-			ext?.req ??
-			(conn?.context as { req?: ReqLike })?.req ??
-			(conn?.extra as { req?: ReqLike })?.req ??
-			(ctx as ReqLike);
-		// Fallback: строим req из connectionParams если headers отсутствуют
-		if (req && (!req.headers?.['authorization'] && !req.headers?.['Authorization'])) {
-			const params =
-				(conn?.context as { connectionParams?: Record<string, string> })?.connectionParams ??
-				(conn?.connectionParams as Record<string, string>);
-			if (params?.Authorization || params?.authorization) {
-				req = {
-					...req,
-					headers: {
-						...(req.headers ?? {}),
-						authorization: params.Authorization ?? params.authorization ?? '',
-						'account-id': params['Account-Id'] ?? params['account-id'] ?? '',
-					},
-				};
+		if (context.getType() === 'http') {
+			req = context.switchToHttp().getRequest();
+		} else {
+			// Получаем контекст GraphQL
+			const gqlContext = GqlExecutionContext.create(context);
+			const ctx = gqlContext.getContext();
+
+			// Для подписок context может быть в разных местах (context передаёт _wsConnection, _wsExtra)
+			const conn = (ctx._wsConnection ?? ctx.connection) as Record<string, unknown> | undefined;
+			const ext = (ctx._wsExtra ?? ctx.extra) as { req?: ReqLike } | undefined;
+
+			req =
+				(ctx.req as ReqLike) ??
+				ext?.req ??
+				(conn?.context as { req?: ReqLike })?.req ??
+				(conn?.extra as { req?: ReqLike })?.req ??
+				(ctx as ReqLike);
+			// Fallback: строим req из connectionParams если headers отсутствуют
+			if (req && (!req.headers?.['authorization'] && !req.headers?.['Authorization'])) {
+				const params =
+					(conn?.context as { connectionParams?: Record<string, string> })?.connectionParams ??
+					(conn?.connectionParams as Record<string, string>);
+				if (params?.Authorization || params?.authorization) {
+					req = {
+						...req,
+						headers: {
+							...(req.headers ?? {}),
+							authorization: params.Authorization ?? params.authorization ?? '',
+							'account-id': params['Account-Id'] ?? params['account-id'] ?? '',
+						},
+					};
+				}
 			}
 		}
 
@@ -72,15 +78,14 @@ export class AuthGuard implements CanActivate {
 		const handler = context.getHandler();
 		const handlerName = handler?.name || 'unknown';
 		const isSubscription =
-			handlerName.includes('subscription') ||
-			handlerName.includes('Subscription') ||
-			handlerName.includes('offerRequestMessageAdded');
+			context.getType() !== 'http' &&
+			(handlerName.includes('subscription') ||
+				handlerName.includes('Subscription') ||
+				handlerName.includes('offerRequestMessageAdded'));
 
 		if (isSubscription) {
 			console.log('[AuthGuard] Subscription context:', {
 				handlerName,
-				ctxKeys: Object.keys(ctx),
-				hasReq: !!ctx.req,
 				reqKeys: req ? Object.keys(req) : [],
 				reqHeaders: req?.headers ? Object.keys(req.headers) : [],
 				hasAuthorization: !!(req?.headers?.authorization || req?.headers?.Authorization),

@@ -1,0 +1,9 @@
+.form-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #6b7280;
+}
+
+.task-create-form .w-full {
+	width: 100%;
+}

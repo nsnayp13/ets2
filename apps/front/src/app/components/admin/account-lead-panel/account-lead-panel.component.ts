@@ -6,6 +6,7 @@ import {
 	effect,
 	inject,
 	input,
+	Input,
 	signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -87,6 +88,12 @@ export class AccountLeadPanelComponent {
 	/** Id лида из роута (admin/account-lead/:id). Для загрузки модели по API. */
 	readonly leadId = input<number | null>(null);
 
+	/** Пропсы при открытии в окне (popup): задаёт leadId, т.к. роута нет. Сервис попапа передаёт сюда объект. */
+	private readonly _componentProps = signal<{ leadId?: number } | undefined>(undefined);
+	@Input() set componentProps(v: { leadId?: number } | undefined) {
+		this._componentProps.set(v ?? undefined);
+	}
+
 	/** Модель лида (аккаунт-сирота). При открытии панели передаётся снаружи или создаётся пустая. */
 	readonly model = signal<AccountLeadModel | null>(null);
 
@@ -119,7 +126,7 @@ export class AccountLeadPanelComponent {
 	constructor() {
 		this.loadDepartments();
 		effect(() => {
-			const id = this.leadId();
+			const id = this.leadId() ?? this._componentProps()?.leadId ?? null;
 			if (id != null) {
 				this.loadAccountById(id);
 			} else {

@@ -1,0 +1,61 @@
+:host {
+	display: flex;
+	width: 100%;
+	height: 100%;
+}
+
+:host .h-full {
+	min-height: 0;
+}
+
+/* Таб «Карта клиентов» — контейнер и карта заполняют высоту панели */
+:host .clients-map-tab {
+	flex: 1 1 auto;
+	min-height: 500px;
+}
+:host .clients-map-tab app-clients-map {
+	flex: 1 1 auto;
+	min-height: 500px;
+}
+
+/* Стили таблиц по образцу jTable3 / index2.php — колонки статистики и конверсии */
+:host ::ng-deep td.stat,
+:host ::ng-deep td.stat .dx-datagrid-text-content {
+	background: #0090ff12 !important;
+}
+:host ::ng-deep td.stat1,
+:host ::ng-deep td.stat1 .dx-datagrid-text-content {
+	background: #0090ff40 !important;
+}
+:host ::ng-deep tr.row_in_stock td {
+	background: #97e290 !important;
+}
+:host ::ng-deep .dx-datagrid-summary-item {
+	font-size: 11.5px !important;
+}
+/* Раскраска ячеек из оригинала — применяется через customizeCell */
+:host ::ng-deep .cell-active-yes {
+	background: #c8ffc3 !important;
+}
+:host ::ng-deep .cell-active-no {
+	background: #ffc3c3 !important;
+}
+:host ::ng-deep .cell-potential-locked {
+	background: #e0c07f !important;
+}
+:host ::ng-deep .cell-abc-a { background: #8b00ff !important; color: #fff !important; text-align: center; }
+:host ::ng-deep .cell-abc-b { background: #0000ff !important; color: #fff !important; text-align: center; }
+:host ::ng-deep .cell-abc-c { background: #42aaff !important; color: #fff !important; text-align: center; }
+:host ::ng-deep .cell-abc-d { background: #008000 !important; color: #fff !important; text-align: center; }
+/* Просрочена в таблицах задач (как в jForm3: Просрочена / По плану) */
+:host ::ng-deep .cell-out-of-date {
+	background: #ffc3c3 !important;
+}
+:host ::ng-deep .cell-on-plan {
+	background: #c8ffc3 !important;
+}
+
+/* Скрыть псевдоэлемент в ячейках редактора DevExtreme */
+:host ::ng-deep .dx-editor-cell.dx-editor-inline-block:not(.dx-command-select)::before {
+	display: none !important;
+}

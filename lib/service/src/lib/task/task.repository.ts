@@ -59,6 +59,16 @@ export class TaskRepository extends EntityRepository<TaskEntity> {
 			qb.andWhere({ dateClose: filter.dateClose });
 		}
 
+		if (filter.closed === true) {
+			qb.andWhere({ dateClose: { $ne: null } });
+		} else if (filter.closed === false) {
+			qb.andWhere({ dateClose: null });
+		}
+
+		if (filter.typeNull === true) {
+			qb.andWhere({ type: null });
+		}
+
 		if (filter.period && filter.period.length === 2) {
 			const [from, to] = filter.period;
 			if (from && to) {

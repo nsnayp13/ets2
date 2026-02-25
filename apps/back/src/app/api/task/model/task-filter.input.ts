@@ -1,6 +1,6 @@
 import { TaskFilterType, TaskID } from '@ets/service';
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray, IsDate, IsString } from 'class-validator';
+import { IsNumber, IsOptional, IsArray, IsDate, IsString, IsBoolean } from 'class-validator';
 import { Type } from 'class-transformer';
 
 /**
@@ -72,6 +72,22 @@ export class TaskFilterInput implements TaskFilterType {
 	@IsDate()
 	@Type(() => Date)
 	dateClose?: Date;
+
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'true = только закрытые (dateClose не null), false = только открытые. Не передано = все.',
+	})
+	@IsOptional()
+	@IsBoolean()
+	closed?: boolean;
+
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'true = только задачи где type (string) is null',
+	})
+	@IsOptional()
+	@IsBoolean()
+	typeNull?: boolean;
 
 	@Field(() => [Date], { nullable: true, description: 'Filter by dateCreate period [from, to]' })
 	@IsOptional()

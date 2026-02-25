@@ -119,6 +119,16 @@ export class DxDataGridExtendedComponent implements OnInit {
 		callback?: () => void;
 	};
 
+	/**
+	 * Конфигурация кнопки "Обновить"
+	 * Если передан, кнопка отображается в toolbar и по клику вызывается callback с текущим периодом из календаря
+	 */
+	@Input() refreshButtonConfig?: {
+		label?: string;
+		/** callback(period) — period = текущие даты из календаря [start, end] или null */
+		callback?: (period: [Date, Date] | null) => void;
+	};
+
 	// === OUTPUTS ===
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
 	/**
@@ -337,59 +347,43 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 		this.dgInstance.emit(customEvent);
 
+		// Инъекция после того как родитель успел вызвать dx.option() (setTimeout(0))
 		setTimeout(() => {
-			const componentElement = document.getElementById(this.dxId);
-			const toolbarAfter = componentElement?.querySelector('.dx-toolbar-after');
-			if (toolbarAfter) {
-				// Очищаем предыдущие кастомные элементы
-				const existingContainers = toolbarAfter.querySelectorAll(
-					'.custom-toolbar-template',
-				);
-				existingContainers.forEach(container => {
-					const viewRef = (container as Any)._viewRef;
-					if (viewRef) {
-						viewRef.destroy();
-					}
-					container.remove();
-				});
+			this.injectCustomToolbar();
+			// При каждом contentReady (в т.ч. после обновления dataSource) снова вставляем кнопки — иначе веб-компонент перерисовывает тулбар и они пропадают
+			const prevContentReady = this.dxInstance?.option?.('onContentReady');
+			this.dxInstance?.option?.('onContentReady', (e: Any) => {
+				prevContentReady?.(e);
+				setTimeout(() => this.injectCustomToolbar(), 0);
+			});
+		}, 300);
+	}
 
-				// Создаем контейнер для шаблона
-				const container = document.createElement('div');
-				container.className = 'custom-toolbar-template';
-				toolbarAfter.appendChild(container);
-				const viewContainerRef = this.createViewContainerForElement(container);
-				const viewRef = viewContainerRef.createEmbeddedView(this.customTemplate);
+	/** Вставка кастомного тулбара (Создать, Обновить, Настройки) в .dx-toolbar-after. Вызывается при инициализации и по contentReady. */
+	private injectCustomToolbar(): void {
+		if (!this.dxInstance || !this.customTemplate) return;
+		const componentElement = document.getElementById(this.dxId);
+		const toolbarAfter = componentElement?.querySelector('.dx-toolbar-after');
+		if (!toolbarAfter) return;
 
-				// Сохраняем ссылку для effect
-				this.customTemplateViewRef = viewRef;
+		const existingContainers = toolbarAfter.querySelectorAll('.custom-toolbar-template');
+		existingContainers.forEach(container => {
+			const viewRef = (container as Any)._viewRef;
+			if (viewRef) viewRef.destroy();
+			container.remove();
+		});
 
-				// Запускаем change detection
-				viewRef.detectChanges();
-				// Перемещаем созданные элементы внутрь контейнера
-				const rootNodes = viewRef.rootNodes;
-				rootNodes.forEach(node => {
-					if (node.nodeType === Node.ELEMENT_NODE) {
-						container.appendChild(node);
-					}
-				});
-
-				// Сохраняем ссылку
-				(container as Any)._viewRef = viewRef;
-			}
-		}, 500);
-
-		// Передаем в option()
-		//const customElement = this.createCustomToolbarElement();
-
-		// Передаем в option()
-		// event.detail.component.option('toolbar', {
-		// 	items: [
-		// 		{
-		// 			location: 'after',
-		// 			template: this.customTemplate,
-		// 		},
-		// 	],
-		// });
+		const container = document.createElement('div');
+		container.className = 'custom-toolbar-template';
+		toolbarAfter.appendChild(container);
+		const viewContainerRef = this.createViewContainerForElement(container);
+		const viewRef = viewContainerRef.createEmbeddedView(this.customTemplate);
+		this.customTemplateViewRef = viewRef;
+		viewRef.detectChanges();
+		viewRef.rootNodes.forEach((node: Node) => {
+			if (node.nodeType === Node.ELEMENT_NODE) container.appendChild(node);
+		});
+		(container as Any)._viewRef = viewRef;
 	}
 
 	private createViewContainerForElement(element: HTMLElement): ViewContainerRef {
@@ -408,6 +402,16 @@ export class DxDataGridExtendedComponent implements OnInit {
 	onCreateButtonClick(): void {
 		if (this.createButtonConfig?.callback) {
 			this.createButtonConfig.callback();
+		}
+	}
+
+	/**
+	 * Обработчик клика на кнопку "Обновить" — передаём в callback текущие даты из календаря
+	 */
+	onRefreshButtonClick(): void {
+		if (this.refreshButtonConfig?.callback) {
+			const period = this.selectedDates() ?? null;
+			this.refreshButtonConfig.callback(period);
 		}
 	}
 

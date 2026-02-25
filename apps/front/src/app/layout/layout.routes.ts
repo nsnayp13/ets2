@@ -99,6 +99,27 @@ export const layoutRoutes: Routes = [
 						m => m.KpiPageComponent,
 					),
 			},
+			{
+				path: 'clients-tables',
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/clients-tables-page/clients-tables-page.component'
+					).then(m => m.ClientsTablesPageComponent),
+			},
+			{
+				path: 'task/new',
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/task-new-page/task-new-page.component'
+					).then(m => m.TaskNewPageComponent),
+			},
+			{
+				path: 'task/:id',
+				loadComponent: () =>
+					import(
+						'../components/admin/tasks/task-detail/task-detail.component'
+					).then(m => m.TaskDetailComponent),
+			},
 		],
 	},
 ];

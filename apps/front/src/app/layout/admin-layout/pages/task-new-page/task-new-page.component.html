@@ -1,0 +1,12 @@
+<div class="p-4 max-w-2xl">
+	<h1 class="text-xl font-semibold mb-4">Создать задачу</h1>
+	<ets-admin-task-create-form
+		[companyIds]="companyIds()"
+		[accountIds]="accountIds()"
+		[clientIds]="clientIds()"
+		(submitForm)="onSubmit($event)"
+		(tasksCreated)="onTasksCreated($event)"
+		(createError)="onCreateError($event)"
+		(cancel)="onCancel()"
+	></ets-admin-task-create-form>
+</div>

@@ -62,50 +62,70 @@ export class TaskService {
 		return (await this.taskQb.create().findByParams(params)).qb.getResult();
 	}
 
+	/** entityTypeId: 1 = Company, 2 = Account, 3 = Client */
 	async findByParamsWith(params: TaskFilterParams): Promise<TaskWithClientDto[]> {
+		const ENTITY_TYPE_COMPANY = 1;
+		const ENTITY_TYPE_ACCOUNT = 2;
+		const ENTITY_TYPE_CLIENT = 3;
+
 		const tasks = await this.findByParams(params);
 
-		const customerIds: Set<number> = new Set();
 		const companyIds: Set<number> = new Set();
+		const accountIds: Set<number> = new Set();
+		const clientIds: Set<number> = new Set();
 		tasks.forEach((task: TaskEntity) => {
 			if (task.entityId) {
-				if (task.entityType?.id === 2) {
-					customerIds.add(parseInt(task.entityId));
-				} else if (task.entityType?.id === 1) {
-					companyIds.add(parseInt(task.entityId));
-				}
+				const id = parseInt(task.entityId, 10);
+				if (Number.isNaN(id)) return;
+				if (task.entityType?.id === ENTITY_TYPE_COMPANY) companyIds.add(id);
+				else if (task.entityType?.id === ENTITY_TYPE_ACCOUNT) accountIds.add(id);
+				else if (task.entityType?.id === ENTITY_TYPE_CLIENT) clientIds.add(id);
 			}
 		});
-
-		const customers = await this.em
-			.createQueryBuilder(ClientEntity)
-			.select('*')
-			.joinAndSelect('accounts', 'account')
-			.joinAndSelect('company', 'company')
-			.andWhere({ id: { $in: Array.from(customerIds) } })
-			.getResult();
 
 		const companies = await this.em
 			.getRepository(CompanyEntity)
 			.find({ id: { $in: Array.from(companyIds) } });
 
+		const accounts = await this.em.find(
+			AccountEntity,
+			{ id: { $in: Array.from(accountIds) } },
+			{ populate: ['clientAccount', 'clientAccount.client', 'clientAccount.client.company'] },
+		);
+
+		const clients = await this.em.find(
+			ClientEntity,
+			{ id: { $in: Array.from(clientIds) } },
+			{ populate: ['clientAccounts', 'clientAccounts.account', 'company'] },
+		);
+
+		const companyMap = new Map(companies.map(c => [c.id, c]));
+		const accountMap = new Map(accounts.map(a => [a.id, a]));
+		const clientMap = new Map(clients.map(c => [c.id, c]));
+
 		const dtos: TaskWithClientDto[] = tasks.map((task: TaskEntity) => {
 			let name = '';
 			let companyName = '';
 			if (task.entityId) {
-				if (task.entityType?.id === 2) {
-					const customer = customers.find(
-						c => c.id === parseInt(task.entityId),
-					) as ClientEntity;
-					if (customer) {
-						name = customer.accounts[0]?.email || '';
-						companyName = customer.company.name || '';
+				const id = parseInt(task.entityId, 10);
+				if (task.entityType?.id === ENTITY_TYPE_COMPANY) {
+					const company = companyMap.get(id);
+					if (company) companyName = name = company.name || '';
+				} else if (task.entityType?.id === ENTITY_TYPE_ACCOUNT) {
+					const account = accountMap.get(id);
+					if (account) {
+						name = account.email || '';
+						companyName = account.company?.name ?? '';
 					}
-				} else if (task.entityType?.id === 1) {
-					const company = companies.find(
-						c => c.id === parseInt(task.entityId),
-					) as CompanyEntity;
-					companyName = name = company.name || '';
+				} else if (task.entityType?.id === ENTITY_TYPE_CLIENT) {
+					const client = clientMap.get(id);
+					if (client) {
+						const firstAccount = client.clientAccounts.isInitialized()
+							? client.clientAccounts.getItems()[0]?.account
+							: undefined;
+						name = firstAccount?.email || '';
+						companyName = client.company?.name || '';
+					}
 				}
 			}
 
@@ -192,7 +212,7 @@ export class TaskService {
 		/** @description string type or key, only for simple select */
 		type: string,
 		durationHours = 2,
-		/**@description 1 company, 2 customer */
+		/** @description entityTypeId: 1 = Company, 2 = Account, 3 = Client */
 		entityTypeId = 2,
 		/**@description 1 handmade, 2 auto */
 		typeId: 1 | 2 = 2,
@@ -423,6 +443,168 @@ export class TaskService {
 	}
 
 	/**
+	 * Создание задач: ownerId = UserCtx; userId = передан явно или по client.responsible.id (только если только clientIds и responsibleForClient).
+	 * На каждую сущность (company/account/client) — своя задача с одним контентом; если сущностей нет — одна задача без связи.
+	 */
+	async createTasksForClients(params: {
+		ownerId: number;
+		companyIds: number[];
+		accountIds: number[];
+		clientIds?: number[];
+		title: string;
+		shortDescription?: string | null;
+		content?: string | null;
+		dateDeadline?: Date | null;
+		responsibleForClient: boolean;
+		userId?: number | null;
+	}): Promise<TaskEntity[]> {
+		const {
+			ownerId,
+			companyIds = [],
+			accountIds = [],
+			clientIds = [],
+			title,
+			shortDescription,
+			content,
+			dateDeadline,
+			responsibleForClient,
+			userId,
+		} = params;
+
+		const hasEntities =
+			companyIds.length > 0 || accountIds.length > 0 || clientIds.length > 0;
+		const hasCompanyOrAccount = companyIds.length > 0 || accountIds.length > 0;
+		const onlyClients = clientIds.length > 0 && !hasCompanyOrAccount;
+
+		if (hasCompanyOrAccount && (userId == null || userId === undefined)) {
+			throw new Error('userId обязателен при выборе компании или аккаунта');
+		}
+		if (onlyClients && !responsibleForClient && (userId == null || userId === undefined)) {
+			throw new Error('userId обязателен, когда ответственный не по клиенту');
+		}
+		if (!hasEntities && (userId == null || userId === undefined)) {
+			throw new Error('userId обязателен для задачи без связи с сущностью');
+		}
+
+		const dateStart = new Date();
+		const dateWaitEnd = dateDeadline ?? new Date(dateStart.getTime() + 2 * 60 * 60 * 1000);
+		// entityTypeId: 1 = Company, 2 = Account, 3 = Client
+		const entityTypeCompany = 1;
+		const entityTypeAccount = 2;
+		const entityTypeClient = 3;
+		const assignedUser =
+			userId != null ? await this.em.findOne(UserEntity, userId) : null;
+		const tasks: TaskEntity[] = [];
+
+		const basePayload = {
+			ownerId,
+			title,
+			shortDescription: shortDescription ?? null,
+			content: content ?? null,
+			typeId: 1,
+			dateStart,
+			dateDeadline: dateDeadline ?? undefined,
+			dateWaitEnd,
+		};
+
+		// Нет сущностей — одна задача без связи (без entityTypeId/entityId)
+		if (!hasEntities) {
+			if (!assignedUser) {
+				throw new Error('Укажите ответственного (userId) для задачи без связи');
+			}
+			const entity = await this.createTask({
+				...basePayload,
+				userId: assignedUser.id,
+			});
+			tasks.push(entity);
+			return tasks;
+		}
+
+		// Задачи по компаниям — всегда явный userId
+		if (companyIds.length > 0) {
+			if (!assignedUser) {
+				throw new Error('Укажите ответственного для задач по компаниям');
+			}
+			for (const companyId of companyIds) {
+				const entity = await this.createTask({
+					...basePayload,
+					userId: assignedUser.id,
+					entityTypeId: entityTypeCompany,
+					entityId: String(companyId),
+				});
+				tasks.push(entity);
+			}
+		}
+
+		// Задачи по аккаунтам — всегда явный userId
+		if (accountIds.length > 0) {
+			if (!assignedUser) {
+				throw new Error('Укажите ответственного для задач по аккаунтам');
+			}
+			for (const accountId of accountIds) {
+				const entity = await this.createTask({
+					...basePayload,
+					userId: assignedUser.id,
+					entityTypeId: entityTypeAccount,
+					entityId: String(accountId),
+				});
+				tasks.push(entity);
+			}
+		}
+
+		// Задачи по клиентам: только при только clientIds и responsibleForClient — userId по client.responsible.id
+		if (clientIds.length > 0) {
+			const useClientResponsible = onlyClients && responsibleForClient;
+
+			if (useClientResponsible) {
+				const clients = await this.em.find(
+					ClientEntity,
+					{ id: { $in: clientIds } },
+					{ populate: ['responsible'] },
+				);
+				const clientMap = new Map(clients.map(c => [c.id, c]));
+				for (const clientId of clientIds) {
+					const client = clientMap.get(clientId);
+					if (!client) {
+						throw new Error(`Клиент с id ${clientId} не найден`);
+					}
+					const responsible = client.responsible;
+					const isResponsibleValid =
+						responsible && !responsible.isFake && responsible.active;
+					const user = isResponsibleValid ? responsible : assignedUser;
+					if (!user) {
+						throw new Error(
+							`Не найден ответственный для клиента ${clientId} и userId не передан`,
+						);
+					}
+					const entity = await this.createTask({
+						...basePayload,
+						userId: user.id,
+						entityTypeId: entityTypeClient,
+						entityId: String(clientId),
+					});
+					tasks.push(entity);
+				}
+			} else {
+				if (!assignedUser) {
+					throw new Error('Укажите ответственного для задач по клиентам');
+				}
+				for (const clientId of clientIds) {
+					const entity = await this.createTask({
+						...basePayload,
+						userId: assignedUser.id,
+						entityTypeId: entityTypeClient,
+						entityId: String(clientId),
+					});
+					tasks.push(entity);
+				}
+			}
+		}
+
+		return tasks;
+	}
+
+	/**
 	 * Фильтрация задач с валидацией (для GraphQL API)
 	 *
 	 * @param filter - Фильтр типа TaskFilterType
@@ -442,6 +624,9 @@ export class TaskService {
 			filter.dateStart ||
 			filter.dateDeadline ||
 			filter.dateClose ||
+			filter.closed === true ||
+			filter.closed === false ||
+			filter.typeNull === true ||
 			filter.period
 		);
 

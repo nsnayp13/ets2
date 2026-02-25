@@ -13,6 +13,15 @@
 	color: #111827;
 }
 
+.description-html a {
+	color: #2563eb;
+	text-decoration: underline;
+}
+
+.description-html a:hover {
+	color: #1d4ed8;
+}
+
 .w-full {
 	width: 100%;
 }

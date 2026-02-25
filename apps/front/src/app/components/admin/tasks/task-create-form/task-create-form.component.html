@@ -1,0 +1,125 @@
+<form [formGroup]="form" class="task-create-form p-4 flex flex-col gap-4" (ngSubmit)="onSubmit()">
+	@if (companies().length > 0 || accounts().length > 0 || clients().length > 0) {
+		<div class="flex flex-col gap-2 p-3 rounded bg-gray-50 text-sm">
+			@if (companies().length > 0) {
+				<div class="flex flex-col gap-0.5">
+					<span class="form-label">Компании</span>
+					<ul class="list-disc list-inside text-gray-700">
+						@for (c of companies(); track c.id) {
+							<li>{{ c.name ?? '—' }}</li>
+						}
+					</ul>
+				</div>
+			}
+			@if (accounts().length > 0) {
+				<div class="flex flex-col gap-0.5">
+					<span class="form-label">Аккаунты (email)</span>
+					<ul class="list-disc list-inside text-gray-700">
+						@for (a of accounts(); track a.id) {
+							<li>{{ a.email ?? '—' }}</li>
+						}
+					</ul>
+				</div>
+			}
+			@if (clients().length > 0) {
+				<div class="flex flex-col gap-0.5">
+					<span class="form-label">Клиенты (компания)</span>
+					<ul class="list-disc list-inside text-gray-700">
+						@for (cl of clients(); track cl.id) {
+							<li>{{ cl.company?.name ?? '—' }}</li>
+						}
+					</ul>
+				</div>
+			}
+			@if (loadingCompanies() || loadingAccounts() || loadingClients()) {
+				<span class="text-gray-500">Загрузка...</span>
+			}
+		</div>
+	}
+
+	<div class="flex flex-col gap-1">
+		<label class="form-label">Название</label>
+		<input
+			pInputText
+			type="text"
+			formControlName="title"
+			placeholder="Название задачи"
+			class="w-full"
+		/>
+		<small *ngIf="form.get('title')?.invalid && form.get('title')?.touched" class="text-red-500 text-xs">
+			Обязательное поле
+		</small>
+	</div>
+
+	<div class="flex flex-col gap-1">
+		<label class="form-label">Описание</label>
+		<textarea
+			pInputTextarea
+			formControlName="description"
+			placeholder="Описание задачи"
+			rows="4"
+			class="w-full"
+		></textarea>
+	</div>
+
+	<div class="flex flex-col gap-1">
+		<label class="form-label">Дедлайн</label>
+		<p-datepicker
+			formControlName="dateDeadline"
+			[showIcon]="true"
+			dateFormat="dd.mm.yy"
+			[showTime]="true"
+			[firstDayOfWeek]="1"
+			placeholder="Дата и время"
+			class="w-full"
+		></p-datepicker>
+	</div>
+
+	@if (onlyClientIdsSelected) {
+		<div class="flex items-center gap-2">
+			<p-checkbox
+				formControlName="responsibleForClient"
+				[binary]="true"
+				inputId="responsibleForClient"
+			></p-checkbox>
+			<label for="responsibleForClient" class="form-label cursor-pointer">Ответственный за клиента</label>
+		</div>
+	}
+
+	@if (showResponsibleLookup) {
+		<div class="flex flex-col gap-1">
+			<ets-uni-select-lookup
+				entityType="user"
+				[label]="'Ответственный'"
+				[config]="userLookupConfig"
+				[getItemQuery]="getUserQuery"
+				[getItemsQuery]="getUsersQuery"
+				formControlName="userId"
+			></ets-uni-select-lookup>
+		</div>
+	}
+
+	@if (successMessage()) {
+		<div class="p-3 rounded bg-green-50 text-green-800 text-sm font-medium" role="status">
+			{{ successMessage() }}
+		</div>
+	}
+
+	<div class="flex gap-2 mt-2">
+		<button
+			pButton
+			type="button"
+			label="Отмена"
+			class="p-button-text p-button"
+			(click)="onCancel()"
+		></button>
+		<button
+			pButton
+			type="submit"
+			[label]="createButtonLabel"
+			class="p-button"
+			[disabled]="form.invalid || submitting()"
+			[loading]="submitting()"
+		></button>
+	</div>
+</form>

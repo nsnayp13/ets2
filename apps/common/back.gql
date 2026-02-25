@@ -1670,6 +1670,8 @@ type Mutation {
   """
   createRefundRequest(input: CreateRefundRequestInput!): CreateRefundRequestResult!
   createTask(input: TaskCreateInput!): TaskOutput!
+  createTaskComment(taskId: String!, text: String!): TaskCommentOutput!
+  createTasksForClients(input: TaskCreateForClientsInput!): [TaskOutput!]!
   createUser(input: UserCreateInput!): UserOutput!
   deleteClientPotentialQuery(id: Float!): Boolean!
   deleteLoyalty(id: Int!): Boolean!
@@ -2804,6 +2806,27 @@ type Subscription {
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!
 }
 
+type TaskCommentOutput {
+  dateCreate: DateTime!
+  id: ID!
+  taskId: String!
+  text: String
+  user: UserOutput
+  userId: Int!
+}
+
+input TaskCreateForClientsInput {
+  accountIds: [Int!] = []
+  clientIds: [Int!] = []
+  companyIds: [Int!] = []
+  content: String
+  dateDeadline: DateTime
+  responsibleForClient: Boolean! = true
+  shortDescription: String
+  title: String!
+  userId: Int
+}
+
 input TaskCreateInput {
   content: String
   dateClose: DateTime
@@ -2823,6 +2846,11 @@ input TaskCreateInput {
 }
 
 input TaskFilterInput {
+  """
+  true = только закрытые (dateClose не null), false = только открытые. Не передано = все.
+  """
+  closed: Boolean
+
   """Filter by dateClose"""
   dateClose: DateTime
 
@@ -2853,11 +2881,16 @@ input TaskFilterInput {
   """Filter by Type IDs"""
   typeIds: [Int!]
 
+  """true = только задачи где type (string) is null"""
+  typeNull: Boolean
+
   """Filter by User IDs"""
   userIds: [Int!]
 }
 
 type TaskOutput {
+  clientName: String
+  comments: [TaskCommentOutput!]!
   content: String
   dateClose: DateTime
   dateCreate: DateTime!
@@ -2871,6 +2904,7 @@ type TaskOutput {
   forEveryClient: Boolean
   groupId: String
   id: ID!
+  outOfDate: Boolean!
   owner: UserOutput
   ownerId: Int
   priorityId: Int

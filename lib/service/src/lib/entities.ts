@@ -74,6 +74,7 @@ import { BonusWithdrawEntity } from './bonus/bonus-withdraw.entity';
 import { CallStatusEntity } from './call/call-status.entity';
 import { TaskEntity } from './task/task.entity';
 import { TaskTypeEntity } from './task/task-type.entity';
+import { TaskCommentEntity } from './task/task-comment.entity';
 import { ClientStatDayEntity } from './client/stat/client-stat-day.entity';
 import { TokenEntity } from './token/token.entity';
 import { RefundRequestEntity } from './refund-request/refund-request.entity';
@@ -194,6 +195,7 @@ export const ALL_ENTITIES = [
 	BonusWithdrawEntity,
 	TaskEntity,
 	TaskTypeEntity,
+	TaskCommentEntity,
 	ClientStatDayEntity,
 	TokenEntity,
 	RefundRequestEntity,

@@ -183,7 +183,9 @@ import { AddressResolver } from './api/address/address.resolver';
 import { MeetingResolver } from './api/meeting/meeting.resolver';
 import { MeetingOutputMapper } from './api/meeting/mappers/meeting-output.mapper';
 import { TaskResolver } from './api/task/task.resolver';
+import { TaskCommentResolver } from './api/task/task-comment.resolver';
 import { TaskOutputMapper } from './api/task/mappers/task-output.mapper';
+import { TaskClientNameDataLoader } from './api/task/loaders/task-client-name.loader';
 import { ClientPotentialQueryResolver } from './api/client-potential-query/client-potential-query.resolver';
 import { ClientPotentialQueryOutputMapper } from './api/client-potential-query/mappers/client-potential-query-output.mapper';
 import { ClientAnalysResolver } from './api/client-analys/client-analys.resolver';
@@ -600,7 +602,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		MeetingResolver,
 		MeetingOutputMapper,
 		TaskResolver,
+		TaskCommentResolver,
 		TaskOutputMapper,
+		TaskClientNameDataLoader,
 		ClientPotentialQueryResolver,
 		ClientPotentialQueryOutputMapper,
 		ClientAnalysResolver,

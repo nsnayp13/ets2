@@ -20,26 +20,11 @@ import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
-import { Router, RouterModule } from '@angular/router';
-
-type TaskStatus = 'open' | 'in_progress' | 'done';
-type TaskPriority = 'low' | 'medium' | 'high';
-
-interface TaskItem {
-	id: string;
-	title: string;
-	clientName: string;
-	clientEmail: string;
-	clientId: number;
-	responsible: string;
-	assignee: string;
-	createdAt: string;
-	dueDate: string;
-	status: TaskStatus;
-	priority: TaskPriority;
-	weight: number;
-	subtasksCount: number;
-}
+import { DatePicker } from 'primeng/datepicker';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { Apollo } from 'apollo-angular';
+import { GET_TASKS, GetTasksResponse } from '@app/pages/admin/tasks-page/tasks-page.graphql';
+import type { TaskOutput, UserOutput } from '@common/back-gql/graphql';
 
 @Component({
 	selector: 'ets-admin-tasks-list',
@@ -55,6 +40,7 @@ interface TaskItem {
 		TagModule,
 		DialogModule,
 		InputTextModule,
+		DatePicker,
 	],
 	templateUrl: './tasks-list.component.html',
 	styleUrl: './tasks-list.component.css',
@@ -62,85 +48,50 @@ interface TaskItem {
 })
 export class TasksListComponent implements OnInit {
 	private router = inject(Router);
+	private route = inject(ActivatedRoute);
 	private fb = new FormBuilder();
+	private apollo = inject(Apollo);
 
-	// Мок‑данные задач
-	tasks = signal<TaskItem[]>([
-		{
-			id: 'task_1',
-			title: 'Позвонить клиенту по счету #4581',
-			clientName: 'Иванов Иван',
-			clientEmail: 'ivanov@example.com',
-			clientId: 101,
-			responsible: 'Смирнова Анна',
-			assignee: 'Петров Петр',
-			createdAt: '2026-02-05',
-			dueDate: '2026-02-10',
-			status: 'open',
-			priority: 'high',
-			weight: 5,
-			subtasksCount: 2,
-		},
-		{
-			id: 'task_2',
-			title: 'Уточнить сроки отгрузки',
-			clientName: 'ООО «ТехноТрак»',
-			clientEmail: 'supply@technotrack.ru',
-			clientId: 202,
-			responsible: 'Козлов Сергей',
-			assignee: 'Петров Петр',
-			createdAt: '2026-02-04',
-			dueDate: '2026-02-09',
-			status: 'in_progress',
-			priority: 'medium',
-			weight: 3,
-			subtasksCount: 4,
-		},
-		{
-			id: 'task_3',
-			title: 'Подтвердить оплату по договору 17/24',
-			clientName: 'ООО «Логистик Плюс»',
-			clientEmail: 'info@logplus.ru',
-			clientId: 303,
-			responsible: 'Смирнова Анна',
-			assignee: 'Ильина Мария',
-			createdAt: '2026-02-03',
-			dueDate: '2026-02-12',
-			status: 'done',
-			priority: 'low',
-			weight: 2,
-			subtasksCount: 1,
-		},
-	]);
+	tasks = signal<TaskOutput[]>([]);
+	tasksLoading = signal<boolean>(true);
 
-	// Список сотрудников для выбора ответственного
-	responsibles = ['Смирнова Анна', 'Козлов Сергей', 'Петров Петр', 'Ильина Мария'];
-	responsibleOptions = this.responsibles.map(name => ({ label: name, value: name }));
+	/** Период для фильтра (по умолчанию последние 7 дней). Используется в календаре и в getTasksFilter(). */
+	periodRange: [Date, Date] = (() => {
+		const end = new Date();
+		const start = new Date();
+		start.setDate(start.getDate() - 6);
+		return [start, end];
+	})();
+
+	// Уникальные ответственные (user) из загруженных задач для фильтра и формы
+	responsibles = computed(() => {
+		const names = [
+			...new Set(
+				this.tasks().map(t => this.userDisplay(t.user)).filter(Boolean),
+			),
+		] as string[];
+		return names.length ? names : ['—'];
+	});
+	responsibleOptions = computed(() =>
+		this.responsibles().map(name => ({ label: name, value: name })),
+	);
 
 	statusFilterOptions = [
 		{ label: 'Все', value: 'all' as const },
-		{ label: 'Открыта', value: 'open' as TaskStatus },
-		{ label: 'В работе', value: 'in_progress' as TaskStatus },
-		{ label: 'Завершена', value: 'done' as TaskStatus },
+		{ label: 'Открыта', value: 'open' as const },
+		{ label: 'Завершена', value: 'done' as const },
 	];
 
-	responsibleFilterOptions = [
+	responsibleFilterOptions = computed(() => [
 		{ label: 'Все', value: 'all' as const },
-		...this.responsibles.map(name => ({ label: name, value: name })),
-	];
+		...this.responsibles().map(name => ({ label: name, value: name })),
+	]);
 
-	priorityOptions = [
-		{ label: 'Высокий', value: 'high' as TaskPriority },
-		{ label: 'Средний', value: 'medium' as TaskPriority },
-		{ label: 'Низкий', value: 'low' as TaskPriority },
-	];
+	selectedTaskId = signal<string>('');
+	selectedTaskModel: TaskOutput | null = null;
 
-	selectedTaskId = signal<string>('task_1');
-	selectedTaskModel: TaskItem | null = null;
-
-	// Фильтры (signals, чтобы filteredTasks реагировал на изменения)
 	searchTerm = signal<string>('');
-	filterStatus = signal<TaskStatus | 'all'>('all');
+	filterStatus = signal<'all' | 'open' | 'done'>('all');
 	filterResponsible = signal<string | 'all'>('all');
 
 	// Добавление задачи
@@ -149,20 +100,25 @@ export class TasksListComponent implements OnInit {
 	filtersForm!: FormGroup;
 	addTaskForm!: FormGroup;
 
-	filteredTasks = computed<TaskItem[]>(() => {
+	filteredTasks = computed<TaskOutput[]>(() => {
 		const term = this.searchTerm().toLowerCase();
 		const status = this.filterStatus();
 		const resp = this.filterResponsible();
 
 		return this.tasks().filter(task => {
+			const taskStatus = task.dateClose ? 'done' : 'open';
+			const responsibleName = this.userDisplay(task.user);
+
 			const matchesSearch =
 				!term ||
-				task.title.toLowerCase().includes(term) ||
-				task.clientName.toLowerCase().includes(term) ||
-				task.clientEmail.toLowerCase().includes(term);
+				(task.title?.toLowerCase().includes(term) ?? false) ||
+				responsibleName.toLowerCase().includes(term) ||
+				(task.clientName?.toLowerCase().includes(term) ?? false) ||
+				(task.shortDescription?.toLowerCase().includes(term) ?? false) ||
+				(task.entityId?.toLowerCase().includes(term) ?? false);
 
-			const matchesStatus = status === 'all' || task.status === status;
-			const matchesResponsible = resp === 'all' || task.responsible === resp;
+			const matchesStatus = status === 'all' || taskStatus === status;
+			const matchesResponsible = resp === 'all' || responsibleName === resp;
 
 			return matchesSearch && matchesStatus && matchesResponsible;
 		});
@@ -171,6 +127,73 @@ export class TasksListComponent implements OnInit {
 	ngOnInit(): void {
 		this.initFiltersForm();
 		this.initAddTaskForm();
+		this.loadTasks();
+		// Открыть форму создания, если переход с clients-tables «Создать задачу» (openCreate=1)
+		const openCreate = this.route.snapshot.queryParams['openCreate'];
+		if (openCreate === '1') {
+			setTimeout(() => this.showAddDialog(), 100);
+		}
+	}
+
+	/** Фильтр по периоду из календаря (по умолчанию последние 7 дней). */
+	private getTasksFilter(): { period: [string, string] } {
+		const [start, end] = this.periodRange;
+		return {
+			period: [start.toISOString(), end.toISOString()],
+		};
+	}
+
+	onPeriodChange(value: Date[] | [Date, Date] | null): void {
+		if (value && Array.isArray(value) && value.length >= 2 && value[0] && value[1]) {
+			this.periodRange = [value[0], value[1]];
+			this.loadTasks();
+		}
+	}
+
+	private loadTasks(): void {
+		this.tasksLoading.set(true);
+		const filter = this.getTasksFilter();
+
+		this.apollo
+			.query<GetTasksResponse>({
+				query: GET_TASKS,
+				variables: { filter },
+				fetchPolicy: 'network-only',
+			})
+			.subscribe({
+				next: result => {
+					const list = result.data?.tasks ?? [];
+					this.tasks.set(list);
+					if (list.length) {
+						this.selectedTaskId.set(String(list[0].id));
+						this.selectedTaskModel = list[0];
+					} else {
+						this.selectedTaskId.set('');
+						this.selectedTaskModel = null;
+					}
+					this.tasksLoading.set(false);
+				},
+				error: () => {
+					this.tasks.set([]);
+					this.tasksLoading.set(false);
+				},
+			});
+	}
+
+	/** Отображаемое имя пользователя (user/owner из TaskOutput, подгружаются через FK DataLoader на бэке). */
+	userDisplay(u: UserOutput | null | undefined): string {
+		if (!u) return '—';
+		return (
+			u.shortName ??
+			([u.name, u.secondName, u.lastName].filter(Boolean).join(' ') || '—')
+		);
+	}
+
+	/** Дата для отображения в таблице (YYYY-MM-DD). */
+	formatDate(value: string | Date | null | undefined): string {
+		if (value == null) return '—';
+		const d = typeof value === 'string' ? new Date(value) : value;
+		return isNaN(d.getTime()) ? '—' : d.toISOString().slice(0, 10);
 	}
 
 	private initFiltersForm(): void {
@@ -182,7 +205,7 @@ export class TasksListComponent implements OnInit {
 
 		this.filtersForm.valueChanges.subscribe(val => {
 			this.searchTerm.set((val.search ?? '').toString());
-			this.filterStatus.set((val.status ?? 'all') as TaskStatus | 'all');
+			this.filterStatus.set((val.status ?? 'all') as 'all' | 'open' | 'done');
 			this.filterResponsible.set((val.responsible ?? 'all').toString());
 		});
 	}
@@ -192,47 +215,34 @@ export class TasksListComponent implements OnInit {
 			title: ['', Validators.required],
 			clientName: [''],
 			clientEmail: [''],
-			responsible: [this.responsibles[0] ?? null],
+			responsible: [this.responsibles()[0] ?? null],
 			assignee: [''],
 			dueDate: [''],
-			priority: ['medium' as TaskPriority],
 			weight: [1],
 			subtasksCount: [0],
 		});
 	}
 
-	get selectedTask(): TaskItem | undefined {
-		return this.tasks().find(t => t.id === this.selectedTaskId());
+	get selectedTask(): TaskOutput | undefined {
+		return this.tasks().find(t => String(t.id) === this.selectedTaskId());
 	}
 
 	selectTask(taskId: string): void {
 		this.selectedTaskId.set(taskId);
-		this.selectedTaskModel = this.tasks().find(t => t.id === taskId) ?? null;
+		this.selectedTaskModel =
+			this.tasks().find(t => String(t.id) === taskId) ?? null;
 	}
 
-	onRowSelect(event: TableRowSelectEvent<TaskItem>): void {
+	onRowSelect(event: TableRowSelectEvent<TaskOutput>): void {
 		const data = Array.isArray(event?.data) ? event.data[0] : event?.data;
 		if (data?.id) {
-			this.selectTask(data.id);
+			this.selectTask(String(data.id));
 		}
 	}
 
-	changeResponsible(taskId: string, newResponsible: string): void {
-		this.tasks.update(list =>
-			list.map(task =>
-				task.id === taskId ? { ...task, responsible: newResponsible } : task,
-			),
-		);
-	}
-
-	markDone(taskId: string): void {
-		this.tasks.update(list =>
-			list.map(task => {
-				if (task.id !== taskId) return task;
-				const nextStatus: TaskStatus = task.status === 'done' ? 'open' : 'done';
-				return { ...task, status: nextStatus };
-			}),
-		);
+	markDone(_taskId: string): void {
+		// TODO: вызов updateTask mutation и refetch
+		this.loadTasks();
 	}
 
 	editTask(taskId: string): void {
@@ -241,9 +251,7 @@ export class TasksListComponent implements OnInit {
 	}
 
 	openTask(taskId: string): void {
-		// Навигация на admin/task/:id (из task_1 -> 1)
-		const slug = taskId.replace('task_', '');
-		this.router.navigate(['/admin/task', slug]);
+		this.router.navigate(['/layout/admin/task', taskId]);
 	}
 
 	showAddDialog(): void {
@@ -263,49 +271,17 @@ export class TasksListComponent implements OnInit {
 	}
 
 	addTask(): void {
-		const form = this.addTaskForm.value;
-		const title = (form.title ?? '').toString().trim();
-		if (!title) return;
-
-		const currentTasks = this.tasks();
-		const nextIndex = currentTasks.length + 1;
-		const id = `task_${nextIndex}`;
-		const clientId = 100 + nextIndex;
-
-		const dueDateStr = (form.dueDate as string) || '';
-		const createdAtStr = new Date().toISOString().slice(0, 10);
-
-		const newTask: TaskItem = {
-			id,
-			title,
-			clientName: (form.clientName as string) || 'Новый клиент',
-			clientEmail: (form.clientEmail as string) || 'new@example.com',
-			clientId,
-			responsible: (form.responsible as string) || this.responsibles[0],
-			assignee: (form.assignee as string) || 'Менеджер',
-			createdAt: createdAtStr,
-			dueDate: dueDateStr || createdAtStr,
-			status: 'open',
-			priority: (form.priority as TaskPriority) ?? 'medium',
-			weight: (form.weight as number) || 1,
-			subtasksCount: (form.subtasksCount as number) || 0,
-		};
-
-		this.tasks.set([newTask, ...currentTasks]);
-
-		// Сброс формы
+		// TODO: вызов createTask mutation и loadTasks()
 		this.addTaskForm.reset({
 			title: '',
 			clientName: '',
 			clientEmail: '',
-			responsible: this.responsibles[0] ?? null,
+			responsible: this.responsibles()[0] ?? null,
 			assignee: '',
 			dueDate: '',
-			priority: 'medium',
 			weight: 1,
 			subtasksCount: 0,
 		});
-
 		this.isAddDialogVisible = false;
 	}
 }

@@ -1109,6 +1109,7 @@ export type CreateOfferRequestItemInput = {
 };
 
 export type CreateRefundRequestInput = {
+  /** Данные формы (контрагент, контакт, документ, причина, товары) */
   formData: GenerateRefundDocumentInput;
   otherAttachmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
   returnLetterFileId: Scalars['String']['input'];
@@ -1674,7 +1675,7 @@ export type Mutation = {
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createRefundBrandResponsible: RefundBrandResponsibleOutput;
-  /** Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания. */
+  /** Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload. */
   createRefundRequest: CreateRefundRequestResult;
   createTask: TaskOutput;
   createUser: UserOutput;
@@ -1690,7 +1691,9 @@ export type Mutation = {
   deleteTableState: Scalars['Boolean']['output'];
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
+  /** Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания. */
   generateRefundDocuments: GenerateRefundDocumentResult;
+  /** Генерация документов по сохранённой заявке (для страницы заявки). */
   generateRefundDocumentsByRequestId: GenerateRefundDocumentResult;
   invalidateSessions: Scalars['Boolean']['output'];
   moveContractorToClient: MoveContractorToClientOutput;
@@ -1944,7 +1947,7 @@ export type MutationGenerateRefundDocumentsArgs = {
 
 
 export type MutationGenerateRefundDocumentsByRequestIdArgs = {
-  refundRequestId: Scalars['Int']['input'];
+  refundRequestId: Scalars['Float']['input'];
 };
 
 
@@ -2795,7 +2798,12 @@ export type Query = {
   profile: ProfileModel;
   refundBrandResponsibles: Array<RefundBrandResponsibleOutput>;
   refundDocuments: Array<RefundDocumentOutput>;
+  /** Заявка на возврат по id (только своего аккаунта). */
   refundRequest?: Maybe<ClientRefundRequestSummary>;
+  /** Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key. */
+  refundRequestByKey?: Maybe<ClientRefundRequestSummary>;
+  /** Товары заявки на возврат (позиции, заявленные к возврату). */
+  refundRequestProducts: Array<RefundRequestProductLineOutput>;
   refundRequestsAccountCtx: Array<ClientRefundRequestSummary>;
   role?: Maybe<RoleOutput>;
   roles: Array<RoleOutput>;
@@ -3137,7 +3145,17 @@ export type QueryRefundDocumentsArgs = {
 
 
 export type QueryRefundRequestArgs = {
-  id: Scalars['Int']['input'];
+  id: Scalars['Float']['input'];
+};
+
+
+export type QueryRefundRequestByKeyArgs = {
+  key: Scalars['String']['input'];
+};
+
+
+export type QueryRefundRequestProductsArgs = {
+  refundRequestId: Scalars['Float']['input'];
 };
 
 
@@ -3356,6 +3374,15 @@ export type RefundRequestModel = {
   reason?: Maybe<RefundRequestReasonModel>;
   status?: Maybe<RefundRequestStatusModel>;
   uuid?: Maybe<Scalars['String']['output']>;
+};
+
+export type RefundRequestProductLineOutput = {
+  __typename?: 'RefundRequestProductLineOutput';
+  article?: Maybe<Scalars['String']['output']>;
+  gtd?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  qty: Scalars['Int']['output'];
 };
 
 export type RefundRequestProductModel = {
@@ -3578,10 +3605,14 @@ export type TaskFilterInput = {
   entityIds?: InputMaybe<Array<Scalars['String']['input']>>;
   /** Filter by Entity Type IDs */
   entityTypeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** true = только закрытые (dateClose не null), false = только открытые. Не передано = все */
+  closed?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by Task IDs */
   ids?: InputMaybe<Array<Scalars['String']['input']>>;
   /** Filter by Owner IDs */
   ownerIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** true = только задачи где type (string) is null */
+  typeNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by Priority IDs */
@@ -3594,6 +3625,7 @@ export type TaskFilterInput = {
 
 export type TaskOutput = {
   __typename?: 'TaskOutput';
+  clientName?: Maybe<Scalars['String']['output']>;
   content?: Maybe<Scalars['String']['output']>;
   dateClose?: Maybe<Scalars['DateTime']['output']>;
   dateCreate: Scalars['DateTime']['output'];
@@ -3607,6 +3639,7 @@ export type TaskOutput = {
   forEveryClient?: Maybe<Scalars['Boolean']['output']>;
   groupId?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
+  outOfDate: Scalars['Boolean']['output'];
   owner?: Maybe<UserOutput>;
   ownerId?: Maybe<Scalars['Int']['output']>;
   priorityId?: Maybe<Scalars['Int']['output']>;

@@ -46,5 +46,9 @@ export type TaskFilterType = {
 	dateStart?: Date;
 	dateDeadline?: Date;
 	dateClose?: Date;
+	/** true = только закрытые (dateClose не null), false = только открытые (dateClose null). Не передано = все. */
+	closed?: boolean;
+	/** true = только задачи где type (string) is null */
+	typeNull?: boolean;
 	period?: [Date, Date];
 };

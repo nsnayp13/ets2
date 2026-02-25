@@ -27,6 +27,10 @@ export class TaskOutputMapper {
 		output.dateStart = entity.dateStart;
 		output.dateDeadline = entity.dateDeadline ?? null;
 		output.dateClose = entity.dateClose ?? null;
+		output.outOfDate = this.computeOutOfDate(
+			entity.dateDeadline ?? null,
+			entity.dateClose ?? null,
+		);
 		output.ownerId = entity.owner?.id ?? null;
 		output.userId = entity.user?.id ?? 0;
 		output.entityTypeId = entity.entityType?.id ?? null;
@@ -42,5 +46,20 @@ export class TaskOutputMapper {
 		output.type = entity.type ?? null;
 
 		return output;
+	}
+
+	/**
+	 * Просрочена: если есть дедлайн — закрыта позже дедлайна или дедлайн уже прошёл (задача открыта).
+	 */
+	private computeOutOfDate(
+		dateDeadline: Date | null,
+		dateClose: Date | null,
+	): boolean {
+		if (!dateDeadline) return false;
+		const deadlineTs = dateDeadline.getTime();
+		if (dateClose) {
+			return dateClose.getTime() > deadlineTs;
+		}
+		return Date.now() > deadlineTs;
 	}
 }

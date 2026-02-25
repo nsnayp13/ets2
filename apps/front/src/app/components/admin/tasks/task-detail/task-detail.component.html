@@ -1,271 +1,108 @@
-<div class="p-4 flex flex-col gap-4 task-detail-scroll" *ngIf="task(); else notFound">
-	<div class="flex gap-2 mt-3">
-		<button
-			pButton
-			type="button"
-			class="p-button-secondary p-button-sm"
-			routerLink="/admin/tasks"
-		>
-			Назад к списку
-		</button>
-	</div>
-  <div class="flex items-center justify-between">
-		<div>
-			<div class="text-xl font-semibold text-gray-900">
-				{{ task()?.title }}
-			</div>
-			<div class="text-sm text-gray-500">ID: {{ task()?.id }}</div>
-		</div>
-		<div class="flex items-center gap-3">
-			<p-tag
-				[value]="
-					task()?.status === 'done'
-						? 'Завершена'
-						: task()?.status === 'in_progress'
-							? 'В работе'
-							: 'Открыта'
-				"
-				[severity]="
-					task()?.status === 'done'
-						? 'success'
-						: task()?.status === 'in_progress'
-							? 'info'
-							: 'warn'
-				"
-			></p-tag>
-			<button
-				pButton
-				type="button"
-				class="p-button-sm"
-				icon="pi pi-pencil"
-				label="Редактировать"
-				(click)="startEdit()"
-				*ngIf="!isEditing()"
-			></button>
-			<button
-				pButton
-				type="button"
-				class="p-button-secondary p-button-sm"
-				icon="pi pi-times"
-				label="Отмена"
-				(click)="cancelEdit()"
-				*ngIf="isEditing()"
-			></button>
-			<button
-				pButton
-				type="button"
-				class="p-button-sm"
-				icon="pi pi-check"
-				label="Сохранить"
-				(click)="saveTask()"
-				*ngIf="isEditing()"
-			></button>
-		</div>
-	</div>
-
-	<form [formGroup]="taskForm" class="grid sm:grid-cols-2 gap-3">
-		<div>
-			<div class="label">Почта клиента</div>
-			<div class="value" *ngIf="!isEditing(); else editEmail">
-				{{ task()?.clientEmail }}
-			</div>
-			<ng-template #editEmail>
-				<input pInputText type="email" class="w-full" formControlName="clientEmail" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Имя клиента</div>
-			<div class="value" *ngIf="!isEditing(); else editClientName">
-				{{ task()?.clientName }}
-			</div>
-			<ng-template #editClientName>
-				<input pInputText type="text" class="w-full" formControlName="clientName" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Клиент</div>
-			<div class="value" *ngIf="!isEditing(); else editClientId">
-				<a
-					class="text-xs text-indigo-600 hover:underline"
-					[routerLink]="['/admin/client', task()?.clientId]"
-				>
-					client/{{ task()?.clientId }}
-				</a>
-			</div>
-			<ng-template #editClientId>
-				<input pInputText type="number" min="1" class="w-full" formControlName="clientId" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Ответственный</div>
-			<div class="value" *ngIf="!isEditing(); else editResponsible">
-				{{ task()?.responsible }}
-			</div>
-			<ng-template #editResponsible>
-				<input pInputText type="text" class="w-full" formControlName="responsible" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Постановщик</div>
-			<div class="value" *ngIf="!isEditing(); else editAssignee">
-				{{ task()?.assignee }}
-			</div>
-			<ng-template #editAssignee>
-				<input pInputText type="text" class="w-full" formControlName="assignee" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Роль</div>
-			<div class="value" *ngIf="!isEditing(); else editRole">
-				{{ task()?.role }}
-			</div>
-			<ng-template #editRole>
-				<input pInputText type="text" class="w-full" formControlName="role" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Подрядчик</div>
-			<div class="value" *ngIf="!isEditing(); else editContractor">
-				{{ task()?.contractor }}
-			</div>
-			<ng-template #editContractor>
-				<input pInputText type="text" class="w-full" formControlName="contractor" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Дата постановки</div>
-			<div class="value">{{ task()?.createdAt }}</div>
-		</div>
-		<div>
-			<div class="label">Выполнить до</div>
-			<div class="value" *ngIf="!isEditing(); else editDueDate">
-				{{ task()?.dueDate }}
-			</div>
-			<ng-template #editDueDate>
-				<input pInputText type="date" class="w-full" formControlName="dueDate" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Приоритет</div>
-			<div class="value" *ngIf="!isEditing(); else editPriority">
-				<p-tag
-					[value]="
-						task()?.priority === 'high'
-							? 'Высокий'
-							: task()?.priority === 'medium'
-								? 'Средний'
-								: 'Низкий'
-					"
-					[severity]="
-						task()?.priority === 'high'
-							? 'danger'
-							: task()?.priority === 'medium'
-								? 'warn'
-								: 'success'
-					"
-				></p-tag>
-			</div>
-			<ng-template #editPriority>
-				<p-select
-					class="w-full"
-					[options]="[
-						{ label: 'Высокий', value: 'high' },
-						{ label: 'Средний', value: 'medium' },
-						{ label: 'Низкий', value: 'low' },
-					]"
-					optionLabel="label"
-					optionValue="value"
-					formControlName="priority"
-					[showClear]="false"
-				></p-select>
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Вес</div>
-			<div class="value" *ngIf="!isEditing(); else editWeight">
-				{{ task()?.weight }}
-			</div>
-			<ng-template #editWeight>
-				<input pInputText type="number" min="1" class="w-full" formControlName="weight" />
-			</ng-template>
-		</div>
-		<div>
-			<div class="label">Подзадач</div>
-			<div class="value" *ngIf="!isEditing(); else editSubtasks">
-				{{ task()?.subtasksCount }}
-			</div>
-			<ng-template #editSubtasks>
-				<input
-					pInputText
-					type="number"
-					min="0"
-					class="w-full"
-					formControlName="subtasksCount"
-				/>
-			</ng-template>
-		</div>
-	</form>
-
-	<div>
-		<div class="label mb-1">Описание</div>
-		<div class="value" *ngIf="!isEditing(); else editDescription">
-			{{ task()?.description || '—' }}
-		</div>
-		<ng-template #editDescription>
-			<textarea
-				rows="4"
-				class="w-full text-sm border rounded-md px-2 py-1"
-				formControlName="description"
-			></textarea>
-		</ng-template>
-	</div>
-
-	<!-- Комментарии -->
-	<div class="mt-4 flex flex-col gap-2">
-		<div class="label">Комментарии</div>
-		<div class="flex flex-col gap-2">
-			<div *ngFor="let comment of comments()" class="rounded-md border px-3 py-2 bg-gray-50">
-				<div class="flex items-center justify-between mb-1">
-					<div class="text-xs font-semibold text-gray-700">
-						{{ comment.author }}
+<div class="p-4 flex flex-col gap-4 task-detail-scroll">
+	@if (loading()) {
+		<div class="text-gray-500">Загрузка...</div>
+	} @else if (task(); as t) {
+		<div class="flex flex-col gap-4">
+			<div>
+				<div class="text-xl font-semibold text-gray-900">{{ t.title }}</div>
+				<div class="text-sm text-gray-500">ID: {{ t.id }}</div>
+				@if (t.dateClose) {
+					<div class="mt-2 inline-flex items-center gap-1.5 rounded bg-green-100 px-2.5 py-1 text-sm font-medium text-green-800">
+						Задача закрыта
+						<span class="text-green-600">{{ formatDate(t.dateClose) }}</span>
 					</div>
-					<div class="text-[11px] text-gray-400">
-						{{ comment.createdAt }}
-					</div>
-				</div>
-				<div class="text-sm text-gray-800 whitespace-pre-line">
-					{{ comment.text }}
-				</div>
+				}
 			</div>
-			<div class="mt-2 flex flex-col gap-2">
-				<textarea
-					rows="3"
-					class="w-full text-sm border rounded-md px-2 py-1"
-					placeholder="Добавить комментарий..."
-					[(ngModel)]="newCommentText"
-				></textarea>
-				<div class="flex justify-end gap-2">
+
+			@if (!t.dateClose) {
+				<div class="flex gap-2">
 					<button
 						pButton
 						type="button"
-						label="Добавить комментарий"
+						label="Завершить задачу"
+						class="p-button-success p-button-sm"
+						[loading]="closingTask()"
+						[disabled]="closingTask()"
+						(click)="closeTask()"
+					></button>
+				</div>
+			}
+
+			<div class="grid sm:grid-cols-2 gap-3 max-w-2xl">
+				<div>
+					<div class="label">Дата создания</div>
+					<div class="value">{{ formatDate(t.dateCreate) }}</div>
+				</div>
+				<div>
+					<div class="label">Дедлайн</div>
+					<div class="value">{{ formatDate(t.dateDeadline) }}</div>
+				</div>
+				@if (t.dateClose) {
+					<div>
+						<div class="label">Дата закрытия</div>
+						<div class="value">{{ formatDate(t.dateClose) }}</div>
+					</div>
+				}
+				<div>
+					<div class="label">Ответственный</div>
+					<div class="value">{{ userDisplay(t.user) }}</div>
+				</div>
+				<div>
+					<div class="label">Постановщик</div>
+					<div class="value">{{ userDisplay(t.owner) }}</div>
+				</div>
+				@if (t.clientName) {
+					<div class="sm:col-span-2">
+						<div class="label">Клиент / привязка</div>
+						<div class="value">{{ t.clientName }}</div>
+					</div>
+				}
+			</div>
+
+			<div>
+				<div class="label mb-1">Описание</div>
+				<div class="value description-html" [innerHTML]="(t.shortDescription ?? t.content) ?? '—'"></div>
+			</div>
+
+			<div class="mt-4 pt-4 border-t border-gray-200">
+				<div class="label mb-2">Комментарии</div>
+				@if (t.comments?.length) {
+					<ul class="flex flex-col gap-3 mb-4">
+						@for (c of t.comments; track c.id) {
+							<li class="flex flex-col gap-1 p-3 rounded bg-gray-50">
+								<div class="flex items-center gap-2 text-sm text-gray-600">
+									<span class="font-medium">{{ commentAuthor(c) }}</span>
+									<span>{{ commentDate(c.dateCreate) }}</span>
+								</div>
+								<div class="value whitespace-pre-line">{{ c.text ?? '—' }}</div>
+							</li>
+						}
+					</ul>
+				} @else {
+					<p class="text-gray-500 text-sm mb-4">Комментариев пока нет.</p>
+				}
+				<div class="flex flex-col gap-2">
+					<textarea
+						pInputTextarea
+						[value]="commentText()"
+						(input)="onCommentInput($event)"
+						placeholder="Текст комментария..."
+						rows="3"
+						class="w-full"
+						[disabled]="commentSending()"
+					></textarea>
+					<button
+						pButton
+						type="button"
+						label="Отправить"
 						class="p-button-sm"
-						[disabled]="!newCommentText.trim()"
-						(click)="addComment()"
+						[disabled]="commentSending() || !commentText().trim()"
+						(click)="submitComment()"
 					></button>
 				</div>
 			</div>
 		</div>
-	</div>
-
-	
-</div>
-
-<ng-template #notFound>
-	<div class="p-4">
+	} @else {
 		<div class="text-lg font-semibold text-gray-900">Задача не найдена</div>
-		<button pButton type="button" class="p-button-text p-button-sm" routerLink="/admin/tasks">
-			Вернуться к списку
-		</button>
-	</div>
-</ng-template>
+	}
+</div>

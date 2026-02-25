@@ -6,6 +6,20 @@
 	<!-- Фильтры и кнопка добавления -->
 	<div class="filters" [formGroup]="filtersForm">
 		<div class="filters-row">
+			<div class="filter-item">
+				<label class="filter-label">Период</label>
+				<p-datepicker
+					[(ngModel)]="periodRange"
+					(ngModelChange)="onPeriodChange($event)"
+					selectionMode="range"
+					[showIcon]="true"
+					dateFormat="dd.mm.yy"
+					[firstDayOfWeek]="1"
+					placeholder="Даты"
+					
+					[ngModelOptions]="{ standalone: true }"
+				></p-datepicker>
+			</div>
 			<div class="filter-item filter-item--grow">
 				<label class="filter-label">Поиск</label>
 				<input
@@ -29,7 +43,7 @@
 			<div class="filter-item">
 				<label class="filter-label">Ответственный</label>
 				<p-select
-					[options]="responsibleFilterOptions"
+					[options]="responsibleFilterOptions()"
 					optionLabel="label"
 					optionValue="value"
 					formControlName="responsible"
@@ -63,6 +77,7 @@
 	<!-- Таблица задач (PrimeNG) -->
 	<p-table
 		[value]="filteredTasks()"
+		[loading]="tasksLoading()"
 		selectionMode="single"
 		dataKey="id"
 		[(selection)]="selectedTaskModel"
@@ -73,14 +88,11 @@
 			<tr>
 				<th style="width: 90px">ID</th>
 				<th>Задача</th>
-				<th>Клиент</th>
-				<th>Почта</th>
-				<th>Клиент</th>
-				<th>Приоритет</th>
-				<th>Вес</th>
-				<th>Подзадач</th>
-				<th>Ответственный</th>
-				<th>Постановщик</th>
+				<th>Описание</th>
+				<th>Клиент (clientName)</th>
+				<th>Связь (entityId)</th>
+				<th>Ответственный (user)</th>
+				<th>Постановщик (owner)</th>
 				<th>Поставлена</th>
 				<th>Дедлайн</th>
 				<th>Статус</th>
@@ -99,73 +111,31 @@
 						{{ task.title }}
 					</button>
 				</td>
-				<td>{{ task.clientName }}</td>
-				<td>{{ task.clientEmail }}</td>
+				<td class="text-xs max-w-[200px] truncate" [title]="task.shortDescription ?? task.content ?? ''">
+					{{ task.shortDescription ?? task.content ?? '—' }}
+				</td>
+				<td>{{ task.clientName ?? '—' }}</td>
 				<td>
-					<a
-						[class]="'text-xs text-indigo-600 hover:underline'"
-						[routerLink]="['/admin/client', task.clientId]"
-						(click)="$event.stopPropagation()"
-					>
-						client/{{ task.clientId }}
-					</a>
+					@if (task.entityId && task.entityTypeId) {
+						<a
+							class="text-xs text-indigo-600 hover:underline"
+							[routerLink]="['/admin/client', task.entityId]"
+							(click)="$event.stopPropagation()"
+						>
+							{{ task.entityId }}
+						</a>
+					} @else {
+						{{ task.entityId ?? '—' }}
+					}
 				</td>
-				<td>
-					<p-tag
-						[value]="
-							task.priority === 'high'
-								? 'Высокий'
-								: task.priority === 'medium'
-									? 'Средний'
-									: 'Низкий'
-						"
-						[severity]="
-							task.priority === 'high'
-								? 'danger'
-								: task.priority === 'medium'
-									? 'warn'
-									: 'success'
-						"
-					></p-tag>
-				</td>
-				<td class="text-center text-xs font-semibold">
-					{{ task.weight }}
-				</td>
-				<td class="text-center text-xs">
-					{{ task.subtasksCount }}
-				</td>
-				<td>
-					<!-- <p-select
-						[options]="responsibleOptions"
-						[(ngModel)]="task.responsible"
-						(onChange)="changeResponsible(task.id, $event.value)"
-						[style]="{ width: '100%' }"
-						[scrollHeight]="'180px'"
-						placeholder="Ответственный"
-						optionLabel="label"
-						optionValue="value"
-					></p-select> -->
-					{{ task.responsible }}
-				</td>
-				<td>{{ task.assignee }}</td>
-				<td>{{ task.createdAt }}</td>
-				<td>{{ task.dueDate }}</td>
+				<td>{{ userDisplay(task.user) }}</td>
+				<td>{{ userDisplay(task.owner) }}</td>
+				<td>{{ formatDate(task.dateCreate) }}</td>
+				<td>{{ formatDate(task.dateDeadline) }}</td>
 				<td>
 					<p-tag
-						[value]="
-							task.status === 'done'
-								? 'Завершена'
-								: task.status === 'in_progress'
-									? 'В работе'
-									: 'Открыта'
-						"
-						[severity]="
-							task.status === 'done'
-								? 'success'
-								: task.status === 'in_progress'
-									? 'info'
-									: 'warn'
-						"
+						[value]="task.dateClose ? 'Завершена' : 'Открыта'"
+						[severity]="task.dateClose ? 'success' : 'warn'"
 					></p-tag>
 				</td>
 				<td>
@@ -181,8 +151,8 @@
 						<button
 							pButton
 							type="button"
-							[label]="task.status === 'done' ? 'Готово' : 'Завершить'"
-							[icon]="task.status === 'done' ? 'pi pi-check-circle' : 'pi pi-check'"
+							[label]="task.dateClose ? 'Готово' : 'Завершить'"
+							[icon]="task.dateClose ? 'pi pi-check-circle' : 'pi pi-check'"
 							class="p-button-sm"
 							(click)="markDone(task.id)"
 						></button>
@@ -225,7 +195,7 @@
 				<div class="dialog-row">
 					<label class="filter-label">Ответственный</label>
 					<p-select
-						[options]="responsibleOptions"
+						[options]="responsibleOptions()"
 						optionLabel="label"
 						optionValue="value"
 						formControlName="responsible"
@@ -243,22 +213,9 @@
 					/>
 				</div>
 			</div>
-			<div class="dialog-grid">
-				<div class="dialog-row">
-					<label class="filter-label">Приоритет</label>
-					<p-select
-						[options]="priorityOptions"
-						optionLabel="label"
-						optionValue="value"
-						formControlName="priority"
-						[showClear]="false"
-						class="w-full"
-					></p-select>
-				</div>
-				<div class="dialog-row">
-					<label class="filter-label">Вес</label>
-					<input pInputText type="number" min="1" formControlName="weight" />
-				</div>
+			<div class="dialog-row">
+				<label class="filter-label">Вес</label>
+				<input pInputText type="number" min="1" formControlName="weight" />
 			</div>
 			<div class="dialog-row">
 				<label class="filter-label">Количество подзадач</label>

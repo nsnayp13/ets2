@@ -13,7 +13,7 @@ export class RefundBrandResponsibleService {
 			RefundBrandResponsibleEntity,
 			{},
 			{
-				populate: ['user', 'brand'],
+				populate: ['brand'],
 				orderBy: { id: 'DESC' },
 			},
 		);

@@ -1,0 +1,60 @@
+<!-- Шаблоны для ячеек -->
+<ng-template #statusTpl let-data>
+	<div class="flex items-center gap-2">
+		<div
+			class="text-xs rounded text-white text-nowrap px-2 py-1"
+			[class]="getStatusClass(data.status)"
+			[pTooltip]="data.errorMessage || undefined"
+			[tooltipDisabled]="!data.errorMessage"
+			[tooltipPosition]="'top'"
+			[showDelay]="300"
+			[hideDelay]="0"
+			[style.cursor]="data.errorMessage ? 'help' : 'default'"
+		>
+			<span>{{ getStatusText(data.status) }}</span>
+			@if (data.errorMessage) {
+				<i
+					class="pi pi-exclamation-triangle ml-1"
+					style="font-size: 0.75rem;"
+				></i>
+			}
+		</div>
+	</div>
+</ng-template>
+
+<ng-template #fileTpl let-data>
+	<div class="flex items-center gap-2">
+		<div (click)="downloadFile(data); $event.stopPropagation()" style="cursor: pointer; display: inline-block;">
+			<p-button
+				icon="pi pi-download"
+				size="small"
+				[rounded]="true"
+				severity="secondary"
+				pTooltip="Скачать файл: {{ data.filename }}"
+			></p-button>
+		</div>
+		<span class="text-sm">{{ data.filename }}</span>
+	</div>
+</ng-template>
+
+<ng-template #userTpl let-data>
+	<div class="flex items-center gap-2">
+		<span class="text-sm">{{ getUserDisplayName(data.user) }}</span>
+	</div>
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<ets-dx-data-grid-gql
+		#dataGrid
+		[columns]="columns"
+		[gqlQuery]="'GetPriceListUploads'"
+		[gqlName]="'priceListUploads'"
+		[tableName]="'price-downloads-list-table'"
+		[showCalendar]="false"
+		[showStateManager]="true"
+		[loading]="(loading | async) ?? false"
+		(dgInstance)="dgInstance($event)"
+		(data$)="onDataChange($event)"
+		(loading$)="onLoadingChange($event)"
+	></ets-dx-data-grid-gql>
+</div>

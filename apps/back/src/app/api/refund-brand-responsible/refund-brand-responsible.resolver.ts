@@ -4,6 +4,7 @@ import {
 	RefundBrandResponsibleService,
 	RefundBrandDocumentService,
 	RefundBrandResponsibleEntity,
+	UserEntity,
 } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RefundBrandResponsibleOutput } from './model/refund-brand-responsible.output';
@@ -76,8 +77,54 @@ export class RefundBrandResponsibleResolver {
 
 	@Query(() => [RefundBrandResponsibleOutput])
 	async refundBrandResponsibles(): Promise<RefundBrandResponsibleOutput[]> {
+		// Загружаем entities без populate для user, чтобы избежать загрузки phones_linked
 		const entities = await this.refundBrandResponsibleService.findAll();
-		await this.em.populate(entities, ['user', 'brand', 'brand.mainBrand']);
+		
+		// Загружаем brand и brand.mainBrand
+		await this.em.populate(entities, ['brand', 'brand.mainBrand']);
+		
+		// Загружаем user отдельно через QueryBuilder с явным указанием полей, исключая phones_linked
+		const userIds = entities
+			.map(e => e.user?.id ?? (e as unknown as { user_id?: number }).user_id)
+			.filter((id): id is number => id != null);
+		
+		if (userIds.length > 0) {
+			// Используем raw SQL для загрузки только нужных полей user, исключая phones_linked
+			const placeholders = userIds.map(() => '?').join(', ');
+			const sql = `
+				SELECT id, name, second_name as "secondName", last_name as "lastName", email
+				FROM mngr."user"
+				WHERE id IN (${placeholders})
+			`;
+			const rawUsers = await this.em.getConnection().execute(sql, userIds);
+			
+			// Создаем UserEntity объекты вручную из raw результатов
+			const usersMap = new Map<number, UserEntity>();
+			for (const row of rawUsers as Array<{
+				id: number;
+				name: string | null;
+				secondName: string | null;
+				lastName: string | null;
+				email: string | null;
+			}>) {
+				const user = new UserEntity();
+				user.id = row.id;
+				user.name = row.name ?? undefined;
+				user.secondName = row.secondName ?? undefined;
+				user.lastName = row.lastName ?? undefined;
+				user.email = row.email ?? undefined;
+				usersMap.set(user.id, user);
+			}
+			
+			// Присваиваем загруженных пользователей к entities
+			entities.forEach(entity => {
+				const userId = entity.user?.id ?? (entity as unknown as { user_id?: number }).user_id;
+				if (userId && usersMap.has(userId)) {
+					entity.user = usersMap.get(userId)!;
+				}
+			});
+		}
+		
 		return entities.map(entity => this.mapEntityToOutput(entity));
 	}
 

@@ -43,9 +43,12 @@ export class FullLayoutsComponent implements OnInit {
 				[
 					{
 						label: 'Прайслисты',
-						items: [{ label: 'Прайслисты', routerLink: '/admin/pricelists' }],
+						items: [
+							{ label: 'Прайслисты', routerLink: '/admin/pricelists' },
+							{ label: 'Загрузки прайслистов', routerLink: '/admin/price-downloads-list' }
+						],
 					},
-				],
+				]
 			],
 		},
 		{
@@ -72,11 +75,6 @@ export class FullLayoutsComponent implements OnInit {
 				],
 			],
 		},
-
-		// { label: 'Клиенты', link: '/admin/clients' },
-		// { label: 'Деловая активность', link: '/admin/business-activity' },
-		// { label: 'Прайс-листы', link: '/admin/pricelists' },
-		// { label: 'Пользователи', link: '/admin/users' },
 		{
 			label: 'Админ',
 			icon: 'pi pi-palette',

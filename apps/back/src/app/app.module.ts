@@ -101,6 +101,7 @@ import { SectionOutputMapper } from './api/section/section-output.mapper';
 import { AccountBaseOutputMapper } from './api/accounts/mappers/account-base-output.mapper';
 import { RoleOutputMapper } from './api/roles/mappers/role-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
+import { GeoModule } from './api/geo/geo.module';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
@@ -252,6 +253,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		PubSubModule,
 		ServiceModule,
 		PrometheusModule,
+		GeoModule,
 		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
 			imports: [EnvConfigModule, ServiceModule, GraphQLSubscriptionAuthModule],
@@ -293,7 +295,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 				return {
 					autoSchemaFile: join(process.cwd(), 'apps/common/back.gql'),
 					sortSchema: true,
-					path: '/api/graphql',
+					path: '/graphql',
+					useGlobalPrefix: true, // итоговый путь /api/graphql
 					resolvers: {
 						JSON: GraphQLJSON,
 					},

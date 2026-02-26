@@ -51,11 +51,13 @@ import { AccountSignalStore } from '../../signal-store/account.signal-store';
 import { HashRoutingService } from '../../../core/services/hash-routing-service.service';
 import { LucideAngularModule } from 'lucide-angular';
 import { Popover } from 'primeng/popover';
+import { CityPlaqueComponent } from '../../../layout/site-layout/components/city-plaque/city-plaque.component';
 
 @Component({
 	selector: 'ets-header',
 	imports: [
 		NgClass,
+		CityPlaqueComponent,
 		MenuComponent,
 		IconComponent,
 		CaptionComponent,

@@ -115,7 +115,8 @@
 			"continuous": true,
 			"executor": "@angular/build:dev-server",
 			"options": {
-				"port": 5000
+				"port": 5000,
+				"proxyConfig": "apps/front/proxy.conf.json"
 			},
 			"configurations": {
 				"production": {

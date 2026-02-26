@@ -110,7 +110,8 @@ export class AccountStore {
       console.log('[NEW] AccountStore.init() — defaultAccountId from profile:', defaultAccountId, 'role:', this.authStore.role());
 
       if (defaultAccountId === null) {
-        throw new Error('Нет defaultAccountId в профиле');
+        // Пользователь не залогинен или в профиле ещё нет defaultAccountId — не грузим аккаунт
+        return;
       }
 
       let targetAccountId: number;

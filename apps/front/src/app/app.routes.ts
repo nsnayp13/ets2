@@ -7,6 +7,11 @@ import { ProductResolver } from './pages/site/product-page/product.resolver';
 
 export const appRoutes: Route[] = [
 	{
+		path: 'warehouse',
+		redirectTo: 'layout/warehouse',
+		pathMatch: 'full',
+	},
+	{
 		path: 'layout',
 		loadChildren: () => import('./layout/layout.routes').then(m => m.layoutRoutes),
 	},

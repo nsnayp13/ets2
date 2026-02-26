@@ -9,6 +9,7 @@ import { ProductSearch } from '@common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
+import { CityPlaqueComponent } from '../city-plaque/city-plaque.component';
 import { HeaderSearchHistoryComponent } from '../header-search-history/header-search-history.component';
 import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
 import { GET_PRODUCT_SEARCH } from '../../graphql';
@@ -32,6 +33,7 @@ import { Popover } from 'primeng/popover';
 		FormsModule,
 		RouterLink,
 		BasketDropdownComponent,
+		CityPlaqueComponent,
 		HeaderSearchHistoryComponent,
 		HeaderUserMenuComponent,
 		ButtonModule,
@@ -55,6 +57,11 @@ import { Popover } from 'primeng/popover';
 							class="h-10 md:h-12"
 						/>
 					</a>
+				</div>
+
+				<!-- Выбор города -->
+				<div class="shrink-0" *ngIf="false">
+					<ets-city-plaque />
 				</div>
 
 				<!-- Поиск: занимает всё пространство между лого и кнопками (на всех устройствах) -->

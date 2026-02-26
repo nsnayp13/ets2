@@ -30,6 +30,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'warehouse',
+				canActivate: [requiredAuthGuard()],
+				loadComponent: () =>
+					import(
+						'./site-layout/pages/warehouse-page/warehouse-page.component'
+					).then(m => m.WarehousePageComponent),
+			},
+			{
 				path: 'profile',
 				canActivate: [requiredAuthGuard()],
 				children: [

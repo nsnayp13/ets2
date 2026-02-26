@@ -1429,6 +1429,34 @@
         ]
       }
     },
+    "/api/geo/city-by-ip": {
+      "get": {
+        "operationId": "GeoController_getCityByIp",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Geo"
+        ]
+      }
+    },
+    "/api/geo/departments": {
+      "get": {
+        "operationId": "GeoController_getDepartments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Geo"
+        ]
+      }
+    },
     "/api/integrations/bitrix24/webhook": {
       "post": {
         "operationId": "Bitrix24Controller_handleWebhook",

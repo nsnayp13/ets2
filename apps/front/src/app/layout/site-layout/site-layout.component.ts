@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
-import { AccountStore, BasketStore } from './stores';
+import { AccountStore, BasketStore, CitySignalStore } from './stores';
 import {
 	AccountHashRoutingService,
 	AccountPersistenceService,
@@ -9,6 +9,7 @@ import {
 	AccountSubscriptionService,
 } from './services';
 import { HeaderComponent } from './components';
+import { CityModalComponent } from '../../shared/components/city-modal/city-modal.component';
 
 /**
  * SiteLayout — layout-компонент публичной зоны.
@@ -32,7 +33,7 @@ import { HeaderComponent } from './components';
 @Component({
 	selector: 'ets-site-layout',
 	standalone: true,
-	imports: [RouterOutlet, HeaderComponent],
+	imports: [RouterOutlet, HeaderComponent, CityModalComponent],
 	providers: [
 		AccountStore,
 		BasketStore,
@@ -42,7 +43,8 @@ import { HeaderComponent } from './components';
 		AccountHashRoutingService,
 	],
 	template: `
-		<div class="site-layout ">
+		<div class="site-layout">
+			<ets-city-modal />
 			<ets-header />
 			<main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  mt-[73px]">
 				<div class="max-w-7xl mx-auto flex flex-col w-full gap-4">
@@ -74,6 +76,7 @@ export class SiteLayoutComponent implements OnInit {
 	private readonly accountStore = inject(AccountStore);
 	private readonly accountSubscription = inject(AccountSubscriptionService);
 	private readonly accountHashRouting = inject(AccountHashRoutingService);
+	private readonly cityStore = inject(CitySignalStore);
 	private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
 	async ngOnInit(): Promise<void> {
@@ -85,5 +88,8 @@ export class SiteLayoutComponent implements OnInit {
 
 		// Подключаем WS и подписки явно после init — effect мог отработать с null до init
 		this.accountSubscription.connectIfReady();
+
+		// Определение города (браузер → IP) и загрузка списка подразделений для плашки
+		void this.cityStore.loadAndDetect();
 	}
 }

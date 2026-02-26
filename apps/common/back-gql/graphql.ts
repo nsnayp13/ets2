@@ -1479,6 +1479,7 @@ export type LoyaltyProductCreateInput = {
   basketProgramMinSum?: InputMaybe<Scalars['Int']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   max?: InputMaybe<Scalars['Int']['input']>;
   name: Scalars['String']['input'];
   onOrder?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1536,7 +1537,7 @@ export type LoyaltyProductParamItemInput = {
   /** Значение параметра (размер, цвет и т.д.) */
   paramValue?: InputMaybe<Scalars['String']['input']>;
   /** ID каталогового продукта (product) */
-  productId: Scalars['Int']['input'];
+  productId: Scalars['BigInt']['input'];
 };
 
 export type LoyaltyProductParamOutput = {
@@ -1551,7 +1552,7 @@ export type LoyaltyProductParamOutput = {
   offers: Array<LoyaltyProductOfferOutput>;
   param?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
-  productId: Scalars['String']['output'];
+  productId: Scalars['BigInt']['output'];
 };
 
 export type LoyaltyProductUpdateInput = {
@@ -1559,6 +1560,7 @@ export type LoyaltyProductUpdateInput = {
   basketProgramMinSum?: InputMaybe<Scalars['Int']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** ID продукта лояльности */
   id: Scalars['String']['input'];
   max?: InputMaybe<Scalars['Int']['input']>;
@@ -2657,7 +2659,7 @@ export type ProductFilterInput = {
   brand?: InputMaybe<Scalars['String']['input']>;
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   nameSearch?: InputMaybe<Scalars['String']['input']>;
   oem?: InputMaybe<Scalars['String']['input']>;
   oemSearch?: InputMaybe<Scalars['String']['input']>;
@@ -3908,6 +3910,8 @@ export type UserFilterInput = {
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by role IDs */
   roleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by section IDs */
+  sectionsIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by show in contacts status */
   showInContacts?: InputMaybe<Scalars['Boolean']['input']>;
 };

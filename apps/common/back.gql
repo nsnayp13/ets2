@@ -3131,6 +3131,9 @@ input UserFilterInput {
   """Filter by role IDs"""
   roleIds: [Int!]
 
+  """Filter by section IDs"""
+  sectionsIds: [Int!]
+
   """Filter by show in contacts status"""
   showInContacts: Boolean
 }

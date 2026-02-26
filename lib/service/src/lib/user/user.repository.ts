@@ -32,6 +32,10 @@ export class UserRepository extends EntityRepository<UserEntity> {
 			q.department = { id: { $in: filter.departmentIds } };
 		}
 
+		if (filter.sectionsIds && filter.sectionsIds.length > 0) {
+			q.section = { id: { $in: filter.sectionsIds } };
+		}
+
 		// Фильтр по показу в контактах
 		if (filter.showInContacts !== undefined) {
 			q.showInContacts = filter.showInContacts;

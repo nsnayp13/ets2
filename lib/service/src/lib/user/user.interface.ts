@@ -38,6 +38,7 @@ export type UserFilterType = {
 	ids?: UserID[];
 	roleIds?: number[];
 	departmentIds?: number[];
+	sectionsIds?: number[];
 	bitrixId?: number;
 	email?: string;
 	showInContacts?: boolean;

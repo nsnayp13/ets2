@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	effect,
 	inject,
 	OnInit,
 	TemplateRef,
@@ -13,11 +14,25 @@ import { BehaviorSubject } from 'rxjs';
 import { DxDataGridExtendedComponent } from '../../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { AddLoyaltyStatComponent } from '../../../../components/admin/client-panel/loyalty-stat/add-loyalty-stat/add-loyalty-stat.component';
+import { AdminDepartmentStore } from '../../stores/department.store';
 import { environment } from '../../../../../environments/environment';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
 const LOYALTY_REPORT_STAT_URL = `${environment.apiUrl}/loyalty/report_stat`;
+
+/**
+ * Рекурсивно достаёт первую листовую строку из вложенной структуры группового ряда DX.
+ * DX хранит данные группы как { items: [...], collapsedItems: [...] } с произвольной глубиной вложенности.
+ */
+function getFirstLeafRow(node: Any): Any {
+	if (!node || typeof node !== 'object') return node;
+	const children = node.items ?? node.collapsedItems;
+	if (Array.isArray(children) && children.length > 0) {
+		return getFirstLeafRow(children[0]);
+	}
+	return node;
+}
 
 /** Колонки таблицы Loyalty Stat (без cellTpl — шаблоны подставляются в getter). */
 function getLoyaltyStatColumnsBase(
@@ -35,6 +50,7 @@ function getLoyaltyStatColumnsBase(
 			visible: true,
 			trueText: 'Да',
 			falseText: 'Нет',
+			groupIndex: 0,
 		},
 		{
 			dataField: 'enabled',
@@ -55,16 +71,14 @@ function getLoyaltyStatColumnsBase(
 			caption: 'Подразделение',
 			dataType: 'number',
 			visible: true,
-			lookup:
-				_departmentsLookup.length > 0
-					? {
-							dataSource: _departmentsLookup,
-							valueExpr: 'id',
-							displayExpr: 'title',
-						}
-					: undefined,
+			groupIndex: 2,
+			lookup: {
+				dataSource: _departmentsLookup,
+				valueExpr: 'id',
+				displayExpr: 'title',
+			},
 		},
-		{ dataField: 'name', caption: 'Название', dataType: 'string' },
+		{ dataField: 'name', caption: 'Название', dataType: 'string', groupIndex: 1 },
 		{ dataField: 'brand', caption: 'Бренд', dataType: 'string' },
 		{ dataField: 'article', caption: 'Артикул', dataType: 'string' },
 		{ dataField: 'price', caption: 'Цена', dataType: 'number', format: 'currency' },
@@ -219,16 +233,27 @@ export class LoyaltyStatPageComponent implements OnInit {
 	private appRef = inject(ApplicationRef);
 	private http = inject(HttpClient);
 	private popupDynamicLayout = inject(PopupDynamicLayoutService);
+	private departmentStore = inject(AdminDepartmentStore);
 
 	/** Данные таблицы. */
 	loyaltyStatData$ = new BehaviorSubject<Any[]>([]);
 	/** Состояние загрузки. */
 	loading$ = new BehaviorSubject<boolean>(false);
 
-	/** Подразделения для lookup (пока пусто — данные не загружаем). */
-	departmentsLookup: { id: number; title: string }[] = [];
+	/** Экземпляр DX-грида — для обновления колонок при загрузке стора подразделений. */
+	private dxInstance: Any = null;
+
+	constructor() {
+		effect(() => {
+			this.departmentStore.departments();
+			if (this.dxInstance) {
+				this.dxInstance.option('columns', this.loyaltyStatColumns);
+			}
+		});
+	}
 
 	ngOnInit(): void {
+		this.departmentStore.load();
 		this.loadData();
 	}
 
@@ -251,6 +276,9 @@ export class LoyaltyStatPageComponent implements OnInit {
 	/** Callback для кнопки «Обновить» в гриде (сохраняет this). */
 	refreshCallback = (): void => this.loadData();
 
+	/** Callback для кнопки «Добавить» в гриде. */
+	createCallback = (): void => this.openGoodForm();
+
 	/** Подпись месяца для колонок (n: -5..0 относительно текущего). */
 	getMonthCaption(n: number): string {
 		const now = new Date();
@@ -261,16 +289,17 @@ export class LoyaltyStatPageComponent implements OnInit {
 		return months[now.getMonth()] + ' ' + now.getFullYear();
 	}
 
-	/** Колонки с подставленными cellTpl для name, rest, stat.month*. */
+	/** Колонки с подставленными cellTpl / cellGroupTpl для name, rest, stat.month*. */
 	get loyaltyStatColumns(): Any[] {
 		const base = getLoyaltyStatColumnsBase(
 			this.getMonthCaption.bind(this),
-			this.departmentsLookup,
+			this.departmentStore.departments(),
 		);
 		return base.map((col) => {
 			const c = { ...col };
 			if (col.dataField === 'name') {
 				c.cellTpl = this.nameTpl;
+				c.cellGroupTpl = this.nameTpl; // тот же шаблон для группового заголовка
 			} else if (col.dataField === 'rest') {
 				c.cellTpl = this.restTpl;
 			} else if (
@@ -286,6 +315,7 @@ export class LoyaltyStatPageComponent implements OnInit {
 	onDgInstance(event: CustomEvent): void {
 		const dx = (event as Any).detail?.component as Any;
 		if (!dx) return;
+		this.dxInstance = dx;
 		setTimeout(() => {
 			dx.option({
 				toolbar: { visible: true },
@@ -295,23 +325,41 @@ export class LoyaltyStatPageComponent implements OnInit {
 				grouping: { autoExpandAll: false },
 				groupPanel: { visible: true },
 				summary: getLoyaltyStatSummary(),
-				onCellPrepared: (cell: Any) => {
-					if (cell.rowType === 'data' && cell.column?.cellTpl) {
-						const container = cell.cellElement;
-						container.innerHTML = '';
-						const viewRef = cell.column.cellTpl.createEmbeddedView({
-							$implicit: cell.data,
-							displayValue: cell.value,
-							value: cell.value,
-							rowType: cell.rowType,
-							data: cell.data,
-						});
-						this.appRef.attachView(viewRef);
-						viewRef.rootNodes.forEach((node: Any) => {
-							container.appendChild(node);
-						});
-					}
-				},
+			onCellPrepared: (cell: Any) => {
+				const container = cell.cellElement;
+				if (!container) return;
+
+				if (cell.rowType === 'data') {
+					if (!cell.column?.cellTpl) return;
+					container.innerHTML = '';
+					const viewRef = cell.column.cellTpl.createEmbeddedView({
+						$implicit: cell.data,
+						displayValue: cell.displayValue ?? cell.value,
+						value: cell.value,
+						rowType: cell.rowType,
+						data: cell.data,
+					});
+					this.appRef.attachView(viewRef);
+					viewRef.rootNodes.forEach((node: Any) => container.appendChild(node));
+				} else if (cell.rowType === 'group' && cell.column?.cssClass !== 'dx-command-expand' && cell.column?.cellGroupTpl) {
+					// Есть cellGroupTpl: сохраняем expand-кнопку DX, применяем шаблон
+					const expandEl = container.querySelector('.dx-datagrid-expand');
+					container.innerHTML = '';
+					if (expandEl) container.appendChild(expandEl);
+					// cell.data — глубоко вложенная структура { items/collapsedItems: [...] }
+					// рекурсивно достаём первую листовую строку
+					const firstRowData = getFirstLeafRow(cell.data);
+					const viewRef = cell.column.cellGroupTpl.createEmbeddedView({
+						$implicit: firstRowData,
+						displayValue: cell.displayValue ?? cell.value,
+						value: cell.value,
+						rowType: cell.rowType,
+						data: firstRowData,
+					});
+					this.appRef.attachView(viewRef);
+					viewRef.rootNodes.forEach((node: Any) => container.appendChild(node));
+				}
+			},
 			});
 			this.loyaltyStatData$.subscribe((data) => dx.option('dataSource', data));
 		}, 0);

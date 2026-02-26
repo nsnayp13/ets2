@@ -1039,6 +1039,307 @@
         ]
       }
     },
+    "/api/old-ets/report/client-orders": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientOrders",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/client-order-detail": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientOrderDetail",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/client-basket": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientBasket",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/client-hits-detail": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientHitsDetail",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/client-hits": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientHits",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/client-list2": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportClientList2",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/deals-b": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportDealsB",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/deals-my": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportDealsMy",
+        "parameters": [
+          {
+            "name": "manager_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/deals-c": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportDealsC",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/gettasks": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportGettasks",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
+    "/api/old-ets/report/gettasks-c": {
+      "get": {
+        "operationId": "OldEtsQueryController_reportGettasksC",
+        "parameters": [
+          {
+            "name": "date",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "manager_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "OldEtsQuery"
+        ]
+      }
+    },
     "/api/refund/documents/upload": {
       "post": {
         "operationId": "RefundBrandDocumentFileController_uploadFiles",
@@ -1479,6 +1780,10 @@
           "base64": {
             "type": "string",
             "description": "Base64 содержимое файла"
+          },
+          "folder": {
+            "type": "string",
+            "description": "Подпапка для сохранения (например: loyalty)"
           }
         },
         "required": [

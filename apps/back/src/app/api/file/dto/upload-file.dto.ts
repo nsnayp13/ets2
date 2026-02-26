@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional, Matches } from 'class-validator';
 
 export class UploadFileDto {
 	@ApiProperty({ description: 'Имя файла' })
@@ -16,4 +16,10 @@ export class UploadFileDto {
 	@IsString()
 	@IsNotEmpty()
 	base64!: string;
+
+	@ApiProperty({ description: 'Подпапка для сохранения (например: loyalty)', required: false })
+	@IsOptional()
+	@IsString()
+	@Matches(/^[a-zA-Z0-9_-]+$/, { message: 'folder должен содержать только буквы, цифры, _ и -' })
+	folder?: string;
 }

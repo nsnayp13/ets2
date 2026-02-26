@@ -7,6 +7,7 @@ import {
 	LoyaltyProductEntity,
 	DepartmentMapEntity,
 	DepartmentEntity,
+	FileEntity,
 } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { LoyaltyOutput } from './model/loyalty.output';
@@ -26,6 +27,9 @@ import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
 import { LoyaltyOrderStatDto } from './dto/loyalty-order-stat.dto';
 import { LoyaltyProductCreateInput } from './model/loyalty-product-create.input';
 import { LoyaltyProductUpdateInput } from './model/loyalty-product-update.input';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { FileOutput } from '../file/model/file.output';
+import { FileOutputMapper } from '../file/mappers/file-output.mapper';
 
 @Resolver(() => LoyaltyOutput)
 @UseGuards(AuthGuard)
@@ -218,6 +222,7 @@ export class LoyaltyResolver {
 			typeId: input.typeId,
 			max: input.max,
 			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+			fileIds: input.fileIds ?? null,
 		};
 		const entity = await this.loyaltyProductService.create(dto);
 		const full = await this.loyaltyProductService.findOne(entity.id);
@@ -242,6 +247,7 @@ export class LoyaltyResolver {
 			typeId: input.typeId,
 			max: input.max,
 			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+			fileIds: input.fileIds ?? null,
 		};
 		const entity = await this.loyaltyProductService.update(input.id, dto);
 		const full = await this.loyaltyProductService.findOne(entity.id);
@@ -257,5 +263,28 @@ export class LoyaltyResolver {
 		return brandRateEntities.map(entity =>
 			this.loyaltyBrandRateOutputMapper.entityToOutput(entity, loyalty.id),
 		);
+	}
+}
+
+@Resolver(() => LoyaltyProductOutput)
+@UseGuards(AuthGuard)
+export class LoyaltyProductOutputResolver {
+	constructor(
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly fileOutputMapper: FileOutputMapper,
+	) {}
+
+	@ResolveField(() => [FileOutput], { nullable: true })
+	async files(@Parent() product: LoyaltyProductOutput): Promise<FileOutput[]> {
+		if (!product.fileIds || product.fileIds.length === 0) {
+			return [];
+		}
+		const loader = this.fkDataLoader.create<FileEntity>(FileEntity);
+		const fileEntities = await Promise.all(
+			product.fileIds.map(fileId => loader.load(fileId)),
+		);
+		return fileEntities
+			.filter((entity): entity is FileEntity => entity !== null)
+			.map(entity => this.fileOutputMapper.entityToOutput(entity));
 	}
 }

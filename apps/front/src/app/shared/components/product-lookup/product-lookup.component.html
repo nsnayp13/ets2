@@ -1,0 +1,25 @@
+<p-select
+	[options]="productOptions()"
+	[ngModel]="_value"
+	(ngModelChange)="onChangeValue($event)"
+	(blur)="onBlur()"
+	(onFilter)="onFilter($event)"
+	(onShow)="onShow()"
+	optionLabel="label"
+	optionValue="value"
+	[placeholder]="placeholder"
+	[showClear]="true"
+	[filter]="true"
+	[appendTo]="'body'"
+	[filterPlaceholder]="'Введите минимум ' + minSearchLength + ' символа для поиска...'"
+	[disabled]="disabled"
+	[loading]="loadingById() || searching()"
+	size="small"
+	styleClass="w-full"
+>
+	<ng-template pTemplate="empty">
+		<div class="p-2 text-center text-sm text-color-secondary">
+			Введите минимум {{ minSearchLength }} символа для поиска продукта
+		</div>
+	</ng-template>
+</p-select>

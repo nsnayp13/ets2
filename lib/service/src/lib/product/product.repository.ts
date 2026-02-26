@@ -76,6 +76,14 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 			qb.andWhere({ oem: filter.oem });
 		}
 
+		if (filter.oemSearch) {
+			qb.andWhere({ oem: { $like: `${filter.oemSearch}%` } });
+		}
+
+		if (filter.nameSearch) {
+			qb.andWhere({ name: { $like: `%${filter.nameSearch}%` } });
+		}
+
 		if (filter.brand) {
 			qb.innerJoin('p.brand', 'b');
 			qb.andWhere({ 'b.name': filter.brand });
@@ -87,6 +95,10 @@ export class ProductRepository extends EntityRepository<ProductEntity> {
 
 		if (filter.typeIds && filter.typeIds.length > 0) {
 			qb.andWhere({ productType: { id: { $in: filter.typeIds } } });
+		}
+
+		if (filter.groupIds && filter.groupIds.length > 0) {
+			qb.andWhere({ groupId: { $in: filter.groupIds } });
 		}
 
 		if (filter.crossGroupIds && filter.crossGroupIds.length > 0) {

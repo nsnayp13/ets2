@@ -38,16 +38,6 @@ interface ProductType {
 	code: string;
 }
 
-interface ArticleOption {
-	name: string;
-	code: string;
-}
-
-interface ParameterOption {
-	name: string;
-	value: string;
-}
-
 /** Данные продукта лояльности с бэка для формы */
 interface LoyaltyProductFormData {
 	id: string;
@@ -57,10 +47,12 @@ interface LoyaltyProductFormData {
 	typeId?: number;
 	enabled?: boolean;
 	selfmade?: boolean;
+	onOrder?: boolean;
 	basketProgram?: boolean;
 	basketProgramMinSum?: number;
 	max?: number;
-	products?: { id: string; productId: string; param?: string }[];
+	fileIds?: number[] | null;
+	products?: { id: string; productId: number; param?: string }[];
 }
 
 /** Параметры, передаваемые в компонент при открытии в окне (например, через PopupDynamicLayoutService). */
@@ -126,49 +118,19 @@ export class AddLoyaltyStatComponent implements OnInit {
 		{ name: 'Инструмент', code: '4' },
 	];
 
-	articleOptions: ArticleOption[] = [
-		{ name: 'Артикул 001', code: 'ART001' },
-		{ name: 'Артикул 002', code: 'ART002' },
-		{ name: 'Артикул 003', code: 'ART003' },
-		{ name: 'Артикул 004', code: 'ART004' },
-		{ name: 'Артикул 005', code: 'ART005' },
-		{ name: 'Артикул 006', code: 'ART006' },
-		{ name: 'Артикул 007', code: 'ART007' },
-		{ name: 'Артикул 008', code: 'ART008' },
-	];
-
-	parameterOptions: ParameterOption[] = [
-		{ name: 'Размер: S', value: 'size_s' },
-		{ name: 'Размер: M', value: 'size_m' },
-		{ name: 'Размер: L', value: 'size_l' },
-		{ name: 'Размер: XL', value: 'size_xl' },
-		{ name: 'Цвет: Красный', value: 'color_red' },
-		{ name: 'Цвет: Синий', value: 'color_blue' },
-		{ name: 'Цвет: Черный', value: 'color_black' },
-		{ name: 'Цвет: Белый', value: 'color_white' },
-		{ name: 'Материал: Хлопок', value: 'material_cotton' },
-		{ name: 'Материал: Шерсть', value: 'material_wool' },
-		{ name: 'Материал: Синтетика', value: 'material_synthetic' },
-		{ name: 'Вес: Легкий', value: 'weight_light' },
-		{ name: 'Вес: Средний', value: 'weight_medium' },
-		{ name: 'Вес: Тяжелый', value: 'weight_heavy' },
-	];
-
 	constructor() {
-		// Инициализация реактивной формы товара
 		this.productForm = this.fb.group({
 			name: ['', Validators.required],
-			ownProduction: [false],
-			inBonusProgram: [false],
+			selfmade: [false],
+			enabled: [false],
 			onOrder: [false],
 			priceInPoints: [0, [Validators.min(0)]],
-			inSumPromotion: [false],
+			basketProgram: [false],
 			minSumInCart: [0, [Validators.min(0)]],
 			description: [''],
 			maxQuantity: [null, [Validators.min(1)]],
 			type: [null, Validators.required],
-			articles: this.fb.array([]), // FormArray для артикулов
-			// Контрол для загрузки файлов (картинок)
+			articles: this.fb.array([]),
 			fileIds: [null],
 		});
 	}
@@ -225,8 +187,8 @@ export class AddLoyaltyStatComponent implements OnInit {
 	}
 
 	ngOnInit() {
-		// Логика для отключения чекбокса "Под заказ" при включенной бонусной программе
-		this.productForm.get('inBonusProgram')?.valueChanges.subscribe(value => {
+		// При включении "Участвует в бонусной" отключаем "Под заказ"
+		this.productForm.get('enabled')?.valueChanges.subscribe(value => {
 			const onOrderControl = this.productForm.get('onOrder');
 			if (value) {
 				onOrderControl?.disable();
@@ -288,22 +250,24 @@ export class AddLoyaltyStatComponent implements OnInit {
 		this.productForm.patchValue({
 			name: data.name ?? '',
 			description: data.description ?? '',
-			ownProduction: data.selfmade ?? false,
-			inBonusProgram: data.basketProgram ?? false,
+			selfmade: data.selfmade ?? false,
+			enabled: data.enabled ?? false,
+			onOrder: data.onOrder ?? false,
+			basketProgram: data.basketProgram ?? false,
 			priceInPoints: data.price ?? 0,
 			minSumInCart: data.basketProgramMinSum ?? 0,
 			maxQuantity: data.max ?? null,
 			type: this.productTypes.find(
 				t => String(t.code) === String(data.typeId ?? ''),
 			) ?? null,
+			fileIds: data.fileIds ?? null,
 		});
 
 		this.articlesArray.clear();
 		for (const p of data.products ?? []) {
-			const productId = p.productId != null ? Number(p.productId) : null;
 			this.articlesArray.push(
 				this.fb.group({
-					article: [productId, Validators.required],
+					article: [p.productId ?? null, Validators.required],
 					parameter: [p.param ?? null],
 				}),
 			);
@@ -316,7 +280,7 @@ export class AddLoyaltyStatComponent implements OnInit {
 			return;
 		}
 
-		const v = this.productForm.value;
+		const v = this.productForm.getRawValue();
 		const params = (v.articles as { article: unknown; parameter: unknown }[]).map(
 			a => ({
 				productId: Number(a.article),
@@ -326,6 +290,22 @@ export class AddLoyaltyStatComponent implements OnInit {
 
 		const typeCode = v.type?.code != null ? Number(v.type.code) : undefined;
 
+		const commonInput = {
+			name: v.name,
+			description: v.description || undefined,
+			price: Number(v.priceInPoints),
+			enabled: !!v.enabled,
+			selfmade: !!v.selfmade,
+			onOrder: !!v.onOrder,
+			basketProgram: !!v.basketProgram,
+			basketProgramMinSum:
+				v.minSumInCart != null ? Number(v.minSumInCart) : undefined,
+			typeId: typeCode,
+			max: v.maxQuantity != null ? Number(v.maxQuantity) : undefined,
+			params,
+			fileIds: v.fileIds ?? null,
+		};
+
 		this.loading = true;
 		this.cdr.markForCheck();
 
@@ -334,20 +314,7 @@ export class AddLoyaltyStatComponent implements OnInit {
 				.mutate<{ updateLoyaltyProduct: { id: string } }>({
 					mutation: UPDATE_LOYALTY_PRODUCT,
 					variables: {
-						input: {
-							id: String(this.productId),
-							name: v.name,
-							description: v.description || undefined,
-							price: Number(v.priceInPoints),
-							enabled: true,
-							selfmade: !!v.ownProduction,
-							basketProgram: !!v.inBonusProgram,
-							basketProgramMinSum:
-								v.minSumInCart != null ? Number(v.minSumInCart) : undefined,
-							typeId: typeCode,
-							max: v.maxQuantity != null ? Number(v.maxQuantity) : undefined,
-							params,
-						},
+						input: { id: String(this.productId), ...commonInput },
 					},
 				})
 				.subscribe({
@@ -366,21 +333,7 @@ export class AddLoyaltyStatComponent implements OnInit {
 			this.apollo
 				.mutate<{ createLoyaltyProduct: { id: string } }>({
 					mutation: CREATE_LOYALTY_PRODUCT,
-					variables: {
-						input: {
-							name: v.name,
-							description: v.description || undefined,
-							price: Number(v.priceInPoints),
-							enabled: true,
-							selfmade: !!v.ownProduction,
-							basketProgram: !!v.inBonusProgram,
-							basketProgramMinSum:
-								v.minSumInCart != null ? Number(v.minSumInCart) : undefined,
-							typeId: typeCode,
-							max: v.maxQuantity != null ? Number(v.maxQuantity) : undefined,
-							params,
-						},
-					},
+					variables: { input: commonInput },
 				})
 				.subscribe({
 					next: () => {
@@ -398,8 +351,15 @@ export class AddLoyaltyStatComponent implements OnInit {
 	}
 
 	onCancel(): void {
-		this.productForm.reset();
-		// Сбрасываем режимы редактирования всех полей
+		this.productForm.reset({
+			selfmade: false,
+			enabled: false,
+			onOrder: false,
+			basketProgram: false,
+			priceInPoints: 0,
+			minSumInCart: 0,
+		});
+		this.articlesArray.clear();
 		this.fieldEditModes = {};
 		this.originalValues = {};
 		this.cdr.markForCheck();

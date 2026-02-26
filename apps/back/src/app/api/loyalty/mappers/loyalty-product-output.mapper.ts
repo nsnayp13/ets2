@@ -47,6 +47,7 @@ export class LoyaltyProductOutputMapper {
 		output.basketProgramMinSum = entity.basketProgramMinSum || undefined;
 		output.onOrder = false; // TODO: определить логику для on_order
 		output.max = entity.max ?? undefined;
+		output.fileIds = entity.fileIds ?? null;
 
 		// Маппинг изображений
 		const images = entity.images.getItems();
@@ -98,7 +99,7 @@ export class LoyaltyProductOutputMapper {
 		output.name = param.loyaltyProduct.name; // Имя берется из основного продукта
 		output.images = images.map(img => this.imageToOutput(img)); // Те же изображения что и у основного продукта
 		output.oem = param.product.oem;
-		output.productId = String(param.product.id);
+		output.productId = param.product.id;
 		output.description = param.loyaltyProduct.description || undefined; // Используем description из основного продукта
 		output.brand = param.product.brand?.code || '';
 		output.price = param.loyaltyProduct.price;

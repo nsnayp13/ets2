@@ -466,7 +466,9 @@ export class BasketsPageComponent {
   }
 
   souvenirImageUrl(path: string): string {
-    const base = 'https://siteapi.etsgroup.ru';
-    return path?.startsWith('http') ? path : (base + (path ?? ''));
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    const normalized = path.replace(/\\/g, '/').replace(/^\//, '');
+    return `/${normalized}`;
   }
 }

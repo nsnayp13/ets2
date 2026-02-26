@@ -57,7 +57,7 @@ import { AccountResolver } from './api/accounts/account.resolver';
 import { LegacyAccountResolver } from './api/accounts/legacy-account.resolver';
 import { AlternativeResolver } from './api/alternative/alternative.resolver';
 import { BasketResolver } from './api/basket/basket.resolver';
-import { LoyaltyResolver } from './api/loyalty/loyalty.resolver';
+import { LoyaltyResolver, LoyaltyProductOutputResolver } from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { LoyaltyOutputMapper } from './api/loyalty/mappers/loyalty-output.mapper';
 import { LoyaltyBrandRateOutputMapper } from './api/loyalty/mappers/loyalty-brand-rate-output.mapper';
@@ -472,6 +472,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RealizationByClientDataLoader,
 		RealizationOutputMapper,
 		LoyaltyResolver,
+		LoyaltyProductOutputResolver,
 		LoyaltyProductOutputMapper,
 		LoyaltyOutputMapper,
 		LoyaltyBrandRateOutputMapper,

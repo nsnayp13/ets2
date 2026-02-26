@@ -47,6 +47,7 @@ export class PhotoUploadComponent implements ControlValueAccessor, AfterViewInit
 	@Input() disabled = false;
 	@Input() maxFiles?: number; // Максимум файлов при multiple=true
 	@Input() requiredAspectRatio?: 'square'; // Требуемое соотношение сторон
+	@Input() folder?: string; // Подпапка для сохранения (например: 'loyalty')
 
 	private _files = signal<FileEntity[]>([]);
 	readonly files = computed(() => this._files());
@@ -217,87 +218,87 @@ export class PhotoUploadComponent implements ControlValueAccessor, AfterViewInit
 					continue;
 				}
 
-				// Загружаем файл без предварительной валидации
-				const fileEntity = await this.photoUploadService.uploadFile(file);
-				if (fileEntity) {
-					this._files.update(files => [...files, fileEntity]);
+			// Загружаем файл без предварительной валидации
+			const fileEntity = await this.photoUploadService.uploadFile(file, this.folder);
+			if (fileEntity) {
+				this._files.update(files => [...files, fileEntity]);
 
-					// Валидируем загруженный файл ПОСЛЕ загрузки
-					if (this.requiredAspectRatio && fileEntity.previewUrl) {
-						const validationError = await validateImageAspectRatio(
-							fileEntity.previewUrl,
-							this.requiredAspectRatio,
-						);
-						if (validationError) {
-							// Сохраняем ошибку для этого файла
-							this._fileValidationErrors.update(errors => {
-								const newErrors = new Map(errors);
-								newErrors.set(fileEntity.id, validationError);
-								return newErrors;
-							});
+				// Валидируем загруженный файл ПОСЛЕ загрузки
+				if (this.requiredAspectRatio && fileEntity.previewUrl) {
+					const validationError = await validateImageAspectRatio(
+						fileEntity.previewUrl,
+						this.requiredAspectRatio,
+					);
+					if (validationError) {
+						// Сохраняем ошибку для этого файла
+						this._fileValidationErrors.update(errors => {
+							const newErrors = new Map(errors);
+							newErrors.set(fileEntity.id, validationError);
+							return newErrors;
+						});
 
-							// Устанавливаем ошибку на control
-							if (this.control) {
-								const currentErrors = this.control.errors || {};
-								// Сохраняем другие ошибки, добавляем нашу
-								const newErrors: { [key: string]: unknown } = { ...currentErrors };
-								// Удаляем старые ошибки photoAspectRatio, если есть
-								Object.keys(newErrors).forEach(key => {
-									if (key.startsWith('photoAspectRatio')) {
-										delete newErrors[key];
-									}
-								});
-								// Добавляем новую ошибку
-								newErrors['photoAspectRatio'] = validationError['photoAspectRatio'];
-								this.control.setErrors(newErrors);
-								this.control.markAsTouched();
-								this.control.updateValueAndValidity({ emitEvent: true });
-								// Обновляем форму, если control является частью FormGroup
-								if (this.control.parent) {
-									this.control.parent.updateValueAndValidity({ emitEvent: true });
+						// Устанавливаем ошибку на control
+						if (this.control) {
+							const currentErrors = this.control.errors || {};
+							// Сохраняем другие ошибки, добавляем нашу
+							const newErrors: { [key: string]: unknown } = { ...currentErrors };
+							// Удаляем старые ошибки photoAspectRatio, если есть
+							Object.keys(newErrors).forEach(key => {
+								if (key.startsWith('photoAspectRatio')) {
+									delete newErrors[key];
 								}
+							});
+							// Добавляем новую ошибку
+							newErrors['photoAspectRatio'] = validationError['photoAspectRatio'];
+							this.control.setErrors(newErrors);
+							this.control.markAsTouched();
+							this.control.updateValueAndValidity({ emitEvent: true });
+							// Обновляем форму, если control является частью FormGroup
+							if (this.control.parent) {
+								this.control.parent.updateValueAndValidity({ emitEvent: true });
 							}
-						} else {
-							// Удаляем ошибку для этого файла, если валидация прошла
-							this._fileValidationErrors.update(errors => {
-								const newErrors = new Map(errors);
-								newErrors.delete(fileEntity.id);
-								return newErrors;
-							});
+						}
+					} else {
+						// Удаляем ошибку для этого файла, если валидация прошла
+						this._fileValidationErrors.update(errors => {
+							const newErrors = new Map(errors);
+							newErrors.delete(fileEntity.id);
+							return newErrors;
+						});
 
-							// Очищаем ошибки на control, если все файлы валидны
-							if (this.control && this._fileValidationErrors().size === 0) {
-								const currentErrors = this.control.errors || {};
-								const newErrors: { [key: string]: unknown } = {};
-								// Сохраняем только ошибки, не связанные с photoAspectRatio
-								Object.keys(currentErrors).forEach(key => {
-									if (!key.startsWith('photoAspectRatio')) {
-										newErrors[key] = currentErrors[key];
-									}
-								});
-								if (Object.keys(newErrors).length === 0) {
-									this.control.setErrors(null);
-								} else {
-									this.control.setErrors(newErrors);
+						// Очищаем ошибки на control, если все файлы валидны
+						if (this.control && this._fileValidationErrors().size === 0) {
+							const currentErrors = this.control.errors || {};
+							const newErrors: { [key: string]: unknown } = {};
+							// Сохраняем только ошибки, не связанные с photoAspectRatio
+							Object.keys(currentErrors).forEach(key => {
+								if (!key.startsWith('photoAspectRatio')) {
+									newErrors[key] = currentErrors[key];
 								}
-								this.control.updateValueAndValidity({ emitEvent: true });
-								// Обновляем форму, если control является частью FormGroup
-								if (this.control.parent) {
-									this.control.parent.updateValueAndValidity({ emitEvent: true });
-								}
+							});
+							if (Object.keys(newErrors).length === 0) {
+								this.control.setErrors(null);
+							} else {
+								this.control.setErrors(newErrors);
+							}
+							this.control.updateValueAndValidity({ emitEvent: true });
+							// Обновляем форму, если control является частью FormGroup
+							if (this.control.parent) {
+								this.control.parent.updateValueAndValidity({ emitEvent: true });
 							}
 						}
 					}
 				}
 			}
-
-			this.emitValue();
-		} finally {
-			this.uploading.set(false);
-			input.value = ''; // Сброс input для возможности повторной загрузки
-			this.cdr.markForCheck();
 		}
+
+		this.emitValue();
+	} finally {
+		this.uploading.set(false);
+		input.value = ''; // Сброс input для возможности повторной загрузки
+		this.cdr.markForCheck();
 	}
+}
 
 	/**
 	 * Валидация соотношения сторон файла
@@ -572,13 +573,13 @@ export class PhotoUploadComponent implements ControlValueAccessor, AfterViewInit
 					continue;
 				}
 
-				// Загружаем файл без предварительной валидации
-				const fileEntity = await this.photoUploadService.uploadFile(file);
-				if (fileEntity) {
-					this._files.update(files => [...files, fileEntity]);
+			// Загружаем файл без предварительной валидации
+			const fileEntity = await this.photoUploadService.uploadFile(file, this.folder);
+			if (fileEntity) {
+				this._files.update(files => [...files, fileEntity]);
 
-					// Валидируем загруженный файл ПОСЛЕ загрузки
-					if (this.requiredAspectRatio && fileEntity.previewUrl) {
+				// Валидируем загруженный файл ПОСЛЕ загрузки
+				if (this.requiredAspectRatio && fileEntity.previewUrl) {
 						const validationError = await validateImageAspectRatio(
 							fileEntity.previewUrl,
 							this.requiredAspectRatio,

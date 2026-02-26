@@ -59,23 +59,24 @@ export class FileService {
 				? baseFolder
 				: pathResolve(process.cwd(), baseFolder);
 
-			const uploadDir = pathJoin(baseDir, 'uploads', 'files');
-			await fs.mkdir(uploadDir, { recursive: true });
+		const subFolder = dto.folder ? dto.folder : 'files';
+		const uploadDir = pathJoin(baseDir, 'uploads', subFolder);
+		await fs.mkdir(uploadDir, { recursive: true });
 
-			const timestamp = Date.now();
-			const safeName = dto.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-			const newFileName = `${userId}_${timestamp}_${randomUUID()}_${safeName}`;
-			const filePath = pathJoin(uploadDir, newFileName);
+		const timestamp = Date.now();
+		const safeName = dto.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+		const newFileName = `${userId}_${timestamp}_${randomUUID()}_${safeName}`;
+		const filePath = pathJoin(uploadDir, newFileName);
 
-			await fs.writeFile(filePath, buffer);
+		await fs.writeFile(filePath, buffer);
 
-			this.logger.log(
-				`[REST API] File saved: ${newFileName} for user ${userId}, path: ${filePath}`,
-			);
+		this.logger.log(
+			`[REST API] File saved: ${newFileName} for user ${userId}, path: ${filePath}`,
+		);
 
-			// 3. Создаем FileEntity
-			// В БД сохраняем только относительный путь: uploads/files/...
-			const relativePath = pathJoin('uploads', 'files', newFileName);
+		// 3. Создаем FileEntity
+		// В БД сохраняем относительный путь с прямыми слешами: uploads/<folder>/...
+		const relativePath = pathJoin('uploads', subFolder, newFileName).replace(/\\/g, '/');
 			const fileEntity = new FileEntity();
 			fileEntity.filename = dto.filename;
 			fileEntity.filepath = relativePath;

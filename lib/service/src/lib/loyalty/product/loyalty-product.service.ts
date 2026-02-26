@@ -39,10 +39,12 @@ export class LoyaltyProductService {
 			price: dto.price,
 			enabled: dto.enabled ?? true,
 			selfmade: dto.selfmade ?? false,
+			onOrder: dto.onOrder ?? false,
 			basketProgram: dto.basketProgram ?? false,
 			basketProgramMinSum: dto.basketProgramMinSum,
 			typeId: dto.typeId,
 			max: dto.max ?? 1,
+			fileIds: dto.fileIds ?? null,
 		});
 		await this.em.persist(product);
 
@@ -83,11 +85,13 @@ export class LoyaltyProductService {
 		product.price = dto.price;
 		if (dto.enabled !== undefined) product.enabled = dto.enabled;
 		if (dto.selfmade !== undefined) product.selfmade = dto.selfmade;
+		if (dto.onOrder !== undefined) product.onOrder = dto.onOrder;
 		if (dto.basketProgram !== undefined) product.basketProgram = dto.basketProgram;
 		if (dto.basketProgramMinSum !== undefined)
 			product.basketProgramMinSum = dto.basketProgramMinSum;
 		if (dto.typeId !== undefined) product.typeId = dto.typeId;
 		if (dto.max !== undefined) product.max = dto.max;
+		if (dto.fileIds !== undefined) product.fileIds = dto.fileIds ?? null;
 
 		if (dto.params !== undefined) {
 			const existingParams = product.loyaltyProductParams.getItems();

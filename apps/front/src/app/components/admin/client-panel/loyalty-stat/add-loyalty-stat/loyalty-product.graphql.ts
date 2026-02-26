@@ -10,14 +10,26 @@ export const LOYALTY_PRODUCT_QUERY = gql`
 			typeId
 			enabled
 			selfmade
+			onOrder
 			basketProgram
 			basketProgramMinSum
 			max
+			fileIds
 			products {
 				id
 				productId
 				param
 			}
+		}
+	}
+`;
+
+export const PRODUCTS_SEARCH_QUERY = gql`
+	query ProductsSearch($filter: ProductFilterInput) {
+		products(filter: $filter) {
+			id
+			oem
+			name
 		}
 	}
 `;

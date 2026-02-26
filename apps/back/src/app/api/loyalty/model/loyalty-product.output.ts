@@ -1,6 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { LoyaltyProductImageOutput } from './loyalty-product-image.output';
 import { LoyaltyProductParamOutput } from './loyalty-product-param.output';
+import { FileOutput } from '../../file/model/file.output';
 
 /**
  * LoyaltyProduct Output
@@ -42,6 +43,11 @@ export class LoyaltyProductOutput {
 
 	@Field(() => Int, { nullable: true })
 	max?: number;
+
+	@Field(() => [Int], { nullable: true })
+	fileIds?: number[] | null;
+
+	files?: FileOutput[] | null;
 
 	@Field(() => [LoyaltyProductImageOutput])
 	images!: LoyaltyProductImageOutput[];

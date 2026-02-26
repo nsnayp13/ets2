@@ -1,20 +1,20 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	ChangeDetectorRef,
+	Component,
+	inject,
+	Input,
+	OnInit,
+	Output,
+	EventEmitter,
+} from '@angular/core';
 import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
-
-interface ArticleOption {
-	name: string;
-	code: string;
-}
-
-interface ParameterOption {
-	name: string;
-	value: string;
-}
+import { ProductLookupComponent } from '../../../../../shared/components/product-lookup/product-lookup.component';
+import type { ProductLookupFilter } from '../../../../../shared/components/product-lookup/product-lookup.graphql';
 
 @Component({
 	selector: 'ets-add-article-list',
@@ -23,20 +23,27 @@ interface ParameterOption {
 		ReactiveFormsModule,
 		ButtonModule,
 		CardModule,
-		SelectModule,
 		InputTextModule,
+		ProductLookupComponent,
 	],
 	templateUrl: './add-article-list.component.html',
 	styleUrl: './add-article-list.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AddArticleListComponent {
+export class AddArticleListComponent implements OnInit {
+	private readonly cdr = inject(ChangeDetectorRef);
+
 	@Input() articlesArray!: FormArray;
-	@Input() articleOptions: ArticleOption[] = [];
-	@Input() parameterOptions: ParameterOption[] = [];
+
+	/** Фильтр, передаваемый в product-lookup (например, { typeIds: [19, 20] }) */
+	@Input() productBaseFilter: ProductLookupFilter = { typeIds: [19, 20] };
 
 	@Output() addArticle = new EventEmitter<void>();
 	@Output() removeArticle = new EventEmitter<number>();
+
+	ngOnInit(): void {
+		this.articlesArray.valueChanges.subscribe(() => this.cdr.markForCheck());
+	}
 
 	getArticleControls(): FormGroup[] {
 		return this.articlesArray.controls as FormGroup[];

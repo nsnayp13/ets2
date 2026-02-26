@@ -1469,8 +1469,10 @@ input LoyaltyProductCreateInput {
   basketProgramMinSum: Int
   description: String
   enabled: Boolean = true
+  fileIds: [Int!]
   max: Int = 1
   name: String!
+  onOrder: Boolean = false
   params: [LoyaltyProductParamItemInput!]
   price: Int!
   selfmade: Boolean = false
@@ -1498,6 +1500,8 @@ type LoyaltyProductOutput {
   basketProgramMinSum: Float
   description: String
   enabled: Boolean!
+  fileIds: [Int!]
+  files: [FileOutput!]
   id: String!
   images: [LoyaltyProductImageOutput!]!
   max: Int
@@ -1520,7 +1524,7 @@ input LoyaltyProductParamItemInput {
   paramValue: String
 
   """ID каталогового продукта (product)"""
-  productId: Int!
+  productId: BigInt!
 }
 
 type LoyaltyProductParamOutput {
@@ -1534,7 +1538,7 @@ type LoyaltyProductParamOutput {
   offers: [LoyaltyProductOfferOutput!]!
   param: String
   price: Float!
-  productId: String!
+  productId: BigInt!
 }
 
 input LoyaltyProductUpdateInput {
@@ -1542,11 +1546,13 @@ input LoyaltyProductUpdateInput {
   basketProgramMinSum: Int
   description: String
   enabled: Boolean = true
+  fileIds: [Int!]
 
   """ID продукта лояльности"""
   id: String!
   max: Int = 1
   name: String!
+  onOrder: Boolean = false
   params: [LoyaltyProductParamItemInput!]
   price: Int!
   selfmade: Boolean = false
@@ -2273,8 +2279,11 @@ input ProductCrossesFilterInput {
 input ProductFilterInput {
   brand: String
   brandIds: [Int!]
-  ids: [Int!]
+  groupIds: [Int!]
+  ids: [BigInt!]
+  nameSearch: String
   oem: String
+  oemSearch: String
   typeIds: [Int!]
 }
 

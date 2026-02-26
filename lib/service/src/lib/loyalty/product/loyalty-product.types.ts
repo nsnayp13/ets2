@@ -12,11 +12,13 @@ export interface LoyaltyProductCreateType {
 	price: number;
 	enabled?: boolean;
 	selfmade?: boolean;
+	onOrder?: boolean;
 	basketProgram?: boolean;
 	basketProgramMinSum?: number;
 	typeId?: number;
 	max?: number;
 	params?: LoyaltyProductParamItem[];
+	fileIds?: number[] | null;
 }
 
 export interface LoyaltyProductUpdateType extends LoyaltyProductCreateType {

@@ -4,11 +4,12 @@
 	height: 100%;
 }
 
-.dxTemplateCell a {
+/* <a class="dxTemplateCell"> — ссылка сама является .dxTemplateCell */
+:host ::ng-deep a.dxTemplateCell {
 	color: var(--p-primary-color, #3b82f6);
 	cursor: pointer;
 }
-.dxTemplateCell a:hover {
+:host ::ng-deep a.dxTemplateCell:hover {
 	text-decoration: underline;
 }
 

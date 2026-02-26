@@ -18,15 +18,11 @@
 			<div [formGroup]="article" class="article-row">
 				<div class="article-field">
 					<label>Артикул *</label>
-					<p-select
-						[options]="articleOptions"
+					<ets-product-lookup
 						formControlName="article"
-						optionLabel="name"
-						[showClear]="true"
-						placeholder="Выберите артикул"
-						[checkmark]="true"
-						class="w-full"
-					></p-select>
+						[baseFilter]="productBaseFilter"
+						placeholder="Введите OEM для поиска"
+					></ets-product-lookup>
 					<small
 						*ngIf="article.get('article')?.invalid && article.get('article')?.touched"
 						class="p-error"
@@ -36,11 +32,11 @@
 				</div>
 
 				<div class="article-field">
-					<label>Параметр</label>
+					<label>Параметр (размер, цвет и т.д.)</label>
 					<input
 						pInputText
 						formControlName="parameter"
-						placeholder="Введите параметр"
+						placeholder="Например: XL, Красный"
 						class="w-full"
 					/>
 				</div>

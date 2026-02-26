@@ -1474,6 +1474,20 @@ export type LoyaltyOutput = {
   id: Scalars['Int']['output'];
 };
 
+export type LoyaltyProductCreateInput = {
+  basketProgram?: InputMaybe<Scalars['Boolean']['input']>;
+  basketProgramMinSum?: InputMaybe<Scalars['Int']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  max?: InputMaybe<Scalars['Int']['input']>;
+  name: Scalars['String']['input'];
+  onOrder?: InputMaybe<Scalars['Boolean']['input']>;
+  params?: InputMaybe<Array<LoyaltyProductParamItemInput>>;
+  price: Scalars['Int']['input'];
+  selfmade?: InputMaybe<Scalars['Boolean']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type LoyaltyProductImageOutput = {
   __typename?: 'LoyaltyProductImageOutput';
   blob?: Maybe<Scalars['String']['output']>;
@@ -1498,8 +1512,11 @@ export type LoyaltyProductOutput = {
   basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
   description?: Maybe<Scalars['String']['output']>;
   enabled: Scalars['Boolean']['output'];
+  fileIds?: Maybe<Array<Scalars['Int']['output']>>;
+  files?: Maybe<Array<FileOutput>>;
   id: Scalars['String']['output'];
   images: Array<LoyaltyProductImageOutput>;
+  max?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
   onOrder?: Maybe<Scalars['Boolean']['output']>;
   price: Scalars['Float']['output'];
@@ -1515,6 +1532,13 @@ export type LoyaltyProductParamDto = {
   param?: Maybe<Scalars['String']['output']>;
 };
 
+export type LoyaltyProductParamItemInput = {
+  /** Значение параметра (размер, цвет и т.д.) */
+  paramValue?: InputMaybe<Scalars['String']['input']>;
+  /** ID каталогового продукта (product) */
+  productId: Scalars['Int']['input'];
+};
+
 export type LoyaltyProductParamOutput = {
   __typename?: 'LoyaltyProductParamOutput';
   brand: Scalars['String']['output'];
@@ -1528,6 +1552,22 @@ export type LoyaltyProductParamOutput = {
   param?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
   productId: Scalars['String']['output'];
+};
+
+export type LoyaltyProductUpdateInput = {
+  basketProgram?: InputMaybe<Scalars['Boolean']['input']>;
+  basketProgramMinSum?: InputMaybe<Scalars['Int']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** ID продукта лояльности */
+  id: Scalars['String']['input'];
+  max?: InputMaybe<Scalars['Int']['input']>;
+  name: Scalars['String']['input'];
+  onOrder?: InputMaybe<Scalars['Boolean']['input']>;
+  params?: InputMaybe<Array<LoyaltyProductParamItemInput>>;
+  price: Scalars['Int']['input'];
+  selfmade?: InputMaybe<Scalars['Boolean']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type LoyaltyReportStatDto = {
@@ -1666,6 +1706,8 @@ export type Mutation = {
   createContractor: ContractorOutput;
   createDepartmentWithResponsible: Scalars['Boolean']['output'];
   createLoyalty: LoyaltyOutput;
+  /** Создание продукта лояльности (сувенира). Без работы с изображениями. */
+  createLoyaltyProduct: LoyaltyProductOutput;
   createMeeting: MeetingOutput;
   createOfferRequest: OfferRequestOutput;
   createOrder: Order;
@@ -1678,6 +1720,8 @@ export type Mutation = {
   /** Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload. */
   createRefundRequest: CreateRefundRequestResult;
   createTask: TaskOutput;
+  createTaskComment: TaskCommentOutput;
+  createTasksForClients: Array<TaskOutput>;
   createUser: UserOutput;
   deleteClientPotentialQuery: Scalars['Boolean']['output'];
   deleteLoyalty: Scalars['Boolean']['output'];
@@ -1710,6 +1754,8 @@ export type Mutation = {
   updateClientPotentialQuery: ClientPotentialQueryOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
   updateLoyalty: LoyaltyOutput;
+  /** Обновление продукта лояльности. Без работы с изображениями. */
+  updateLoyaltyProduct: LoyaltyProductOutput;
   updateMeeting: MeetingOutput;
   updateOfferRequest: OfferRequestOutput;
   updateOfferRequestItem: OfferRequestItemOutput;
@@ -1821,6 +1867,11 @@ export type MutationCreateLoyaltyArgs = {
 };
 
 
+export type MutationCreateLoyaltyProductArgs = {
+  input: LoyaltyProductCreateInput;
+};
+
+
 export type MutationCreateMeetingArgs = {
   input: MeetingCreateInput;
 };
@@ -1873,6 +1924,17 @@ export type MutationCreateRefundRequestArgs = {
 
 export type MutationCreateTaskArgs = {
   input: TaskCreateInput;
+};
+
+
+export type MutationCreateTaskCommentArgs = {
+  taskId: Scalars['String']['input'];
+  text: Scalars['String']['input'];
+};
+
+
+export type MutationCreateTasksForClientsArgs = {
+  input: TaskCreateForClientsInput;
 };
 
 
@@ -2025,6 +2087,11 @@ export type MutationUpdateDiscountBrandsArgs = {
 
 export type MutationUpdateLoyaltyArgs = {
   input: LoyaltyUpdateInput;
+};
+
+
+export type MutationUpdateLoyaltyProductArgs = {
+  input: LoyaltyProductUpdateInput;
 };
 
 
@@ -2589,8 +2656,11 @@ export type ProductCrossesFilterInput = {
 export type ProductFilterInput = {
   brand?: InputMaybe<Scalars['String']['input']>;
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  nameSearch?: InputMaybe<Scalars['String']['input']>;
   oem?: InputMaybe<Scalars['String']['input']>;
+  oemSearch?: InputMaybe<Scalars['String']['input']>;
   typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
@@ -2765,6 +2835,8 @@ export type Query = {
   /** Получение списка лояльностей с фильтрацией */
   loyalties: Array<LoyaltyOutput>;
   loyalty?: Maybe<LoyaltyOutput>;
+  /** Один продукт лояльности по id для формы редактирования */
+  loyaltyProduct?: Maybe<LoyaltyProductOutput>;
   /** Получение продуктов лояльности для аккаунта */
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
@@ -3025,6 +3097,11 @@ export type QueryLoyaltiesArgs = {
 
 
 export type QueryLoyaltyArgs = {
+  id: Scalars['Int']['input'];
+};
+
+
+export type QueryLoyaltyProductArgs = {
   id: Scalars['Int']['input'];
 };
 
@@ -3576,6 +3653,28 @@ export type SubscriptionOfferRequestMessageAddedArgs = {
   offerRequestId: Scalars['Int']['input'];
 };
 
+export type TaskCommentOutput = {
+  __typename?: 'TaskCommentOutput';
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  taskId: Scalars['String']['output'];
+  text?: Maybe<Scalars['String']['output']>;
+  user?: Maybe<UserOutput>;
+  userId: Scalars['Int']['output'];
+};
+
+export type TaskCreateForClientsInput = {
+  accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  content?: InputMaybe<Scalars['String']['input']>;
+  dateDeadline?: InputMaybe<Scalars['DateTime']['input']>;
+  responsibleForClient?: Scalars['Boolean']['input'];
+  shortDescription?: InputMaybe<Scalars['String']['input']>;
+  title: Scalars['String']['input'];
+  userId?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type TaskCreateInput = {
   content?: InputMaybe<Scalars['String']['input']>;
   dateClose?: InputMaybe<Scalars['DateTime']['input']>;
@@ -3595,6 +3694,8 @@ export type TaskCreateInput = {
 };
 
 export type TaskFilterInput = {
+  /** true = только закрытые (dateClose не null), false = только открытые. Не передано = все. */
+  closed?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by dateClose */
   dateClose?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter by dateDeadline */
@@ -3605,20 +3706,18 @@ export type TaskFilterInput = {
   entityIds?: InputMaybe<Array<Scalars['String']['input']>>;
   /** Filter by Entity Type IDs */
   entityTypeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  /** true = только закрытые (dateClose не null), false = только открытые. Не передано = все */
-  closed?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by Task IDs */
   ids?: InputMaybe<Array<Scalars['String']['input']>>;
   /** Filter by Owner IDs */
   ownerIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  /** true = только задачи где type (string) is null */
-  typeNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by dateCreate period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   /** Filter by Priority IDs */
   priorityIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Type IDs */
   typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** true = только задачи где type (string) is null */
+  typeNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by User IDs */
   userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
@@ -3626,6 +3725,7 @@ export type TaskFilterInput = {
 export type TaskOutput = {
   __typename?: 'TaskOutput';
   clientName?: Maybe<Scalars['String']['output']>;
+  comments: Array<TaskCommentOutput>;
   content?: Maybe<Scalars['String']['output']>;
   dateClose?: Maybe<Scalars['DateTime']['output']>;
   dateCreate: Scalars['DateTime']['output'];

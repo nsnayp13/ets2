@@ -18,7 +18,12 @@
 				"assets": [
 					"apps/front/src/favicon.ico",
 					"apps/front/src/assets",
-					"apps/front/src/manifest.webmanifest"
+					"apps/front/src/manifest.webmanifest",
+					{
+						"glob": "**/*",
+						"input": "nas/uploads",
+						"output": "/uploads"
+					}
 				],
 				"styles": [
 					"apps/front/src/styles/primeng-tailwind-theme.css",

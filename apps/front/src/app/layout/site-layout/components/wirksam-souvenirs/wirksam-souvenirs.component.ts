@@ -5,7 +5,6 @@ import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs/operators';
 import { LoyaltyProductOutput } from '@common/back-gql/graphql';
 import { GET_WIRKSAM_SOUVENIRS } from '../../graphql/wirksam-souvenirs.query';
-import { environment } from '@environments/environment';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -118,9 +117,9 @@ const PREVIEW_COUNT = 2;
     <ng-template #cardContent let-item="item">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div class="shrink-0 flex justify-center sm:justify-start">
-          @if (item.images?.length && item.images[0]) {
+          @if (item.files?.length && item.files[0]) {
             <img
-              [src]="imageUrl(item.images[0].path)"
+              [src]="imageUrl(item.files[0].filepath)"
               [alt]="item.name"
               class="w-20 h-20 object-contain bg-white rounded-lg ring-1 ring-slate-100/80"
             />
@@ -269,8 +268,10 @@ export class WirksamSouvenirsComponent {
   }
 
   imageUrl(path: string): string {
-    const base = (environment as { apiUrlImages?: string }).apiUrlImages ?? '';
-    return path ? (path.startsWith('http') ? path : base + path) : '';
+    if (!path) return '';
+    if (path.startsWith('http')) return path;
+    const normalized = path.replace(/\\/g, '/').replace(/^\//, '');
+    return `/${normalized}`;
   }
 
   hasParamValues(item: LoyaltyProductOutput): boolean {
@@ -312,7 +313,7 @@ export class WirksamSouvenirsComponent {
       paramId: product.id,
       paramValue: product.param ?? null,
       basketProgramMinSum: item.basketProgramMinSum ?? 0,
-      imagePath: item.images?.[0]?.path ?? null,
+      imagePath: item.files?.[0]?.filepath ?? null,
     });
   }
 }

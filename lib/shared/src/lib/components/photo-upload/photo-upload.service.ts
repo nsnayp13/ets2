@@ -16,16 +16,20 @@ export class PhotoUploadService {
 	private readonly http = inject(HttpClient);
 	private readonly apiUrl = inject(PHOTO_UPLOAD_API_URL, { optional: true }) || '/api/files';
 
-	async uploadFile(file: File): Promise<FileEntity | null> {
+	async uploadFile(file: File, folder?: string): Promise<FileEntity | null> {
 		try {
 			// Конвертируем файл в base64
 			const base64 = await this.fileToBase64(file);
 
-			const payload = {
+			const payload: { filename: string; mimeType: string; base64: string; folder?: string } = {
 				filename: file.name,
 				mimeType: file.type,
 				base64: base64,
 			};
+
+			if (folder) {
+				payload.folder = folder;
+			}
 
 			const url = `${this.apiUrl}/upload`;
 			console.log('Uploading file to:', url);

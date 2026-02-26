@@ -27,6 +27,9 @@ export class LoyaltyProductEntity {
 	@Property()
 	selfmade = false;
 
+	@Property({ nullable: true, default: false })
+	onOrder = false;
+
 	@Property()
 	basketProgram = false;
 
@@ -38,6 +41,9 @@ export class LoyaltyProductEntity {
 
 	@Property({ nullable: true, default: 1 })
 	max?: number = 1;
+
+	@Property({ type: 'integer[]', nullable: true, default: null })
+	fileIds: number[] | null = null;
 
 	@OneToMany(() => LoyaltyProductParamEntity, lp => lp.loyaltyProduct)
 	loyaltyProductParams = new Collection<LoyaltyProductParamEntity>(this);

@@ -30,11 +30,11 @@
 
 			<div class="field-checkbox">
 				<p-checkbox
-					formControlName="ownProduction"
-					inputId="ownProduction"
+					formControlName="selfmade"
+					inputId="selfmade"
 					binary="true"
 				></p-checkbox>
-				<label for="ownProduction">Собственное производство</label>
+				<label for="selfmade">Собственное производство</label>
 			</div>
 
 			<div class="settings">
@@ -42,11 +42,11 @@
 				<p-card header="Настройки для бонусной программы" class="section-card">
 					<div class="field-checkbox">
 						<p-checkbox
-							formControlName="inBonusProgram"
-							inputId="inBonusProgram"
+							formControlName="enabled"
+							inputId="enabled"
 							binary="true"
 						></p-checkbox>
-						<label for="inBonusProgram">Участвует в бонусной программе</label>
+						<label for="enabled">Участвует в бонусной программе</label>
 					</div>
 
 					<div class="field-checkbox">
@@ -54,7 +54,7 @@
 							formControlName="onOrder"
 							inputId="onOrder"
 							binary="true"
-							[disabled]="productForm.get('inBonusProgram')?.value"
+							[disabled]="productForm.get('enabled')?.value"
 						></p-checkbox>
 						<label for="onOrder">Под заказ (не может участвовать в другой акции)</label>
 					</div>
@@ -81,19 +81,19 @@
 					</div>
 				</p-card>
 
-				<!-- Блок акции от суммы -->
+				<!-- Блок акции от суммы Wirksam -->
 				<p-card header="Настройки для акции от суммы Wirksam" class="section-card">
 					<div class="field-checkbox">
 						<p-checkbox
-							formControlName="inSumPromotion"
-							inputId="inSumPromotion"
+							formControlName="basketProgram"
+							inputId="basketProgram"
 							binary="true"
 						></p-checkbox>
-						<label for="inSumPromotion">Участвует в акции</label>
+						<label for="basketProgram">Участвует в акции</label>
 					</div>
 
 					<div class="field">
-						<label for="minSumInCart">Мин. сумма W в корзине</label>
+						<label for="minSumInCart">Мин. сумма Wirksam в корзине</label>
 						<p-inputNumber
 							id="minSumInCart"
 							formControlName="minSumInCart"
@@ -169,8 +169,6 @@
 				<!-- Компонент артикулов -->
 				<ets-add-article-list
 					[articlesArray]="articlesArray"
-					[articleOptions]="articleOptions"
-					[parameterOptions]="parameterOptions"
 					(addArticle)="onAddArticle()"
 					(removeArticle)="onRemoveArticle($event)"
 				></ets-add-article-list>
@@ -184,6 +182,7 @@
 					label=""
 					editButtonLabel="Редактировать изображение"
 					galleryId="loyalty-stat-gallery"
+					folder="loyalty"
 				></ets-photo-gallery-field>
 			</div>
 

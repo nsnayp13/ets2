@@ -1,10 +1,11 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsOptional, IsString, IsArray, IsNumber } from 'class-validator';
 import { ProductFilterType } from '@ets/service';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @InputType()
 export class ProductFilterInput implements ProductFilterType {
-	@Field(() => [Int], { nullable: true })
+	@Field(() => [BigIntScalar], { nullable: true })
 	@IsOptional()
 	@IsArray()
 	@IsNumber({}, { each: true })
@@ -14,6 +15,16 @@ export class ProductFilterInput implements ProductFilterType {
 	@IsOptional()
 	@IsString()
 	oem?: string;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	oemSearch?: string;
+
+	@Field({ nullable: true })
+	@IsOptional()
+	@IsString()
+	nameSearch?: string;
 
 	@Field({ nullable: true })
 	@IsOptional()
@@ -31,4 +42,10 @@ export class ProductFilterInput implements ProductFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	typeIds?: number[];
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	groupIds?: number[];
 }

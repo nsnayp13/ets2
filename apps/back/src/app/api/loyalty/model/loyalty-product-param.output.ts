@@ -1,4 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { LoyaltyProductImageOutput } from './loyalty-product-image.output';
 import { LoyaltyProductOfferOutput } from './loyalty-product-offer.output';
 
@@ -22,8 +23,8 @@ export class LoyaltyProductParamOutput {
 	@Field()
 	oem!: string;
 
-	@Field(() => String)
-	productId!: string;
+	@Field(() => BigIntScalar)
+	productId!: number;
 
 	@Field({ nullable: true })
 	description?: string;

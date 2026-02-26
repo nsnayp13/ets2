@@ -41,6 +41,7 @@
 			[showCalendar]="false"
 			[showStateManager]="true"
 			[loading]="(loading$ | async) ?? false"
+			[createButtonConfig]="{ label: 'Добавить', callback: createCallback }"
 			[refreshButtonConfig]="{ callback: refreshCallback }"
 			(dgInstance)="onDgInstance($event)"
 		></ets-dx-data-grid-extended>

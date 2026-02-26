@@ -47,6 +47,7 @@ export class PhotoGalleryFieldComponent
 	@Input() label = 'Картинки';
 	@Input() editButtonLabel = 'Добавить изображения';
 	@Input() galleryId = 'photo-gallery'; // ID для Fancybox
+	@Input() folder?: string; // Подпапка для сохранения файлов (например: 'loyalty')
 
 	// ControlValueAccessor
 	private onChange: (value: number[] | null) => void = () => {

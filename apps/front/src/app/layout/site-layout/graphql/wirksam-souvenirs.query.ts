@@ -13,9 +13,10 @@ export const GET_WIRKSAM_SOUVENIRS = gql`
       typeId
       basketProgram
       basketProgramMinSum
-      images {
+      fileIds
+      files {
         id
-        path
+        filepath
       }
       products {
         id

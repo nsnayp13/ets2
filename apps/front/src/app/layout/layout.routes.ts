@@ -85,6 +85,7 @@ export const layoutRoutes: Routes = [
 		component: AdminLayoutComponent,
 		canActivate: [requiredAuthGuard({ role: 'MANAGER' })],
 		children: [
+			// ── Страницы из admin-layout ──
 			{
 				path: '',
 				loadComponent: () =>
@@ -119,6 +120,133 @@ export const layoutRoutes: Routes = [
 					import(
 						'../components/admin/tasks/task-detail/task-detail.component'
 					).then(m => m.TaskDetailComponent),
+			},
+			{
+				path: 'loyalty/stat',
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/loyalty-stat-page/loyalty-stat-page.component'
+					).then(m => m.LoyaltyStatPageComponent),
+			},
+			// ── Роуты перенесённые из pages/admin/admin.routes.ts ──
+			{
+				path: 'clients',
+				loadComponent: () =>
+					import('../pages/admin/clients/clients.component').then(
+						m => m.ClientsComponent,
+					),
+			},
+			{
+				path: 'clients/:id',
+				loadComponent: () =>
+					import('../pages/admin/client-form-page/client-form-page.component').then(
+						m => m.ClientFormPageComponent,
+					),
+			},
+			{
+				path: 'clients2',
+				loadComponent: () =>
+					import('../pages/admin/client-layout/client-layout.component').then(
+						m => m.ClientLayoutComponent,
+					),
+			},
+			{
+				path: 'tasks',
+				loadComponent: () =>
+					import('../pages/admin/tasks-page/tasks-page.component').then(
+						m => m.TasksPageComponent,
+					),
+			},
+			{
+				path: 'pricelists',
+				loadComponent: () =>
+					import('../pages/admin/pricelist-layout/pricelist-layout.component').then(
+						m => m.PricelistLayoutComponent,
+					),
+			},
+			{
+				path: 'price-downloads-list',
+				loadComponent: () =>
+					import(
+						'../pages/admin/price-downloads-list-page/price-downloads-list-page.component'
+					).then(m => m.PriceDownloadsListPageComponent),
+			},
+			{
+				path: 'offer-request',
+				loadComponent: () =>
+					import('../pages/admin/offer-request/offer-request.component').then(
+						m => m.OfferRequestComponent,
+					),
+			},
+			{
+				path: 'business-activity',
+				loadComponent: () =>
+					import(
+						'../pages/admin/business-activity/business-activity.component'
+					).then(m => m.BusinessActivityComponent),
+			},
+			{
+				path: 'user-ext',
+				loadComponent: () =>
+					import('../pages/admin/user-ext/user-ext.component').then(
+						m => m.UserExtComponent,
+					),
+			},
+			{
+				path: 'users',
+				loadComponent: () =>
+					import('../pages/admin/user-layout/user-layout.component').then(
+						m => m.UserLayoutComponent,
+					),
+			},
+			{
+				path: 'dashboard',
+				loadComponent: () =>
+					import('../pages/admin/dashboard/dashboard.component').then(
+						m => m.DashboardComponent,
+					),
+			},
+			{
+				path: 'procenki',
+				loadComponent: () =>
+					import('../pages/admin/procenki-list/procenki-list.component').then(
+						m => m.ProcenkiListComponent,
+					),
+			},
+			{
+				path: 'procenki/:id',
+				loadComponent: () =>
+					import('../pages/admin/procenki/procenki.component').then(
+						m => m.ProcenkiComponent,
+					),
+			},
+			{
+				path: 'delivery-timeframes',
+				loadComponent: () =>
+					import(
+						'../pages/admin/delivery-timeframes/delivery-timeframes.component'
+					).then(m => m.DeliveryTimeframesComponent),
+			},
+			{
+				path: 'offer-stock',
+				loadComponent: () =>
+					import('../pages/admin/offer-stock-page/offer-stock-page.component').then(
+						m => m.OfferStockPageComponent,
+					),
+			},
+			{
+				path: 'rights',
+				loadComponent: () =>
+					import('../pages/admin/rights-page/rights-page.component').then(
+						m => m.RightsPageComponent,
+					),
+			},
+			{
+				path: 'refund-brand-responsibles',
+				loadComponent: () =>
+					import(
+						'../pages/admin/refund-brand-responsibles-page/refund-brand-responsibles-page.component'
+					).then(m => m.RefundBrandResponsiblesPageComponent),
 			},
 		],
 	},

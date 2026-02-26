@@ -1464,6 +1464,19 @@ type LoyaltyOutput {
   id: Int!
 }
 
+input LoyaltyProductCreateInput {
+  basketProgram: Boolean = false
+  basketProgramMinSum: Int
+  description: String
+  enabled: Boolean = true
+  max: Int = 1
+  name: String!
+  params: [LoyaltyProductParamItemInput!]
+  price: Int!
+  selfmade: Boolean = false
+  typeId: Int
+}
+
 type LoyaltyProductImageOutput {
   blob: String
   extension: String
@@ -1487,6 +1500,7 @@ type LoyaltyProductOutput {
   enabled: Boolean!
   id: String!
   images: [LoyaltyProductImageOutput!]!
+  max: Int
   name: String!
   onOrder: Boolean
   price: Float!
@@ -1501,6 +1515,14 @@ type LoyaltyProductParamDto {
   param: String
 }
 
+input LoyaltyProductParamItemInput {
+  """Значение параметра (размер, цвет и т.д.)"""
+  paramValue: String
+
+  """ID каталогового продукта (product)"""
+  productId: Int!
+}
+
 type LoyaltyProductParamOutput {
   brand: String!
   description: String
@@ -1513,6 +1535,22 @@ type LoyaltyProductParamOutput {
   param: String
   price: Float!
   productId: String!
+}
+
+input LoyaltyProductUpdateInput {
+  basketProgram: Boolean = false
+  basketProgramMinSum: Int
+  description: String
+  enabled: Boolean = true
+
+  """ID продукта лояльности"""
+  id: String!
+  max: Int = 1
+  name: String!
+  params: [LoyaltyProductParamItemInput!]
+  price: Int!
+  selfmade: Boolean = false
+  typeId: Int
 }
 
 type LoyaltyReportStatDto {
@@ -1654,6 +1692,9 @@ type Mutation {
   createContractor(input: ContractorCreateInput!): ContractorOutput!
   createDepartmentWithResponsible(input: DepartmentResponsibleCreateInput!): Boolean!
   createLoyalty(input: LoyaltyCreateInput!): LoyaltyOutput!
+
+  """Создание продукта лояльности (сувенира). Без работы с изображениями."""
+  createLoyaltyProduct(input: LoyaltyProductCreateInput!): LoyaltyProductOutput!
   createMeeting(input: MeetingCreateInput!): MeetingOutput!
   createOfferRequest(input: CreateOfferRequestInput!): OfferRequestOutput!
   createOrder(basketId: Int!, comment: String, offerRequestId: Int): Order!
@@ -1708,6 +1749,9 @@ type Mutation {
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
   updateLoyalty(input: LoyaltyUpdateInput!): LoyaltyOutput!
+
+  """Обновление продукта лояльности. Без работы с изображениями."""
+  updateLoyaltyProduct(input: LoyaltyProductUpdateInput!): LoyaltyProductOutput!
   updateMeeting(input: MeetingUpdateInput!): MeetingOutput!
   updateOfferRequest(id: Int!, input: UpdateOfferRequestInput!): OfferRequestOutput!
   updateOfferRequestItem(id: Int!, input: UpdateOfferRequestItemInput!): OfferRequestItemOutput!
@@ -2397,6 +2441,9 @@ type Query {
   """Получение списка лояльностей с фильтрацией"""
   loyalties(filter: LoyaltyFilterInput): [LoyaltyOutput!]!
   loyalty(id: Int!): LoyaltyOutput
+
+  """Один продукт лояльности по id для формы редактирования"""
+  loyaltyProduct(id: Int!): LoyaltyProductOutput
 
   """Получение продуктов лояльности для аккаунта"""
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!

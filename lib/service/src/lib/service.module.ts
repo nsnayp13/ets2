@@ -35,6 +35,7 @@ import { ComplexReplaceService } from './complex/complex-replace.service';
 import { AssociatedService } from './associated/associated.service';
 import { ProductStockService } from './product/stock/product-stock.service';
 import { LoyaltyService } from './loyalty/loyalty.service';
+import { LoyaltyProductService } from './loyalty/product/loyalty-product.service';
 import { BonusCalculationService } from './bonus/bonus-calculation.service';
 import { BonusPersonService } from './bonus/bonus-person.service';
 import { YadirectService } from './ya-direct/yadirect.service';
@@ -131,6 +132,7 @@ import { CompanyWizardService } from './company';
 		AssociatedService,
 		ProductStockService,
 		LoyaltyService,
+		LoyaltyProductService,
 		BonusCalculationService,
 		BonusPersonService,
 		YadirectService,
@@ -217,6 +219,7 @@ import { CompanyWizardService } from './company';
 		AssociatedService,
 		ProductStockService,
 		LoyaltyService,
+		LoyaltyProductService,
 		BonusCalculationService,
 		BonusPersonService,
 		ProductService,

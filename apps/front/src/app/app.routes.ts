@@ -1,6 +1,5 @@
 import { Route } from '@angular/router';
 import { LayoutComponent } from './shared/layouts/layout/layout.component';
-import { FullLayoutsComponent } from './shared/layouts/full-layouts/full-layouts.component';
 import { EmptyLayoutComponent } from './shared/layouts/empty-layout/empty-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
 import { NoAuthGuard } from './core/guards/no-auth.guard';
@@ -83,17 +82,6 @@ export const appRoutes: Route[] = [
 					import('./pages/admin/promotions-layout/promotions-layout.component').then(
 						m => m.PromotionsLayoutComponent,
 					),
-			},
-		],
-	},
-	{
-		path: '',
-		component: FullLayoutsComponent,
-		canActivate: [AuthGuard],
-		children: [
-			{
-				path: 'admin',
-				loadChildren: () => import('./pages/admin/admin.routes').then(m => m.adminRoutes),
 			},
 		],
 	},

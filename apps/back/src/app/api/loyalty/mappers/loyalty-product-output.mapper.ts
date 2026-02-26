@@ -46,6 +46,7 @@ export class LoyaltyProductOutputMapper {
 		output.basketProgram = entity.basketProgram;
 		output.basketProgramMinSum = entity.basketProgramMinSum || undefined;
 		output.onOrder = false; // TODO: определить логику для on_order
+		output.max = entity.max ?? undefined;
 
 		// Маппинг изображений
 		const images = entity.images.getItems();

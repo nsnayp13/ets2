@@ -1,4 +1,10 @@
 <div class="container">
+	@if (loading && !productForm.get('name')?.value) {
+		<p>Загрузка...</p>
+	}
+	@if (loadError) {
+		<p class="p-error">{{ loadError }}</p>
+	}
 	<form [formGroup]="productForm">
 		<div>
 			<!-- Основные поля -->
@@ -184,7 +190,7 @@
 			<!-- Кнопки сохранения / отмены -->
 			<div class="p-2">
 				<ets-loyalty-stat-form-actions
-					[disableSave]="productForm.invalid"
+					[disableSave]="productForm.invalid || loading"
 					(cancelClick)="onCancel()"
 					(saveClick)="onSubmit()"
 				></ets-loyalty-stat-form-actions>

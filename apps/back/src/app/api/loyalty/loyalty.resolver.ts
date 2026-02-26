@@ -2,6 +2,7 @@ import { Query, Resolver, Args, Int, Mutation, ResolveField, Parent } from '@nes
 import {
 	LoyaltyRepository,
 	LoyaltyService,
+	LoyaltyProductService,
 	AccountEntity,
 	LoyaltyProductEntity,
 	DepartmentMapEntity,
@@ -23,6 +24,8 @@ import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
 import { LoyaltyOrderStatDto } from './dto/loyalty-order-stat.dto';
+import { LoyaltyProductCreateInput } from './model/loyalty-product-create.input';
+import { LoyaltyProductUpdateInput } from './model/loyalty-product-update.input';
 
 @Resolver(() => LoyaltyOutput)
 @UseGuards(AuthGuard)
@@ -30,6 +33,7 @@ export class LoyaltyResolver {
 	constructor(
 		private readonly loyaltyRepository: LoyaltyRepository,
 		private readonly loyaltyService: LoyaltyService,
+		private readonly loyaltyProductService: LoyaltyProductService,
 		private readonly loyaltyOutputMapper: LoyaltyOutputMapper,
 		private readonly loyaltyBrandRateOutputMapper: LoyaltyBrandRateOutputMapper,
 		private readonly loyaltyBrandRateDataLoader: LoyaltyBrandRateDataLoader,
@@ -52,6 +56,18 @@ export class LoyaltyResolver {
 	@Query(() => LoyaltyOutput, { nullable: true })
 	async loyalty(@Args('id', { type: () => Int }) id: number): Promise<LoyaltyOutput | null> {
 		return (await this.loyalties({ ids: [id] }))[0] || null;
+	}
+
+	@Query(() => LoyaltyProductOutput, {
+		nullable: true,
+		description: 'Один продукт лояльности по id для формы редактирования',
+	})
+	async loyaltyProduct(
+		@Args('id', { type: () => Int }) id: number,
+	): Promise<LoyaltyProductOutput | null> {
+		const entity = await this.loyaltyProductService.findOne(String(id));
+		if (!entity) return null;
+		return this.loyaltyProductOutputMapper.entityToOutput(entity);
 	}
 
 	@Query(() => [LoyaltyProductOutput], {
@@ -183,6 +199,53 @@ export class LoyaltyResolver {
 	@Mutation(() => Boolean)
 	async deleteLoyalty(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
 		return this.loyaltyService.delete(id);
+	}
+
+	@Mutation(() => LoyaltyProductOutput, {
+		description: 'Создание продукта лояльности (сувенира). Без работы с изображениями.',
+	})
+	async createLoyaltyProduct(
+		@Args('input') input: LoyaltyProductCreateInput,
+	): Promise<LoyaltyProductOutput> {
+		const dto = {
+			name: input.name,
+			description: input.description,
+			price: input.price,
+			enabled: input.enabled,
+			selfmade: input.selfmade,
+			basketProgram: input.basketProgram,
+			basketProgramMinSum: input.basketProgramMinSum,
+			typeId: input.typeId,
+			max: input.max,
+			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+		};
+		const entity = await this.loyaltyProductService.create(dto);
+		const full = await this.loyaltyProductService.findOne(entity.id);
+		return this.loyaltyProductOutputMapper.entityToOutput(full!);
+	}
+
+	@Mutation(() => LoyaltyProductOutput, {
+		description: 'Обновление продукта лояльности. Без работы с изображениями.',
+	})
+	async updateLoyaltyProduct(
+		@Args('input') input: LoyaltyProductUpdateInput,
+	): Promise<LoyaltyProductOutput> {
+		const dto = {
+			id: input.id,
+			name: input.name,
+			description: input.description,
+			price: input.price,
+			enabled: input.enabled,
+			selfmade: input.selfmade,
+			basketProgram: input.basketProgram,
+			basketProgramMinSum: input.basketProgramMinSum,
+			typeId: input.typeId,
+			max: input.max,
+			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+		};
+		const entity = await this.loyaltyProductService.update(input.id, dto);
+		const full = await this.loyaltyProductService.findOne(entity.id);
+		return this.loyaltyProductOutputMapper.entityToOutput(full!);
 	}
 
 	@ResolveField(() => [LoyaltyBrandRateOutput], { nullable: true })

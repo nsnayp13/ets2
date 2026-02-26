@@ -12,21 +12,24 @@ import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/p
 import { AdminUserStore } from './stores/user.store';
 import { AdminDepartmentStore } from './stores/department.store';
 import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.component';
+import { AdminNavComponent } from './admin-nav/admin-nav.component';
 
 /**
  * AdminLayout — layout для админки (layout/admin/...).
- * Содержит router-outlet и якорь (vcr) для попапов — как в full-layouts для clients2.
- * Сервис попапов и vcr задаются здесь, чтобы clients-tables и др. открывали ClientPanel/AccountLead в окне.
+ * Содержит горизонтальное меню навигации, router-outlet и якорь (vcr) для попапов.
  */
 @Component({
 	selector: 'ets-admin-layout',
 	standalone: true,
-	imports: [RouterOutlet],
+	imports: [RouterOutlet, AdminNavComponent],
 	providers: [PopupDynamicLayoutService, PopupDynamicLayoutComponent],
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	template: `
 		<div class="admin-layout">
-			<router-outlet />
+			<ets-admin-nav />
+			<div class="admin-layout__content">
+				<router-outlet />
+			</div>
 			<ng-container #popupAnchor></ng-container>
 			<lib-popup-dynamic-layout></lib-popup-dynamic-layout>
 		</div>
@@ -38,6 +41,10 @@ import { PopupDynamicLayoutComponent } from '@ui/components/popup-dynamic-layout
 				flex-direction: column;
 				min-height: 100vh;
 				height: 100vh;
+			}
+			.admin-layout__content {
+				flex: 1;
+				overflow: auto;
 			}
 		`,
 	],

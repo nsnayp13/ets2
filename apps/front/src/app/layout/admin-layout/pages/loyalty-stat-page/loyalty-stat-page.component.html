@@ -1,0 +1,48 @@
+<ng-template #nameTpl let-data let-displayValue="displayValue">
+	@if (data != null) {
+		<a
+			href="javascript:void(0)"
+			class="dxTemplateCell"
+			(click)="openGoodForm(getRowProductId(data))"
+		>
+			{{ displayValue ?? data.name }}
+		</a>
+	}
+</ng-template>
+
+<ng-template #restTpl let-data let-displayValue="displayValue">
+	<div
+		class="dxTemplateCell"
+		[style.background]="(data?.rest ?? 0) < 5 ? '#ffbbbb' : 'transparent'"
+		style="margin: -4px; padding: 4px"
+	>
+		{{ displayValue ?? data?.rest }}
+	</div>
+</ng-template>
+
+<ng-template #statMonthTpl let-data let-displayValue="displayValue" let-value="value">
+	@if ((value ?? data?.value) > 0) {
+		<a
+			href="javascript:void(0)"
+			class="dxTemplateCell"
+			(click)="gotoReals(data)"
+		>
+			{{ displayValue ?? value ?? data?.value }}
+		</a>
+	} @else {
+		<span class="dxTemplateCell">{{ displayValue ?? value ?? data?.value ?? '' }}</span>
+	}
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			tableName="loyalty-stat"
+			[showCalendar]="false"
+			[showStateManager]="true"
+			[loading]="(loading$ | async) ?? false"
+			[refreshButtonConfig]="{ callback: refreshCallback }"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+</div>

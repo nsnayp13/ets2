@@ -1,0 +1,10 @@
+<nav class="admin-nav">
+	@for (item of navItems; track item.path) {
+		<a
+			class="admin-nav__link"
+			[routerLink]="item.path"
+			routerLinkActive="admin-nav__link--active"
+			[routerLinkActiveOptions]="{ exact: item.path === '/layout/admin' }"
+		>{{ item.label }}</a>
+	}
+</nav>

@@ -40,6 +40,9 @@ export class LoyaltyProductOutput {
 	@Field(() => Boolean, { nullable: true })
 	onOrder?: boolean;
 
+	@Field(() => Int, { nullable: true })
+	max?: number;
+
 	@Field(() => [LoyaltyProductImageOutput])
 	images!: LoyaltyProductImageOutput[];
 

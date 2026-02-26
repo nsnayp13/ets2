@@ -2,10 +2,17 @@ import {
 	ChangeDetectionStrategy,
 	ChangeDetectorRef,
 	Component,
+	Input,
 	OnInit,
 	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Apollo } from 'apollo-angular';
+import {
+	LOYALTY_PRODUCT_QUERY,
+	CREATE_LOYALTY_PRODUCT,
+	UPDATE_LOYALTY_PRODUCT,
+} from './loyalty-product.graphql';
 import {
 	FormArray,
 	FormBuilder,
@@ -41,6 +48,29 @@ interface ParameterOption {
 	value: string;
 }
 
+/** Данные продукта лояльности с бэка для формы */
+interface LoyaltyProductFormData {
+	id: string;
+	name?: string;
+	description?: string;
+	price?: number;
+	typeId?: number;
+	enabled?: boolean;
+	selfmade?: boolean;
+	basketProgram?: boolean;
+	basketProgramMinSum?: number;
+	max?: number;
+	products?: { id: string; productId: string; param?: string }[];
+}
+
+/** Параметры, передаваемые в компонент при открытии в окне (например, через PopupDynamicLayoutService). */
+export interface AddLoyaltyStatComponentProps {
+	/** id продукта лояльности — при наличии загружаются данные в форму (режим редактирования). */
+	productId?: number;
+	/** Альтернативное имя для productId. */
+	id?: number;
+}
+
 @Component({
 	selector: 'ets-add-loyalty-stat',
 	imports: [
@@ -65,8 +95,27 @@ interface ParameterOption {
 export class AddLoyaltyStatComponent implements OnInit {
 	private readonly fb = inject(FormBuilder);
 	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly apollo = inject(Apollo);
+
+	/** При заданном id загружаем продукт и подставляем в форму (режим редактирования). Передаётся также через componentProps при открытии в окне. */
+	@Input() productId?: number | null;
+
+	/**
+	 * Параметры при открытии в окне (PopupDynamicLayoutService передаёт сюда объект).
+	 * Если внутри есть productId или id — загружаем данные в форму.
+	 */
+	set componentProps(props: AddLoyaltyStatComponentProps | undefined) {
+		if (!props) return;
+		const id = props.productId ?? props.id;
+		if (id != null && Number.isFinite(id) && this.productId !== id) {
+			this.productId = id;
+			this.loadProduct();
+		}
+	}
 
 	productForm!: FormGroup;
+	loading = false;
+	loadError: string | null = null;
 	fieldEditModes: Record<string, boolean> = {};
 	private originalValues: Record<string, unknown> = {};
 
@@ -186,15 +235,165 @@ export class AddLoyaltyStatComponent implements OnInit {
 				onOrderControl?.enable();
 			}
 		});
+
+		// Если productId передан через @Input (например, из роута), загружаем данные
+		if (this.productId != null && Number.isFinite(this.productId)) {
+			this.loadProduct();
+			return;
+		}
+		// Fallback: PopupDynamicLayoutService присваивает componentProps после createComponent;
+		// при присвоении через instance['componentProps'] сеттер может не вызваться — читаем в следующем тике
+		setTimeout(() => {
+			const props = (this as unknown as { componentProps?: AddLoyaltyStatComponentProps }).componentProps;
+			const id = props?.productId ?? props?.id;
+			if (id != null && Number.isFinite(id)) {
+				this.productId = id;
+				this.loadProduct();
+				this.cdr.markForCheck();
+			}
+		}, 0);
 	}
 
-	onSubmit() {
-		if (this.productForm.valid) {
-			// Здесь обычно отправка данных на сервер
-			// const formData = { ...this.productForm.value };
-			alert('Форма успешно отправлена!');
-		} else {
+	/** Загрузка продукта по id и подстановка в форму. */
+	private loadProduct(): void {
+		this.loading = true;
+		this.loadError = null;
+		this.cdr.markForCheck();
+
+		this.apollo
+			.query<{ loyaltyProduct: LoyaltyProductFormData | null }>({
+				query: LOYALTY_PRODUCT_QUERY,
+				variables: { id: this.productId },
+			})
+			.subscribe({
+				next: res => {
+					this.loading = false;
+					const data = res.data?.loyaltyProduct;
+					if (data) {
+						this.patchFormWithProduct(data);
+					} else {
+						this.loadError = 'Продукт не найден';
+					}
+					this.cdr.markForCheck();
+				},
+				error: err => {
+					this.loading = false;
+					this.loadError = err?.message ?? 'Ошибка загрузки';
+					this.cdr.markForCheck();
+				},
+			});
+	}
+
+	private patchFormWithProduct(data: LoyaltyProductFormData): void {
+		this.productForm.patchValue({
+			name: data.name ?? '',
+			description: data.description ?? '',
+			ownProduction: data.selfmade ?? false,
+			inBonusProgram: data.basketProgram ?? false,
+			priceInPoints: data.price ?? 0,
+			minSumInCart: data.basketProgramMinSum ?? 0,
+			maxQuantity: data.max ?? null,
+			type: this.productTypes.find(
+				t => String(t.code) === String(data.typeId ?? ''),
+			) ?? null,
+		});
+
+		this.articlesArray.clear();
+		for (const p of data.products ?? []) {
+			const productId = p.productId != null ? Number(p.productId) : null;
+			this.articlesArray.push(
+				this.fb.group({
+					article: [productId, Validators.required],
+					parameter: [p.param ?? null],
+				}),
+			);
+		}
+	}
+
+	onSubmit(): void {
+		if (!this.productForm.valid) {
 			this.markFormGroupTouched(this.productForm);
+			return;
+		}
+
+		const v = this.productForm.value;
+		const params = (v.articles as { article: unknown; parameter: unknown }[]).map(
+			a => ({
+				productId: Number(a.article),
+				paramValue: a.parameter ? String(a.parameter) : undefined,
+			}),
+		);
+
+		const typeCode = v.type?.code != null ? Number(v.type.code) : undefined;
+
+		this.loading = true;
+		this.cdr.markForCheck();
+
+		if (this.productId != null && Number.isFinite(this.productId)) {
+			this.apollo
+				.mutate<{ updateLoyaltyProduct: { id: string } }>({
+					mutation: UPDATE_LOYALTY_PRODUCT,
+					variables: {
+						input: {
+							id: String(this.productId),
+							name: v.name,
+							description: v.description || undefined,
+							price: Number(v.priceInPoints),
+							enabled: true,
+							selfmade: !!v.ownProduction,
+							basketProgram: !!v.inBonusProgram,
+							basketProgramMinSum:
+								v.minSumInCart != null ? Number(v.minSumInCart) : undefined,
+							typeId: typeCode,
+							max: v.maxQuantity != null ? Number(v.maxQuantity) : undefined,
+							params,
+						},
+					},
+				})
+				.subscribe({
+					next: () => {
+						this.loading = false;
+						this.cdr.markForCheck();
+						alert('Сохранено.');
+					},
+					error: err => {
+						this.loading = false;
+						this.cdr.markForCheck();
+						alert(err?.message ?? 'Ошибка сохранения');
+					},
+				});
+		} else {
+			this.apollo
+				.mutate<{ createLoyaltyProduct: { id: string } }>({
+					mutation: CREATE_LOYALTY_PRODUCT,
+					variables: {
+						input: {
+							name: v.name,
+							description: v.description || undefined,
+							price: Number(v.priceInPoints),
+							enabled: true,
+							selfmade: !!v.ownProduction,
+							basketProgram: !!v.inBonusProgram,
+							basketProgramMinSum:
+								v.minSumInCart != null ? Number(v.minSumInCart) : undefined,
+							typeId: typeCode,
+							max: v.maxQuantity != null ? Number(v.maxQuantity) : undefined,
+							params,
+						},
+					},
+				})
+				.subscribe({
+					next: () => {
+						this.loading = false;
+						this.cdr.markForCheck();
+						alert('Создано.');
+					},
+					error: err => {
+						this.loading = false;
+						this.cdr.markForCheck();
+						alert(err?.message ?? 'Ошибка сохранения');
+					},
+				});
 		}
 	}
 

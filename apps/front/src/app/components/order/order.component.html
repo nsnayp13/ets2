@@ -29,7 +29,7 @@
 				</div>
 				<div class="w-full flex items-center">{{ item.name }}</div>
 				<div class="w-full flex items-center">{{ item.qty }} шт</div>
-				<div class="w-full flex items-center justify-end">
+				<div class="w-full flex items-center justify-end font-onest">
 					{{ item.price | numberFormat }} ₽
 				</div>
 			</div>
@@ -38,6 +38,6 @@
 
 	<div class="flex justify-between">
 		<div class="font-bold">Итого:</div>
-		<div class="order-sum bold-weight">{{ order.sum | numberFormat }} ₽</div>
+		<div class="order-sum bold-weight font-onest">{{ order.sum | numberFormat }} ₽</div>
 	</div>
 </div>

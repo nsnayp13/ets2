@@ -84,8 +84,8 @@
 									<i class="pi pi-spin pi-spinner text-xs mr-1"></i>
 									Загрузка...
 								</span>
-								<span *ngIf="!loadingBasketSum() && basketSum() !== null">
-									{{ basketSum()! | number: '1.2-2' }} ₽
+								<span *ngIf="!loadingBasketSum() && basketSum() !== null" class="font-onest">
+									{{ basketSum()! | number: '1.2-2':'ru-RU' }} ₽
 								</span>
 								<span *ngIf="!loadingBasketSum() && basketSum() === null" class="text-gray-500">
 									0.00 ₽

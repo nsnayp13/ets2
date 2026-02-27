@@ -169,9 +169,9 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 			}
 		</div>
 		@if (loyaltyStore.hasLoyalty()) {
-			<div class="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-md">
+			<div class="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-md font-onest">
 				Бонусная система: у вас
-				{{ loyaltyStore.availablePoints() | number: '1.0-0' }} баллов
+				{{ loyaltyStore.availablePoints() | number: '1.0-0' : 'ru-RU' }} баллов
 			</div>
 		}
 	`,

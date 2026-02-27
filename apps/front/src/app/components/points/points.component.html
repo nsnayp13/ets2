@@ -49,8 +49,8 @@
 				<div class="text-blue-900 font-semibold text-sm md:text-base leading-snug truncate">
 					{{ item?.name || 'Без названия' }}
 				</div>
-				<div class="text-xs md:text-sm text-red-500 mt-1 truncate">
-					еще {{ item?.price || 0 | number: '1.0-0' }} руб wirksam
+				<div class="text-xs md:text-sm text-red-500 mt-1 truncate font-onest">
+					еще {{ item?.price || 0 | number: '1.0-0':'ru-RU' }} руб wirksam
 				</div>
 			</div>
 		</div>

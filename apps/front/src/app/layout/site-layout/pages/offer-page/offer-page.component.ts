@@ -2,7 +2,12 @@ import { Component, OnInit, inject, DestroyRef, computed, signal, effect } from 
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Kit, KitWithQnt, OfferCalculated, StockType } from '@common/back-gql/graphql';
+import {
+	Kit,
+	KitWithQnt,
+	OfferCalculated,
+	StockType,
+} from '../../../../../../../common/back-gql/graphql';
 import { DrawerModule } from 'primeng/drawer';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +25,7 @@ import type { ProductClickPayload } from './offer-associated-panel/offer-associa
 import { CatalogTreeComponent } from '../../../../shared/modules/catalog-tree/catalog-tree.component';
 import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
+import { OfferPageFilterStorageService } from './offer-page-filter-storage.service';
 
 /**
  * Offer Page — страница товара с офферами.
@@ -172,9 +178,11 @@ import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-pr
 							[offersLoading]="store.offersLoading()"
 							[headerTitle]="offersPanelTitle()"
 							[showBackButton]="!store.isMainProduct()"
+							[filterOnlyInStock]="onlyInStock()"
 							[productImages]="store.offersPanelImages()"
 							[kitBadgeByProductId]="kitBadgeByProductId()"
 							(back)="store.resetToMainProduct()"
+							(onlyInStockChange)="onOnlyInStockChange($event)"
 							(badgeClick)="openKitBadgeModal($event)"
 							(openCatalog)="openCatalogModalForProduct($event)"
 							(addToBasket)="onAddToBasket($event)"
@@ -255,6 +263,7 @@ export class OfferPageComponent implements OnInit {
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly catalogFacade = inject(CatalogFacade);
 	private readonly catalogProductsStore = inject(CatalogProductsStore);
+	private readonly offerPageFilterStorage = inject(OfferPageFilterStorageService);
 
 	readonly accountName = this.accountStore.clientName;
 	readonly basketTitle = this.basketStore.activeBasketTitle;
@@ -271,6 +280,9 @@ export class OfferPageComponent implements OnInit {
 	/** Индекс выбранного фото для главного отображения. */
 	readonly selectedImageIndex = signal(0);
 
+	/** Фильтр «только в наличии» — состояние страницы. Читается из localStorage только в ngOnInit. */
+	readonly onlyInStock = signal(false);
+
 	constructor() {
 		effect(() => {
 			const images = this.store.images();
@@ -279,6 +291,11 @@ export class OfferPageComponent implements OnInit {
 				this.selectedImageIndex.set(0);
 			}
 		});
+	}
+
+	onOnlyInStockChange(value: boolean): void {
+		this.onlyInStock.set(value);
+		this.offerPageFilterStorage.setOnlyInStock(value);
 	}
 
 	/** По productId — флаги «Комплект» и «В комплекте». Товар может быть и тем и другим одновременно. Для правой панели — из offersPanelKits. */
@@ -343,6 +360,8 @@ export class OfferPageComponent implements OnInit {
 	});
 
 	ngOnInit(): void {
+		this.onlyInStock.set(this.offerPageFilterStorage.getOnlyInStock());
+
 		this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
 			const brand = params['brand'];
 			const article = params['article'];

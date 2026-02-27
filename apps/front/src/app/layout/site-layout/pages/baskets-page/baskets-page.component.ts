@@ -69,9 +69,9 @@ function parseWeight(value: string | null | undefined): number | null {
 									(click)="onMakeActive(basket)"
 								>
 									<div class="truncate">{{ basket.title ?? 'Без названия' }}</div>
-									<div class="text-xs text-gray-500 mt-0.5">
+									<div class="text-xs text-gray-500 mt-0.5 font-onest">
 										{{ basket.offers.length }} позиций ·
-										{{ basket.sum ?? 0 | number: '1.2-2' }} ₽
+										{{ basket.sum ?? 0 | number: '1.2-2' : 'ru-RU' }} ₽
 									</div>
 								</button>
 							}
@@ -151,10 +151,10 @@ function parseWeight(value: string | null | undefined): number | null {
 											<span class="text-xs text-gray-600 truncate">
 												{{ offer.pricelist.shortName }}
 											</span>
-											<span class="text-right font-medium">
+											<span class="text-right font-medium font-onest">
 												{{
 													offer.basketItem?.price ?? offer.prices.price
-														| number: '1.2-2'
+														| number: '1.2-2' : 'ru-RU'
 												}}
 											</span>
 											<span class="text-right text-gray-600">
@@ -191,9 +191,9 @@ function parseWeight(value: string | null | undefined): number | null {
 													(click)="onQuantityPlus(offer)"
 												></button>
 											</span>
-											<span class="text-right font-medium">
+											<span class="text-right font-medium font-onest">
 												@if (offer.basketItem?.sum; as sum) {
-													{{ sum | number: '1.2-2' }}
+													{{ sum | number: '1.2-2' : 'ru-RU' }}
 												} @else {
 													—
 												}
@@ -299,14 +299,20 @@ function parseWeight(value: string | null | undefined): number | null {
 									>
 										<div class="flex justify-end gap-4 flex-wrap">
 											@if (aviaTotal() > 0) {
-												<span class="text-sm font-semibold text-gray-700">
+												<span
+													class="text-sm font-semibold text-gray-700 font-onest"
+												>
 													Авиа доставка:
-													{{ aviaTotal() | number: '1.2-2' }} ₽
+													{{ aviaTotal() | number: '1.2-2' : 'ru-RU' }} ₽
 												</span>
 											}
-											<span class="text-sm font-semibold">
+											<span class="text-sm font-semibold font-onest">
 												Итого:
-												{{ activeBasket()!.sum ?? 0 | number: '1.2-2' }} ₽
+												{{
+													activeBasket()!.sum ?? 0
+														| number: '1.2-2' : 'ru-RU'
+												}}
+												₽
 											</span>
 											@if (basketTotalWeight() > 0) {
 												<span class="text-sm font-semibold text-gray-600">
@@ -332,7 +338,7 @@ function parseWeight(value: string | null | undefined): number | null {
 						<!-- Блок сувениров Wirksam: доступность от суммы Wirksam в активной корзине -->
 						@if (activeBasket()) {
 							<div class="mt-6">
-								<app-wirksam-souvenirs [totalWirksam]="basketSumWirksam()" />
+								<ets-wirksam-souvenirs [totalWirksam]="basketSumWirksam()" />
 							</div>
 						}
 					</div>

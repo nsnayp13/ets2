@@ -147,6 +147,7 @@ export * from './refund-request/refund-request-products.entity';
 export * from './refund-request/refund-request-reason.entity';
 export * from './refund-request/refund-request-status.entity';
 export * from './refund-request/refund-request.service';
+export * from './refund-request/refund-request-chat-message.service';
 export * from './refund/refund-brand-responsible.service';
 export * from './refund/refund-document.service';
 export * from './refund/refund-brand-responsible.entity';

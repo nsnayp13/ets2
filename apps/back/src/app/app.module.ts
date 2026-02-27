@@ -70,6 +70,7 @@ import { OzonBrandRateDataLoader } from './api/ozon/loaders/ozon-brand-rate.load
 import { OzonDepartmentDataLoader } from './api/ozon/loaders/ozon-department.loader';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
+import { RefundRequestChatResolver, RefundRequestChatMessageOutputResolver } from './api/refund-request/refund-request-chat.resolver';
 import { Upd1cService } from './api/refund-request/upd-1c.service';
 import { RefundDocumentGenerateService } from './api/refund-request/refund-document-generate.service';
 import { RefundRequestCreateService } from './api/refund-request/refund-request-create.service';
@@ -490,6 +491,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		AppGateway,
 		GraphQLContextInterceptor,
 		RefundRequestResolver,
+		RefundRequestChatResolver,
+		RefundRequestChatMessageOutputResolver,
 		Upd1cService,
 		RefundDocumentGenerateService,
 		RefundRequestCreateService,

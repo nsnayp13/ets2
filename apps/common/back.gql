@@ -1751,6 +1751,7 @@ type Mutation {
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
+  sendRefundRequestChatMessage(input: SendRefundRequestChatMessageInput!): RefundRequestChatMessageOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
@@ -2497,6 +2498,7 @@ type Query {
   Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key.
   """
   refundRequestByKey(key: String!): ClientRefundRequestSummary
+  refundRequestChatMessages(refundRequestId: Int!): [RefundRequestChatMessageOutput!]!
 
   """Товары заявки на возврат (позиции, заявленные к возврату)."""
   refundRequestProducts(refundRequestId: Float!): [RefundRequestProductLineOutput!]!
@@ -2682,6 +2684,25 @@ input RefundFormProductInput {
   qtyReturn: Int!
 }
 
+type RefundRequestChatAttachmentOutput {
+  filename: String!
+  filepath: String!
+  id: Int!
+}
+
+type RefundRequestChatMessageOutput {
+  attachments: [RefundRequestChatAttachmentOutput!]!
+  dateCreate: DateTime!
+  fileIds: [Int!]
+  files: [FileOutput!]
+  id: Int!
+  isRead: Boolean!
+  refundRequestId: Int!
+  text: String!
+  userId: Int!
+  userType: String!
+}
+
 type RefundRequestModel {
   customer: CustomerModel
   dateCreate: String
@@ -2771,6 +2792,12 @@ input SendOfferRequestMessageInput {
   imageFile: Upload
   offerRequestId: Int!
   text: String
+}
+
+input SendRefundRequestChatMessageInput {
+  fileIds: [Int!]
+  refundRequestId: Int!
+  text: String!
 }
 
 type SessionOutput {

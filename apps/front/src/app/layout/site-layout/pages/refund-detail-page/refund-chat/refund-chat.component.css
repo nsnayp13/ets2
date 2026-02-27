@@ -1,0 +1,13 @@
+:host {
+	display: block;
+}
+
+/* Плавная прокрутка для контейнера сообщений */
+.scroll-smooth {
+	scroll-behavior: smooth;
+}
+
+/* Авто-ресайз textarea */
+textarea {
+	field-sizing: content;
+}

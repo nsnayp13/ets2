@@ -9,6 +9,7 @@ import {
 } from '../../graphql';
 import { environment } from '@environments/environment';
 import { AuthenticationService } from '../../../../core/services/authentication.service';
+import { RefundChatComponent } from './refund-chat/refund-chat.component';
 
 export interface RefundRequestDetail {
 	id: number;
@@ -33,7 +34,7 @@ export interface RefundRequestProductLine {
 @Component({
 	selector: 'ets-refund-detail-page',
 	standalone: true,
-	imports: [CommonModule, RouterLink],
+	imports: [CommonModule, RouterLink, RefundChatComponent],
 	template: `
 		<div class="max-w-2xl mx-auto">
 			<div class="mb-4">
@@ -133,6 +134,11 @@ export interface RefundRequestProductLine {
 						@if (downloadError()) {
 							<p class="mt-2 text-red-600 text-sm">{{ downloadError() }}</p>
 						}
+					</div>
+
+					<!-- Чат по заявке -->
+					<div class="pt-4 border-t border-gray-100">
+						<ets-refund-chat [refundRequestId]="refund()!.id" />
 					</div>
 				</div>
 			} @else {

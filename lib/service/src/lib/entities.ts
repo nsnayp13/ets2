@@ -81,6 +81,8 @@ import { RefundRequestEntity } from './refund-request/refund-request.entity';
 import { RefundRequestProductsEntity } from './refund-request/refund-request-products.entity';
 import { RefundRequestReasonEntity } from './refund-request/refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request/refund-request-status.entity';
+import { RefundRequestChatMessageEntity } from './refund-request/refund-request-chat-message.entity';
+import { RefundRequestChatMessageAttachmentEntity } from './refund-request/refund-request-chat-message-attachment.entity';
 import { RefundBrandResponsibleEntity } from './refund/refund-brand-responsible.entity';
 import { RefundDocumentEntity } from './refund/refund-document.entity';
 import { RefundBrandDocumentEntity } from './refund/refund-brand-document.entity';
@@ -202,6 +204,8 @@ export const ALL_ENTITIES = [
 	RefundRequestProductsEntity,
 	RefundRequestReasonEntity,
 	RefundRequestStatusEntity,
+	RefundRequestChatMessageEntity,
+	RefundRequestChatMessageAttachmentEntity,
 	RefundBrandResponsibleEntity,
 	RefundDocumentEntity,
 	RefundBrandDocumentEntity,

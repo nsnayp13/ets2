@@ -27,14 +27,31 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			where.client = { $eq: null };
 		}
 
+		// Период: фильтруем по dc (дата звонка) или date_create; в БД старые записи часто только в dc
+		let periodCondition: any = undefined;
 		if (filter?.period && filter.period.length === 2) {
 			const [from, to] = filter.period;
 			if (from && to) {
-				where.dateCreate = { $gte: from, $lte: to };
+				periodCondition = {
+					$or: [
+						{ dc: { $gte: from, $lte: to } },
+						{ dateCreate: { $gte: from, $lte: to } },
+					],
+				};
 			} else if (from) {
-				where.dateCreate = { $gte: from };
+				periodCondition = {
+					$or: [
+						{ dc: { $gte: from } },
+						{ dateCreate: { $gte: from } },
+					],
+				};
 			} else if (to) {
-				where.dateCreate = { $lte: to };
+				periodCondition = {
+					$or: [
+						{ dc: { $lte: to } },
+						{ dateCreate: { $lte: to } },
+					],
+				};
 			}
 		}
 
@@ -43,6 +60,7 @@ export class CallRepository extends EntityRepository<CallEntity> {
 			where.duration = { $gte: minDurationSec };
 		}
 
+		let phoneCondition: any = undefined;
 		if (filter?.phoneNumber != null && String(filter.phoneNumber).trim() !== '') {
 			const normalized = String(filter.phoneNumber).replace(/\D/g, '');
 			const withSeven = normalized.startsWith('8') && normalized.length >= 10
@@ -52,15 +70,25 @@ export class CallRepository extends EntityRepository<CallEntity> {
 					: normalized.startsWith('7') && normalized.length === 11
 						? normalized.slice(0, 11)
 						: normalized;
-			where.$or = [
-				{ phoneNumber: withSeven },
-				{ phoneNumber: normalized },
-				{ phoneNumber: filter.phoneNumber.trim() },
-			];
+			phoneCondition = {
+				$or: [
+					{ phoneNumber: withSeven },
+					{ phoneNumber: normalized },
+					{ phoneNumber: filter.phoneNumber.trim() },
+				],
+			};
+		}
+
+		const andParts: any[] = [];
+		if (periodCondition) andParts.push(periodCondition);
+		if (phoneCondition) andParts.push(phoneCondition);
+		if (andParts.length > 0) {
+			where.$and = andParts;
 		}
 
 		const options: any = {
-			orderBy: { dateCreate: 'DESC' }, // Сортировка по дате создания (новые сначала)
+			// Сортировка: сначала по dc (дата звонка), при отсутствии — по date_create
+			orderBy: { dc: 'DESC', dateCreate: 'DESC' },
 		};
 
 		// Если нужен лимит (например, последние 10)

@@ -256,6 +256,13 @@ export const layoutRoutes: Routes = [
 						'../pages/admin/refund-brand-responsibles-page/refund-brand-responsibles-page.component'
 					).then(m => m.RefundBrandResponsiblesPageComponent),
 			},
+			{
+				path: 'calls',
+				loadComponent: () =>
+					import('./admin-layout/pages/calls-page/calls-page.component').then(
+						m => m.CallsPageComponent,
+					),
+			},
 		],
 	},
 ];

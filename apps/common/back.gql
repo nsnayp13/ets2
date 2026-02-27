@@ -506,6 +506,8 @@ type CallOutput {
   mango: String
   name: String
   phoneNumber: String
+  provider: CallProviderOutput
+  providerId: Int
   transcribe: String
   user: UserOutput
   userId: Int

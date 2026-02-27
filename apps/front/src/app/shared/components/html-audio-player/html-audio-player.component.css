@@ -237,6 +237,11 @@
 	transform: scale(1.1);
 }
 
+.control-button.play-pause:disabled {
+	cursor: wait;
+	opacity: 0.9;
+}
+
 .control-button.rewind,
 .control-button.forward {
 	font-size: 18px;

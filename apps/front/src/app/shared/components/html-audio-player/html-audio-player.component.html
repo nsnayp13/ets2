@@ -9,7 +9,7 @@
 				<!-- Ссылка на звонок -->
 				<a
 					*ngIf="callId && callTitle"
-					[href]="'#call-' + callId"
+					[href]="callLinkHref ?? ('#call-' + callId)"
 					(click)="onCallLinkClick($event)"
 					class="call-link-button"
 					[pTooltip]="'Перейти к записи: ' + callTitle"
@@ -69,8 +69,18 @@
 				>
 					<i class="pi pi-step-backward"></i>
 				</button>
-				<button class="control-button play-pause" (click)="togglePlay()">
-					<i [class]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'"></i>
+				<button
+					class="control-button play-pause"
+					(click)="togglePlay()"
+					[disabled]="isLoadingTrack()"
+					[pTooltip]="isLoadingTrack() ? 'Загрузка...' : (isPlaying() ? 'Пауза' : 'Воспроизведение')"
+					tooltipPosition="top"
+				>
+					@if (isLoadingTrack()) {
+						<i class="pi pi-spin pi-spinner"></i>
+					} @else {
+						<i [class]="isPlaying() ? 'pi pi-pause' : 'pi pi-play'"></i>
+					}
 				</button>
 				<button
 					class="control-button forward"

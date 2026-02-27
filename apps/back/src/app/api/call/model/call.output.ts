@@ -48,4 +48,7 @@ export class CallOutput {
 
 	@Field(() => String, { nullable: true })
 	mango?: string | null;
+
+	@Field(() => Int, { nullable: true })
+	providerId?: number | null;
 }

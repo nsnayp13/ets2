@@ -21,7 +21,8 @@ export class CallOutputMapper {
 		const output = new CallOutput();
 
 		output.id = entity.id;
-		output.dateCreate = entity.dateCreate ?? null;
+		// Для отображения используем dc (дата звонка), если date_create пустой (старые записи)
+		output.dateCreate = entity.dateCreate ?? entity.dc ?? null;
 		output.linkRecord = entity.linkRecord ?? null;
 		output.clientId = entity?.client?.id ?? null;
 		output.userId = entity?.user?.id ?? null;
@@ -32,6 +33,7 @@ export class CallOutputMapper {
 		output.transcribe = entity.transcribe ?? null;
 		output.bitrixId = entity.bitrixId ?? null;
 		output.mango = entity.mango ? JSON.stringify(entity.mango) : null;
+		output.providerId = entity.providerId ?? null;
 
 		return output;
 	}

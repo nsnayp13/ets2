@@ -36,6 +36,8 @@ const CALLS_COLUMNS: Any[] = [
 	{ dataField: 'providerTitle', caption: 'Провайдер', width: 100 },
 	{ dataField: 'duration', caption: 'Длит.', dataType: 'number', width: 80 },
 	{ dataField: 'clientCompanyName', caption: 'Компания клиента', minWidth: 180 },
+	{ dataField: 'responsibleSectionTitle', caption: 'Секция отв.', width: 120 },
+	{ dataField: 'responsibleDepartmentTitle', caption: 'Отдел отв.', width: 120 },
 	{ dataField: 'dateCreate', caption: 'Дата', dataType: 'datetime', width: 150 },
 ];
 

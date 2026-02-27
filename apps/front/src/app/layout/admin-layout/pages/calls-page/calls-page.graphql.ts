@@ -23,6 +23,10 @@ export const GET_CALLS = gql`
 					id
 					name
 				}
+				responsible {
+					section { title }
+					department { title }
+				}
 			}
 		}
 	}
@@ -47,6 +51,8 @@ export interface CallRow {
 	userShortName: string | null;
 	providerTitle: string | null;
 	clientCompanyName: string | null;
+	responsibleSectionTitle: string | null;
+	responsibleDepartmentTitle: string | null;
 }
 
 export interface GetCallsQueryResult {
@@ -59,7 +65,14 @@ export interface GetCallsQueryResult {
 		linkRecord?: string | null;
 		user?: { id: number; shortName?: string | null } | null;
 		provider?: { id: number; name?: string | null } | null;
-		client?: { id: number; company?: { id: number; name?: string | null } | null } | null;
+		client?: {
+			id: number;
+			company?: { id: number; name?: string | null } | null;
+			responsible?: {
+				section?: { title?: string | null } | null;
+				department?: { title?: string | null } | null;
+			} | null;
+		} | null;
 	}>;
 }
 
@@ -74,5 +87,7 @@ export function mapCallToRow(c: GetCallsQueryResult['calls'][0]): CallRow {
 		userShortName: c.user?.shortName ?? null,
 		providerTitle: c.provider?.name ?? null,
 		clientCompanyName: c.client?.company?.name ?? null,
+		responsibleSectionTitle: c.client?.responsible?.section?.title ?? null,
+		responsibleDepartmentTitle: c.client?.responsible?.department?.title ?? null,
 	};
 }

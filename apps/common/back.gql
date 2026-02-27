@@ -358,6 +358,11 @@ type Alternative {
   stockType: StockType
 }
 
+type BasketAddedOutput {
+  accountId: Int!
+  basket: BasketModel!
+}
+
 type BasketItemAddedOutput {
   accountId: Int!
   basketId: Int!
@@ -407,6 +412,11 @@ type BasketModel {
 
   """Видимость корзины для пользователя"""
   visible: Boolean
+}
+
+type BasketRemovedOutput {
+  accountId: Int!
+  basketId: Int!
 }
 
 """BigInt custom scalar type"""
@@ -1687,6 +1697,7 @@ type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
   addOfferRequestItem(input: CreateOfferRequestItemInput!): OfferRequestItemOutput!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
+  basketDelete(basketId: Float!): Boolean!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel
   callUpdate(input: CallUpdateInput!): CallOutput!
@@ -2856,9 +2867,11 @@ enum StockType {
 }
 
 type Subscription {
+  basketAdded(accountId: Int): BasketAddedOutput!
   basketItemAdded(basketId: Int): BasketItemAddedOutput!
   basketItemRemoved(basketId: Int): BasketItemRemovedOutput!
   basketItemUpdated(basketId: Int): BasketItemUpdatedOutput!
+  basketRemoved(accountId: Int): BasketRemovedOutput!
   offerRequestEvent(offerRequestId: Int!): OfferRequestEventOutput!
   offerRequestItemChanged(offerRequestId: Int!): OfferRequestItemChangedOutput!
   offerRequestMessageAdded(offerRequestId: Int!): OfferRequestMessageOutput!

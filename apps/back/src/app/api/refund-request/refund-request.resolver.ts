@@ -17,6 +17,9 @@ import { mapFindUpdsResponse } from './model/find-upds/find-upds.mapper';
 import { CreateRefundRequestInput } from './model/create-refund-request/create-refund-request.input';
 import { CreateRefundRequestResult } from './model/create-refund-request/create-refund-request-result.model';
 import { RefundRequestProductLineOutput } from './model/refund-request-product-line.output';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS } from '@ets/config';
 
 @Resolver()
 @UseGuards(AuthGuard)
@@ -28,6 +31,7 @@ export class RefundRequestResolver {
 		private readonly contractorDataLoader: ContractorDataLoader,
 		private readonly upd1cService: Upd1cService,
 		private readonly refundDocumentGenerateService: RefundDocumentGenerateService,
+		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
 	@Query(() => [ClientRefundRequestSummary])
@@ -204,6 +208,11 @@ export class RefundRequestResolver {
 			payload.returnLetterFileId,
 			payload.otherAttachmentIds ?? null,
 		);
+
+		await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
+			refundRequestId: refund.id,
+		});
+
 		return {
 			id: refund.id,
 			uuid: refund.uuid ?? undefined,

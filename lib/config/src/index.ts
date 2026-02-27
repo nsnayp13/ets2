@@ -17,4 +17,6 @@ export * from './lib/bitrix/deal-stages.config';
 export * from './lib/bitrix/bitrix-client-type.config';
 export * from './lib/bitrix/bitrix-departments.config';
 export * from './lib/bitrix/bitrix-constants.config';
+export * from './lib/bitrix/refund-deal-stages.config';
+export * from './lib/bitrix/refund-connector.config';
 export * from './lib/phone-numbers/excluded-phones.config';

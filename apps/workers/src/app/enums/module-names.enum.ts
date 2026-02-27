@@ -18,4 +18,5 @@ export enum MODULE_NAMES {
 	CRON = 'cron',
 	PRICE_UPLOAD = 'price-upload',
 	CLIENT_ANALYS = 'client-analys',
+	BITRIX_CHAT = 'bitrix-chat',
 }

@@ -44,6 +44,7 @@ const basicAuth = require('express-basic-auth');
 			{ name: BULL_QUEUES.PRICELIST_UPLOADS },
 			{ name: BULL_QUEUES.ORDERS_1C },
 			{ name: BULL_QUEUES.BITRIX },
+			{ name: BULL_QUEUES.BITRIX_CHAT },
 			{ name: BULL_QUEUES.CLIENT_ANALYS },
 		),
 		BullBoardModule.forRootAsync({
@@ -130,6 +131,10 @@ const basicAuth = require('express-basic-auth');
 			},
 			{
 				name: BULL_QUEUES.BITRIX,
+				adapter: BullMQAdapter,
+			},
+			{
+				name: BULL_QUEUES.BITRIX_CHAT,
 				adapter: BullMQAdapter,
 			},
 			{

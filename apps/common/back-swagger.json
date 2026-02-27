@@ -1472,6 +1472,36 @@
         ]
       }
     },
+    "/api/integrations/bitrix24/webhook/openline": {
+      "post": {
+        "operationId": "Bitrix24Controller_handleOpenLineWebhook",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Сообщение принято"
+          }
+        },
+        "summary": "Webhook для входящих сообщений Open Lines (imconnector)",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/connector/handler": {
+      "get": {
+        "operationId": "Bitrix24Controller_connectorHandler",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Placement handler для коннектора Open Lines (iframe Битрикс)",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
     "/api/integrations/bitrix24/test-connection": {
       "get": {
         "operationId": "Bitrix24Controller_testConnection",
@@ -1530,6 +1560,21 @@
           }
         },
         "summary": "OAuth callback для получения токена",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/setup-refund-connector": {
+      "post": {
+        "operationId": "Bitrix24Controller_setupRefundConnector",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Результат регистрации"
+          }
+        },
+        "summary": "Одноразовая регистрация коннектора Open Lines и подписки на события",
         "tags": [
           "Bitrix24 Integration"
         ]

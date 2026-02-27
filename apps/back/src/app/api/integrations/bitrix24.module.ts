@@ -5,7 +5,11 @@ import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 
 @Module({
-	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.BITRIX })],
+	imports: [
+		ServiceModule,
+		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX }),
+		BullModule.registerQueue({ name: BULL_QUEUES.BITRIX_CHAT }),
+	],
 	controllers: [Bitrix24Controller],
 	providers: [],
 	exports: [],

@@ -51,6 +51,22 @@ export class RefundRequestService {
 		);
 	}
 
+	async getByUuid(uuid: string) {
+		return this.em.findOne(
+			RefundRequestEntity,
+			{ uuid },
+			{ populate: ['contractor', 'status', 'reason', 'customer'] },
+		);
+	}
+
+	async getByBitrixDealId(dealId: string) {
+		return this.em.findOne(
+			RefundRequestEntity,
+			{ bitrix: { $contains: { dealId } } } as any,
+			{ populate: ['contractor', 'status', 'reason', 'customer'] },
+		);
+	}
+
 	async getRefundRequestProducts() {
 		return this.em.getRepository(RefundRequestProductsEntity).find(
 			{ refundRequest: { status: { id: { $nin: [1, 3] } } } },

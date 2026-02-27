@@ -63,6 +63,7 @@ import { BasketItemActualityService } from './order/basket-item-actuality.servic
 import { OfferFacade } from './offer/offer.facade';
 import { RefundRequestService } from './refund-request/refund-request.service';
 import { RefundRequestChatMessageService } from './refund-request/refund-request-chat-message.service';
+import { RefundRequestBitrixService } from './refund-request/refund-request-bitrix.service';
 import { RefundBrandResponsibleService } from './refund/refund-brand-responsible.service';
 import { RefundDocumentService } from './refund/refund-document.service';
 import { RefundBrandDocumentService } from './refund/refund-brand-document.service';
@@ -147,6 +148,7 @@ import { CompanyWizardService } from './company';
 		WarehouseOrderService,
 		RefundRequestService,
 		RefundRequestChatMessageService,
+		RefundRequestBitrixService,
 		RefundBrandResponsibleService,
 		RefundDocumentService,
 		RefundBrandDocumentService,
@@ -233,6 +235,7 @@ import { CompanyWizardService } from './company';
 		WarehouseOrderService,
 		RefundRequestService,
 		RefundRequestChatMessageService,
+		RefundRequestBitrixService,
 		RefundBrandResponsibleService,
 		RefundDocumentService,
 		RefundBrandDocumentService,

@@ -1201,6 +1201,86 @@ export class BitrixService {
 		}
 	}
 
+	// ========== Open Lines (imconnector) ==========
+
+	async sendConnectorMessages(params: {
+		connectorId: string;
+		lineId: string;
+		messages: Array<{
+			user: { id: string; name: string; last_name?: string; phone?: string; email?: string };
+			message: {
+				id: string;
+				date: number;
+				text?: string;
+				files?: Array<{ url: string; name: string }>;
+				disable_crm?: 'Y';
+			};
+			chat: {
+			id: string;
+			name?: string;
+			url?: string;
+			/** Привязка чата к сущности CRM (DEAL, LEAD, CONTACT, COMPANY). Для связи сессии с сделкой. */
+			entity_type?: string;
+			entity_id?: string;
+		};
+		}>;
+	}): Promise<any> {
+		return this.restCall('imconnector.send.messages', {
+			CONNECTOR: params.connectorId,
+			LINE: params.lineId,
+			MESSAGES: params.messages,
+		});
+	}
+
+	/**
+	 * Создаёт лид по диалогу открытой линии и привязывает чат к этому лиду.
+	 * CHAT_ID — внутренний ID чата в Битрикс24 (из ответа imconnector.send.messages).
+	 * @see https://apidocs.bitrix24.ru/api-reference/imopenlines/openlines/sessions/imopenlines-crm-lead-create.html
+	 */
+	async createLeadFromOpenLineChat(chatId: number): Promise<boolean> {
+		const result = await this.restCall<boolean>('imopenlines.crm.lead.create', {
+			CHAT_ID: chatId,
+		});
+		return result === true;
+	}
+
+	async sendConnectorDeliveryStatus(params: {
+		connectorId: string;
+		lineId: string;
+		messages: Array<{
+			im: { chat_id: number; message_id: number };
+			message: { id: number[] };
+			chat: { id: string };
+		}>;
+	}): Promise<any> {
+		return this.restCall('imconnector.send.status.delivery', {
+			CONNECTOR: params.connectorId,
+			LINE: params.lineId,
+			MESSAGES: params.messages,
+		});
+	}
+
+	async registerConnector(params: {
+		id: string;
+		name: string;
+		icon: { DATA_IMAGE: string; COLOR: string; SIZE: string; POSITION: string };
+		placementHandler: string;
+	}): Promise<any> {
+		return this.restCall('imconnector.register', {
+			ID: params.id,
+			NAME: params.name,
+			ICON: params.icon,
+			PLACEMENT_HANDLER: params.placementHandler,
+		});
+	}
+
+	async bindEvent(event: string, handlerUrl: string): Promise<any> {
+		return this.restCall('event.bind', {
+			event,
+			handler: handlerUrl,
+		});
+	}
+
 	/**
 	 * Проверяет подключение к Битрикс24
 	 */

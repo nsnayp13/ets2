@@ -51,6 +51,7 @@ export type AccountDetail = {
   complexEnabled: Scalars['Boolean']['output'];
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
+  loyaltyEnabled: Scalars['Boolean']['output'];
   minOrderSum: Scalars['Float']['output'];
 };
 
@@ -1441,6 +1442,12 @@ export type KitWithQnt = {
   oem?: Maybe<Scalars['String']['output']>;
   qty: Scalars['Int']['output'];
   stockType?: Maybe<StockType>;
+};
+
+export type LoyaltyAccountCtx = {
+  __typename?: 'LoyaltyAccountCtx';
+  availablePoints: Scalars['Float']['output'];
+  hasLoyalty: Scalars['Boolean']['output'];
 };
 
 export type LoyaltyBrandRateCreateNestedInput = {
@@ -2857,6 +2864,8 @@ export type Query = {
   /** Получение списка лояльностей с фильтрацией */
   loyalties: Array<LoyaltyOutput>;
   loyalty?: Maybe<LoyaltyOutput>;
+  /** Контекст бонусной программы для текущего аккаунта (доступные баллы, подключена ли программа) */
+  loyaltyAccountCtx: LoyaltyAccountCtx;
   /** Один продукт лояльности по id для формы редактирования */
   loyaltyProduct?: Maybe<LoyaltyProductOutput>;
   /** Получение продуктов лояльности для аккаунта */

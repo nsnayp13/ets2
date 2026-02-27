@@ -141,6 +141,7 @@ import { CompanyHasAccountEnabledApiDataLoader } from './api/company/loaders/com
 import { CompanyHasAccountEnabledAccessDataLoader } from './api/company/loaders/company-has-account-enabled-access.loader';
 import { CompanyLoyaltyScopeDataLoader } from './api/company/loaders/company-loyalty-scope.loader';
 import { CompanyOzonScopeDataLoader } from './api/company/loaders/company-ozon-scope.loader';
+import { CompanyHasLoyaltyDataLoader } from './api/company/loaders/company-has-loyalty.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
@@ -544,6 +545,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		CompanyHasAccountEnabledAccessDataLoader,
 		CompanyLoyaltyScopeDataLoader,
 		CompanyOzonScopeDataLoader,
+		CompanyHasLoyaltyDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
 		CallDataLoader,

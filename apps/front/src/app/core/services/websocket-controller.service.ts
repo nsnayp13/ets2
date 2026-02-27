@@ -42,12 +42,16 @@ export class WebSocketControllerService {
 					on.opened?.(socket);
 				},
 				closed: (event: unknown) => {
-					this.wasClosed = true;
-					if (!this.intentionalDisconnect) {
-						this.connectionStatus.set('disconnected');
-						this.connectionLost$.next();
+					if (this.intentionalDisconnect) {
+						// Намеренное отключение (смена аккаунта, выход) — не показывать сообщения
+						this.wasClosed = false;
+						this.intentionalDisconnect = false;
+						on.closed?.(event);
+						return;
 					}
-					this.intentionalDisconnect = false;
+					this.wasClosed = true;
+					this.connectionStatus.set('disconnected');
+					this.connectionLost$.next();
 					on.closed?.(event);
 				},
 			},

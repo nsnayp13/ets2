@@ -5,11 +5,15 @@ import { AccountSearch } from './model/account-search.output';
 import { AccountDetail } from './model/account-detail.output';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { AccountEntity } from '@ets/service';
+import { CompanyHasLoyaltyDataLoader } from '../company/loaders/company-has-loyalty.loader';
 
 @Resolver()
 @UseGuards(AuthGuard)
 export class LegacyAccountResolver {
-	constructor(private readonly em: EntityManager) {}
+	constructor(
+		private readonly em: EntityManager,
+		private readonly companyHasLoyaltyDataLoader: CompanyHasLoyaltyDataLoader,
+	) {}
 
 	@Query(() => [AccountSearch])
 	async accountSearch(@Args('query') query: string): Promise<AccountSearch[]> {
@@ -45,6 +49,13 @@ export class LegacyAccountResolver {
 		if (!account) {
 			throw new Error('Account not found');
 		}
+		const company = account.client?.company;
+		const companyId = typeof company === 'object' ? company?.id : undefined;
+		const loyaltyEnabled =
+			companyId != null
+				? await this.companyHasLoyaltyDataLoader.hasLoyalty().load(companyId)
+				: false;
+
 		return {
 			complexEnabled: account.complexEnabled ?? false,
 			email: account.email,
@@ -53,6 +64,7 @@ export class LegacyAccountResolver {
 			minOrderSum: account.minOrderSum ?? 0,
 			apiEnabled: account.apiEnabled,
 			clientName: account.client?.company?.name ?? '',
+			loyaltyEnabled,
 		};
 	}
 }

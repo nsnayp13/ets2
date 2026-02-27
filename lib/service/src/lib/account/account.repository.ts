@@ -31,6 +31,7 @@ export class AccountRepository extends EntityRepository<AccountEntity> {
 					'clientAccount',
 					'clientAccount.client',
 					'clientAccount.client.department',
+					'clientAccount.client.company',
 					'branch',
 					'discountType',
 				],

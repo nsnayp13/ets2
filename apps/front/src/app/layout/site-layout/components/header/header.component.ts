@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ProductSearch } from '@common/back-gql/graphql';
+import { ProductSearch } from '../../../../../../../common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
@@ -149,7 +149,7 @@ import { Popover } from 'primeng/popover';
 							<p-popover
 								#userPopover
 								[appendTo]="'body'"
-								styleClass="user-popover !w-screen md:!w-auto md:!min-w-[720px] bg-white rounded-lg shadow-lg border border-gray-200 p-4"
+								styleClass="user-popover !w-screen md:!w-full md:!max-w-7xl md:mx-auto bg-white rounded-lg shadow-lg border border-gray-200 p-4"
 							>
 								<ets-header-user-menu (closePopover)="userPopover.hide()" />
 							</p-popover>

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
-import { AccountStore, BasketStore, CitySignalStore } from './stores';
+import { AccountStore, BasketStore, LoyaltyStore, CitySignalStore } from './stores';
 import {
 	AccountHashRoutingService,
 	AccountPersistenceService,
@@ -37,6 +37,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 	providers: [
 		AccountStore,
 		BasketStore,
+		LoyaltyStore,
 		AccountPersistenceService,
 		AccountRecentService,
 		AccountSubscriptionService,

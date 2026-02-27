@@ -31,3 +31,4 @@ export { GET_REFUND_REQUEST_BY_KEY } from './refund-request-by-key.query';
 export { GET_REFUND_REQUEST_PRODUCTS } from './refund-request-products.query';
 export { GENERATE_REFUND_DOCUMENTS_BY_REQUEST_ID } from './generate-refund-documents-by-request-id.mutation';
 export { GET_WIRKSAM_SOUVENIRS } from './wirksam-souvenirs.query';
+export { GET_LOYALTY_ACCOUNT_CTX } from './loyalty-account-ctx.query';

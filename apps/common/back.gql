@@ -27,6 +27,7 @@ type AccountDetail {
   complexEnabled: Boolean!
   email: String!
   id: Int!
+  loyaltyEnabled: Boolean!
   minOrderSum: Float!
 }
 
@@ -1434,6 +1435,11 @@ type KitWithQnt {
   stockType: StockType
 }
 
+type LoyaltyAccountCtx {
+  availablePoints: Float!
+  hasLoyalty: Boolean!
+}
+
 input LoyaltyBrandRateCreateNestedInput {
   brandId: Int!
   id: ID
@@ -2463,6 +2469,11 @@ type Query {
   """Получение списка лояльностей с фильтрацией"""
   loyalties(filter: LoyaltyFilterInput): [LoyaltyOutput!]!
   loyalty(id: Int!): LoyaltyOutput
+
+  """
+  Контекст бонусной программы для текущего аккаунта (доступные баллы, подключена ли программа)
+  """
+  loyaltyAccountCtx: LoyaltyAccountCtx!
 
   """Один продукт лояльности по id для формы редактирования"""
   loyaltyProduct(id: Int!): LoyaltyProductOutput

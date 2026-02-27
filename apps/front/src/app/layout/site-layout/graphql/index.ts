@@ -2,6 +2,7 @@ export { ACCOUNT_DETAIL_QUERY } from './account-detail.query';
 export { GET_ACCOUNT_SEARCH } from './account-search.query';
 export { GET_BASKETS } from './baskets.query';
 export { CREATE_BASKET } from './basket-create.mutation';
+export { BASKET_DELETE } from './basket-delete.mutation';
 export {
 	ADD_ITEM_TO_BASKET,
 	REMOVE_ITEM_FROM_BASKET,
@@ -11,6 +12,8 @@ export {
 	BASKET_ITEM_ADDED,
 	BASKET_ITEM_REMOVED,
 	BASKET_ITEM_UPDATED,
+	BASKET_ADDED,
+	BASKET_REMOVED,
 } from './basket.subscriptions';
 export { GET_PRODUCT_SEARCH } from './product-search.query';
 export { GET_PRODUCT_HIT_HISTORY } from './product-hit-history.query';

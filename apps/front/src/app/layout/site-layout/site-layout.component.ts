@@ -8,7 +8,7 @@ import {
 	AccountRecentService,
 	AccountSubscriptionService,
 } from './services';
-import { HeaderComponent } from './components';
+import { HeaderComponent, WebsocketConnectionStripComponent } from './components';
 import { CityModalComponent } from '../../shared/components/city-modal/city-modal.component';
 
 /**
@@ -33,7 +33,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 @Component({
 	selector: 'ets-site-layout',
 	standalone: true,
-	imports: [RouterOutlet, HeaderComponent, CityModalComponent],
+	imports: [RouterOutlet, HeaderComponent, CityModalComponent, WebsocketConnectionStripComponent],
 	providers: [
 		AccountStore,
 		BasketStore,
@@ -56,6 +56,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 					<router-outlet />
 				</div>
 			</main>
+			<ets-websocket-connection-strip />
 		</div>
 	`,
 	styles: [

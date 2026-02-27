@@ -29,5 +29,8 @@ export class AdminNavComponent {
 		{ label: 'Сроки', path: '/layout/admin/delivery-timeframes' },
 		{ label: 'Лояльность', path: '/layout/admin/loyalty/stat' },
 		{ label: 'Права', path: '/layout/admin/rights' },
+		{ label: 'Доки возвратов', path: '/layout/admin/refund-brand-responsibles' },
+
+		
 	];
 }

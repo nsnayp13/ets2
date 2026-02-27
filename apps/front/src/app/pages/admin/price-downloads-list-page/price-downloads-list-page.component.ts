@@ -1,6 +1,7 @@
 import {
 	ChangeDetectionStrategy,
 	Component,
+	Input,
 	OnInit,
 	TemplateRef,
 	ViewChild,
@@ -32,6 +33,9 @@ type Any = any;
 	standalone: true,
 })
 export class PriceDownloadsListPageComponent implements OnInit {
+	/** При задании — таблица фильтруется по этому прайслисту (для вложенного вида на странице прайслистов). */
+	@Input() pricelistIdFilter: number | null = null;
+
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
 	@ViewChild('fileTpl', { static: true }) fileTpl!: TemplateRef<Any>;
 	@ViewChild('userTpl', { static: true }) userTpl!: TemplateRef<Any>;

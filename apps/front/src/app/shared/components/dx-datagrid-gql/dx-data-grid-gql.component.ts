@@ -4,9 +4,11 @@ import {
 	DestroyRef,
 	EventEmitter,
 	Input,
+	OnChanges,
 	OnDestroy,
 	OnInit,
 	Output,
+	SimpleChanges,
 	inject,
 	ApplicationRef,
 } from '@angular/core';
@@ -34,7 +36,7 @@ type Any = any;
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [AsyncPipe, DxDataGridExtendedComponent],
 })
-export class DxDataGridGqlComponent implements OnInit, OnDestroy {
+export class DxDataGridGqlComponent implements OnInit, OnDestroy, OnChanges {
 	private apollo = inject(Apollo);
 	private app = inject(ApplicationRef);
 	private destroyRef = inject(DestroyRef);
@@ -59,6 +61,9 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		label?: string;
 		callback?: () => void;
 	};
+
+	/** Внешний фильтр для запроса (например { priceListId: number }). Добавляется в переменную $filter. */
+	@Input() externalFilter: Record<string, unknown> | null = null;
 
 	// === OUTPUTS ===
 	/** Данные таблицы */
@@ -100,6 +105,12 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		this.columnVisibilityChange$
 			.pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
 			.subscribe(() => this.handleColumnVisibilityChange());
+	}
+
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['externalFilter'] && !changes['externalFilter'].firstChange && this.dxInstance) {
+			this.refresh();
+		}
 	}
 
 	ngOnDestroy() {
@@ -1126,6 +1137,13 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 	}): Any {
 		const variables: Any = {};
 
+		// Сначала заполняем переменные из requiredFields.variables (в т.ч. externalFilter → filter)
+		requiredFields.variables.forEach((config, varName) => {
+			if (config.defaultValue !== undefined && config.defaultValue !== null) {
+				variables[varName] = config.defaultValue;
+			}
+		});
+
 		// Проходим по всем колонкам для поиска конфигурации gql
 		const processColumns = (cols: Any[]): void => {
 			cols.forEach(col => {
@@ -1264,6 +1282,17 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy {
 		relations: Map<string, string>;
 		variables: Map<string, { type: string; defaultValue?: Any }>;
 	}): Promise<void> {
+		// Добавляем внешний фильтр в переменные запроса (для priceListUploads(filter: $filter) и т.п.)
+		if (
+			this.externalFilter &&
+			Object.keys(this.externalFilter).length > 0
+		) {
+			requiredFields.variables.set('filter', {
+				type: 'PriceListUploadFilterInput',
+				defaultValue: this.externalFilter,
+			});
+		}
+
 		this.loadingSubject.next(true);
 		this.loading$.emit(true);
 

@@ -53,6 +53,7 @@
 		[showCalendar]="false"
 		[showStateManager]="true"
 		[loading]="(loading | async) ?? false"
+		[externalFilter]="pricelistIdFilter != null ? { priceListId: pricelistIdFilter } : null"
 		(dgInstance)="dgInstance($event)"
 		(data$)="onDataChange($event)"
 		(loading$)="onLoadingChange($event)"

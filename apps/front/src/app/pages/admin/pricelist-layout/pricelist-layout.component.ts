@@ -25,6 +25,8 @@ import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-g
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { PriceListOutput } from '@common/back-gql/graphql';
+import { PriceDownloadsListPageComponent } from '../price-downloads-list-page/price-downloads-list-page.component';
+import { PricelistOffersGridComponent } from '../../../shared/components/pricelist-offers-grid/pricelist-offers-grid.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -56,6 +58,8 @@ const UPDATE_PRICELIST_STATUS = gql`
 		TabList,
 		TabPanels,
 		TabPanel,
+		PriceDownloadsListPageComponent,
+		PricelistOffersGridComponent,
 	],
 	templateUrl: './pricelist-layout.component.html',
 	styleUrl: './pricelist-layout.component.css',
@@ -70,6 +74,16 @@ export class PricelistLayoutComponent implements OnInit {
 	// Данные прайс-листов
 	public pricelistData$ = new BehaviorSubject<PriceListOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
+
+	/** Выбранный в верхней таблице прайслист (для фильтра нижней таблицы). */
+	selectedPricelistId: number | null = null;
+
+	/** Активный таб нижней панели: только его компонент в DOM и делает запрос при выборе строки. */
+	activeTab = '0';
+
+	onActiveTabChange(value: string | number | undefined): void {
+		this.activeTab = value != null ? String(value) : '0';
+	}
 
 	// Колонки таблицы прайс-листов
 	public columns: Any[] = [];
@@ -459,6 +473,7 @@ export class PricelistLayoutComponent implements OnInit {
 
 			// Настраиваем дополнительные опции таблицы
 			dxInstance.option({
+				selection: { mode: 'single' },
 				summary: {
 					totalItems: [
 						{
@@ -472,6 +487,15 @@ export class PricelistLayoutComponent implements OnInit {
 				sorting: {
 					mode: 'multiple',
 				},
+			});
+
+			// При выборе строки — обновляем фильтр нижней таблицы (журнал импорта)
+			dxInstance.on('selectionChanged', (e: Any) => {
+				const rows = e.component.getSelectedRowsData();
+				const row = rows?.[0];
+				this.selectedPricelistId =
+					row != null && typeof row.id === 'number' ? row.id : null;
+				this.cdr.markForCheck();
 			});
 		}, 0);
 	}

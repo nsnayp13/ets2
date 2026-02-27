@@ -21,8 +21,8 @@ import { AdminNavComponent } from './admin-nav/admin-nav.component';
 @Component({
 	selector: 'ets-admin-layout',
 	standalone: true,
-	imports: [RouterOutlet, AdminNavComponent],
-	providers: [PopupDynamicLayoutService, PopupDynamicLayoutComponent],
+	imports: [RouterOutlet, AdminNavComponent,PopupDynamicLayoutComponent],
+	providers: [PopupDynamicLayoutService ],
 	schemas: [CUSTOM_ELEMENTS_SCHEMA],
 	template: `
 		<div class="admin-layout">
@@ -30,7 +30,7 @@ import { AdminNavComponent } from './admin-nav/admin-nav.component';
 			<div class="admin-layout__content">
 				<router-outlet />
 			</div>
-			<ng-container #popupAnchor></ng-container>
+			<ng-container></ng-container>
 			<lib-popup-dynamic-layout></lib-popup-dynamic-layout>
 		</div>
 	`,
@@ -49,8 +49,8 @@ import { AdminNavComponent } from './admin-nav/admin-nav.component';
 		`,
 	],
 })
-export class AdminLayoutComponent implements OnInit, AfterViewInit {
-	@ViewChild('popupAnchor', { read: ViewContainerRef }) popupVcr!: ViewContainerRef;
+export class AdminLayoutComponent implements OnInit { 
+
 
 	private userStore = inject(AdminUserStore);
 	private departmentStore = inject(AdminDepartmentStore);
@@ -61,9 +61,4 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit {
 		this.departmentStore.load();
 	}
 
-	ngAfterViewInit(): void {
-		if (this.popupVcr) {
-			this.popupService.setPopupVcr(this.popupVcr);
-		}
-	}
 }

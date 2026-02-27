@@ -57,43 +57,36 @@
 
 		<ng-template #panel>
 			<p-tabs
-				lazy
-				value="0"
+				[value]="activeTab"
+				(valueChange)="onActiveTabChange($event)"
 				class="h-full"
 				[style.--p-tabs-tab-padding]="'8px 12px'"
 				style="display: flex; flex-direction: column; height: 100%"
 			>
 				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-					<p-tab value="0">Header I</p-tab>
-					<p-tab value="1">Header II</p-tab>
-					<p-tab value="2">Header III</p-tab>
+					<p-tab value="0">Журнал импорта</p-tab>
+					<p-tab value="1">Предложения</p-tab>
+				
 				</p-tablist>
 				<p-tabpanels
 					class="h-full"
 					style="padding: 0 !important; flex: 1 1 auto; min-height: 0; overflow: hidden"
 				>
 					<p-tabpanel value="0">
-						1
-						<!-- <ng-template #content>
-							<div class="h-full w-full flex">
-								<ets-dx-data-grid-extended
-									(dgInstance)="dgInstance($event)"
-								></ets-dx-data-grid-extended>
+						@if (activeTab === '0') {
+							<div class="h-full w-full flex flex-col">
+								<ets-price-downloads-list-page [pricelistIdFilter]="selectedPricelistId"></ets-price-downloads-list-page>
 							</div>
-						</ng-template> -->
+						}
 					</p-tabpanel>
-					<p-tabpanel value="1">2</p-tabpanel>
-					<p-tabpanel value="2">
-						<ng-template #content>
-							At vero eos et accusamus et iusto odio dignissimos ducimus qui
-							blanditiis praesentium voluptatum deleniti atque corrupti quos dolores
-							et quas molestias excepturi sint occaecati cupiditate non provident,
-							similique sunt in culpa qui officia deserunt mollitia animi, id est
-							laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita
-							distinctio. Nam libero tempore, cum soluta nobis est eligendi optio
-							cumque nihil impedit quo minus.
-						</ng-template>
+					<p-tabpanel value="1">
+						@if (activeTab === '1') {
+							<div class="h-full w-full flex flex-col">
+								<ets-pricelist-offers-grid [priceListId]="selectedPricelistId"></ets-pricelist-offers-grid>
+							</div>
+						}
 					</p-tabpanel>
+					
 				</p-tabpanels>
 			</p-tabs>
 		</ng-template>

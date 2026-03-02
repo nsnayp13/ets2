@@ -4,13 +4,20 @@
 /* @import './assets/fonts/font-сondensed.css'; */
 /* @import './styles/scrollbar.css'; */
 
-/* Tailwind CSS импортируется глобально здесь */
-/* Для использования @apply в этом файле нужна ссылка на тему Tailwind */
+/* Все @import должны быть первыми */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Onest:wght@100..900&display=swap');
 @import "tailwindcss";
 @import "./styles/colors.css";
 /* primeng-tailwind-theme.css подключен глобально через project.json */
 
- 
+/* Шрифты Onest & DM Sans — utility-классы */
+.font-onest {
+	font-family: 'Onest', sans-serif;
+}
+.font-dm-sans {
+	font-family: 'DM Sans', sans-serif;
+}
+
 /* Спец класс, чтобы занимать 100% высоты и не больше */
 .wh-full{
   @apply flex h-full w-full flex-col;

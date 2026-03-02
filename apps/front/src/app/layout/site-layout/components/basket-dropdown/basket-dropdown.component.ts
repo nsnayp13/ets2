@@ -2,7 +2,7 @@ import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BasketModel } from '@common/back-gql/graphql';
+import { BasketModel } from '../../../../../../../common/back-gql/graphql';
 import { BasketStore } from '../../stores';
 import { Popover } from 'primeng/popover';
 import { ScrollPanel } from 'primeng/scrollpanel';
@@ -99,9 +99,11 @@ import { ButtonModule } from 'primeng/button';
 									<span class="font-medium flex-1 truncate">
 										{{ basket.title }}
 									</span>
-									<span class="text-xs text-gray-500 whitespace-nowrap">
+									<span
+										class="text-xs text-gray-500 whitespace-nowrap font-onest"
+									>
 										{{ basket.offers.length }} шт. ·
-										{{ basket.sum | number: '1.0-0' }} ₽
+										{{ basket.sum | number: '1.0-0' : 'ru-RU' }} ₽
 									</span>
 									@if (basket.id === basketStore.activeBasketId()) {
 										<span class="text-blue-600 font-semibold text-sm">✓</span>

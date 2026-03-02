@@ -25,6 +25,8 @@ import { mapOfferCalculatedToOutput } from './mappers/basket-output.mapper';
 import { BasketItemAddedOutput } from './model/basket-item-added.output';
 import { BasketItemRemovedOutput } from './model/basket-item-removed.output';
 import { BasketItemUpdatedOutput } from './model/basket-item-updated.output';
+import { BasketAddedOutput } from './model/basket-added.output';
+import { BasketRemovedOutput } from './model/basket-removed.output';
 
 /**
  * Типы для подписок корзины
@@ -33,10 +35,13 @@ interface BasketSubscriptionPayload {
 	basketItemAdded?: BasketItemAddedOutput;
 	basketItemRemoved?: BasketItemRemovedOutput;
 	basketItemUpdated?: BasketItemUpdatedOutput;
+	basketAdded?: BasketAddedOutput;
+	basketRemoved?: BasketRemovedOutput;
 }
 
 interface BasketSubscriptionVariables {
 	basketId?: number;
+	accountId?: number;
 }
 
 interface BasketSubscriptionContext {
@@ -71,7 +76,7 @@ export class BasketResolver {
 	@Query(() => [BasketModel])
 	async baskets(@AccountCtx() account: AccountEntity): Promise<BasketModel[]> {
 		const baskets = await this.basketService.findAllForAccount(account);
-		return baskets.map((b) => ({
+		return baskets.map(b => ({
 			...b,
 			offers: b.offers.map(mapOfferCalculatedToOutput),
 		}));
@@ -97,7 +102,37 @@ export class BasketResolver {
 		// @Args('input') input: CreateBasketInput,
 		@AccountCtx() account: AccountEntity,
 	): Promise<BasketModel> {
-		return this.basketService.create(account, { title, visible });
+		const created = await this.basketService.create(account, { title, visible });
+		const basketModel: BasketModel = {
+			...created,
+			offers: created.offers.map(mapOfferCalculatedToOutput),
+		};
+		if (this.pubSub) {
+			await this.pubSub.publish('basketAdded', {
+				basketAdded: { accountId: account.id, basket: basketModel },
+			});
+			this.logger.log(
+				`Published basketAdded: basketId=${created.id}, accountId=${account.id}`,
+			);
+		}
+		return basketModel;
+	}
+
+	@Mutation(() => Boolean)
+	async basketDelete(
+		@Args('basketId') basketId: number,
+		@AccountCtx() account: AccountEntity,
+	): Promise<boolean> {
+		await this.basketService.deleteBasket(account, basketId);
+		if (this.pubSub) {
+			await this.pubSub.publish('basketRemoved', {
+				basketRemoved: { accountId: account.id, basketId },
+			});
+			this.logger.log(
+				`Published basketRemoved: basketId=${basketId}, accountId=${account.id}`,
+			);
+		}
+		return true;
 	}
 
 	@Mutation(() => Boolean)
@@ -126,7 +161,7 @@ export class BasketResolver {
 		);
 		if (this.pubSub) {
 			const basket = await this.basketService.findOneForAccount(basketId, account);
-			const offer = basket?.offers?.find((o) => Number(o.id) === Number(offerId));
+			const offer = basket?.offers?.find(o => Number(o.id) === Number(offerId));
 			if (offer) {
 				const payload: BasketItemAddedOutput = {
 					basketId,
@@ -165,7 +200,7 @@ export class BasketResolver {
 
 		if (this.pubSub) {
 			const basket = await this.basketService.findOneForAccount(basketId, account);
-			const offer = basket?.offers?.find((o) => Number(o.id) === Number(offerId));
+			const offer = basket?.offers?.find(o => Number(o.id) === Number(offerId));
 			if (offer) {
 				const payload: BasketItemAddedOutput = {
 					basketId,
@@ -216,7 +251,7 @@ export class BasketResolver {
 		if (this.pubSub) {
 			if (result.item) {
 				const basket = await this.basketService.findOneForAccount(result.basketId, account);
-				const offer = basket?.offers?.find((o) => Number(o.id) === Number(result.offerId));
+				const offer = basket?.offers?.find(o => Number(o.id) === Number(result.offerId));
 				if (offer) {
 					const payload: BasketItemUpdatedOutput = {
 						basketId: result.basketId,
@@ -462,5 +497,71 @@ export class BasketResolver {
 		return this.pubSub.asyncIterableIterator<{
 			basketItemUpdated: BasketItemUpdatedOutput;
 		}>('basketItemUpdated');
+	}
+
+	@Subscription(() => BasketAddedOutput, {
+		filter: async (
+			payload: BasketSubscriptionPayload | undefined,
+			variables: BasketSubscriptionVariables | undefined,
+			context: BasketSubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = getAccountIdFromContext(context);
+			if (accountId === null) return false;
+			const data = payload?.basketAdded;
+			if (!data || typeof data.accountId !== 'number') return false;
+			const requestedAccountId = variables?.accountId;
+			if (typeof requestedAccountId === 'number' && data.accountId !== requestedAccountId)
+				return false;
+			return data.accountId === accountId;
+		},
+		resolve: (payload: BasketSubscriptionPayload): BasketAddedOutput => {
+			const data = payload?.basketAdded;
+			if (!data) throw new Error('Invalid payload for basketAdded subscription');
+			return data;
+		},
+	})
+	@UseGuards(AuthGuard)
+	basketAdded(
+		@Args('accountId', { type: () => Int, nullable: true }) accountId: number | undefined,
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ basketAdded: BasketAddedOutput }> {
+		this.logger.log(
+			`[BasketResolver] Subscription basketAdded${accountId ? ` (accountId: ${accountId})` : ''} by account ${account.id}`,
+		);
+		return this.pubSub.asyncIterableIterator<{ basketAdded: BasketAddedOutput }>('basketAdded');
+	}
+
+	@Subscription(() => BasketRemovedOutput, {
+		filter: async (
+			payload: BasketSubscriptionPayload | undefined,
+			variables: BasketSubscriptionVariables | undefined,
+			context: BasketSubscriptionContext | undefined,
+		): Promise<boolean> => {
+			const accountId = getAccountIdFromContext(context);
+			if (accountId === null) return false;
+			const data = payload?.basketRemoved;
+			if (!data || typeof data.accountId !== 'number') return false;
+			const requestedAccountId = variables?.accountId;
+			if (typeof requestedAccountId === 'number' && data.accountId !== requestedAccountId)
+				return false;
+			return data.accountId === accountId;
+		},
+		resolve: (payload: BasketSubscriptionPayload): BasketRemovedOutput => {
+			const data = payload?.basketRemoved;
+			if (!data) throw new Error('Invalid payload for basketRemoved subscription');
+			return data;
+		},
+	})
+	@UseGuards(AuthGuard)
+	basketRemoved(
+		@Args('accountId', { type: () => Int, nullable: true }) accountId: number | undefined,
+		@AccountCtx() account: AccountEntity,
+	): AsyncIterableIterator<{ basketRemoved: BasketRemovedOutput }> {
+		this.logger.log(
+			`[BasketResolver] Subscription basketRemoved${accountId ? ` (accountId: ${accountId})` : ''} by account ${account.id}`,
+		);
+		return this.pubSub.asyncIterableIterator<{
+			basketRemoved: BasketRemovedOutput;
+		}>('basketRemoved');
 	}
 }

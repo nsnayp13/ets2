@@ -18,6 +18,7 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { SliderModule } from 'primeng/slider';
 import { fromEvent, Subscription } from 'rxjs';
+import { take, throttleTime } from 'rxjs/operators';
 
 export interface CallInfo {
 	phoneNumber?: string;
@@ -47,13 +48,43 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 
 	private _audioUrl = signal<string | null>(null);
 
+	/** true при смене трека (клик по строке, prev/next): воспроизведение по canplay. Объявлен выше audioUrl, чтобы биндился первым. */
+	@Input() autoplayWhenReady = false;
+	/** При первом появлении в DOM: отложенный трек для запуска в ngAfterViewInit (ViewChild тогда уже есть) */
+	private pendingTrack: { url: string; playWhenReady: boolean } | null = null;
+
 	@Input() set audioUrl(url: string | null | undefined) {
 		if (url) {
+			const prevUrl = this._audioUrl();
 			this._audioUrl.set(url);
-			this.changeTrack(url);
+			// Сразу сбрасываем играет/загрузка, чтобы не показывать pause от предыдущего трека до вызова changeTrack
+			if (prevUrl !== url) {
+				this.isPlaying.set(false);
+				this.isLoadingTrack.set(true);
+			}
+			const fromInput = this.autoplayWhenReady;
+			// Учитываем и schedulePlayWhenReady(): при prev/next родитель вызывает его до смены URL,
+			// иначе из‑за порядка биндингов или setTimeout(0) input может прийти уже false
+			const shouldPlay = fromInput || this.playWhenReady;
+			if (this.playWhenReady) this.playWhenReady = false;
+			const hasAudio = this.audioPlayer?.nativeElement;
+			if (hasAudio) {
+				// Вызываем changeTrack при новом URL (чтобы сбросить лоадер по canplay/error) или при shouldPlay (автоплей)
+				const urlChanged = prevUrl !== url;
+				if (shouldPlay || urlChanged) {
+					setTimeout(() => {
+						this.changeTrack(url, shouldPlay);
+						this.cdr.markForCheck();
+					}, 0);
+				}
+			} else {
+				// Первое появление в DOM — intent из input или schedulePlayWhenReady()
+				this.pendingTrack = { url, playWhenReady: shouldPlay };
+			}
 			this.cdr.markForCheck();
 		} else {
 			this._audioUrl.set(null);
+			this.pendingTrack = null;
 			this.cdr.markForCheck();
 		}
 	}
@@ -75,6 +106,8 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 
 	@Input() callId: string | null = null;
 	@Input() callTitle = '';
+	/** Полный URL ссылки на звонок (путь + #call-id), чтобы не уходить на корень при клике */
+	@Input() callLinkHref: string | null = null;
 	@Input() scrollToCallFn?: (event: Event, callId: string | null) => void;
 	@Input() navigateToPreviousFn?: () => void;
 	@Input() navigateToNextFn?: () => void;
@@ -86,6 +119,8 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 
 	// Сигналы для состояния
 	isPlaying = signal(false);
+	/** Загрузка трека (смена URL, ожидание canplay) — показываем лоадер */
+	isLoadingTrack = signal(false);
 	currentTime = signal(0);
 	duration = signal(0);
 	volume = signal(0.5);
@@ -97,19 +132,67 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 	isDisliked = signal(false);
 
 	private subscriptions: Subscription[] = [];
+	/** Флаг: запустить воспроизведение по canplay после загрузки (листание назад/вперёд) */
+	private playWhenReady = false;
 	@ViewChild('volumePopup', { static: false }) volumePopup?: ElementRef<HTMLDivElement>;
 	@ViewChild('volumeButton', { static: false }) volumeButton?: ElementRef<HTMLButtonElement>;
 
 	private cdr = inject(ChangeDetectorRef);
 
-	changeTrack(trackUrl: string): void {
+	/** Вызвать перед сменой трека — воспроизведение начнётся по готовности (canplay), без двойного клика */
+	schedulePlayWhenReady(): void {
+		this.playWhenReady = true;
+	}
+
+	changeTrack(trackUrl: string, playWhenReady = false): void {
 		this.currentTime.set(0);
 		this.currentTimeValue = 0;
 		this.isPlaying.set(false);
+		this.isLoadingTrack.set(true);
 
-		if (this.audioPlayer?.nativeElement) {
-			this.audioPlayer.nativeElement.src = trackUrl;
-			this.audioPlayer.nativeElement.load();
+		const shouldPlay = playWhenReady || this.playWhenReady;
+		if (this.playWhenReady) this.playWhenReady = false;
+
+		const clearLoading = () => {
+			this.isLoadingTrack.set(false);
+			this.cdr.markForCheck();
+		};
+
+		const audio = this.audioPlayer?.nativeElement;
+		if (audio) {
+			audio.src = trackUrl;
+			if (shouldPlay) {
+				const urlToPlay = trackUrl;
+				this.subscriptions.push(
+					fromEvent(audio, 'canplay').pipe(take(1)).subscribe(() => {
+						clearLoading();
+						if (this._audioUrl() === urlToPlay && !this.isPlaying()) {
+							this.startPlayback();
+						}
+					}),
+				);
+				this.subscriptions.push(
+					fromEvent(audio, 'error').pipe(take(1)).subscribe(() => clearLoading()),
+				);
+			} else {
+				this.subscriptions.push(
+					fromEvent(audio, 'canplay').pipe(take(1)).subscribe(() => clearLoading()),
+				);
+				this.subscriptions.push(
+					fromEvent(audio, 'error').pipe(take(1)).subscribe(() => clearLoading()),
+				);
+			}
+			audio.load();
+			if (shouldPlay && audio.readyState >= 3) {
+				queueMicrotask(() => {
+					clearLoading();
+					if (this._audioUrl() === trackUrl && !this.isPlaying()) {
+						this.startPlayback();
+					}
+				});
+			}
+		} else {
+			this.isLoadingTrack.set(false);
 		}
 
 		this.updateProgressBar();
@@ -132,11 +215,13 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 			}),
 		);
 		this.subscriptions.push(
-			fromEvent(audio, 'timeupdate').subscribe(() => {
-				this.currentTime.set(audio.currentTime);
-				this.currentTimeValue = audio.currentTime;
-				this.updateProgressBar();
-			}),
+			fromEvent(audio, 'timeupdate')
+				.pipe(throttleTime(200))
+				.subscribe(() => {
+					this.currentTime.set(audio.currentTime);
+					this.currentTimeValue = audio.currentTime;
+					this.updateProgressBar();
+				}),
 		);
 		this.subscriptions.push(
 			fromEvent(audio, 'ended').subscribe(() => {
@@ -146,6 +231,14 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 				this.updateProgressBar();
 			}),
 		);
+
+		// Первый клик: плеер только что появился в DOM, отложенный трек запускаем здесь (ViewChild уже есть)
+		const pending = this.pendingTrack;
+		if (pending) {
+			this.pendingTrack = null;
+			this.changeTrack(pending.url, pending.playWhenReady);
+			this.cdr.markForCheck();
+		}
 	}
 
 	ngOnDestroy() {
@@ -171,17 +264,27 @@ export class HtmlAudioPlayerComponent implements AfterViewInit, OnDestroy {
 			this.isPlaying.set(false);
 			this.cdr.markForCheck();
 		} else {
-			// Уведомляем родителя о начале воспроизведения ПЕРЕД запуском
-			// чтобы родитель мог остановить другие плееры
-			this.playStarted.emit(this);
-			// Запускаем воспроизведение
-			audio.play().catch(() => {
-				this.isPlaying.set(false);
-				this.cdr.markForCheck();
-			});
-			this.isPlaying.set(true);
-			this.cdr.markForCheck();
+			this.startPlayback();
 		}
+	}
+
+	/** Запуск воспроизведения без переключения (для смены трека при листании назад/вперёд) */
+	play(): void {
+		if (!this.audioPlayer?.nativeElement) return;
+		if (this.isPlaying()) return;
+		this.startPlayback();
+	}
+
+	private startPlayback(): void {
+		if (!this.audioPlayer?.nativeElement) return;
+		const audio = this.audioPlayer.nativeElement;
+		this.playStarted.emit(this);
+		audio.play().catch(() => {
+			this.isPlaying.set(false);
+			this.cdr.markForCheck();
+		});
+		this.isPlaying.set(true);
+		this.cdr.markForCheck();
 	}
 
 	/**

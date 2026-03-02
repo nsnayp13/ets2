@@ -20,9 +20,13 @@ import { LoyaltyBrandRateOutputMapper } from './mappers/loyalty-brand-rate-outpu
 import { LoyaltyBrandRateDataLoader } from './loaders/loyalty-brand-rate.loader';
 import { LoyaltyProductOutput } from './model/loyalty-product.output';
 import { LoyaltyProductOutputMapper } from './mappers/loyalty-product-output.mapper';
+import { LoyaltyAccountCtxOutput } from './model/loyalty-account-ctx.output';
 import { AccountCtx } from '../../decorators/context.decorator';
-import { UseGuards } from '@nestjs/common';
+import { NotFoundException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
+import { CompanyLoyaltyScopeDataLoader } from '../company/loaders/company-loyalty-scope.loader';
+import { CompanyOzonScopeDataLoader } from '../company/loaders/company-ozon-scope.loader';
+import { CompanyHasLoyaltyDataLoader } from '../company/loaders/company-has-loyalty.loader';
 import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
 import { LoyaltyOrderStatDto } from './dto/loyalty-order-stat.dto';
 import { LoyaltyProductCreateInput } from './model/loyalty-product-create.input';
@@ -42,8 +46,36 @@ export class LoyaltyResolver {
 		private readonly loyaltyBrandRateOutputMapper: LoyaltyBrandRateOutputMapper,
 		private readonly loyaltyBrandRateDataLoader: LoyaltyBrandRateDataLoader,
 		private readonly loyaltyProductOutputMapper: LoyaltyProductOutputMapper,
+		private readonly companyLoyaltyScopeDataLoader: CompanyLoyaltyScopeDataLoader,
+		private readonly companyOzonScopeDataLoader: CompanyOzonScopeDataLoader,
+		private readonly companyHasLoyaltyDataLoader: CompanyHasLoyaltyDataLoader,
 		private readonly em: EntityManager,
 	) {}
+
+	@Query(() => LoyaltyAccountCtxOutput, {
+		name: 'loyaltyAccountCtx',
+		description:
+			'Контекст бонусной программы для текущего аккаунта (доступные баллы, подключена ли программа)',
+	})
+	async loyaltyAccountCtx(
+		@AccountCtx() account: AccountEntity,
+	): Promise<LoyaltyAccountCtxOutput> {
+		const company = account.company;
+		if (!company) {
+			return { hasLoyalty: false, availablePoints: 0 };
+		}
+		const companyId = typeof company === 'object' ? company.id : company;
+		const [loyaltyScope, ozonScope, hasLoyalty] = await Promise.all([
+			this.companyLoyaltyScopeDataLoader.loyaltyScope().load(companyId),
+			this.companyOzonScopeDataLoader.ozonScope().load(companyId),
+			this.companyHasLoyaltyDataLoader.hasLoyalty().load(companyId),
+		]);
+		const availablePoints = loyaltyScope + ozonScope;
+		return {
+			hasLoyalty,
+			availablePoints,
+		};
+	}
 
 	@Query(() => [LoyaltyOutput], {
 		name: 'loyalties',
@@ -226,7 +258,8 @@ export class LoyaltyResolver {
 		};
 		const entity = await this.loyaltyProductService.create(dto);
 		const full = await this.loyaltyProductService.findOne(entity.id);
-		return this.loyaltyProductOutputMapper.entityToOutput(full!);
+		if (!full) throw new NotFoundException(`Loyalty product ${entity.id} not found`);
+		return this.loyaltyProductOutputMapper.entityToOutput(full);
 	}
 
 	@Mutation(() => LoyaltyProductOutput, {
@@ -251,7 +284,8 @@ export class LoyaltyResolver {
 		};
 		const entity = await this.loyaltyProductService.update(input.id, dto);
 		const full = await this.loyaltyProductService.findOne(entity.id);
-		return this.loyaltyProductOutputMapper.entityToOutput(full!);
+		if (!full) throw new NotFoundException(`Loyalty product ${entity.id} not found`);
+		return this.loyaltyProductOutputMapper.entityToOutput(full);
 	}
 
 	@ResolveField(() => [LoyaltyBrandRateOutput], { nullable: true })
@@ -280,9 +314,7 @@ export class LoyaltyProductOutputResolver {
 			return [];
 		}
 		const loader = this.fkDataLoader.create<FileEntity>(FileEntity);
-		const fileEntities = await Promise.all(
-			product.fileIds.map(fileId => loader.load(fileId)),
-		);
+		const fileEntities = await Promise.all(product.fileIds.map(fileId => loader.load(fileId)));
 		return fileEntities
 			.filter((entity): entity is FileEntity => entity !== null)
 			.map(entity => this.fileOutputMapper.entityToOutput(entity));

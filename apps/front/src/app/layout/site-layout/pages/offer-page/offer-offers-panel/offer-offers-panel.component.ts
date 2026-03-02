@@ -1,7 +1,7 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { OfferCalculated } from '@common/back-gql/graphql';
+import { OfferCalculated } from '../../../../../../../../common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
@@ -76,7 +76,7 @@ export interface ProductImageThumb {
 						<span class="text-lg font-semibold">{{ headerTitle() }}</span>
 						<span class="text-sm text-gray-400">
 							Найдено {{ offers().length }} предложений
-							@if (onlyInStock() && offers().length > filteredOffers().length) {
+							@if (filterOnlyInStock() && offers().length > filteredOffers().length) {
 								, {{ offers().length - filteredOffers().length }} скрыто фильтрами
 							}
 						</span>
@@ -149,12 +149,15 @@ export interface ProductImageThumb {
 								class="flex items-center justify-end shrink-0 w-[5.5rem] text-right"
 							>
 								@if (offer.prices.specialPrice) {
-									<span class="text-orange-600 font-medium whitespace-nowrap">
-										{{ offer.prices.specialPrice | number: '1.0-0' }} ₽
+									<span
+										class="text-orange-600 font-medium whitespace-nowrap font-onest"
+									>
+										{{ offer.prices.specialPrice | number: '1.0-0' : 'ru-RU' }}
+										₽
 									</span>
 								} @else {
-									<span class="font-semibold whitespace-nowrap">
-										{{ offer.prices.price | number: '1.0-0' }} ₽
+									<span class="whitespace-nowrap font-onest">
+										{{ offer.prices.price | number: '1.0-0' : 'ru-RU' }} ₽
 									</span>
 								}
 							</div>
@@ -329,13 +332,18 @@ export interface ProductImageThumb {
 									>
 										@if (offer.prices.specialPrice) {
 											<span
-												class="text-orange-600 font-medium whitespace-nowrap"
+												class="text-orange-600 font-medium whitespace-nowrap font-onest"
 											>
-												{{ offer.prices.specialPrice | number: '1.0-0' }} ₽
+												{{
+													offer.prices.specialPrice
+														| number: '1.0-0' : 'ru-RU'
+												}}
+												₽
 											</span>
 										} @else {
-											<span class="font-semibold whitespace-nowrap">
-												{{ offer.prices.price | number: '1.0-0' }} ₽
+											<span class="whitespace-nowrap font-onest">
+												{{ offer.prices.price | number: '1.0-0' : 'ru-RU' }}
+												₽
 											</span>
 										}
 									</div>
@@ -377,12 +385,24 @@ export interface ProductImageThumb {
 			@if (
 				!offersLoading() &&
 				filteredOffers().length > 0 &&
-				onlyInStock() &&
+				filterOnlyInStock() &&
 				offers().length > filteredOffers().length
 			) {
-				<p class="text-sm text-gray-500 mt-3">
-					{{ offers().length - filteredOffers().length }} предложений скрыто фильтрами
-				</p>
+				<div
+					class="mt-3 rounded-2xl bg-ets-gray-500 px-6 py-6 text-center text-sm text-gray-500"
+				>
+					{{ offers().length - filteredOffers().length }} предложений скрыто фильтрами.
+					<br />
+
+					Чтобы показать скрытые предложения нажмите
+					<a
+						href="javascript:void(0)"
+						class="text-blue-500"
+						(click)="clearOnlyInStockFilter($event)"
+					>
+						снять фильтр
+					</a>
+				</div>
 			}
 
 			<ng-template #deliveryToggle let-offer="$implicit" let-grouped="grouped">
@@ -435,8 +455,13 @@ export class OfferOffersPanelComponent {
 	/** quantity — выбранное пользователем количество при добавлении; avia — тип доставки (true = авиа). */
 	readonly addToBasket = output<{ offer: OfferCalculated; quantity: number; avia: boolean }>();
 	readonly removeFromBasket = output<OfferCalculated>();
+	/** Эмит при изменении фильтра «только в наличии». Родитель владеет состоянием. */
+	readonly onlyInStockChange = output<boolean>();
 
-	readonly onlyInStock = signal(false);
+	/** Фильтр «только в наличии» — приходит снаружи (input), по умолчанию false. Имя без «on» чтобы не конфликтовать с event binding. */
+	readonly filterOnlyInStock = input<boolean>(false);
+	/** Текущее значение фильтра для фильтрации и отображения; синхронизируется с input и обновляется сразу при переключении. */
+	readonly onlyInStockFilter = signal(false);
 	readonly viewMode = signal<OfferViewMode>('groupedByBrand');
 	/** Развёрнутые группы по индексу: expandedByIndex[i] === true — группа i развёрнута. */
 	readonly expandedByIndex = signal<boolean[]>([]);
@@ -448,15 +473,26 @@ export class OfferOffersPanelComponent {
 	/** Для p-selectButton. */
 	viewModeValue: OfferViewMode = 'groupedByBrand';
 
+	constructor() {
+		// Синхронизация с input (родитель прислал значение, в т.ч. восстановленное из localStorage).
+		effect(() => {
+			this.onlyInStockFilter.set(this.filterOnlyInStock());
+		});
+		// Синхронизация onlyInStockValue с onlyInStockFilter для p-toggleSwitch (ngModel).
+		effect(() => {
+			this.onlyInStockValue = this.onlyInStockFilter();
+		});
+	}
+
 	readonly viewModeOptions: { label: string; value: OfferViewMode }[] = [
 		{ label: 'Список', value: 'list' },
 		{ label: 'По бренду', value: 'groupedByBrand' },
 	];
 
-	/** Отфильтрованные офферы: при «только в наличии» — только с delivery.srok === 0. */
+	/** Отфильтрованные офферы: при «только в наличии» — только с delivery.srok === 0. Используем input напрямую, чтобы фильтр работал сразу при значении из localStorage. */
 	readonly filteredOffers = computed(() => {
 		const list = this.offers();
-		const inStock = this.onlyInStock();
+		const inStock = this.filterOnlyInStock();
 		if (!inStock) return list;
 		return list.filter(o => (o.delivery?.srok ?? -1) === 0);
 	});
@@ -566,7 +602,15 @@ export class OfferOffersPanelComponent {
 	}
 
 	onOnlyInStockChange(value: boolean): void {
-		this.onlyInStock.set(value);
+		this.onlyInStockFilter.set(value); // сразу, чтобы filteredOffers сработал без ожидания родителя
+		this.onlyInStockChange.emit(value);
+	}
+
+	/** Снять фильтр «только в наличии» по клику на «Снять фильтр». */
+	clearOnlyInStockFilter(event?: Event): void {
+		event?.preventDefault();
+		this.onlyInStockFilter.set(false);
+		this.onlyInStockChange.emit(false);
 	}
 
 	onViewModeChange(value: OfferViewMode): void {

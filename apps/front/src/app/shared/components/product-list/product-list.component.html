@@ -153,8 +153,8 @@
 													<td class="px-1 py-0.5 text-center text-gray-800 font-medium">
 														{{ basketOffer.basketItem?.quantity || basketOffer.basketItem?.qty || 0 }}
 													</td>
-													<td class="px-1 py-0.5 text-right text-gray-800">
-														{{ basketOffer.basketItem?.price || 0 | number: '1.2-2' }} ₽
+													<td class="px-1 py-0.5 text-right text-gray-800 font-onest">
+														{{ basketOffer.basketItem?.price || 0 | number: '1.2-2':'ru-RU' }} ₽
 													</td>
 													<td class="px-1 py-0.5 text-right text-gray-800">
 														{{ basketOffer.delivery?.srok || '-' }}

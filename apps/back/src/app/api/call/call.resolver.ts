@@ -1,6 +1,13 @@
 import { Query, Resolver, Args, ResolveField, Parent, Mutation } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { CallRepository, CallService, ClientEntity, UserEntity, UserRepository } from '@ets/service';
+import {
+	CallRepository,
+	CallService,
+	CallProviderEntity,
+	ClientEntity,
+	UserEntity,
+	UserRepository,
+} from '@ets/service';
 import { CallOutput } from './model/call.output';
 import { CallFilterInput } from './model/call-filter.input';
 import { CallOutputMapper } from './mappers/call-output.mapper';
@@ -9,6 +16,7 @@ import { UserOutput } from '../users/model/user.output';
 import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
+import { CallProviderOutput } from '../calls/call-provider/call-provider.output';
 import { CallUpdateInput } from './model/call-update.input';
 import { UserCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -46,8 +54,17 @@ export class CallResolver {
 	async calls(
 		@Args('filter', { type: () => CallFilterInput, nullable: true }) filter?: CallFilterInput,
 	): Promise<CallOutput[]> {
-		const { user, ...rest } = filter ?? {};
-		let serviceFilter = { ...rest };
+		const { user, period: rawPeriod, ...rest } = filter ?? {};
+		let serviceFilter = { ...rest } as Parameters<CallRepository['filter']>[0];
+		// Нормализуем period: из переменных GraphQL могут прийти строки (ISO) — приводим к Date
+		if (rawPeriod && Array.isArray(rawPeriod) && rawPeriod.length >= 2) {
+			const from = rawPeriod[0];
+			const to = rawPeriod[1];
+			serviceFilter.period = [
+				typeof from === 'string' ? new Date(from) : from,
+				typeof to === 'string' ? new Date(to) : to,
+			];
+		}
 		if (user) {
 			const users = await this.userRepository.filter(user);
 			const resolvedIds = users.map(u => u.id);
@@ -55,7 +72,8 @@ export class CallResolver {
 				rest.userIds?.length ? [...new Set([...rest.userIds, ...resolvedIds])] : resolvedIds;
 		}
 		const entities = await this.callRepo.filter(serviceFilter);
-		return entities.map(entity => this.callOutputMapper.entityToOutput(entity));
+		const list = Array.isArray(entities) ? entities : [];
+		return list.map(entity => this.callOutputMapper.entityToOutput(entity));
 	}
 
 	/**
@@ -93,6 +111,14 @@ export class CallResolver {
 		const loader = this.fkDataLoader.create<ClientEntity>(ClientEntity);
 		const entity = await loader.load(parent.clientId as any);
 		return entity ? this.clientOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => CallProviderOutput, { nullable: true })
+	async provider(@Parent() parent: CallOutput): Promise<CallProviderOutput | null> {
+		if (parent.providerId == null) return null;
+		const loader = this.fkDataLoader.create<CallProviderEntity>(CallProviderEntity);
+		const entity = await loader.load(parent.providerId);
+		return entity ? { id: entity.id, name: entity.name ?? undefined } : null;
 	}
 
 	@Mutation(() => CallOutput)

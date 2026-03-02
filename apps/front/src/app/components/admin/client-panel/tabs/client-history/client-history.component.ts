@@ -128,6 +128,8 @@ export class ClientHistoryComponent implements OnInit, OnChanges, AfterViewInit,
 	currentPlayingId = signal<string | null>(null);
 	currentAudioUrl = signal<string | null>(null);
 	currentCallInfo = signal<CallInfo | null>(null);
+	/** Флаг автоплея при выборе звонка (как на странице звонков), чтобы не кликать дважды */
+	autoplayWhenReady = signal(false);
 	playerStyle = signal<{ left?: string; width?: string; maxWidth?: string }>({
 		left: '0px',
 		width: '100%',
@@ -523,21 +525,17 @@ export class ClientHistoryComponent implements OnInit, OnChanges, AfterViewInit,
 			transcribe: call?.transcribe || undefined,
 		};
 
-		// Устанавливаем данные для плеера
-		this.currentAudioUrl.set(audioUrl);
 		this.currentCallInfo.set(callInfo);
-
-		// Обновляем позицию плеера перед отображением
+		// Единый паттерн «один клик»: intent до URL, URL в след. тике (как на странице звонков)
+		this.fixedPlayer?.schedulePlayWhenReady();
+		this.autoplayWhenReady.set(true);
 		this.updatePlayerPosition();
-
-		// Запускаем воспроизведение через плеер
-		// Используем setTimeout чтобы дать время на обновление сигналов
 		setTimeout(() => {
-			// Еще раз обновляем позицию на случай изменения layout
-			this.updatePlayerPosition();
-			if (this.fixedPlayer) {
-				this.fixedPlayer.togglePlay();
-			}
+			this.currentAudioUrl.set(audioUrl);
+			setTimeout(() => {
+				this.autoplayWhenReady.set(false);
+				this.updatePlayerPosition();
+			}, 0);
 		}, 0);
 	}
 

@@ -5,9 +5,9 @@ import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { AccountDetail, AccountSearch } from '@common/back-gql/graphql';
+import { AccountDetail, AccountSearch } from '../../../../../../../common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
-import { AccountStore } from '../../stores';
+import { AccountStore, LoyaltyStore } from '../../stores';
 import { AccountRecentService } from '../../services';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -26,10 +26,63 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 	standalone: true,
 	imports: [CommonModule, FormsModule, RouterLink, ButtonModule, InputTextModule],
 	template: `
-		<div class="flex flex-col gap-4 w-[280px]">
-			<div class="text-sm font-medium text-gray-700 truncate" [title]="userName()">
-				{{ userName() }}
+		<div class="flex flex-col md:flex-row gap-4 justify-between">
+			<div class="flex flex-col items-start">
+				<a
+					routerLink="/layout/profile/orders"
+					pButton
+					type="button"
+					icon="pi pi-shopping-cart"
+					class="p-button-text p-button-sm"
+					(click)="closePopover.emit()"
+				>
+					Заказы
+				</a>
+				<a
+					routerLink="/layout/profile/baskets"
+					pButton
+					type="button"
+					icon="pi pi-shopping-bag"
+					class="p-button-text p-button-sm"
+					(click)="closePopover.emit()"
+				>
+					Корзины
+				</a>
+				<a
+					routerLink="/layout/profile/settlements"
+					pButton
+					type="button"
+					icon="pi pi-list"
+					class="p-button-text p-button-sm"
+					(click)="closePopover.emit()"
+				>
+					Взаиморасчёты
+				</a>
+				<a
+					routerLink="/layout/profile/refunds"
+					pButton
+					type="button"
+					icon="pi pi-replay"
+					class="p-button-text p-button-sm"
+					(click)="closePopover.emit()"
+				>
+					Возвраты
+				</a>
+
+				<button
+					pButton
+					type="button"
+					icon="pi pi-sign-out"
+					class="p-button-text p-button-sm"
+					(click)="onLogout()"
+				>
+					Выйти
+				</button>
 			</div>
+
+			<!-- <div class="text-sm font-medium text-gray-700 truncate" [title]="userName()">
+				{{ userName() }}
+			</div> -->
 
 			@if (isManager()) {
 				<div class="flex flex-col gap-2">
@@ -114,68 +167,19 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 					}
 				</div>
 			}
-
-			<a
-				routerLink="/layout/profile/orders"
-				pButton
-				type="button"
-				label="Мои заказы"
-				icon="pi pi-shopping-cart"
-				class="p-button-text p-button-sm w-full justify-start"
-				(click)="closePopover.emit()"
-			>
-				Мои заказы
-			</a>
-			<a
-				routerLink="/layout/profile/baskets"
-				pButton
-				type="button"
-				label="Корзины"
-				icon="pi pi-shopping-bag"
-				class="p-button-text p-button-sm w-full justify-start"
-				(click)="closePopover.emit()"
-			>
-				Корзины
-			</a>
-			<a
-				routerLink="/layout/profile/settlements"
-				pButton
-				type="button"
-				label="Взаиморасчёты"
-				icon="pi pi-list"
-				class="p-button-text p-button-sm w-full justify-start"
-				(click)="closePopover.emit()"
-			>
-				Взаиморасчёты
-			</a>
-			<a
-				routerLink="/layout/profile/refunds"
-				pButton
-				type="button"
-				label="Возвраты"
-				icon="pi pi-replay"
-				class="p-button-text p-button-sm w-full justify-start"
-				(click)="closePopover.emit()"
-			>
-				Возвраты
-			</a>
-
-			<button
-				pButton
-				type="button"
-				label="Выйти"
-				icon="pi pi-sign-out"
-				class="p-button-text p-button-sm w-full justify-start"
-				(click)="onLogout()"
-			>
-				Выйти
-			</button>
 		</div>
+		@if (loyaltyStore.hasLoyalty()) {
+			<div class="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-md font-onest">
+				Бонусная система: у вас
+				{{ loyaltyStore.availablePoints() | number: '1.0-0' : 'ru-RU' }} баллов
+			</div>
+		}
 	`,
 })
 export class HeaderUserMenuComponent implements OnInit {
 	private readonly authStore = inject(AuthStore);
 	readonly accountStore = inject(AccountStore);
+	readonly loyaltyStore = inject(LoyaltyStore);
 	private readonly apollo = inject(Apollo);
 	private readonly recentService = inject(AccountRecentService);
 

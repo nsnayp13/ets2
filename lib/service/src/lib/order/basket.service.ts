@@ -226,6 +226,29 @@ export class BasketService {
 		return this.mapNewBasketToModel(basket);
 	}
 
+	/**
+	 * Удаляет корзину и все её позиции (items со статусом B.).
+	 */
+	async deleteBasket(account: AccountEntity, basketId: number): Promise<boolean> {
+		const basket = await this.basketRepo.findOne({ id: basketId, account });
+		if (!basket) {
+			throw new NotFoundException(`Корзина с id ${basketId} не найдена`);
+		}
+
+		const items = await this.itemRepo.find(
+			{
+				basket,
+				status: { code: 'B.' },
+			},
+			{ populate: ['status'] },
+		);
+		if (items.length > 0) {
+			await this.em.removeAndFlush(items);
+		}
+		await this.em.removeAndFlush(basket);
+		return true;
+	}
+
 	async addItem(
 		account: AccountEntity,
 		basketId: number,

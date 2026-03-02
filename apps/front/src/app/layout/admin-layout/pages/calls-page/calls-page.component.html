@@ -1,0 +1,53 @@
+<div class="calls-page flex flex-col gap-2 p-2">
+	<ets-dx-data-grid-extended
+		[showCalendar]="true"
+		[showStateManager]="false"
+		[period]="period"
+		[loading]="loading"
+		keyExpr="id"
+		[refreshButtonConfig]="{ callback: refreshCalls }"
+		(periodChange)="onPeriodChange($event)"
+		(dgInstance)="onDgInstance($event)"
+	></ets-dx-data-grid-extended>
+
+	@if (currentAudioUrl) {
+		<div class="player fixed bottom-4 left-4 right-4 z-50 max-w-2xl mx-auto">
+			<ets-html-audio-player
+				[autoplayWhenReady]="autoplayWhenReady"
+				[audioUrl]="currentAudioUrl"
+				[callInfo]="currentCallInfo"
+				[callId]="currentPlayingId"
+				[callTitle]="getCurrentCallTitle()"
+				[callLinkHref]="getCallLinkHref()"
+				[scrollToCallFn]="scrollToCall"
+				[navigateToPreviousFn]="navigateToPreviousCall"
+				[navigateToNextFn]="navigateToNextCall"
+				[hasPrevious]="hasPreviousCall()"
+				[hasNext]="hasNextCall()"
+				(playStarted)="onPlayerStarted()"
+				(playStopped)="onPlayerStopped()"
+			></ets-html-audio-player>
+		</div>
+	}
+</div>
+
+<ng-template #playCellTpl let-row let-isRowPlaying="isRowPlaying">
+	@if (row?.linkRecord) {
+		<button
+			type="button"
+			class="p-1 rounded hover:bg-gray-200"
+			(click)="onPlayClick(row)"
+			[title]="isRowPlaying(row) ? 'Пауза' : 'Прослушать'"
+		>
+			@if (isRowPlaying(row)) {
+				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+					<path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/>
+				</svg>
+			} @else {
+				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+					<path d="M8 5v14l11-7z"/>
+				</svg>
+			}
+		</button>
+	}
+</ng-template>

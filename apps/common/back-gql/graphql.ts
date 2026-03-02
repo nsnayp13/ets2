@@ -51,6 +51,7 @@ export type AccountDetail = {
   complexEnabled: Scalars['Boolean']['output'];
   email: Scalars['String']['output'];
   id: Scalars['Int']['output'];
+  loyaltyEnabled: Scalars['Boolean']['output'];
   minOrderSum: Scalars['Float']['output'];
 };
 
@@ -378,6 +379,12 @@ export type Alternative = {
   stockType?: Maybe<StockType>;
 };
 
+export type BasketAddedOutput = {
+  __typename?: 'BasketAddedOutput';
+  accountId: Scalars['Int']['output'];
+  basket: BasketModel;
+};
+
 export type BasketItemAddedOutput = {
   __typename?: 'BasketItemAddedOutput';
   accountId: Scalars['Int']['output'];
@@ -422,6 +429,12 @@ export type BasketModel = {
   title?: Maybe<Scalars['String']['output']>;
   /** Видимость корзины для пользователя */
   visible?: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type BasketRemovedOutput = {
+  __typename?: 'BasketRemovedOutput';
+  accountId: Scalars['Int']['output'];
+  basketId: Scalars['Int']['output'];
 };
 
 export type BrandFilterInput = {
@@ -504,6 +517,8 @@ export type CallOutput = {
   mango?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
   phoneNumber?: Maybe<Scalars['String']['output']>;
+  provider?: Maybe<CallProviderOutput>;
+  providerId?: Maybe<Scalars['Int']['output']>;
   transcribe?: Maybe<Scalars['String']['output']>;
   user?: Maybe<UserOutput>;
   userId?: Maybe<Scalars['Int']['output']>;
@@ -1429,6 +1444,12 @@ export type KitWithQnt = {
   stockType?: Maybe<StockType>;
 };
 
+export type LoyaltyAccountCtx = {
+  __typename?: 'LoyaltyAccountCtx';
+  availablePoints: Scalars['Float']['output'];
+  hasLoyalty: Scalars['Boolean']['output'];
+};
+
 export type LoyaltyBrandRateCreateNestedInput = {
   brandId: Scalars['Int']['input'];
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -1695,6 +1716,7 @@ export type Mutation = {
   addItemToBasket: Scalars['Boolean']['output'];
   addOfferRequestItem: OfferRequestItemOutput;
   basketAddItem: ItemModel;
+  basketDelete: Scalars['Boolean']['output'];
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem?: Maybe<ItemModel>;
   callUpdate: CallOutput;
@@ -1796,6 +1818,11 @@ export type MutationBasketAddItemArgs = {
   offerId: Scalars['Float']['input'];
   price: Scalars['Float']['input'];
   qty: Scalars['Float']['input'];
+};
+
+
+export type MutationBasketDeleteArgs = {
+  basketId: Scalars['Float']['input'];
 };
 
 
@@ -2837,6 +2864,8 @@ export type Query = {
   /** Получение списка лояльностей с фильтрацией */
   loyalties: Array<LoyaltyOutput>;
   loyalty?: Maybe<LoyaltyOutput>;
+  /** Контекст бонусной программы для текущего аккаунта (доступные баллы, подключена ли программа) */
+  loyaltyAccountCtx: LoyaltyAccountCtx;
   /** Один продукт лояльности по id для формы редактирования */
   loyaltyProduct?: Maybe<LoyaltyProductOutput>;
   /** Получение продуктов лояльности для аккаунта */
@@ -3617,12 +3646,19 @@ export enum StockType {
 
 export type Subscription = {
   __typename?: 'Subscription';
+  basketAdded: BasketAddedOutput;
   basketItemAdded: BasketItemAddedOutput;
   basketItemRemoved: BasketItemRemovedOutput;
   basketItemUpdated: BasketItemUpdatedOutput;
+  basketRemoved: BasketRemovedOutput;
   offerRequestEvent: OfferRequestEventOutput;
   offerRequestItemChanged: OfferRequestItemChangedOutput;
   offerRequestMessageAdded: OfferRequestMessageOutput;
+};
+
+
+export type SubscriptionBasketAddedArgs = {
+  accountId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -3638,6 +3674,11 @@ export type SubscriptionBasketItemRemovedArgs = {
 
 export type SubscriptionBasketItemUpdatedArgs = {
   basketId?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type SubscriptionBasketRemovedArgs = {
+  accountId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

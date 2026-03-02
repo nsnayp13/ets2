@@ -1,0 +1,15 @@
+.calls-page {
+	min-height: 0;
+}
+
+/* Подсветка строки при переходе по якорю #call-123 */
+:host-context(.calls-page) .row-highlight-anchor,
+.row-highlight-anchor {
+	background-color: rgba(59, 130, 246, 0.2) !important;
+}
+
+.player {
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	border-radius: 8px;
+	background: var(--p-content-background, #fff);
+}

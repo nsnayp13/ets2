@@ -304,9 +304,9 @@ export function createApollo(
 				},
 			},
 			shouldRetry: () => true,
-			retryAttempts: 5,
+			retryAttempts: Infinity,
 			retryWait: async () => {
-				await new Promise(resolve => setTimeout(resolve, 1000));
+				await new Promise(resolve => setTimeout(resolve, 5000));
 			},
 		});
 

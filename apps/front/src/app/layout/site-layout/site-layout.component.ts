@@ -1,14 +1,14 @@
 import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
-import { AccountStore, BasketStore, CitySignalStore } from './stores';
+import { AccountStore, BasketStore, LoyaltyStore, CitySignalStore } from './stores';
 import {
 	AccountHashRoutingService,
 	AccountPersistenceService,
 	AccountRecentService,
 	AccountSubscriptionService,
 } from './services';
-import { HeaderComponent } from './components';
+import { HeaderComponent, WebsocketConnectionStripComponent } from './components';
 import { CityModalComponent } from '../../shared/components/city-modal/city-modal.component';
 
 /**
@@ -33,10 +33,11 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 @Component({
 	selector: 'ets-site-layout',
 	standalone: true,
-	imports: [RouterOutlet, HeaderComponent, CityModalComponent],
+	imports: [RouterOutlet, HeaderComponent, CityModalComponent, WebsocketConnectionStripComponent],
 	providers: [
 		AccountStore,
 		BasketStore,
+		LoyaltyStore,
 		AccountPersistenceService,
 		AccountRecentService,
 		AccountSubscriptionService,
@@ -56,6 +57,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 					<router-outlet />
 				</div>
 			</main>
+			<ets-websocket-connection-strip />
 		</div>
 	`,
 	styles: [

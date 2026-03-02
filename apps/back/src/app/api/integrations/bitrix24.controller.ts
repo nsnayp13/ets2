@@ -28,14 +28,15 @@ export class Bitrix24Controller {
 
 			const event = (body.event || '').toUpperCase();
 
-			if (event === 'ONCRMDEALUPDATE') {
-				await this.bitrixChatQueue.add(
-					BITRIX_CHAT_JOBS.REFUND_DEAL_STAGE_CHANGED,
-					body,
-					{ removeOnComplete: { count: 100 }, removeOnFail: { count: 50 } },
-				);
-				this.logger.log(`Deal update event sent to BITRIX_CHAT queue`);
-			}
+			// Пока отключено: dealId и сумма проставляются при создании чата (createDealAndChat).
+			// if (event === 'ONCRMDEALUPDATE') {
+			// 	await this.bitrixChatQueue.add(
+			// 		BITRIX_CHAT_JOBS.REFUND_DEAL_STAGE_CHANGED,
+			// 		body,
+			// 		{ removeOnComplete: { count: 100 }, removeOnFail: { count: 50 } },
+			// 	);
+			// 	this.logger.log(`Deal update event sent to BITRIX_CHAT queue`);
+			// }
 
 			await this.bitrixQueue.add(BITRIX_JOBS.WEBHOOK_EVENT, body, {
 				removeOnComplete: { count: 100 },
@@ -143,6 +144,52 @@ export class Bitrix24Controller {
 		} catch (error) {
 			this.logger.error('Ошибка OAuth callback:', error);
 			return { success: false, message: 'Ошибка авторизации' };
+		}
+	}
+
+	@Get('events')
+	@ApiOperation({ summary: 'Список подписок на события Bitrix24 (event.get)' })
+	@ApiResponse({ status: 200, description: 'Массив { event, handler }' })
+	async getEvents(): Promise<{ success: boolean; events: Array<{ event: string; handler: string }> }> {
+		try {
+			const events = await this.bitrixService.getEventHandlers();
+			return {
+				success: true,
+				events: events.map((e) => ({ event: e.event, handler: e.handler })),
+			};
+		} catch (error) {
+			this.logger.error('Error getting Bitrix events:', error);
+			return { success: false, events: [] };
+		}
+	}
+
+	@Post('events/unbind')
+	@ApiOperation({ summary: 'Удалить подписку на событие (event.unbind)' })
+	@ApiResponse({ status: 200, description: 'Подписка снята' })
+	async unbindEvent(
+		@Body('event') event: string,
+		@Body('handler') handler?: string,
+	): Promise<{ success: boolean; message: string }> {
+		try {
+			const appUrl = this.coreConfig.appUrl.replace(/\/+$/, '');
+			const handlerUrl =
+				handler ??
+				(event?.toUpperCase() === 'ONCRMDEALUPDATE'
+					? `${appUrl}/api/integrations/bitrix24/webhook`
+					 : undefined);
+			if (!event || !handlerUrl) {
+				return {
+					success: false,
+					message: 'Укажите event и при необходимости handler (для ONCRMDEALUPDATE подставится наш webhook)',
+				};
+			}
+			await this.bitrixService.unbindEvent(event.trim(), handlerUrl);
+			this.logger.log(`Unbound event: ${event}, handler: ${handlerUrl}`);
+			return { success: true, message: `Подписка ${event} снята` };
+		} catch (error) {
+			const msg = error instanceof Error ? error.message : String(error);
+			this.logger.error('Error unbinding Bitrix event:', error);
+			return { success: false, message: msg };
 		}
 	}
 

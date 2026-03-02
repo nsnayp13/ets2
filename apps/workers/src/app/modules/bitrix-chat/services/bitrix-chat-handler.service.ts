@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Job, Queue } from 'bullmq';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
+import { BULL_QUEUES } from '@ets/config';
+import { BITRIX_CHAT_JOBS } from '@ets/config';
 import { RefundRequestBitrixService } from '@ets/service';
 
 @Injectable()
@@ -10,6 +13,7 @@ export class BitrixChatHandlerService {
 	constructor(
 		private readonly em: EntityManager,
 		private readonly refundBitrixService: RefundRequestBitrixService,
+		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
 	@CreateRequestContext()
@@ -17,7 +21,13 @@ export class BitrixChatHandlerService {
 		const { refundRequestId } = job.data;
 		await job.log(`Creating chat for refund request ${refundRequestId}`);
 		const result = await this.refundBitrixService.createDealAndChat(refundRequestId);
-		await job.log(`Created chat ${result.chatId} (deal will be linked when Bitrix deal title contains #rr${refundRequestId})`);
+		const dealInfo =
+			result.imopenlinesLeadCreate && !('skipped' in result.imopenlinesLeadCreate) && result.imopenlinesLeadCreate.dealId
+				? `, deal ${result.imopenlinesLeadCreate.dealId} linked, OPPORTUNITY set`
+				: '';
+		await job.log(`Created chat ${result.chatId}${dealInfo}`);
+		const leadCreate = result.imopenlinesLeadCreate;
+		await job.log(`imopenlines.crm.lead.create: ${JSON.stringify(leadCreate)}`);
 	}
 
 	@CreateRequestContext()
@@ -32,7 +42,18 @@ export class BitrixChatHandlerService {
 	async processIncoming(job: Job): Promise<void> {
 		const payload = job.data;
 		await job.log(`Processing incoming message from Bitrix`);
-		await this.refundBitrixService.processIncomingMessage(payload);
+		const downloadJobs = await this.refundBitrixService.processIncomingMessage(payload);
+		if (downloadJobs.length > 0) {
+			for (const d of downloadJobs) {
+				await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.DOWNLOAD_ATTACHMENT_FROM_BITRIX, {
+					fileUrl: d.fileUrl,
+					fileName: d.fileName,
+					refundRequestId: d.refundRequestId,
+					messageId: d.messageId,
+				});
+			}
+			await job.log(`Queued ${downloadJobs.length} attachment(s) for download`);
+		}
 		await job.log(`Incoming message processed`);
 	}
 

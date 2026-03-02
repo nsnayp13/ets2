@@ -1233,15 +1233,99 @@ export class BitrixService {
 	}
 
 	/**
-	 * Создаёт лид по диалогу открытой линии и привязывает чат к этому лиду.
-	 * CHAT_ID — внутренний ID чата в Битрикс24 (из ответа imconnector.send.messages).
-	 * @see https://apidocs.bitrix24.ru/api-reference/imopenlines/openlines/sessions/imopenlines-crm-lead-create.html
+	 * Берёт диалог на себя (текущий пользователь становится оператором этой сессии).
+	 * Вызов перед createLeadFromOpenLineChat может устранить ERROR_USER_NOT_OPERATOR.
+	 * @see https://apidocs.bitrix24.ru/api-reference/imopenlines/openlines/operators/imopenlines-operator-answer.html
 	 */
-	async createLeadFromOpenLineChat(chatId: number): Promise<boolean> {
-		const result = await this.restCall<boolean>('imopenlines.crm.lead.create', {
+	async operatorAnswer(chatId: number): Promise<boolean> {
+		const result = await this.restCall<boolean>('imopenlines.operator.answer', {
 			CHAT_ID: chatId,
 		});
 		return result === true;
+	}
+
+	/**
+	 * Создаёт лид по диалогу открытой линии и привязывает чат к этому лиду.
+	 * CHAT_ID — внутренний ID чата в Битрикс24 (из ответа imconnector.send.messages).
+	 * Возвращает { success, leadId?, rawCrmLeadCreateResult, rawDialogGetResult? } — сырые ответы для лога.
+	 * @see https://apidocs.bitrix24.ru/api-reference/imopenlines/openlines/sessions/imopenlines-crm-lead-create.html
+	 */
+	async createLeadFromOpenLineChat(chatId: number): Promise<{
+		success: boolean;
+		leadId?: number;
+		dealId?: number;
+		rawCrmLeadCreateResult: unknown;
+		rawDialogGetResult?: Record<string, unknown> | null;
+	}> {
+		const result = await this.restCall<unknown>('imopenlines.crm.lead.create', {
+			CHAT_ID: chatId,
+		});
+		const success = result === true || (typeof result === 'number' && result > 0);
+		let leadId: number | undefined;
+		let dealId: number | undefined;
+		let rawDialogGetResult: Record<string, unknown> | null | undefined;
+		if (typeof result === 'number' && result > 0) {
+			leadId = result;
+		}
+		if (success) {
+			const dialogResult = await this.getLeadIdAndRawDialogByOpenLineChatId(chatId);
+			if (leadId == null) leadId = dialogResult.leadId;
+			dealId = dialogResult.dealId;
+			rawDialogGetResult = dialogResult.rawDialog;
+		}
+		return { success, leadId, dealId, rawCrmLeadCreateResult: result, rawDialogGetResult };
+	}
+
+	/**
+	 * Получает информацию о диалоге открытой линии. После создания лида из чата в ответе может быть ENTITY_ID (id лида).
+	 * @see https://apidocs.bitrix24.ru/api-reference/imopenlines/openlines/sessions/imopenlines-dialog-get.html
+	 */
+	async getOpenLineDialog(chatId: number): Promise<Record<string, unknown> | null> {
+		try {
+			const result = await this.restCall<Record<string, unknown>>('imopenlines.dialog.get', {
+				CHAT_ID: chatId,
+			});
+			return result && typeof result === 'object' ? result : null;
+		} catch {
+			return null;
+		}
+	}
+
+	/**
+	 * Парсит entity_data_2 из ответа imopenlines.dialog.get.
+	 * Формат: "LEAD|0|COMPANY|0|CONTACT|24536|DEAL|116834" → пары TYPE|ID.
+	 */
+	private parseEntityData2(entityData2: unknown): { leadId?: number; dealId?: number } {
+		const str = typeof entityData2 === 'string' ? entityData2 : '';
+		const parts = str.split('|');
+		const result: { leadId?: number; dealId?: number } = {};
+		for (let i = 0; i + 1 < parts.length; i += 2) {
+			const type = (parts[i] ?? '').toUpperCase();
+			const id = parseInt(parts[i + 1] ?? '', 10);
+			if (Number.isNaN(id)) continue;
+			if (type === 'LEAD' && id > 0) result.leadId = id;
+			if (type === 'DEAL' && id > 0) result.dealId = id;
+		}
+		return result;
+	}
+
+	/** Извлекает ID лида и сделки из диалога открытой линии, возвращает сырой ответ dialog.get для лога. */
+	private async getLeadIdAndRawDialogByOpenLineChatId(
+		chatId: number,
+	): Promise<{ leadId?: number; dealId?: number; rawDialog: Record<string, unknown> | null }> {
+		const dialog = await this.getOpenLineDialog(chatId);
+		if (!dialog) return { rawDialog: null };
+		const entityType = dialog.ENTITY_TYPE ?? dialog.entityType;
+		const entityId = dialog.ENTITY_ID ?? dialog.entityId;
+		let leadId: number | undefined;
+		if (String(entityType).toUpperCase() === 'LEAD' && entityId != null) {
+			const n = Number(entityId);
+			leadId = Number.isNaN(n) ? undefined : n;
+		}
+		const fromEntityData2 = this.parseEntityData2(dialog.entity_data_2 ?? dialog.ENTITY_DATA_2);
+		if (fromEntityData2.leadId != null) leadId = fromEntityData2.leadId;
+		const dealId = fromEntityData2.dealId;
+		return { leadId, dealId, rawDialog: dialog };
 	}
 
 	async sendConnectorDeliveryStatus(params: {
@@ -1279,6 +1363,38 @@ export class BitrixService {
 			event,
 			handler: handlerUrl,
 		});
+	}
+
+	/**
+	 * Список зарегистрированных обработчиков событий (подписок на вебхуки).
+	 * @see https://apidocs.bitrix24.ru/api-reference/events/event-get.html
+	 */
+	async getEventHandlers(): Promise<Array<{ event: string; handler: string; auth_type?: number }>> {
+		const result = await this.restCall<any>('event.get');
+		return Array.isArray(result) ? result : [];
+	}
+
+	/**
+	 * Удалить подписку на событие (обработчик вебхука).
+	 * @param event — имя события, например ONCRMDEALUPDATE
+	 * @param handler — полный URL обработчика, как при event.bind
+	 * @see https://apidocs.bitrix24.ru/api-reference/events/event-unbind.html
+	 */
+	async unbindEvent(event: string, handler: string): Promise<boolean> {
+		const result = await this.restCall<boolean>('event.unbind', { event, handler });
+		return result === true;
+	}
+
+	/**
+	 * Возвращает пользователя Bitrix24, от имени которого выполняются REST-запросы (владелец токена).
+	 */
+	async getCurrentUser(): Promise<{ ID: string; NAME?: string; LAST_NAME?: string; EMAIL?: string } | null> {
+		try {
+			const u = await this.restCall<any>('user.current');
+			return u && u.ID != null ? { ID: String(u.ID), NAME: u.NAME, LAST_NAME: u.LAST_NAME, EMAIL: u.EMAIL } : null;
+		} catch {
+			return null;
+		}
 	}
 
 	/**

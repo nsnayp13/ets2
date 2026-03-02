@@ -1565,6 +1565,36 @@
         ]
       }
     },
+    "/api/integrations/bitrix24/events": {
+      "get": {
+        "operationId": "Bitrix24Controller_getEvents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Массив { event, handler }"
+          }
+        },
+        "summary": "Список подписок на события Bitrix24 (event.get)",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
+    "/api/integrations/bitrix24/events/unbind": {
+      "post": {
+        "operationId": "Bitrix24Controller_unbindEvent",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Подписка снята"
+          }
+        },
+        "summary": "Удалить подписку на событие (event.unbind)",
+        "tags": [
+          "Bitrix24 Integration"
+        ]
+      }
+    },
     "/api/integrations/bitrix24/setup-refund-connector": {
       "post": {
         "operationId": "Bitrix24Controller_setupRefundConnector",

@@ -5,8 +5,10 @@ import {
 	WINTERRA_JOBS,
 	isExcludedPhoneNumber,
 	isInternalPhoneNumber,
+	isMegafonFunnel9Line,
 	BITRIX_DEAL_SOURCE_FUNNEL14_LINK,
 	COMPANY_FORM_BASE_URL,
+	BitrixDealCategory,
 } from '@ets/config';
 import { Logger } from '@nestjs/common';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
@@ -63,8 +65,19 @@ export class CallProcessor extends WorkerHost {
 					`[MEGAFON] ПРОПУСК: номер ${result.phoneNumber} внутренний, пропускаем Bitrix`,
 				);
 			} else {
+				// Линия Авито (79250287580) → воронка 9 (Авито), остальные звонки Мегафон → воронка 14
+				const funnelId = isMegafonFunnel9Line(result.phoneEts)
+					? BitrixDealCategory.MAIN_SALES
+					: 14;
+				if (funnelId === BitrixDealCategory.MAIN_SALES) {
+					await job.log(
+						`[MEGAFON] Линия Авито ${result.phoneEts} → создание сделки в воронке 9 (Авито)`,
+					);
+				}
 				// Сначала проверяем условия и создаем сделку (если нужно)
-				const dealId = await this.checkAndCreateDealForUnknownPhone(result, job);
+				const dealId = await this.checkAndCreateDealForUnknownPhone(result, job, {
+					funnelId,
+				});
 
 				// Затем создаем звонок в Bitrix и привязываем к сделке (если есть)
 				await this.bitrixCallHandler.sendCallToBitrix(result.id, job, dealId);
@@ -147,10 +160,12 @@ export class CallProcessor extends WorkerHost {
 	/**
 	 * Проверяет условия и создает сделку для неизвестного номера
 	 * Возвращает dealId если сделка создана, иначе null
+	 * @param options.funnelId - ID воронки Bitrix (по умолчанию 14); для линии Авито (79250287580) передаётся 9 (воронка Авито)
 	 */
 	private async checkAndCreateDealForUnknownPhone(
 		result: CallEntity,
 		job: Job,
+		options?: { funnelId?: number },
 	): Promise<string | null> {
 		if (!result || !result.phoneNumber) {
 			return null;
@@ -212,12 +227,16 @@ export class CallProcessor extends WorkerHost {
 		}
 
 		// Все условия совпали - создаем сделку сразу (без очереди)
-		await job.log(`[DEAL_CHECK] ✓ Условия воронки 14 выполнены, создаем сделку`);
+		const funnelId = options?.funnelId ?? 14;
+		await job.log(
+			`[DEAL_CHECK] ✓ Условия выполнены, создаем сделку в воронке ${funnelId}`,
+		);
 
 		const dealId = await this.bitrixCallHandler.createDealIfNeeded(
 			result.id,
 			job,
 			decision.sourceFields,
+			funnelId,
 		);
 		return dealId;
 	}

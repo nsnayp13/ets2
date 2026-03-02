@@ -20,14 +20,21 @@ export class BitrixLeadHandlerService {
 
 	/**
 	 * Создает сделку в Битрикс24 из регистрации на сайте
+	 * ОТКЛЮЧЕНО: заявки «Регистрация на сайте - <номер>» создавать не нужно
 	 */
 	@CreateRequestContext()
 	async createLeadFromRegistration(data: { accountId: number }): Promise<void> {
 		const { accountId } = data;
 
 		try {
-			this.logger.log(`Creating Bitrix24 deal for account ${accountId}`);
+			// ОТКЛЮЧЕНО: такие заявки создавать не нужно
+			this.logger.log(
+				`[ОТКЛЮЧЕНО] Создание сделки "Регистрация на сайте" для account ${accountId} пропущено`,
+			);
+			return;
 
+			// Закомментировано: заявки «Регистрация на сайте - <номер>» создавать не нужно
+			/*
 			const account = await this.em.getRepository(AccountEntity).findOne(accountId, {
 				populate: ['branch'],
 			});
@@ -40,7 +47,6 @@ export class BitrixLeadHandlerService {
 			const email = account.email;
 			const phone = account.phone;
 
-			// Находим или создаем контакт
 			let contactId: string | null = null;
 
 			if (phone) {
@@ -73,7 +79,6 @@ export class BitrixLeadHandlerService {
 				}
 			}
 
-			// Создаем сделку
 			const dealFields: any = {
 				TITLE: `Регистрация на сайте - ${phone || email || accountId}`,
 				CATEGORY_ID: 1,
@@ -105,7 +110,6 @@ export class BitrixLeadHandlerService {
 			const dealId = String(result.result);
 			this.logger.log(`Successfully created deal ${dealId} for account ${accountId}`);
 
-			// Сохраняем dealId в Account.bitrixInfo.dealId
 			if (!account.bitrixInfo) {
 				account.bitrixInfo = {};
 			}
@@ -113,10 +117,10 @@ export class BitrixLeadHandlerService {
 			await this.em.persistAndFlush(account);
 			this.logger.log(`Saved dealId ${dealId} to Account.bitrixInfo.dealId`);
 
-			// Находим все звонки с номером телефона из Account
 			if (phone) {
 				await this.linkCallsToDeal(phone, dealId, accountId);
 			}
+			*/
 		} catch (error) {
 			this.logger.error(`Error creating lead from registration:`, error);
 			throw error;

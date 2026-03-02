@@ -241,12 +241,14 @@ export class BitrixCallHandlerService {
 	 * @param callId - ID звонка
 	 * @param job - Job объект для логирования
 	 * @param sourceFields - опциональные поля источника (UF_CRM_1765188062323, UF_CRM_1759840409223) при связи по номеру
+	 * @param funnelId - ID воронки Bitrix (по умолчанию 14; 9 — воронка Авито для линии Мегафон Авито 79250287580)
 	 */
 	@CreateRequestContext()
 	async createDealIfNeeded(
 		callId: string,
 		job: Job,
 		sourceFields?: Record<string, unknown>,
+		funnelId: number = 14,
 	): Promise<string | null> {
 		try {
 			await job.log(`[DEAL_CREATE] Создание сделки для звонка: callId=${callId}`);
@@ -303,6 +305,7 @@ export class BitrixCallHandlerService {
 				callEntity,
 				job,
 				sourceFields,
+				funnelId,
 			);
 
 			if (dealId) {
@@ -785,9 +788,10 @@ export class BitrixCallHandlerService {
 	}
 
 	/**
-	 * Создает сделку для номера телефона в воронке 14
+	 * Создает сделку для номера телефона в указанной воронке
 	 * Вызывается только если для номера еще нет сделки
 	 * @param sourceFields - при связи по номеру (account/contact): UF_CRM_1765188062323=540 и UF_CRM_1759840409223=ссылка на форму
+	 * @param funnelId - воронка Bitrix (14 по умолчанию; 9 — воронка Авито для линии Мегафон Авито 79250287580)
 	 */
 	private async createDealForPhone(
 		contactId: string,
@@ -798,12 +802,19 @@ export class BitrixCallHandlerService {
 		callEntity: CallEntity,
 		job: Job,
 		sourceFields?: Record<string, unknown>,
+		funnelId: number = 14,
 	): Promise<string | null> {
-		const funnelId = 14; // Воронка 14 для звонков
 		await job.log(`[BITRIX] Создание сделки в воронке ${funnelId}...`);
 
-		// Определяем стадию: если call.user.bitrixId есть то C14:PREPARATION иначе C14:NEW
-		const stageId = callEntity.user?.bitrixId ? 'C14:PREPARATION' : 'C14:NEW';
+		// Стадия: для воронки 9 (Авито) — C9:NEW / C9:PREPARATION, для 14 — C14:NEW / C14:PREPARATION
+		const stageId =
+			funnelId === 9
+				? callEntity.user?.bitrixId
+					? 'C9:PREPARATION'
+					: 'C9:NEW'
+				: callEntity.user?.bitrixId
+					? 'C14:PREPARATION'
+					: 'C14:NEW';
 		await job.log(
 			`[BITRIX] Стадия: ${stageId} (user.bitrixId: ${callEntity.user?.bitrixId || 'нет'})`,
 		);

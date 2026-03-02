@@ -35,3 +35,28 @@ export function isInternalPhoneNumber(phoneNumber: string): boolean {
 	// Если цифр меньше 11 - это внутренний звонок
 	return digitsOnly.length < 11;
 }
+
+/**
+ * Номер линии Мегафон — Авито (79250287580).
+ * При звонках на этот номер сделка создаётся в воронке 9 (воронка Авито).
+ */
+export const MEGAFON_FUNNEL9_LINE_NUMBER = '79250287580';
+
+/**
+ * Нормализует номер до 11 цифр (7XXXXXXXXXX) для сравнения
+ */
+function normalizePhoneForCompare(value: string | undefined): string {
+	if (!value) return '';
+	const digits = value.replace(/\D/g, '');
+	if (digits.length === 10 && digits.startsWith('9')) return '7' + digits;
+	if (digits.length === 11 && digits.startsWith('7')) return digits;
+	return digits;
+}
+
+/**
+ * Проверяет, является ли номер нашей линии Мегафон — Авито (звонки на этот номер → сделка в воронке 9, воронка Авито).
+ * @param phoneEts - Номер линии (telnum из payload Мегафон)
+ */
+export function isMegafonFunnel9Line(phoneEts: string | undefined): boolean {
+	return normalizePhoneForCompare(phoneEts) === MEGAFON_FUNNEL9_LINE_NUMBER;
+}

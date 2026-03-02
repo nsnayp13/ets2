@@ -17,6 +17,8 @@ export enum BitrixDealCategory {
 	ORDERS = 18,
 	/** Воронка перемещений товаров (dash_ora_product_move) */
 	MOVES = 24,
+	/** Воронка ПДЗ (dash_pdz) */
+	PDZ = 28,
 	/** Воронка заявок на возврат */
 	REFUND_REQUESTS = 30,
 }

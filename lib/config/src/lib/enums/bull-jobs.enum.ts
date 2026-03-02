@@ -25,6 +25,8 @@ export enum BITRIX_JOBS {
 	PROCESS_ORDERS = 'PROCESS_ORDERS',
 	/** Обработка перемещений из dash_ora_product_move для создания/обновления сделок в воронке 24 */
 	PROCESS_MOVES = 'PROCESS_MOVES',
+	/** Обработка ПДЗ из dash_pdz для создания/обновления сделок в воронке 28 */
+	PROCESS_PDZ = 'PROCESS_PDZ',
 }
 
 export enum BITRIX_CHAT_JOBS {

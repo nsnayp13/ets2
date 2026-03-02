@@ -148,6 +148,23 @@ export class CronService implements OnApplicationBootstrap {
 		}
 	}
 
+	@Cron(CronExpression.EVERY_5_MINUTES)
+	async processPdz() {
+		try {
+			this.logger.log('Добавление задачи обработки ПДЗ (воронка 28) в очередь');
+			await this.bitrixQueue.add(
+				BITRIX_JOBS.PROCESS_PDZ,
+				{},
+				{
+					removeOnComplete: { count: 10 },
+				},
+			);
+			this.logger.log('Задача обработки ПДЗ добавлена в очередь');
+		} catch (error) {
+			this.logger.error('Ошибка при добавлении задачи обработки ПДЗ:', error);
+		}
+	}
+
 	/** Обновление материализованного представления наличия: 10:00 и 16:00 */
 	@Cron('0 10,16 * * *')
 	@CreateRequestContext()

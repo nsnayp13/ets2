@@ -5,11 +5,12 @@ export type PromotionSummaryMapper = (summary: SaleSummary[]) => Record<string, 
 
 /** Реестр мапперов. Добавление новой акции с уникальной логикой = новый маппер здесь. */
 export const promotionMappers: Record<string, PromotionSummaryMapper> = {
-	/** Максимум Сцепления: бонус за каждые полные 100k, порог 100k (ниже порога — 0) */
+	/** Максимум Сцепления: бонус за каждые 100k; сумма докручивается вверх до ближайших 100k, порог 100k (ниже порога — 0) */
 	wirksamClutchBonus: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		const rows = summary.map(s => {
 			const sum = s.sum ?? 0;
-			const full100k = Math.floor(sum / 100_000);
+			// Округление вверх до ближайших 100 000 (как в условиях акции)
+			const full100k = sum < 100_000 ? 0 : Math.ceil(sum / 100_000);
 			const sumWin = full100k >= 1 ? full100k * 2_000 : 0;
 			return {
 				authorId: s.authorId ?? null,

@@ -118,6 +118,8 @@ import { ClientPotentialQueryEntity } from './client-potential-query/client-pote
 import { ClientAnalysEntity } from './client-analys/client-analys.entity';
 import { DashOraProductMoveStatusEntity } from './dash-ora-product-move/dash-ora-product-move-status.entity';
 import { DashOraProductMoveEntity } from './dash-ora-product-move/dash-ora-product-move.entity';
+import { DashPdzStatusEntity } from './dash-pdz/dash-pdz-status.entity';
+import { DashPdzEntity } from './dash-pdz/dash-pdz.entity';
 import { UserAccessDivisionEntity } from './user/user-access-division.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
@@ -241,5 +243,7 @@ export const ALL_ENTITIES = [
 	ClientAnalysEntity,
 	DashOraProductMoveStatusEntity,
 	DashOraProductMoveEntity,
+	DashPdzStatusEntity,
+	DashPdzEntity,
 	UserAccessDivisionEntity,
 ];

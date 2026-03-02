@@ -138,7 +138,7 @@ RefundRequestChatMessageEntity
       - chat.name = "Возврат №{id}"
       - user.id = String(customer.id)
       - message.text = "Заявка на возврат №{id} создана. Документ: {documentNumber}"
-      - message.disable_crm = 'Y' (не создавать дубль-лид)
+      - (раньше был disable_crm: 'Y' — отключал автопривязку к CRM; убран, чтобы Bitrix корректно связывал чат с лидом/сделкой)
    d) Сохраняет chatId (uuid) в RefundRequestEntity.bitrix.chatId
 ```
 

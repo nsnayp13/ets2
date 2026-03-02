@@ -15,6 +15,9 @@ import { SendRefundRequestChatMessageInput } from './model/send-refund-request-c
 import { FileOutput } from '../file/model/file.output';
 import { FileOutputMapper } from '../file/mappers/file-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS } from '@ets/config';
 
 @Resolver()
 @UseGuards(AuthGuard)
@@ -22,6 +25,7 @@ export class RefundRequestChatResolver {
 	constructor(
 		private readonly chatService: RefundRequestChatMessageService,
 		private readonly refundRequestService: RefundRequestService,
+		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
 	@Query(() => [RefundRequestChatMessageOutput])
@@ -63,6 +67,12 @@ export class RefundRequestChatResolver {
 			userId: account.id,
 			fileIds: input.fileIds ?? null,
 		});
+
+		await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.SEND_MESSAGE_TO_BITRIX, {
+			messageId: message.id,
+			refundRequestId: input.refundRequestId,
+		});
+
 		return {
 			id: message.id,
 			refundRequestId: input.refundRequestId,

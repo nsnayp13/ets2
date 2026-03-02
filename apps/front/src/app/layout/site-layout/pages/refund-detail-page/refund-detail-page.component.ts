@@ -1,7 +1,9 @@
-import { Component, inject, signal, computed } from '@angular/core';
+import { Component, inject, signal, computed, OnInit, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Apollo } from 'apollo-angular';
+import { filter, switchMap } from 'rxjs';
 import {
 	GET_REFUND_REQUEST_BY_KEY,
 	GET_REFUND_REQUEST_PRODUCTS,
@@ -147,10 +149,11 @@ export interface RefundRequestProductLine {
 		</div>
 	`,
 })
-export class RefundDetailPageComponent {
+export class RefundDetailPageComponent implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 	private readonly apollo = inject(Apollo);
 	private readonly authService = inject(AuthenticationService);
+	private readonly destroyRef = inject(DestroyRef);
 
 	readonly refund = signal<RefundRequestDetail | null>(null);
 	readonly products = signal<RefundRequestProductLine[]>([]);
@@ -168,20 +171,33 @@ export class RefundDetailPageComponent {
 		return 'bg-gray-100 text-gray-800';
 	});
 
-	constructor() {
-		const key = this.route.snapshot.paramMap.get('key');
-		if (!key?.trim()) {
-			this.loading.set(false);
-			this.error.set('Некорректная ссылка на заявку');
-			return;
-		}
-		this.apollo
-			.watchQuery<{ refundRequestByKey: RefundRequestDetail | null }>({
-				query: GET_REFUND_REQUEST_BY_KEY,
-				variables: { key: key.trim() },
-				fetchPolicy: 'network-only',
-			})
-			.valueChanges.subscribe({
+	ngOnInit(): void {
+		this.route.paramMap
+			.pipe(
+				takeUntilDestroyed(this.destroyRef),
+				filter(params => {
+					const key = params.get('key')?.trim();
+					if (!key) {
+						this.loading.set(false);
+						this.error.set('Некорректная ссылка на заявку');
+						return false;
+					}
+					return true;
+				}),
+				switchMap(params => {
+					const key = params.get('key')!.trim();
+					this.loading.set(true);
+					this.error.set(null);
+					this.refund.set(null);
+					this.products.set([]);
+					return this.apollo.watchQuery<{ refundRequestByKey: RefundRequestDetail | null }>({
+						query: GET_REFUND_REQUEST_BY_KEY,
+						variables: { key },
+						fetchPolicy: 'network-only',
+					}).valueChanges;
+				}),
+			)
+			.subscribe({
 				next: res => {
 					this.loading.set(false);
 					const data = res.data?.refundRequestByKey;

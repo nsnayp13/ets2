@@ -417,6 +417,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		BullModule.registerQueue({
 			name: BULL_QUEUES.CLIENT_ANALYS,
 		}),
+		BullModule.registerQueue({
+			name: BULL_QUEUES.BITRIX_CHAT,
+		}),
 		CacheModule.register(),
 		Bitrix24Module,
 	],

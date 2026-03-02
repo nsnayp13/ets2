@@ -29,6 +29,7 @@ import { PriceUploadModule } from './modules/price-upload/price-upload.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { Worker1cModule } from './modules/worker-1c/worker-1c.module';
 import { WorkerAvitoModule } from './modules/worker-avito/worker-avito.module';
+import { BitrixChatModule } from './modules/bitrix-chat/bitrix-chat.module';
 import { MODULE_NAMES } from './enums/module-names.enum';
 import { CronModule } from './modules/_cron/cron.module';
 
@@ -110,6 +111,10 @@ export class AppModule {
 			[MODULE_NAMES.BITRIX]: {
 				class: BitrixModule,
 				queues: [BULL_QUEUES.BITRIX],
+			},
+			[MODULE_NAMES.BITRIX_CHAT]: {
+				class: BitrixChatModule,
+				queues: [BULL_QUEUES.BITRIX_CHAT],
 			},
 			[MODULE_NAMES.CRON]: {
 				class: CronModule,

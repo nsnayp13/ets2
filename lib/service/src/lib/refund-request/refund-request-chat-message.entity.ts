@@ -41,6 +41,10 @@ export class RefundRequestChatMessageEntity {
 	@Property({ type: 'integer[]', nullable: true, default: null, fieldName: 'file_ids' })
 	fileIds: number[] | null = null;
 
+	/** ID сообщения в Bitrix Open Lines для дедупликации входящих */
+	@Property({ columnType: 'text', nullable: true, fieldName: 'bitrix_message_id' })
+	bitrixMessageId?: string | null;
+
 	/**
 	 * @deprecated Используйте fileIds (FileEntity). Поле оставлено для совместимости.
 	 */

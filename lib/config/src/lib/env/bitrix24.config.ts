@@ -31,6 +31,14 @@ export class Bitrix24Config {
 		return Number.isNaN(n) ? null : n;
 	})();
 
+	@IsOptional()
+	@IsString()
+	refundConnectorId: string = this.configService.get<string>('BITRIX_REFUND_CONNECTOR_ID') ?? 'ets_refund_connector';
+
+	@IsOptional()
+	@IsString()
+	refundOpenLineId: string = this.configService.get<string>('BITRIX_REFUND_OPEN_LINE_ID') ?? '';
+
 	constructor(private configService: ConfigService<any, true>) {
 		configValidationUtility.validateConfig(this);
 	}

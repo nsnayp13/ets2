@@ -54,4 +54,7 @@ export class RefundRequestEntity {
 
 	@Property({ columnType: 'date', nullable: true })
 	documentOriginDate?: Date;
+
+	@Property({ columnType: 'jsonb', nullable: true, default: null })
+	bitrix?: { dealId?: string; chatId?: string; contactId?: string; leadId?: number } | null;
 }

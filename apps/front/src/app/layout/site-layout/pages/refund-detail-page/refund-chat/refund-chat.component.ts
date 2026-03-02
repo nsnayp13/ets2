@@ -5,6 +5,7 @@ import {
 	ElementRef,
 	inject,
 	input,
+	OnDestroy,
 	OnInit,
 	signal,
 	ViewChild,
@@ -52,7 +53,8 @@ interface PendingFile {
 	styleUrl: './refund-chat.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RefundChatComponent implements OnInit, AfterViewChecked {
+export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy {
+	private static readonly CHAT_REFRESH_INTERVAL_MS = 10_000;
 	private readonly apollo = inject(Apollo);
 	private readonly uploadService = inject(PhotoUploadService);
 
@@ -71,12 +73,24 @@ export class RefundChatComponent implements OnInit, AfterViewChecked {
 	messageText = '';
 
 	private shouldScrollToBottom = false;
+	private refreshIntervalId: ReturnType<typeof setInterval> | null = null;
 
 	@ViewChild('messagesContainer') messagesContainer?: ElementRef<HTMLDivElement>;
 	@ViewChild('fileInput') fileInput?: ElementRef<HTMLInputElement>;
 
 	ngOnInit(): void {
-		this.loadMessages();
+		this.loadMessages(false);
+		this.refreshIntervalId = setInterval(
+			() => this.loadMessages(true),
+			RefundChatComponent.CHAT_REFRESH_INTERVAL_MS,
+		);
+	}
+
+	ngOnDestroy(): void {
+		if (this.refreshIntervalId !== null) {
+			clearInterval(this.refreshIntervalId);
+			this.refreshIntervalId = null;
+		}
 	}
 
 	ngAfterViewChecked(): void {
@@ -86,9 +100,11 @@ export class RefundChatComponent implements OnInit, AfterViewChecked {
 		}
 	}
 
-	loadMessages(): void {
-		this.loading.set(true);
-		this.error.set(null);
+	loadMessages(silent = false): void {
+		if (!silent) {
+			this.loading.set(true);
+			this.error.set(null);
+		}
 		this.apollo
 			.query<{ refundRequestChatMessages: RefundChatMessage[] }>({
 				query: GET_REFUND_CHAT_MESSAGES,
@@ -100,7 +116,7 @@ export class RefundChatComponent implements OnInit, AfterViewChecked {
 					const raw = res.data?.refundRequestChatMessages ?? [];
 					this.messages.set(raw.map(m => ({ ...m, isOwn: m.userType === 'customer' })));
 					this.loading.set(false);
-					this.shouldScrollToBottom = true;
+					if (!silent) this.shouldScrollToBottom = true;
 				},
 				error: err => {
 					this.error.set(err?.message ?? 'Не удалось загрузить сообщения');

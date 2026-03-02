@@ -18,5 +18,6 @@ export enum BULL_QUEUES {
 	ONE_S_OFFERS_PROCESSING = 'ONE_S_OFFERS_PROCESSING',
 	NOTIFICATIONS = 'NOTIFICATIONS',
 	BITRIX = 'BITRIX',
+	BITRIX_CHAT = 'BITRIX_CHAT', // чат открытых линий для заявок на возврат
 	CLIENT_ANALYS = 'CLIENT_ANALYS', // обработка анализа взаимодействия с клиентом
 }

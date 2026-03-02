@@ -27,6 +27,21 @@ export enum BITRIX_JOBS {
 	PROCESS_MOVES = 'PROCESS_MOVES',
 }
 
+export enum BITRIX_CHAT_JOBS {
+	/** Создать сделку в воронке 30 и чат Open Lines при создании заявки на возврат */
+	CREATE_REFUND_DEAL_AND_CHAT = 'CREATE_REFUND_DEAL_AND_CHAT',
+	/** Отправить сообщение из нашей системы в Open Lines Bitrix */
+	SEND_MESSAGE_TO_BITRIX = 'SEND_MESSAGE_TO_BITRIX',
+	/** Обработать входящее сообщение из Bitrix Open Lines (webhook) */
+	INCOMING_MESSAGE_FROM_BITRIX = 'INCOMING_MESSAGE_FROM_BITRIX',
+	/** Обработать изменение стадии сделки в воронке 30 (webhook) */
+	REFUND_DEAL_STAGE_CHANGED = 'REFUND_DEAL_STAGE_CHANGED',
+	/** Отправить вложение в Bitrix (файл из FileEntity) */
+	SEND_ATTACHMENT_TO_BITRIX = 'SEND_ATTACHMENT_TO_BITRIX',
+	/** Скачать вложение из Bitrix и сохранить в FileEntity */
+	DOWNLOAD_ATTACHMENT_FROM_BITRIX = 'DOWNLOAD_ATTACHMENT_FROM_BITRIX',
+}
+
 export enum CALL_JOBS {
 	MANGO_CALL_EVENT = 'MANGO_CALL_EVENT',
 	MANGO_REQUEST_EVENT = 'MANGO_REQUEST_EVENT',

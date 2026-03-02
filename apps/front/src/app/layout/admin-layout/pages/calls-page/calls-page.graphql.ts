@@ -48,6 +48,7 @@ export interface CallRow {
 	duration: number | null;
 	dateCreate: string | null;
 	linkRecord: string | null;
+	linkRecordFullUrl: string | null;
 	userShortName: string | null;
 	providerTitle: string | null;
 	clientCompanyName: string | null;
@@ -76,7 +77,10 @@ export interface GetCallsQueryResult {
 	}>;
 }
 
-export function mapCallToRow(c: GetCallsQueryResult['calls'][0]): CallRow {
+export function mapCallToRow(
+	c: GetCallsQueryResult['calls'][0],
+	getFullUrl: (path: string | null) => string | null,
+): CallRow {
 	return {
 		id: c.id,
 		phoneNumber: c.phoneNumber ?? null,
@@ -84,6 +88,7 @@ export function mapCallToRow(c: GetCallsQueryResult['calls'][0]): CallRow {
 		duration: c.duration ?? null,
 		dateCreate: c.dateCreate ?? null,
 		linkRecord: c.linkRecord ?? null,
+		linkRecordFullUrl: getFullUrl(c.linkRecord ?? null),
 		userShortName: c.user?.shortName ?? null,
 		providerTitle: c.provider?.name ?? null,
 		clientCompanyName: c.client?.company?.name ?? null,

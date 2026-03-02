@@ -39,6 +39,7 @@ const CALLS_COLUMNS: Any[] = [
 	{ dataField: 'responsibleSectionTitle', caption: 'Секция отв.', width: 120 },
 	{ dataField: 'responsibleDepartmentTitle', caption: 'Отдел отв.', width: 120 },
 	{ dataField: 'dateCreate', caption: 'Дата', dataType: 'datetime', width: 150 },
+	{ dataField: 'linkRecordFullUrl', caption: 'Ссылка на запись', minWidth: 220 },
 ];
 
 function getTodayPeriod(): [Date, Date] {
@@ -436,7 +437,7 @@ export class CallsPageComponent implements OnInit, OnDestroy {
 			.subscribe({
 				next: result => {
 					const calls = result.data?.calls ?? [];
-					this.callsData = calls.map(mapCallToRow);
+					this.callsData = calls.map(c => mapCallToRow(c, path => this.getAudioUrl(path)));
 					this.callsData$.next(this.callsData);
 					this.loading = false;
 					this.cdr.markForCheck();

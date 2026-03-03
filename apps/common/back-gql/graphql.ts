@@ -3391,7 +3391,10 @@ export type RealizationSummaryFilterInput = {
   /** Минимальная сумма по группе (HAVING sum >= minSum) */
   minSum?: InputMaybe<Scalars['Int']['input']>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Период явными датами [от, до] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period */
+  periodType?: InputMaybe<Period>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by authors (resolved to authorIds before query) */
@@ -3411,7 +3414,10 @@ export type RealizationSummaryFilterInputClientCtx = {
   /** Минимальная сумма по группе (HAVING sum >= minSum) */
   minSum?: InputMaybe<Scalars['Int']['input']>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Период явными датами [от, до] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period */
+  periodType?: InputMaybe<Period>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by authors (resolved to authorIds before query) */

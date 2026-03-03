@@ -2619,7 +2619,14 @@ input RealizationSummaryFilterInput {
   """Минимальная сумма по группе (HAVING sum >= minSum)"""
   minSum: Int
   onlyWorkDays: Boolean
+
+  """Период явными датами [от, до]"""
   period: [DateTime!]
+
+  """
+  Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period
+  """
+  periodType: Period
   productIds: [BigInt!]
   sectionIds: [Int!]
 
@@ -2642,7 +2649,14 @@ input RealizationSummaryFilterInputClientCtx {
   """Минимальная сумма по группе (HAVING sum >= minSum)"""
   minSum: Int
   onlyWorkDays: Boolean
+
+  """Период явными датами [от, до]"""
   period: [DateTime!]
+
+  """
+  Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period
+  """
+  periodType: Period
   productIds: [BigInt!]
   sectionIds: [Int!]
 

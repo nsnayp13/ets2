@@ -2,7 +2,7 @@ import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
 import { IsArray, IsBoolean, IsOptional, IsEnum, IsDate, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RealizationSummaryFilterType } from '@ets/service';
-import { GroupBy } from '@ets/types/ts';
+import { GroupBy, Period } from '@ets/types/ts';
 import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { UserFilterInput } from '../../users/model/user-filter.input';
 import { ClientFilterInput } from '../../client/model/client-filter.input';
@@ -15,12 +15,20 @@ export class RealizationSummaryFilterInput implements RealizationSummaryFilterTy
 	@IsEnum(GroupBy, { each: true })
 	groupBy?: GroupBy[];
 
-	@Field(() => [Date], { nullable: true })
+	@Field(() => [Date], { nullable: true, description: 'Период явными датами [от, до]' })
 	@IsOptional()
 	@IsArray()
 	@Type(() => Date)
 	@IsDate({ each: true })
 	period?: [Date, Date];
+
+	@Field(() => Period, {
+		nullable: true,
+		description: 'Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period',
+	})
+	@IsOptional()
+	@IsEnum(Period)
+	periodType?: Period;
 
 	@Field(() => [BigIntScalar], { nullable: true })
 	@IsOptional()

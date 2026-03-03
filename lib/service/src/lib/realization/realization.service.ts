@@ -250,19 +250,28 @@ export class RealizationService {
 	}
 
 	async summary(filter: RealizationSummaryFilterType) {
+		// Если передан periodType — разрешаем в [Date, Date] через PeriodService.toDate (приоритет над period)
+		let effectiveFilter: RealizationSummaryFilterType = { ...filter };
+		if (filter.periodType != null) {
+			effectiveFilter = {
+				...effectiveFilter,
+				period: this.periodService.toDate(filter.periodType),
+				periodType: undefined,
+			};
+		}
+
 		// Если передан userFilter — находим id пользователей и подставляем в authorIds (переиспользование логики UserRepository.filter)
-		let effectiveFilter = filter;
 		let appliedUserFilter = false;
-		if (filter.userFilter) {
+		if (effectiveFilter.userFilter) {
 			appliedUserFilter = true;
-			const users = await this.userRepo.filter(filter.userFilter);
+			const users = await this.userRepo.filter(effectiveFilter.userFilter);
 			const userIds = users.map(u => u.id);
-			const { userFilter: _, ...rest } = filter;
+			const { userFilter: _, ...rest } = effectiveFilter;
 			effectiveFilter = {
 				...rest,
 				authorIds:
-					filter.authorIds && filter.authorIds.length > 0
-						? filter.authorIds.filter(id => userIds.includes(id))
+					effectiveFilter.authorIds && effectiveFilter.authorIds.length > 0
+						? effectiveFilter.authorIds.filter(id => userIds.includes(id))
 						: userIds,
 			};
 		}

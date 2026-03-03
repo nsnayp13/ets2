@@ -357,7 +357,7 @@ export class HeaderComponent implements OnInit {
 			// Выполняем навигацию. Так как это (click) событие,
 			// мы уже находимся в зоне Angular, но `zone.run` не повредит.
 			this.zone.run(() => {
-				this.router.navigate(['/auth/sign-in']).catch(err => {
+				this.router.navigate(['/layout/auth/sign-in']).catch(err => {
 					// Логируем ошибку, если навигация не удалась
 					this.logger.error('Navigation failed during logout', err);
 				});
@@ -375,7 +375,7 @@ export class HeaderComponent implements OnInit {
 		} catch (err) {
 			this.logger.error('An error occurred during logout', err);
 			// В случае любой ошибки, все равно пытаемся перенаправить пользователя
-			this.router.navigate(['/auth/sign-in']);
+			this.router.navigate(['/layout/auth/sign-in']);
 		}
 	}
 

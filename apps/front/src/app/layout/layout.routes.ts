@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { SiteLayoutComponent } from './site-layout';
 import { AdminLayoutComponent } from './admin-layout';
 import { optionalAuthGuard, requiredAuthGuard } from './guards';
+import { ProductPageResolver } from './site-layout/pages/product-page/product.resolver';
 
 /**
  * Роуты layout-архитектуры: SiteLayout (публичная зона) и AdminLayout (админка).
@@ -22,6 +23,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'product/:brand/:article',
+				resolve: { product: ProductPageResolver },
+				loadComponent: () =>
+					import('./site-layout/pages/product-page/product-page.component').then(
+						m => m.ProductPageComponent,
+					),
+			},
+			{
 				path: 'offers/:brand/:article',
 				canActivate: [requiredAuthGuard()],
 				loadComponent: () =>
@@ -36,6 +45,27 @@ export const layoutRoutes: Routes = [
 					import(
 						'./site-layout/pages/warehouse-page/warehouse-page.component'
 					).then(m => m.WarehousePageComponent),
+			},
+			{
+				path: 'brands',
+				loadComponent: () =>
+					import('./site-layout/pages/brands-page/brands-page.component').then(
+						m => m.BrandsPageComponent,
+					),
+			},
+			{
+				path: 'delivery',
+				loadComponent: () =>
+					import('./site-layout/pages/delivery-page/delivery-page.component').then(
+						m => m.DeliveryPageComponent,
+					),
+			},
+			{
+				path: 'remont',
+				loadComponent: () =>
+					import('./site-layout/pages/remont-page/remont-page.component').then(
+						m => m.RemontPageComponent,
+					),
 			},
 			{
 				path: 'profile',
@@ -263,6 +293,39 @@ export const layoutRoutes: Routes = [
 						m => m.CallsPageComponent,
 					),
 			},
+		],
+	},
+	// ── Auth: авторизация, регистрация, восстановление пароля ──
+	{
+		path: 'auth',
+		children: [
+			{ path: '', redirectTo: 'sign-in', pathMatch: 'full' },
+			{
+				path: 'sign-in',
+				loadComponent: () =>
+					import('./site-layout/auth/sign-in/sign-in.component').then(
+						m => m.SiteLayoutSignInComponent,
+					),
+			},
+			{ path: 'login', redirectTo: 'sign-in', pathMatch: 'full' },
+			{
+				path: 'forgot-password',
+				loadComponent: () =>
+					import('./site-layout/auth/forgot-password/forgot-password.component').then(
+						m => m.SiteLayoutForgotPasswordComponent,
+					),
+			},
+			{ path: 'reset-password', redirectTo: 'forgot-password', pathMatch: 'full' },
+			{
+				path: 'registration',
+				loadComponent: () =>
+					import('./site-layout/auth/registration/registration.component').then(
+						m => m.SiteLayoutRegistrationComponent,
+					),
+			},
+			{ path: 'sign-up', redirectTo: 'registration', pathMatch: 'full' },
+			{ path: 'register', redirectTo: 'registration', pathMatch: 'full' },
+			{ path: '**', redirectTo: 'sign-in' },
 		],
 	},
 ];

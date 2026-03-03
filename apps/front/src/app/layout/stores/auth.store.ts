@@ -103,7 +103,7 @@ export class AuthStore {
 		this.clearState();
 		this._initPromise = null; // Сбрасываем, чтобы после повторного логина init() сработал заново
 		this.removeAccessToken();
-		this.router.navigate(['/auth/sign-in']);
+		this.router.navigate(['/layout/auth/sign-in']);
 	}
 
 	// ── Private ────────────────────────────────────────────

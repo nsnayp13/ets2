@@ -2,7 +2,6 @@ import { Route } from '@angular/router';
 import { LayoutComponent } from './shared/layouts/layout/layout.component';
 import { EmptyLayoutComponent } from './shared/layouts/empty-layout/empty-layout.component';
 import { AuthGuard } from './core/guards/auth.guard';
-import { NoAuthGuard } from './core/guards/no-auth.guard';
 import { ProductResolver } from './pages/site/product-page/product.resolver';
 
 export const appRoutes: Route[] = [
@@ -15,12 +14,7 @@ export const appRoutes: Route[] = [
 		path: 'layout',
 		loadChildren: () => import('./layout/layout.routes').then(m => m.layoutRoutes),
 	},
-
-	{
-		path: 'auth',
-		canActivate: [NoAuthGuard],
-		loadChildren: () => import('./pages/auth/auth.routes').then(m => m.authRoutes),
-	},
+	{ path: 'auth', redirectTo: 'layout/auth', pathMatch: 'prefix' },
 	{
 		path: '',
 		redirectTo:'/layout/main',

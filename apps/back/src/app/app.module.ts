@@ -33,6 +33,7 @@ import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/
 import { RealizationByClientDataLoader } from './api/realization/loaders/realization-by-client.loader';
 import { RealizationOutputMapper } from './api/realization/mappers/realization-output.mapper';
 import { DepartmentResolver } from './api/department/department.resolver';
+import { DepartmentPublicResolver } from './api/department/department-public.resolver';
 import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
 import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
 import { ComponentResolver } from './api/component/component.resolver';
@@ -449,6 +450,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RequestContextService,
 		ClientResponsibleSubscriber,
 		DepartmentResolver,
+		DepartmentPublicResolver,
 		DepartmentMapResolver,
 		DepartmentMapOutputMapper,
 		ComponentResolver,

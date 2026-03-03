@@ -16,6 +16,7 @@ export {
 	BASKET_REMOVED,
 } from './basket.subscriptions';
 export { GET_PRODUCT_SEARCH } from './product-search.query';
+export { GET_PRODUCTS_SEARCH } from './products-search.query';
 export { GET_PRODUCT_HIT_HISTORY } from './product-hit-history.query';
 export { GET_PRODUCT_OFFER } from './product-offer.query';
 export { GET_OFFERS_CALCULATED } from './offers-calculated.query';

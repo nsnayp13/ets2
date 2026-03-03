@@ -1,0 +1,224 @@
+<article class="min-h-screen" itemscope itemtype="https://schema.org/Product">
+	<!-- Breadcrumbs -->
+	<nav class="container mx-auto px-4 py-3" aria-label="Хлебные крошки">
+		<ol class="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+			@for (item of breadcrumbItems; track item.label; let last = $last) {
+				@if (last) {
+					<li class="font-medium text-gray-900">{{ item.label }}</li>
+				} @else if (item.routerLink) {
+					<li>
+						<a [routerLink]="item.routerLink" class="hover:text-orange-600">{{ item.label }}</a>
+					</li>
+					<li aria-hidden="true">/</li>
+				} @else {
+					<li>{{ item.label }}</li>
+					<li aria-hidden="true">/</li>
+				}
+			}
+		</ol>
+	</nav>
+
+	<!-- Main Content -->
+	<div class="container mx-auto px-4">
+		@if (loading()) {
+			<div class="flex justify-center items-center py-12">
+				<div class="text-gray-600">Загрузка...</div>
+			</div>
+		}
+		@if (!loading() && product()) {
+			<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+				<!-- Left Column - Images -->
+				<section class="space-y-4" aria-label="Изображения товара">
+					@if (product()!.images && product()!.images.length > 0) {
+						<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+							<img
+								[ngSrc]="getImageUrl(product()!.images[selectedImageIndex()].path)"
+								[alt]="(product()!.name || product()!.oem) + ' - изображение ' + (selectedImageIndex() + 1)"
+								priority
+								width="800"
+								height="800"
+								class="w-full h-auto rounded-lg object-contain aspect-square"
+								itemprop="image"
+							/>
+						</div>
+						@if (product()!.images.length > 1) {
+							<div class="flex gap-2 overflow-x-auto pb-2" role="list" aria-label="Миниатюры изображений">
+								@for (image of product()!.images; track image.id; let i = $index) {
+									<button
+										type="button"
+										(click)="selectImage(i)"
+										class="flex-shrink-0 w-20 h-20 rounded-lg border-2"
+										[class.border-orange-500]="selectedImageIndex() === i"
+										[class.border-gray-200]="selectedImageIndex() !== i"
+										[attr.aria-label]="'Показать изображение ' + (i + 1)"
+										role="listitem"
+									>
+										<img
+											[ngSrc]="getImageUrl(image.path)"
+											[alt]="(product()!.name || product()!.oem) + ' - миниатюра ' + (i + 1)"
+											width="80"
+											height="80"
+											class="w-full h-full object-cover rounded"
+										/>
+									</button>
+								}
+							</div>
+						}
+					} @else {
+						<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
+							<div class="w-full aspect-square bg-gray-100 rounded-lg flex items-center justify-center">
+								<span class="text-gray-400">Нет изображений</span>
+							</div>
+						</div>
+					}
+				</section>
+
+				<!-- Right Column - Product Info -->
+				<section class="space-y-6" aria-label="Информация о товаре">
+					<header>
+						<div class="flex items-center gap-2 mb-2">
+							@if (product()!.brand) {
+								<span class="text-sm font-semibold text-gray-600 uppercase" itemprop="brand">{{ product()!.brand.name }}</span>
+								<span class="text-sm text-gray-400">•</span>
+							}
+							<span class="text-sm text-gray-600">Артикул: <span itemprop="sku">{{ product()!.oem }}</span></span>
+						</div>
+						<h1 class="text-3xl font-bold text-gray-900 mb-4" itemprop="name">{{ product()!.name || product()!.oem }}</h1>
+					</header>
+
+					<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+						<div class="flex gap-4 items-center">
+							<div class="flex items-center border border-gray-300 rounded-lg">
+								<button
+									type="button"
+									(click)="decreaseQuantity()"
+									class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-l-lg"
+									aria-label="Уменьшить количество"
+								>
+									−
+								</button>
+								<input
+									type="number"
+									[value]="quantity()"
+									(input)="quantity.set(+$any($event.target).value || 1)"
+									min="1"
+									class="w-16 text-center border-0 focus:ring-0 focus:outline-none"
+									aria-label="Количество товара"
+								/>
+								<button
+									type="button"
+									(click)="increaseQuantity()"
+									class="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-r-lg"
+									aria-label="Увеличить количество"
+								>
+									+
+								</button>
+							</div>
+							<button
+								type="button"
+								(click)="addToCart()"
+								class="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 text-lg shadow-lg hover:shadow-xl"
+								aria-label="Добавить товар в корзину"
+							>
+								<span class="text-xl">🛒</span>
+								Добавить в корзину
+							</button>
+						</div>
+					</div>
+
+					<div class="bg-gray-50 rounded-lg p-6 border border-gray-200">
+						<h2 class="text-lg font-bold text-gray-900 mb-4">Преимущества покупки</h2>
+						<div class="grid grid-cols-2 gap-4">
+							<div class="flex items-start gap-3">
+								<svg class="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+								</svg>
+								<div>
+									<p class="text-sm font-semibold text-gray-900">Бесплатная доставка</p>
+									<p class="text-xs text-gray-600">При заказе от 10 000 ₽</p>
+								</div>
+							</div>
+							<div class="flex items-start gap-3">
+								<svg class="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+								</svg>
+								<div>
+									<p class="text-sm font-semibold text-gray-900">Гарантия качества</p>
+									<p class="text-xs text-gray-600">3 месяца официальной гарантии</p>
+								</div>
+							</div>
+							<div class="flex items-start gap-3">
+								<svg class="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+								</svg>
+								<div>
+									<p class="text-sm font-semibold text-gray-900">Оплата при получении</p>
+									<p class="text-xs text-gray-600">Наличными или картой</p>
+								</div>
+							</div>
+							<div class="flex items-start gap-3">
+								<svg class="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+								</svg>
+								<div>
+									<p class="text-sm font-semibold text-gray-900">Возврат без проблем</p>
+									<p class="text-xs text-gray-600">14 дней на возврат</p>
+								</div>
+							</div>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<!-- Характеристики -->
+			<section class="mt-12" aria-label="Описание и характеристики товара">
+				@if (product()!.params && product()!.params.length > 0) {
+					<div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-8">
+						<h2 class="text-2xl font-bold text-gray-900 mb-6">Технические характеристики</h2>
+						<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+							@for (param of product()!.params; track param.id) {
+								<div class="flex justify-between py-3 border-b border-gray-100 last:border-0">
+									<span class="text-gray-600 font-medium">{{ param.name }}</span>
+									<span class="text-gray-900 font-semibold">{{ param.value || '-' }}</span>
+								</div>
+							}
+						</div>
+					</div>
+				}
+
+				<div class="bg-gray-50 border-l-4 border-orange-600 rounded-lg p-5 mb-8" role="alert">
+					<div class="flex items-start gap-3">
+						<svg class="w-6 h-6 text-orange-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+						</svg>
+						<div>
+							<p class="font-semibold text-gray-900 mb-1">Перед покупкой</p>
+							<p class="text-sm text-gray-700 leading-relaxed">
+								Убедитесь, что модель вашего автомобиля соответствует указанным параметрам.
+								Наши специалисты помогут с подбором — консультация бесплатна.
+							</p>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- Ссылка на офферы (цену и наличие) -->
+			<div class="mb-8">
+				<a
+					[routerLink]="['/layout/offers', product()!.brand?.code ?? product()!.brand?.name ?? '', product()!.oem]"
+					class="inline-flex items-center gap-2 px-6 py-3 bg-gray-800 text-white rounded-lg font-semibold hover:bg-gray-700"
+				>
+					Смотреть цены и наличие
+					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+					</svg>
+				</a>
+			</div>
+		}
+		@if (!loading() && !product()) {
+			<div class="flex justify-center items-center py-12">
+				<div class="text-gray-600">Товар не найден</div>
+			</div>
+		}
+	</div>
+</article>

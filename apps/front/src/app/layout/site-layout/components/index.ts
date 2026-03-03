@@ -7,3 +7,4 @@ export { AddToBasketButtonComponent } from './add-to-basket-button/add-to-basket
 export { WirksamSouvenirsComponent } from './wirksam-souvenirs/wirksam-souvenirs.component';
 export { LoyaltyProductsBlockComponent } from './loyalty-products-block/loyalty-products-block.component';
 export { WebsocketConnectionStripComponent } from './websocket-connection-strip/websocket-connection-strip.component';
+export { SiteFooterComponent } from './footer/footer.component';

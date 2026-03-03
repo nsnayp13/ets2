@@ -6,6 +6,16 @@
 
 /* Все @import должны быть первыми */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Onest:wght@100..900&display=swap');
+/* Шрифты для заголовков и текста (пары, кириллица) */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@600;700&family=Oswald:wght@400;600;700&family=Roboto:wght@400;700;900&family=Open+Sans:wght@400;600;700&family=Raleway:wght@600;700&family=Manrope:wght@600;700&family=PT+Sans:wght@400;700&family=Source+Sans+3:wght@400;600&family=Nunito:wght@400;600&family=Nunito+Sans:wght@600;700&display=swap');
+/* Типографичные пары: серрифы и редакционные (кириллица) */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=PT+Serif:wght@400;700&family=Lora:wght@400;500;600&family=Literata:wght@400;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Lato:wght@400;700&display=swap');
+/* Доп. пары (кириллица): Merriweather, Inter, IBM Plex, Exo 2, Rubik, Fira Sans, Libre Baskerville, Alegreya */
+@import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Inter:wght@400;600;700&family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Sans:wght@400;500&family=Exo+2:wght@500;700&family=Rubik:wght@500;700&family=Fira+Sans:wght@400;600&family=Libre+Baskerville:wght@400;700&family=Alegreya:wght@500;700&display=swap');
+/* Нестандартные пары: Arvo, Karla, Ubuntu, Vollkorn, Asap, Bitter, Jost (кириллица) */
+@import url('https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=Karla:wght@400;600&family=Ubuntu:wght@400;500;700&family=Vollkorn:wght@500;700&family=Asap:wght@400;600&family=Bitter:wght@400;600&family=Jost:wght@500;600&display=swap');
+/* Крутые display: Unbounded (кириллица), Rampart One, Orbitron, Righteous, Archivo Black */
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Rampart+One&family=Orbitron:wght@600;700&family=Righteous&family=Archivo+Black&display=swap');
 @import "tailwindcss";
 @import "./styles/colors.css";
 /* primeng-tailwind-theme.css подключен глобально через project.json */
@@ -17,6 +27,47 @@
 .font-dm-sans {
 	font-family: 'DM Sans', sans-serif;
 }
+
+/* Шрифты для заголовков и текста (сравнение пар) */
+.font-h-bebas { font-family: 'Bebas Neue', sans-serif; }
+.font-h-montserrat { font-family: 'Montserrat', sans-serif; }
+.font-h-oswald { font-family: 'Oswald', sans-serif; }
+.font-h-raleway { font-family: 'Raleway', sans-serif; }
+.font-h-manrope { font-family: 'Manrope', sans-serif; }
+.font-h-nunito-sans { font-family: 'Nunito Sans', sans-serif; }
+.font-t-open-sans { font-family: 'Open Sans', sans-serif; }
+.font-t-roboto { font-family: 'Roboto', sans-serif; }
+.font-t-source-sans { font-family: 'Source Sans 3', sans-serif; }
+.font-t-pt-sans { font-family: 'PT Sans', sans-serif; }
+.font-t-nunito { font-family: 'Nunito', sans-serif; }
+/* Типографичные (серрифы, редакционные) */
+.font-h-playfair { font-family: 'Playfair Display', serif; }
+.font-h-pt-serif { font-family: 'PT Serif', serif; }
+.font-h-literata { font-family: 'Literata', serif; }
+.font-h-cormorant { font-family: 'Cormorant Garamond', serif; }
+.font-t-lora { font-family: 'Lora', serif; }
+.font-t-pt-serif { font-family: 'PT Serif', serif; }
+.font-t-literata { font-family: 'Literata', serif; }
+
+/* Пары 1–6: крутые, с характером. Пара 3 — Exo 2 + Open Sans. Менять только здесь. */
+/* 1. Unbounded (display, кириллица) + Fira Sans — смелый заголовок */
+.pair-1-heading { font-family: 'Unbounded', sans-serif; }
+.pair-1-text { font-family: 'Fira Sans', sans-serif; }
+/* 2. Rampart One (декоративный display) + Lato */
+.pair-2-heading { font-family: 'Rampart One', cursive; }
+.pair-2-text { font-family: 'Lato', sans-serif; }
+/* 3. Exo 2 + Open Sans — оставлено */
+.pair-3-heading { font-family: 'Exo 2', sans-serif; }
+.pair-3-text { font-family: 'Open Sans', sans-serif; }
+/* 4. Orbitron (футуро/техно) + Roboto */
+.pair-4-heading { font-family: 'Orbitron', sans-serif; }
+.pair-4-text { font-family: 'Roboto', sans-serif; }
+/* 5. Righteous (округлый display) + Karla */
+.pair-5-heading { font-family: 'Righteous', cursive; }
+.pair-5-text { font-family: 'Karla', sans-serif; }
+/* 6. Archivo Black (жирный display) + Source Sans 3 */
+.pair-6-heading { font-family: 'Archivo Black', sans-serif; }
+.pair-6-text { font-family: 'Source Sans 3', sans-serif; }
 
 /* Спец класс, чтобы занимать 100% высоты и не больше */
 .wh-full{

@@ -5,4 +5,5 @@ export { HeaderSearchHistoryComponent } from './header-search-history/header-sea
 export { BasketDropdownComponent } from './basket-dropdown/basket-dropdown.component';
 export { AddToBasketButtonComponent } from './add-to-basket-button/add-to-basket-button.component';
 export { WirksamSouvenirsComponent } from './wirksam-souvenirs/wirksam-souvenirs.component';
+export { LoyaltyProductsBlockComponent } from './loyalty-products-block/loyalty-products-block.component';
 export { WebsocketConnectionStripComponent } from './websocket-connection-strip/websocket-connection-strip.component';

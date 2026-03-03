@@ -5,8 +5,13 @@ import { ButtonModule } from 'primeng/button';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { PrimeTemplate } from 'primeng/api';
 import { BasketModel, OfferCalculated } from '../../../../../../../common/back-gql/graphql';
-import { AccountStore, BasketStore } from '../..';
-import { WirksamSouvenirsComponent } from '../../components';
+import {
+	AccountStore,
+	BasketStore,
+	LoyaltyStore,
+	type LoyaltyProductSelection,
+} from '../..';
+import { LoyaltyProductsBlockComponent, WirksamSouvenirsComponent } from '../../components';
 
 /** Код бренда Wirksam в офферах корзины (для расчёта суммы Wirksam). */
 const WIRKSAM_BRAND_CODE = 'wirksam';
@@ -33,6 +38,7 @@ function parseWeight(value: string | null | undefined): number | null {
 		SelectButtonModule,
 		PrimeTemplate,
 		WirksamSouvenirsComponent,
+		LoyaltyProductsBlockComponent,
 	],
 	template: `
 		<div class="max-w-7xl mx-auto">
@@ -98,6 +104,13 @@ function parseWeight(value: string | null | undefined): number | null {
 												@if (selectedSouvenir()) {
 													, 1 сувенир
 												}
+												@if (selectedLoyaltyProducts().length > 0) {
+													, {{ selectedLoyaltyProducts().length }}
+													{{
+														selectedLoyaltyProducts().length
+															| i18nPlural: pluralLoyalty
+													}}
+												}
 											</span>
 										</div>
 										<div class="flex items-center gap-3 shrink-0">
@@ -118,7 +131,11 @@ function parseWeight(value: string | null | undefined): number | null {
 									</div>
 								</div>
 
-								@if (activeOffers().length === 0 && !selectedSouvenir()) {
+								@if (
+									activeOffers().length === 0 &&
+									!selectedSouvenir() &&
+									selectedLoyaltyProducts().length === 0
+								) {
 									<p class="text-gray-500">Корзина пуста.</p>
 								} @else {
 									<!-- Шапка таблицы -->
@@ -279,7 +296,15 @@ function parseWeight(value: string | null | undefined): number | null {
 											<span class="text-right text-gray-600">—</span>
 											<span class="text-right">1</span>
 											<span class="text-right font-medium">0</span>
-											<span class="text-right text-xs text-gray-500">—</span>
+											<span class="text-right text-xs text-gray-500">
+												{{
+													souvenir.srok === 0
+														? 'в наличии'
+														: souvenir.srok > 0
+															? souvenir.srok + ' дн.'
+															: '—'
+												}}
+											</span>
 											<span class="flex justify-end">
 												<button
 													pButton
@@ -288,6 +313,85 @@ function parseWeight(value: string | null | undefined): number | null {
 													class="p-button-rounded p-button-text p-button-danger p-button-sm"
 													title="Удалить"
 													(click)="removeSouvenir()"
+												></button>
+											</span>
+										</div>
+									}
+
+									<!-- Строки товаров за баллы -->
+									@for (lp of selectedLoyaltyProducts(); track lp.paramId) {
+										<div
+											class="grid grid-cols-[1fr_100px_80px_70px_140px_100px_80px_70px_80px] gap-2 px-4 py-3 border-b border-gray-100 text-sm items-center bg-blue-50/30"
+										>
+											<div class="flex items-center gap-2 min-w-0">
+												@if (lp.imagePath) {
+													<img
+														[src]="souvenirImageUrl(lp.imagePath)"
+														[alt]="lp.loyaltyProductName"
+														class="w-10 h-10 object-contain bg-white rounded border border-gray-200 shrink-0"
+													/>
+												}
+												<div class="flex flex-col gap-0.5 min-w-0">
+													<span class="font-medium truncate">
+														{{ lp.loyaltyProductName
+														}}{{
+															lp.paramValue ? ' ' + lp.paramValue : ''
+														}}
+													</span>
+													<span class="text-xs text-blue-600">
+														За баллы
+													</span>
+												</div>
+											</div>
+											<span class="text-xs text-gray-400">—</span>
+											<span class="text-right font-medium">
+												{{ lp.price | number: '1.0-0' : 'ru-RU' }} б.
+											</span>
+											<span class="text-right text-gray-600">—</span>
+											<span class="flex items-center justify-end gap-0.5">
+												<button
+													pButton
+													type="button"
+													icon="pi pi-minus"
+													class="p-button-rounded p-button-text p-button-sm"
+													[disabled]="lp.qty <= 1"
+													title="Уменьшить"
+													(click)="onLoyaltyQtyMinus(lp)"
+												></button>
+												<input
+													type="number"
+													class="w-12 h-8 text-center border border-gray-300 rounded text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+													[value]="lp.qty"
+													min="1"
+													readonly
+												/>
+												<button
+													pButton
+													type="button"
+													icon="pi pi-plus"
+													class="p-button-rounded p-button-text p-button-sm"
+													[disabled]="!canIncreaseLoyaltyQty(lp)"
+													title="Увеличить"
+													(click)="onLoyaltyQtyPlus(lp)"
+												></button>
+											</span>
+											<span class="text-right font-medium">
+												{{ (lp.price * lp.qty) | number: '1.0-0' : 'ru-RU' }}
+												б.
+											</span>
+											<span class="text-right text-xs text-gray-500">
+												{{
+													lp.srok === 0 ? 'в наличии' : lp.srok > 0 ? lp.srok + ' дн.' : '—'
+												}}
+											</span>
+											<span class="flex justify-end">
+												<button
+													pButton
+													type="button"
+													icon="pi pi-trash"
+													class="p-button-rounded p-button-text p-button-danger p-button-sm"
+													title="Удалить"
+													(click)="removeLoyaltyProduct(lp)"
 												></button>
 											</span>
 										</div>
@@ -320,6 +424,15 @@ function parseWeight(value: string | null | undefined): number | null {
 													{{ basketTotalWeight() | number: '1.2-2' }} кг
 												</span>
 											}
+											@if (usedPointsForLoyalty() > 0) {
+												<span class="text-sm font-semibold text-blue-600">
+													Баллов:
+													{{
+														usedPointsForLoyalty()
+															| number: '1.0-0' : 'ru-RU'
+													}}
+												</span>
+											}
 										</div>
 										@if (aviaTotal() > 0) {
 											<p class="text-xs text-gray-500 text-right mt-0.5">
@@ -341,6 +454,12 @@ function parseWeight(value: string | null | undefined): number | null {
 								<ets-wirksam-souvenirs [totalWirksam]="basketSumWirksam()" />
 							</div>
 						}
+						<!-- Блок товаров за баллы -->
+						@if (activeBasket()) {
+							<div class="mt-6">
+								<ets-loyalty-products-block />
+							</div>
+						}
 					</div>
 				</div>
 			}
@@ -350,6 +469,7 @@ function parseWeight(value: string | null | undefined): number | null {
 export class BasketsPageComponent {
 	private readonly accountStore = inject(AccountStore);
 	private readonly basketStore = inject(BasketStore);
+	private readonly loyaltyStore = inject(LoyaltyStore);
 
 	readonly loading = this.basketStore.loading;
 	readonly baskets = this.basketStore.baskets;
@@ -372,11 +492,32 @@ export class BasketsPageComponent {
 	/** Выбранный сувенир для активной корзины (из стора). */
 	readonly selectedSouvenir = this.basketStore.selectedSouvenirForActiveBasket;
 
+	/** Товары за баллы для активной корзины. */
+	readonly selectedLoyaltyProducts =
+		this.basketStore.selectedLoyaltyProductsForActiveBasket;
+
+	/** Сумма баллов по выбранным товарам за баллы. */
+	readonly usedPointsForLoyalty = this.basketStore.usedPointsForActiveBasket;
+
+	/** Доступные баллы с учётом выбранных товаров. */
+	readonly availablePointsForLoyalty = computed(() => {
+		const total = this.loyaltyStore.availablePoints();
+		const used = this.usedPointsForLoyalty();
+		return Math.max(0, total - used);
+	});
+
 	readonly pluralOffers: { [key: string]: string } = {
 		one: 'товар',
 		few: 'товара',
 		many: 'товаров',
 		other: 'товаров',
+	};
+
+	readonly pluralLoyalty: { [key: string]: string } = {
+		one: 'товар за баллы',
+		few: 'товара за баллы',
+		many: 'товаров за баллы',
+		other: 'товаров за баллы',
 	};
 
 	/** Сумма по товарам бренда Wirksam в активной корзине (для блока сувениров). */
@@ -427,6 +568,24 @@ export class BasketsPageComponent {
 
 	removeSouvenir(): void {
 		this.basketStore.clearSouvenirSelection();
+	}
+
+	removeLoyaltyProduct(lp: LoyaltyProductSelection): void {
+		this.basketStore.removeLoyaltyProduct(lp.paramId);
+	}
+
+	canIncreaseLoyaltyQty(lp: LoyaltyProductSelection): boolean {
+		return this.availablePointsForLoyalty() >= lp.price;
+	}
+
+	onLoyaltyQtyPlus(lp: LoyaltyProductSelection): void {
+		if (!this.canIncreaseLoyaltyQty(lp)) return;
+		this.basketStore.updateLoyaltyProductQty(lp.paramId, lp.qty + 1);
+	}
+
+	onLoyaltyQtyMinus(lp: LoyaltyProductSelection): void {
+		if (lp.qty <= 1) return;
+		this.basketStore.updateLoyaltyProductQty(lp.paramId, lp.qty - 1);
 	}
 
 	/** Удаление позиции из корзины (передаём оффер, в сторе — оптимистичное удаление). */
@@ -555,7 +714,7 @@ export class BasketsPageComponent {
 		});
 	}
 
-	souvenirImageUrl(path: string): string {
+	souvenirImageUrl(path: string | null): string {
 		if (!path) return '';
 		if (path.startsWith('http')) return path;
 		const normalized = path.replace(/\\/g, '/').replace(/^\//, '');

@@ -32,6 +32,18 @@ export interface SouvenirSelection {
 	paramValue: string | null;
 	basketProgramMinSum: number;
 	imagePath: string | null;
+	srok: number; // срок доставки в днях
+}
+
+/** Выбор товара за баллы для корзины (только в сторе). */
+export interface LoyaltyProductSelection {
+	loyaltyProductName: string;
+	paramId: string;
+	paramValue: string | null;
+	price: number; // цена в баллах
+	qty: number;
+	imagePath: string | null;
+	srok: number; // срок доставки в днях
 }
 
 /**
@@ -66,6 +78,10 @@ export class BasketStore {
 	private readonly _error = signal<string | null>(null);
 	/** Выбор сувенира по id корзины (ключ — String(basketId)). */
 	private readonly _souvenirByBasketId = signal<Record<string, SouvenirSelection>>({});
+	/** Товары за баллы по id корзины (ключ — String(basketId)). */
+	private readonly _loyaltyProductsByBasketId = signal<
+		Record<string, LoyaltyProductSelection[]>
+	>({});
 
 	// ── Selectors ──────────────────────────────────────────
 	readonly baskets = this._baskets.asReadonly();
@@ -103,6 +119,21 @@ export class BasketStore {
 		if (!selection) return null;
 		if (sumWirksam < selection.basketProgramMinSum) return null;
 		return selection;
+	});
+
+	/** Товары за баллы для активной корзины. */
+	readonly selectedLoyaltyProductsForActiveBasket = computed(() => {
+		const basketId = this._activeBasket()?.id;
+		if (basketId == null) return [];
+		return this._loyaltyProductsByBasketId()[String(basketId)] ?? [];
+	});
+
+	/** Сумма баллов по выбранным товарам за баллы в активной корзине. */
+	readonly usedPointsForActiveBasket = computed(() => {
+		return this.selectedLoyaltyProductsForActiveBasket().reduce(
+			(acc, p) => acc + p.price * p.qty,
+			0,
+		);
 	});
 
 	/** Количество офферов (товаров) в активной корзине. */
@@ -182,6 +213,65 @@ export class BasketStore {
 	 */
 	clearSouvenirSelection(): void {
 		this.setSouvenirSelection(null);
+	}
+
+	/**
+	 * Добавляет товар за баллы в активную корзину (только в сторе).
+	 */
+	addLoyaltyProduct(selection: LoyaltyProductSelection): void {
+		const basketId = this._activeBasket()?.id;
+		if (basketId == null) return;
+
+		const key = String(basketId);
+		const list = this._loyaltyProductsByBasketId()[key] ?? [];
+		const existingIdx = list.findIndex(p => p.paramId === selection.paramId);
+		let next: LoyaltyProductSelection[];
+		if (existingIdx >= 0) {
+			const existing = list[existingIdx];
+			next = list.map((p, i) =>
+				i === existingIdx
+					? { ...p, qty: p.qty + selection.qty, srok: selection.srok }
+					: p,
+			);
+		} else {
+			next = [...list, selection];
+		}
+		this._loyaltyProductsByBasketId.update(m => ({ ...m, [key]: next }));
+	}
+
+	/**
+	 * Удаляет товар за баллы из активной корзины.
+	 */
+	removeLoyaltyProduct(paramId: string): void {
+		const basketId = this._activeBasket()?.id;
+		if (basketId == null) return;
+
+		const key = String(basketId);
+		const list = this._loyaltyProductsByBasketId()[key] ?? [];
+		const next = list.filter(p => p.paramId !== paramId);
+		this._loyaltyProductsByBasketId.update(m => ({
+			...m,
+			[key]: next.length ? next : [],
+		}));
+	}
+
+	/**
+	 * Обновляет количество товара за баллы. При qty <= 0 — удаляет позицию.
+	 */
+	updateLoyaltyProductQty(paramId: string, qty: number): void {
+		const basketId = this._activeBasket()?.id;
+		if (basketId == null) return;
+
+		const key = String(basketId);
+		const list = this._loyaltyProductsByBasketId()[key] ?? [];
+		if (qty <= 0) {
+			this.removeLoyaltyProduct(paramId);
+			return;
+		}
+		const next = list.map(p =>
+			p.paramId === paramId ? { ...p, qty } : p,
+		);
+		this._loyaltyProductsByBasketId.update(m => ({ ...m, [key]: next }));
 	}
 
 	/**
@@ -536,13 +626,19 @@ export class BasketStore {
 		const nextBaskets = prevBaskets.filter(b => Number(b.id) !== payload.basketId);
 		this._baskets.set(nextBaskets);
 
-		// Удаляем выбор сувенира для удалённой корзины
+		// Удаляем выбор сувенира и товаров за баллы для удалённой корзины
 		const key = String(payload.basketId);
 		const byBasket = this._souvenirByBasketId();
 		if (key in byBasket) {
 			const next = { ...byBasket };
 			delete next[key];
 			this._souvenirByBasketId.set(next);
+		}
+		const loyaltyByBasket = this._loyaltyProductsByBasketId();
+		if (key in loyaltyByBasket) {
+			const next = { ...loyaltyByBasket };
+			delete next[key];
+			this._loyaltyProductsByBasketId.set(next);
 		}
 
 		if (removedWasActive) {
@@ -686,6 +782,7 @@ export class BasketStore {
 		this._baskets.set([]);
 		this._activeBasket.set(null);
 		this._souvenirByBasketId.set({});
+		this._loyaltyProductsByBasketId.set({});
 		this._loading.set(false);
 		this._error.set(null);
 	}

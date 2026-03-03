@@ -27,10 +27,31 @@ svg {
 	position: absolute;
 	cursor: pointer;
 	border-radius: 50%;
-	background-color: #fff;
-	box-shadow: 0 0 0 1px #c1c1c1;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
 	transform: translate(-50%, -50%);
-	/* z-index: 16; выше подложки .point */
+}
+
+/* Обычная точка (без статуса куплен/пробит) */
+.pointer.dot--default {
+	background-color: #9ca3af;
+}
+
+/* Куплен */
+.pointer.dot--order {
+	background-color: #22c55e;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+/* Пробит */
+.pointer.dot--hit {
+	background-color: #3b82f6;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+/* Активный (на котором стоишь) */
+.pointer.dot--active {
+	background-color: #ef4444;
+	box-shadow: 0 0 0 1px #fff;
 }
 
 .pointer.hover-enabled:hover {

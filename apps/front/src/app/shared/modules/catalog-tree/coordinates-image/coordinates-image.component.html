@@ -1,8 +1,9 @@
 <div class="absolute top-0 left-0 w-full h-full">
-	<!-- Все точки (без подсветки и фона) из products -->
+	<!-- Все точки по продуктам: цвет по статусу (куплен=зелёный, пробит=синий, активный=красный, иначе серый) -->
 	<ng-container *ngFor="let p of products">
 		<div
 			class="pointer"
+			[ngClass]="getDotClass(p)"
 			[style.left.%]="p.placemarkX ?? 0"
 			[style.top.%]="p.placemarkY ?? 0"
 		></div>

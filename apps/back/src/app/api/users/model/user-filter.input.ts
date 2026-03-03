@@ -42,4 +42,12 @@ export class UserFilterInput implements UserFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	roleIds?: number[];
+
+	@Field(() => Boolean, {
+		nullable: true,
+		description: 'Filter by head status: true — only heads (section.userHead), false — only non-heads, null — do not filter',
+	})
+	@IsOptional()
+	@IsBoolean()
+	isHead?: boolean | null;
 }

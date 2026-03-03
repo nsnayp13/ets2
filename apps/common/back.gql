@@ -3210,6 +3210,11 @@ input UserFilterInput {
   """Filter by fake status"""
   isFake: Boolean
 
+  """
+  Filter by head status: true — only heads (section.userHead), false — only non-heads, null — do not filter
+  """
+  isHead: Boolean
+
   """Filter by role IDs"""
   roleIds: [Int!]
 

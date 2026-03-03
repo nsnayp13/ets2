@@ -1774,6 +1774,7 @@ export type Mutation = {
   saveTableState: UserTableFilterOutput;
   saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
+  sendRefundRequestChatMessage: RefundRequestChatMessageOutput;
   updateAddress: AddressOutput;
   updateClientPotentialQuery: ClientPotentialQueryOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
@@ -2096,6 +2097,11 @@ export type MutationSaveUserComponentRightsArgs = {
 
 export type MutationSendOfferRequestMessageArgs = {
   input: SendOfferRequestMessageInput;
+};
+
+
+export type MutationSendRefundRequestChatMessageArgs = {
+  input: SendRefundRequestChatMessageInput;
 };
 
 
@@ -2905,6 +2911,7 @@ export type Query = {
   refundRequest?: Maybe<ClientRefundRequestSummary>;
   /** Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key. */
   refundRequestByKey?: Maybe<ClientRefundRequestSummary>;
+  refundRequestChatMessages: Array<RefundRequestChatMessageOutput>;
   /** Товары заявки на возврат (позиции, заявленные к возврату). */
   refundRequestProducts: Array<RefundRequestProductLineOutput>;
   refundRequestsAccountCtx: Array<ClientRefundRequestSummary>;
@@ -3262,6 +3269,11 @@ export type QueryRefundRequestByKeyArgs = {
 };
 
 
+export type QueryRefundRequestChatMessagesArgs = {
+  refundRequestId: Scalars['Int']['input'];
+};
+
+
 export type QueryRefundRequestProductsArgs = {
   refundRequestId: Scalars['Float']['input'];
 };
@@ -3366,12 +3378,18 @@ export type RealizationOutput = {
 export type RealizationSummaryFilterInput = {
   authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by clients (resolved to clientIds before query) */
+  client?: InputMaybe<ClientFilterInput>;
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Максимальная сумма по группе (HAVING sum <= maxSum) */
+  maxSum?: InputMaybe<Scalars['Int']['input']>;
+  /** Минимальная сумма по группе (HAVING sum >= minSum) */
+  minSum?: InputMaybe<Scalars['Int']['input']>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
@@ -3388,6 +3406,10 @@ export type RealizationSummaryFilterInputClientCtx = {
   excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   groupBy?: InputMaybe<Array<GroupBy>>;
   groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Максимальная сумма по группе (HAVING sum <= maxSum) */
+  maxSum?: InputMaybe<Scalars['Int']['input']>;
+  /** Минимальная сумма по группе (HAVING sum >= minSum) */
+  minSum?: InputMaybe<Scalars['Int']['input']>;
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
@@ -3471,6 +3493,27 @@ export type RefundFormProductInput = {
   price?: InputMaybe<Scalars['Float']['input']>;
   qtyPurchased: Scalars['Int']['input'];
   qtyReturn: Scalars['Int']['input'];
+};
+
+export type RefundRequestChatAttachmentOutput = {
+  __typename?: 'RefundRequestChatAttachmentOutput';
+  filename: Scalars['String']['output'];
+  filepath: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+};
+
+export type RefundRequestChatMessageOutput = {
+  __typename?: 'RefundRequestChatMessageOutput';
+  attachments: Array<RefundRequestChatAttachmentOutput>;
+  dateCreate: Scalars['DateTime']['output'];
+  fileIds?: Maybe<Array<Scalars['Int']['output']>>;
+  files?: Maybe<Array<FileOutput>>;
+  id: Scalars['Int']['output'];
+  isRead: Scalars['Boolean']['output'];
+  refundRequestId: Scalars['Int']['output'];
+  text: Scalars['String']['output'];
+  userId: Scalars['Int']['output'];
+  userType: Scalars['String']['output'];
 };
 
 export type RefundRequestModel = {
@@ -3571,6 +3614,12 @@ export type SendOfferRequestMessageInput = {
   imageFile?: InputMaybe<Scalars['Upload']['input']>;
   offerRequestId: Scalars['Int']['input'];
   text?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SendRefundRequestChatMessageInput = {
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  refundRequestId: Scalars['Int']['input'];
+  text: Scalars['String']['input'];
 };
 
 export type SessionOutput = {

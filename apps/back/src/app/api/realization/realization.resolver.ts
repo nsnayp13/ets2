@@ -39,8 +39,8 @@ export class RealizationResolver {
 
 	@Query(() => [SaleSummary])
 	async summary(@Args('filter') filter: RealizationSummaryFilterInput): Promise<SaleSummary[]> {
-		const { user, ...rest } = filter;
-		return this.realService.summary({ ...rest, userFilter: user });
+		const { user, client, ...rest } = filter;
+		return this.realService.summary({ ...rest, userFilter: user, clientFilter: client });
 	}
 
 	@ResolveField(() => UserOutput, { nullable: true })

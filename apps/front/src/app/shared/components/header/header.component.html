@@ -109,7 +109,7 @@
 					<!-- Для неавторизованных пользователей -->
 					<lib-card
 						class="hidden lg:flex items-center cursor-pointer"
-						[routerLink]="['/auth/sign-in']"
+						[routerLink]="['/layout/auth/sign-in']"
 						size="xs"
 					>
 						<div class="flex items-center gap-2 justify-center px-4 py-2">
@@ -157,7 +157,7 @@
 			} @else {
 				<div
 					class="profile-mobile relative flex lg:hidden items-center pl-2 cursor-pointer"
-					[routerLink]="['/auth/sign-in']"
+					[routerLink]="['/layout/auth/sign-in']"
 				>
 					<i class="fa fa-sign-in-alt text-blue-500 text-[26px] leading-none"></i>
 				</div>

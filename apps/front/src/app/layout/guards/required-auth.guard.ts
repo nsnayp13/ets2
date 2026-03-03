@@ -15,7 +15,7 @@ export interface RequiredAuthGuardOptions {
  * - requiredAuthGuard() — только проверка isAuthenticated
  * - requiredAuthGuard({ role: 'MANAGER' }) — проверка авторизации и что profile.role === 'MANAGER'
  *
- * При редиректе на /auth/sign-in передаётся returnUrl — страница, на которую пользователь пытался попасть.
+ * При редиректе на /layout/auth/sign-in передаётся returnUrl — страница, на которую пользователь пытался попасть.
  * После успешной авторизации выполняется переход по returnUrl.
  *
  * На сервере (SSR) — всегда пропускает (localStorage недоступен).
@@ -35,7 +35,7 @@ export function requiredAuthGuard(options?: RequiredAuthGuardOptions): CanActiva
 		await authStore.init();
 
 		const redirectToSignIn = () =>
-			router.createUrlTree(['/auth/sign-in'], {
+			router.createUrlTree(['/layout/auth/sign-in'], {
 				queryParams: { returnUrl: state.url },
 			});
 

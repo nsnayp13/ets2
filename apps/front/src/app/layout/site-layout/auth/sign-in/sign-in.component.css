@@ -1,0 +1,105 @@
+:host {
+	width: 100vw;
+	height: 100vh;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.logo-icon ::ng-deep svg g {
+	fill: var(--main-outline-color, #991b1b);
+}
+
+.login {
+	display: flex;
+	flex-direction: column;
+	width: 400px;
+	padding: 32px;
+	gap: 32px;
+	box-shadow: 4px 4px 10px #00000014;
+	border-radius: 4px;
+}
+
+:host ::ng-deep .login.p-card {
+	border-radius: 4px;
+}
+
+:host ::ng-deep .login.p-card .p-card-body {
+	padding: 0;
+}
+
+:host ::ng-deep .login.p-card .p-card-content {
+	padding: 0;
+}
+
+:host ::ng-deep .login.p-card .p-card-header {
+	padding: 0;
+}
+
+.login .login-header {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	align-items: center;
+}
+
+.login .login-header .logo-link {
+	text-decoration: none;
+	cursor: pointer;
+	display: inline-block;
+}
+
+.login .login-header .logo-icon {
+	color: var(--main-color, #dc2626);
+}
+
+.login .login-header h2 {
+	margin: 0;
+	color: var(--p-text-color, #333);
+}
+
+.login .login-form {
+	display: flex;
+	flex-grow: 1;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.login .login-form .login-form-inputs {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.login .login-form .registration {
+	display: flex;
+	gap: 8px;
+}
+
+.login .login-form-inputs .p-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.login .login-form-inputs .p-field input {
+	width: 100%;
+}
+
+.login .login-form-inputs .p-field .p-error {
+	color: var(--danger-color, #dc3545);
+	font-size: 0.875rem;
+	margin-top: 4px;
+}
+
+.login .login-form-inputs .p-field p-password {
+	width: 100%;
+}
+
+.login .login-form-inputs .p-field p-password ::ng-deep .p-password {
+	width: 100%;
+}
+
+.login .login-form-inputs .p-field p-password ::ng-deep .p-password-input {
+	width: 100%;
+}

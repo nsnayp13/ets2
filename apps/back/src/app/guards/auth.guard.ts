@@ -176,13 +176,12 @@ export class AuthGuard implements CanActivate {
 
 			// Ищем пользователя по accountId (ссылка на account)
 			const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
-			if (!user) {
-				throw new UnauthorizedException('User not found');
+			if (user) {
+				req['user'] = user;
 			}
-			req['user'] = user;
-			// Для n8nToken роль N8N уже установлена выше, для nodeToken - NODE
+			// Для n8nToken роль N8N уже установлена выше, для nodeToken - NODE. Без user — CLIENT.
 
-			if (accountId) {
+			if (accountId && user) {
 				if (!user.active) {
 					throw new UnauthorizedException('User is not active');
 				}
@@ -261,13 +260,15 @@ export class AuthGuard implements CanActivate {
 
 		// Ищем пользователя по customerId (ссылка на account)
 		const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
-		if (!user) {
-			throw new UnauthorizedException('User not found');
+		if (user) {
+			req['user'] = user;
+			req['role'] = Role.MANAGER;
+		} else {
+			// Акт без User — роль CLIENT, componentRights будет пустым в profile
+			req['role'] = Role.CLIENT;
 		}
-		req['user'] = user;
-		req['role'] = Role.MANAGER;
 
-		if (accountId) {
+		if (accountId && user) {
 			if (!user.active) {
 				throw new UnauthorizedException('User is not active');
 			}
@@ -482,13 +483,14 @@ export class AuthGuard implements CanActivate {
 			req['account'] = accountOrigin;
 
 			const user = await this.em.findOne(UserEntity, { account: accountOrigin.id });
-			if (!user) {
-				return null;
+			if (user) {
+				req['user'] = user;
+				req['role'] = Role.MANAGER;
+			} else {
+				req['role'] = Role.CLIENT;
 			}
-			req['user'] = user;
-			req['role'] = Role.MANAGER;
 
-			if (accountId) {
+			if (accountId && user) {
 				if (!user.active) {
 					return null;
 				}

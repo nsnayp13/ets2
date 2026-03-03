@@ -42,7 +42,7 @@ export class AuthGuard implements CanActivate {
 				}
 
 				// Нет авторизации - редирект на страницу входа
-				this.router.navigate(['/auth/sign-in']);
+				this.router.navigate(['/layout/auth/sign-in']);
 				return false;
 			}),
 		);

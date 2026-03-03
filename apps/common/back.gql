@@ -2450,6 +2450,9 @@ type Query {
   department(id: Int!): DepartmentOutput!
   departmentMaps(filter: DepartmentMapFilterInput): [DepartmentMapOutput!]!
   departments: [DepartmentOutput!]!
+
+  """Публичный список подразделений (без авторизации)"""
+  departmentsPublic: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
   discounts: [DiscountOutput!]!
 

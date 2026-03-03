@@ -204,7 +204,7 @@ export class AuthenticationService {
 
 		// this.authSessionService.clearAllSessions;
 		this.stopRefreshTokenTimer();
-		this.router.navigate(['/auth/sign-in']);
+		this.router.navigate(['/layout/auth/sign-in']);
 	}
 
 	// Выход через бэкенд (удаление cookies на сервере)

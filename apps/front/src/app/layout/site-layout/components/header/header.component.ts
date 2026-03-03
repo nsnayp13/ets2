@@ -5,14 +5,14 @@ import { Router, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ProductSearch } from '../../../../../../../common/back-gql/graphql';
+import { ProductOutput, ProductSearch } from '../../../../../../../common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
 import { CityPlaqueComponent } from '../city-plaque/city-plaque.component';
 import { HeaderSearchHistoryComponent } from '../header-search-history/header-search-history.component';
 import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
-import { GET_PRODUCT_SEARCH } from '../../graphql';
+import { GET_PRODUCT_SEARCH, GET_PRODUCTS_SEARCH } from '../../graphql';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { Popover } from 'primeng/popover';
@@ -64,59 +64,57 @@ import { Popover } from 'primeng/popover';
 					<ets-city-plaque />
 				</div>
 
-				<!-- Поиск: занимает всё пространство между лого и кнопками (на всех устройствах) -->
-				@if (isAuthenticated()) {
-					<div class="relative flex items-center gap-1.5 flex-1 min-w-0">
-						<div class="relative flex-1 flex items-center min-w-0">
-							<input
-								pInputText
-								type="text"
-								placeholder="Поиск товара..."
-								class="flex-1 w-full min-w-0 pr-11"
-								[ngModel]="searchQuery()"
-								(ngModelChange)="searchQuery.set($event)"
-								(keydown.enter)="onSearch()"
-							/>
-							<div
-								class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto"
-							>
+				<!-- Поиск: для всех (авторизованных — productSearch + история, неавторизованных — products без истории) -->
+				<div class="relative flex items-center gap-1.5 flex-1 min-w-0">
+					<div class="relative flex-1 flex items-center min-w-0" [class.pr-11]="isAuthenticated()">
+						<input
+							pInputText
+							type="text"
+							placeholder="Поиск товара..."
+							class="flex-1 w-full min-w-0"
+							[ngModel]="searchQuery()"
+							(ngModelChange)="searchQuery.set($event)"
+							(keydown.enter)="onSearch()"
+						/>
+						@if (isAuthenticated()) {
+							<div class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto">
 								<app-header-search-history />
-							</div>
-						</div>
-						<button
-							pButton
-							type="button"
-							label="Найти"
-							class="p-button-primary shrink-0 max-md:!hidden"
-							[loading]="searchLoading()"
-							[disabled]="searchLoading()"
-							(click)="onSearch()"
-						>
-							Найти
-						</button>
-
-						@if (searchResults().length > 0) {
-							<div
-								class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-100 max-h-80 overflow-y-auto"
-							>
-								@for (item of searchResults(); track item.hitId) {
-									<div
-										class="flex items-center gap-2 px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 hover:bg-gray-100"
-										(click)="onSelectProduct(item)"
-									>
-										<span class="font-semibold text-gray-900 min-w-[60px]">
-											{{ item.brand }}
-										</span>
-										<span class="text-blue-600 min-w-[80px]">
-											{{ item.oem }}
-										</span>
-										<span class="text-gray-500 truncate">{{ item.name }}</span>
-									</div>
-								}
 							</div>
 						}
 					</div>
-				}
+					<button
+						pButton
+						type="button"
+						label="Найти"
+						class="p-button-primary shrink-0 max-md:!hidden"
+						[loading]="searchLoading()"
+						[disabled]="searchLoading()"
+						(click)="onSearch()"
+					>
+						Найти
+					</button>
+
+					@if (searchResults().length > 0) {
+						<div
+							class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-100 max-h-80 overflow-y-auto"
+						>
+							@for (item of searchResults(); track getSearchItemKey(item)) {
+								<div
+									class="flex items-center gap-2 px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 hover:bg-gray-100"
+									(click)="onSelectProduct(item)"
+								>
+									<span class="font-semibold text-gray-900 min-w-[60px]">
+										{{ getSearchItemBrand(item) }}
+									</span>
+									<span class="text-blue-600 min-w-[80px]">
+										{{ getSearchItemOem(item) }}
+									</span>
+									<span class="text-gray-500 truncate">{{ getSearchItemName(item) }}</span>
+								</div>
+							}
+						</div>
+					}
+				</div>
 
 				<!-- Корзина + пользователь -->
 				<div class="flex flex-row items-center gap-2 shrink-0">
@@ -156,7 +154,7 @@ import { Popover } from 'primeng/popover';
 						} @else {
 							<a
 								pButton
-								routerLink="/auth/sign-in"
+								routerLink="/layout/auth/sign-in"
 								label="Войти"
 								class="p-button-text p-button-sm"
 							>
@@ -194,15 +192,15 @@ export class HeaderComponent {
 		this.userPopover.toggle(event);
 	}
 
-	// ── Search state ───────────────────────────────────────
+	/** Результат поиска: ProductSearch (auth) или адаптированный ProductOutput (unauth) */
 	readonly searchQuery = signal('');
-	readonly searchResults = signal<ProductSearch[]>([]);
+	readonly searchResults = signal<SearchResultItem[]>([]);
 	readonly searchLoading = signal(false);
 
 	// ── Search handlers ────────────────────────────────────
 
 	/**
-	 * Запуск productSearch по введённому запросу.
+	 * Запуск поиска: productSearch (auth) или products (unauth).
 	 */
 	async onSearch(): Promise<void> {
 		const query = this.searchQuery().trim();
@@ -212,11 +210,13 @@ export class HeaderComponent {
 		this.searchResults.set([]);
 
 		try {
-			const results = await this.fetchProductSearch(query);
+			const results = this.isAuthenticated()
+				? await this.fetchProductSearch(query)
+				: await this.fetchProductsSearch(query);
 			this.searchResults.set(results);
 
 			if (results.length === 1) {
-				this.navigateToOffer(results[0]);
+				this.navigateToProduct(results[0]);
 			}
 		} catch {
 			// Ошибка поиска — не логируем (no-console)
@@ -226,28 +226,51 @@ export class HeaderComponent {
 	}
 
 	/**
-	 * Клик по результату поиска → навигация на OfferPage.
-	 * Передаём hitId и productId через router state, чтобы OfferPage не делал повторный productSearch.
+	 * Клик по результату поиска → навигация: auth → OfferPage, unauth → ProductPage.
 	 */
-	onSelectProduct(item: ProductSearch): void {
-		this.navigateToOffer(item);
+	onSelectProduct(item: SearchResultItem): void {
+		this.navigateToProduct(item);
+	}
+
+	getSearchItemKey(item: SearchResultItem): string | number {
+		return item.id ?? `${item.brand}-${item.oem}`;
+	}
+
+	getSearchItemBrand(item: SearchResultItem): string {
+		return item.brand;
+	}
+
+	getSearchItemOem(item: SearchResultItem): string {
+		return item.oem;
+	}
+
+	getSearchItemName(item: SearchResultItem): string {
+		return item.name;
 	}
 
 	/**
-	 * Навигация на страницу оффера по ссылке со state (hitId, productId).
+	 * Навигация: auth → offers, unauth → product.
 	 */
-	private navigateToOffer(item: ProductSearch): void {
+	private navigateToProduct(item: SearchResultItem): void {
 		this.searchResults.set([]);
 		this.searchQuery.set('');
 
-		this.router.navigate(['/layout/offers', item.brand, item.oem], {
-			state: { hitId: item.hitId, productId: item.id },
-		});
+		const brand = item.brand;
+		const oem = item.oem;
+		if (!brand || !oem) return;
+
+		if (this.isAuthenticated()) {
+			this.router.navigate(['/layout/offers', brand, oem], {
+				state: { hitId: item.hitId, productId: item.id },
+			});
+		} else {
+			this.router.navigate(['/layout/product', brand, oem]);
+		}
 	}
 
 	// ── Private ────────────────────────────────────────────
 
-	private async fetchProductSearch(query: string): Promise<ProductSearch[]> {
+	private async fetchProductSearch(query: string): Promise<SearchResultItem[]> {
 		const result$ = this.apollo
 			.watchQuery<{ productSearch: ProductSearch[] }>({
 				query: GET_PRODUCT_SEARCH,
@@ -256,6 +279,63 @@ export class HeaderComponent {
 			})
 			.valueChanges.pipe(map(result => result.data?.productSearch ?? []));
 
-		return firstValueFrom(result$);
+		const list = await firstValueFrom(result$);
+		return list.map(p => ({
+			id: p.id,
+			brand: p.brand ?? '',
+			oem: p.oem ?? '',
+			name: p.name ?? '',
+			hitId: p.hitId,
+		}));
 	}
+
+	/**
+	 * Поиск без авторизации через products (oemSearch + nameSearch).
+	 */
+	private async fetchProductsSearch(query: string): Promise<SearchResultItem[]> {
+		const trimmed = query.trim();
+		if (!trimmed) return [];
+
+		const productsQuery = (filter: { oemSearch?: string; nameSearch?: string }) =>
+			firstValueFrom(
+				this.apollo
+					.query<{ products: ProductOutput[] }>({
+						query: GET_PRODUCTS_SEARCH,
+						variables: { filter },
+						fetchPolicy: 'network-only',
+						errorPolicy: 'all',
+					})
+					.pipe(map(r => r.data?.products ?? [])),
+			);
+
+		const [byOem, byName] = await Promise.all([
+			productsQuery({ oemSearch: trimmed }),
+			productsQuery({ nameSearch: trimmed }),
+		]);
+
+		const seen = new Set<string>();
+		const merged: SearchResultItem[] = [];
+		for (const p of [...byOem, ...byName]) {
+			const id = Number(p.id);
+			const key = String(p.id);
+			if (seen.has(key)) continue;
+			seen.add(key);
+			merged.push({
+				id,
+				brand: p.brand?.code ?? p.brand?.name ?? '',
+				oem: p.oem ?? '',
+				name: p.name ?? '',
+			});
+		}
+		return merged.slice(0, 20);
+	}
+}
+
+/** Унифицированный элемент результата поиска (auth/unauth) */
+interface SearchResultItem {
+	id: number;
+	brand: string;
+	oem: string;
+	name: string;
+	hitId?: number;
 }

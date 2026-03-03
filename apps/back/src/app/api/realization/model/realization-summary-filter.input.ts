@@ -5,6 +5,7 @@ import { RealizationSummaryFilterType } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
 import { BigIntScalar } from '../../../scalars/bigint.scalar';
 import { UserFilterInput } from '../../users/model/user-filter.input';
+import { ClientFilterInput } from '../../client/model/client-filter.input';
 
 @InputType()
 export class RealizationSummaryFilterInput implements RealizationSummaryFilterType {
@@ -71,11 +72,25 @@ export class RealizationSummaryFilterInput implements RealizationSummaryFilterTy
 	@IsArray()
 	excludeCompanyIds?: number[];
 
+	@Field(() => Int, { nullable: true, description: 'Минимальная сумма по группе (HAVING sum >= minSum)' })
+	@IsOptional()
+	minSum?: number;
+
+	@Field(() => Int, { nullable: true, description: 'Максимальная сумма по группе (HAVING sum <= maxSum)' })
+	@IsOptional()
+	maxSum?: number;
+
 	@Field(() => UserFilterInput, { nullable: true, description: 'Filter by authors (resolved to authorIds before query)' })
 	@IsOptional()
 	@ValidateNested()
 	@Type(() => UserFilterInput)
 	user?: UserFilterInput;
+
+	@Field(() => ClientFilterInput, { nullable: true, description: 'Filter by clients (resolved to clientIds before query)' })
+	@IsOptional()
+	@ValidateNested()
+	@Type(() => ClientFilterInput)
+	client?: ClientFilterInput;
 }
 
 /**
@@ -87,5 +102,5 @@ export class RealizationSummaryFilterInput implements RealizationSummaryFilterTy
 @InputType()
 export class RealizationSummaryFilterInputClientCtx extends OmitType(
 	RealizationSummaryFilterInput,
-	['clientIds'] as const,
+	['clientIds', 'client'] as const,
 ) {}

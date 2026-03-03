@@ -2603,12 +2603,21 @@ type RealizationOutput {
 input RealizationSummaryFilterInput {
   authorIds: [Int!]
   brandIds: [Int!]
+
+  """Filter by clients (resolved to clientIds before query)"""
+  client: ClientFilterInput
   clientIds: [Int!]
   departmentIds: [Int!]
   excludeCompanyIds: [Int!]
   excludeContractorIds: [Int!]
   groupBy: [GroupBy!]
   groupIds: [Int!]
+
+  """Максимальная сумма по группе (HAVING sum <= maxSum)"""
+  maxSum: Int
+
+  """Минимальная сумма по группе (HAVING sum >= minSum)"""
+  minSum: Int
   onlyWorkDays: Boolean
   period: [DateTime!]
   productIds: [BigInt!]
@@ -2626,6 +2635,12 @@ input RealizationSummaryFilterInputClientCtx {
   excludeContractorIds: [Int!]
   groupBy: [GroupBy!]
   groupIds: [Int!]
+
+  """Максимальная сумма по группе (HAVING sum <= maxSum)"""
+  maxSum: Int
+
+  """Минимальная сумма по группе (HAVING sum >= minSum)"""
+  minSum: Int
   onlyWorkDays: Boolean
   period: [DateTime!]
   productIds: [BigInt!]

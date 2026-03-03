@@ -9,6 +9,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/core';
 import { RealizationProductEntity } from '../realization-product/realization-product.entity';
 import { UserRepository } from '../user/user.repository';
+import { ClientRepository } from '../client/client.repository';
 
 @Injectable()
 export class RealizationService {
@@ -17,6 +18,7 @@ export class RealizationService {
 		private periodService: PeriodService,
 		@InjectRepository(RealizationEntity) private repo: EntityRepository<RealizationEntity>,
 		private userRepo: UserRepository,
+		private clientRepo: ClientRepository,
 	) {}
 
 	getRepo() {
@@ -265,6 +267,22 @@ export class RealizationService {
 			};
 		}
 
+		// Если передан clientFilter — находим id клиентов и подставляем в clientIds (переиспользование логики ClientRepository.filter)
+		let appliedClientFilter = false;
+		if (effectiveFilter.clientFilter) {
+			appliedClientFilter = true;
+			const clients = await this.clientRepo.filter(effectiveFilter.clientFilter);
+			const clientIds = clients.map(c => c.id);
+			const { clientFilter: __, ...rest } = effectiveFilter;
+			effectiveFilter = {
+				...rest,
+				clientIds:
+					effectiveFilter.clientIds && effectiveFilter.clientIds.length > 0
+						? effectiveFilter.clientIds.filter(id => clientIds.includes(id))
+						: clientIds,
+			};
+		}
+
 		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		qb.leftJoin('real.department', 'department')
@@ -330,6 +348,9 @@ export class RealizationService {
 		// Фильтр по clientIds применяем напрямую через join'нутую таблицу
 		if (effectiveFilter.clientIds && effectiveFilter.clientIds.length > 0) {
 			qb.andWhere('client.id IN (?)', [effectiveFilter.clientIds]);
+		} else if (appliedClientFilter && (!effectiveFilter.clientIds || effectiveFilter.clientIds.length === 0)) {
+			// clientFilter был передан и вернул 0 клиентов — не возвращаем ни одной строки
+			qb.andWhere(raw('1 = 0'));
 		}
 
 		// Фильтр по period
@@ -421,6 +442,17 @@ export class RealizationService {
 					effectiveFilter.excludeCompanyIds,
 				),
 			);
+		}
+
+		// Фильтр по минимальной/максимальной сумме (HAVING — после группировки; без groupBy одна строка = одна группа)
+		// Передаём строку и params: having(raw()) MikroORM интерпретирует как поля сущности (real.sql, real.params)
+		const { minSum, maxSum } = effectiveFilter;
+		if (minSum != null && minSum > 0 && maxSum != null) {
+			qb.having('sum(rp.sum::int) >= ? AND sum(rp.sum::int) <= ?', [minSum, maxSum]);
+		} else if (minSum != null && minSum > 0) {
+			qb.having('sum(rp.sum::int) >= ?', [minSum]);
+		} else if (maxSum != null) {
+			qb.having('sum(rp.sum::int) <= ?', [maxSum]);
 		}
 
 		return (

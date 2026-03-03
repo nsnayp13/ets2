@@ -35,7 +35,7 @@ export class PromotionsLayoutComponent {
 	readonly tableData = signal<Record<string, unknown>[]>([]);
 	readonly loadingSummary = signal<boolean>(false);
 
-	/** Только текущий и прошлый месяц; если пусто — все */
+	/** Только текущий и прошлый месяц; если пусто — все. Свежие акции (по дате начала) — первые. */
 	readonly visiblePromotions = computed(() => {
 		const list = this.allPromotions();
 		const now = new Date();
@@ -50,7 +50,12 @@ export class PromotionsLayoutComponent {
 			const y = d.getFullYear();
 			return (m === currentMonth && y === currentYear) || (m === prevMonth && y === prevYear);
 		});
-		return filtered.length > 0 ? filtered : list;
+		const result = filtered.length > 0 ? filtered : list;
+		return [...result].sort((a, b) => {
+			const da = typeof a.dateFrom === 'string' ? new Date(a.dateFrom) : a.dateFrom;
+			const db = typeof b.dateFrom === 'string' ? new Date(b.dateFrom) : b.dateFrom;
+			return db.getTime() - da.getTime();
+		});
 	});
 
 	constructor() {
@@ -83,43 +88,28 @@ export class PromotionsLayoutComponent {
 		return d instanceof Date && !isNaN(d.getTime()) && d < new Date();
 	}
 
-	private buildFilter(promotion: Promotion): Record<string, unknown> {
-		const dateFrom = typeof promotion.dateFrom === 'string' ? new Date(promotion.dateFrom) : promotion.dateFrom;
-		const dateTo = typeof promotion.dateTo === 'string' ? new Date(promotion.dateTo) : promotion.dateTo;
-		const period = [dateFrom.toISOString(), dateTo.toISOString()] as [string, string];
-
-		const cfg = promotion.settings?.filter;
-		if (!cfg) {
-			return { period, groupBy: ['CLIENT'] };
-		}
-		return {
-			period,
-			groupBy: cfg.groupBy,
-			...(cfg.brandIds?.length ? { brandIds: cfg.brandIds } : {}),
-			...(cfg.groupIds?.length ? { groupIds: cfg.groupIds } : {}),
-			...(cfg.productIds?.length ? { productIds: cfg.productIds } : {}),
-			...(cfg.excludeCompanyIds?.length ? { excludeCompanyIds: cfg.excludeCompanyIds } : {}),
-			...(cfg.clientIds?.length ? { clientIds: cfg.clientIds } : {}),
-			...(cfg.authorIds?.length ? { authorIds: cfg.authorIds } : {}),
-			...(cfg.departmentIds?.length ? { departmentIds: cfg.departmentIds } : {}),
-			...(cfg.sectionIds?.length ? { sectionIds: cfg.sectionIds } : {}),
-		};
-	}
-
 	private loadSummaryForPromotion(promotion: Promotion): void {
-		const dateFrom = typeof promotion.dateFrom === 'string' ? new Date(promotion.dateFrom) : promotion.dateFrom;
-		const dateTo = typeof promotion.dateTo === 'string' ? new Date(promotion.dateTo) : promotion.dateTo;
-		if (!dateFrom || !dateTo) {
-			this.tableData.set([]);
-			return;
-		}
 		if (!promotion.settings?.filter || !promotion.settings?.mapper) {
 			this.tableData.set([]);
 			return;
 		}
 
+		const dataPeriod = promotion.settings.dataPeriod;
+		const dateFrom = dataPeriod
+			? dataPeriod.dateFrom
+			: (typeof promotion.dateFrom === 'string' ? new Date(promotion.dateFrom) : promotion.dateFrom);
+		const dateTo = dataPeriod
+			? dataPeriod.dateTo
+			: (typeof promotion.dateTo === 'string' ? new Date(promotion.dateTo) : promotion.dateTo);
+		if (!dateFrom || !dateTo) {
+			this.tableData.set([]);
+			return;
+		}
+
+		const period = [dateFrom.toISOString(), dateTo.toISOString()];
+		const filter = { ...promotion.settings.filter, period } as Record<string, unknown>;
+
 		this.loadingSummary.set(true);
-		const filter = this.buildFilter(promotion);
 		const mapperKey = promotion.settings.mapper;
 
 		this.apollo

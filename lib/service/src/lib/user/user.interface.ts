@@ -42,4 +42,6 @@ export type UserFilterType = {
 	bitrixId?: number;
 	email?: string;
 	showInContacts?: boolean;
+	/** true — только руководители (userHead секции), false — только не руководители, null/undefined — не учитывать */
+	isHead?: boolean | null;
 };

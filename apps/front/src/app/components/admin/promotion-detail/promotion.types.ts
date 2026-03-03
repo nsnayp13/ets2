@@ -36,10 +36,12 @@ export interface PromotionTableColumnConfig {
 /** Настройки акции: колонки, фильтр, маппер */
 export interface PromotionSettings {
 	tableColumns?: PromotionTableColumnConfig[];
-	/** Фильтр для summary ( period добавится из dateFrom/dateTo ) */
+	/** Фильтр для summary ( period добавится из dateFrom/dateTo или dataPeriod ) */
 	filter?: RealizationSummaryFilterInput;
 	/** Ключ маппера из реестра promotionMappers */
 	mapper?: string;
+	/** Период для запроса данных (если задан — используется вместо dateFrom/dateTo акции) */
+	dataPeriod?: { dateFrom: Date; dateTo: Date };
 }
 
 /** Модель акции */

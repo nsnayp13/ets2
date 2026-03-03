@@ -27,6 +27,13 @@ export const GET_REALIZATION_SUMMARY = gql`
 					id
 					name
 				}
+				responsible {
+					id
+					headUser {
+						id
+						shortName
+					}
+				}
 			}
 			author {
 				id

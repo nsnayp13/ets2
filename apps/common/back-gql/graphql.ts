@@ -4004,6 +4004,8 @@ export type UserFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by fake status */
   isFake?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by head status: true — only heads (section.userHead), false — only non-heads, null — do not filter */
+  isHead?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by role IDs */
   roleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by section IDs */

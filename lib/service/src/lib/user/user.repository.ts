@@ -41,6 +41,11 @@ export class UserRepository extends EntityRepository<UserEntity> {
 			q.showInContacts = filter.showInContacts;
 		}
 
+		// Руководитель = есть departmentsHead, не руководитель = нет
+		if (filter.isHead !== undefined && filter.isHead !== null) {
+			q.departmentsHead = filter.isHead ? { $ne: null } : null;
+		}
+
 		// Используем сформированный объект условий, а не весь filter,
 		// иначе MikroORM попытается интерпретировать вложенные поля как where
 		return this.find(q);

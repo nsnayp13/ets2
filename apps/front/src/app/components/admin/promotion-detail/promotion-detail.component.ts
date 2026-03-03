@@ -107,7 +107,7 @@ export class PromotionDetailComponent {
 		return places.map((place, i) => {
 			const row = data[i];
 			if (!row) return { place };
-			const name = (row['authorName'] ?? row['clientName'] ?? row['user'] ?? '') as string;
+			const name = (row['authorName'] ?? row['responsibleName'] ?? row['clientName'] ?? row['user'] ?? '') as string;
 			const sum = typeof row['sum'] === 'number' ? row['sum'] : undefined;
 			return { place, winnerName: name || undefined, winnerSum: sum };
 		});

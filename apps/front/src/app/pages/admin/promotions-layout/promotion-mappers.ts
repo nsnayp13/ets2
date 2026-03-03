@@ -65,6 +65,27 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 		return rows;
 	},
 
+	/** Слабо-оборачиваемые (план 6,8 млн): призовой фонд 60 т.р., превышение × 4% */
+	wirksamSlowmover68: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const total = summary.reduce((acc, s) => acc + (s.sum ?? 0), 0);
+		const prizePool = total <= 6_800_000 ? 0 : 60_000 + (total - 6_800_000) * 0.04;
+
+		const rows = summary.map(s => {
+			const sum = s.sum ?? 0;
+			const percent = total > 0 ? (sum / total) * 100 : 0;
+			const sumWin = total > 0 ? prizePool * (percent / 100) : 0;
+			return {
+				authorId: s.authorId ?? null,
+				authorName: s.author?.shortName ?? '',
+				percent: Math.round(percent * 100) / 100,
+				sumWin: Math.round(sumWin * 100) / 100,
+				sum,
+			};
+		});
+		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
+		return rows;
+	},
+
 	/** Максимум Сцепления (июнь): только автор и сумма */
 	wirksamClutch: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		const rows = summary.map(s => ({
@@ -72,6 +93,41 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			authorName: s.author?.shortName ?? '',
 			sum: s.sum ?? 0,
 		}));
+		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
+		return rows;
+	},
+
+	/**
+	 * Сцепление для новых клиентов: groupBy [AUTHOR, CLIENT], только клиенты с createdAt в марте.
+	 * Порог: не менее 5 новых клиентов и не менее 300 тыс. выручки.
+	 */
+	wirksamClutchNewClients: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const MIN_CLIENTS = 5;
+		const MIN_SUM = 300_000;
+		const byAuthor = new Map<number, { authorName: string; clientCount: number; sum: number }>();
+		for (const s of summary) {
+			const aid = s.authorId ?? 0;
+			const sum = s.sum ?? 0;
+			if (aid === 0) continue;
+			const existing = byAuthor.get(aid);
+			if (existing) {
+				existing.clientCount += 1;
+				existing.sum += sum;
+			} else {
+				byAuthor.set(aid, {
+					authorName: s.author?.shortName ?? '',
+					clientCount: 1,
+					sum,
+				});
+			}
+		}
+		const rows = Array.from(byAuthor.values())
+			.filter(r => r.clientCount >= MIN_CLIENTS && r.sum >= MIN_SUM)
+			.map(r => ({
+				authorName: r.authorName,
+				clientCount: r.clientCount,
+				sum: r.sum,
+			}));
 		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
 		return rows;
 	},
@@ -88,5 +144,57 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			costsum: s.costsum ?? 0,
 			month: s.month ?? null,
 		}));
+	},
+
+	/**
+	 * Клиент категории А (март–май 2026).
+	 * Ожидает summary с groupBy [CLIENT, MONTH] за декабрь–май: помесячные продажи по клиентам.
+	 * Новые клиенты: 0 за дек–фев. Старые: <500k за дек–фев. В зачёт: promoSum (март–май) ≥500k и prevSum <500k.
+	 */
+	clientCategoryA: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const THRESHOLD = 500_000;
+		type MonthRow = { prevSum: number; promoSum: number; client?: { company?: { name?: string }; responsible?: { id?: number; headUser?: { shortName?: string } } } };
+		const byClient = new Map<number, MonthRow>();
+
+		for (const s of summary) {
+			const clientId = s.clientId ?? 0;
+			const monthStr = typeof s.month === 'string' ? s.month : '';
+			const sum = Number(s.sum) || 0;
+			let row = byClient.get(clientId);
+			if (!row) {
+				row = { prevSum: 0, promoSum: 0, client: (s as { client?: MonthRow['client'] }).client };
+				byClient.set(clientId, row);
+			}
+			// Парсим месяц по YYYY-MM (UTC), чтобы не зависеть от часового пояса
+			const y = monthStr.length >= 7 ? parseInt(monthStr.slice(0, 4), 10) : 0;
+			const m = monthStr.length >= 7 ? parseInt(monthStr.slice(5, 7), 10) - 1 : -1; // 1-12 → 0-11
+			if (y === 2025 && m === 11) row.prevSum += sum; // Dec 2025
+			else if (y === 2026 && m >= 0 && m <= 1) row.prevSum += sum; // Jan, Feb 2026
+			else if (y === 2026 && m >= 2 && m <= 4) row.promoSum += sum; // Mar, Apr, May 2026
+		}
+
+		const byResponsible = new Map<number, { responsibleName: string; clientNames: string[]; sum: number }>();
+		for (const [, row] of byClient) {
+			if (row.promoSum < THRESHOLD || row.prevSum >= THRESHOLD) continue;
+			const resp = row.client?.responsible;
+			const rid = resp?.id ?? 0;
+			const name = resp?.headUser?.shortName ?? '';
+			const companyName = row.client?.company?.name ?? '';
+			const existing = byResponsible.get(rid);
+			if (existing) {
+				existing.clientNames.push(companyName);
+				existing.sum += row.promoSum;
+			} else {
+				byResponsible.set(rid, { responsibleName: name, clientNames: [companyName], sum: row.promoSum });
+			}
+		}
+
+		const rows = Array.from(byResponsible.values()).map(r => ({
+			responsibleName: r.responsibleName,
+			clientNames: r.clientNames.join(', '),
+			sum: r.sum,
+		}));
+		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
+		return rows;
 	},
 };

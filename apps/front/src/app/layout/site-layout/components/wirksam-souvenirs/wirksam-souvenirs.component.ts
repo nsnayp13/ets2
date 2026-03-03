@@ -329,10 +329,11 @@ export class WirksamSouvenirsComponent {
 		return item.products?.some(p => (p.param ?? '').trim() !== '') ?? false;
 	}
 
+	/** Срок доставки для выбранного варианта (param) — как в etsgroup9. */
 	getSrok(item: LoyaltyProductOutput): number {
-		if (!item.products?.length) return 0;
-		const first = item.products[0];
-		const offers = first.offers ?? [];
+		const paramId = this.getSelectedParamId(item);
+		const product = item.products?.find(p => p.id === paramId);
+		const offers = product?.offers ?? [];
 		if (offers.length === 0) return 0;
 		return Math.max(...offers.map(o => o.srok ?? 0), 0);
 	}
@@ -365,6 +366,7 @@ export class WirksamSouvenirsComponent {
 			paramValue: product.param ?? null,
 			basketProgramMinSum: item.basketProgramMinSum ?? 0,
 			imagePath: item.files?.[0]?.filepath ?? null,
+			srok: this.getSrok(item),
 		});
 	}
 }

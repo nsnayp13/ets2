@@ -182,6 +182,14 @@ export class CatalogTreeComponent {
 		return inputProducts.length > 0 ? inputProducts : this.productsFromStore();
 	});
 
+	/** Товары, отсортированные: сначала купленные (ORDER), потом пробитые (HIT), потом остальные */
+	public readonly sortedProducts = computed(() => {
+		const list = this.effectiveProducts();
+		const rank = (p: CatalogProductOutput) =>
+			p.actionType === 'ORDER' ? 0 : p.actionType === 'HIT' ? 1 : 2;
+		return [...list].sort((a, b) => rank(a) - rank(b));
+	});
+
 	public readonly effectiveTreeData = computed(() => {
 		const inputTree = this.treeDataInput();
 		return inputTree.length > 0 ? inputTree : this.buildTree(this.effectiveCatalogLevels());
@@ -223,7 +231,7 @@ export class CatalogTreeComponent {
 
 	private readonly ensureActiveFromProductsEffect = effect(() => {
 		const current = this.activeCardId();
-		const products = this.effectiveProducts();
+		const products = this.sortedProducts();
 		if ((current ?? null) !== null || products.length === 0) {
 			return;
 		}

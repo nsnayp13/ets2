@@ -1,15 +1,68 @@
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
+import { Apollo } from 'apollo-angular';
+import { map, catchError, of } from 'rxjs';
+import {
+	GET_DEPARTMENTS_GEO_QUERY,
+	DepartmentsGeoResponse,
+} from '@app/shared/graphql/departments/departments.query';
+import { GeographyMapComponent } from '../../components/geography-map/geography-map.component';
 
+type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
+
+@UntilDestroy()
 @Component({
 	selector: 'ets-main-page',
 	standalone: true,
-	imports: [CommonModule, RouterLink],
+	imports: [CommonModule, RouterLink, RouterLinkActive, GeographyMapComponent],
+	styles: [
+		`
+			:host h1,
+			:host h2,
+			:host h3,
+			:host h4 {
+				font-family: 'Exo 2', sans-serif;
+			}
+		`,
+	],
 	template: `
+		<!-- Меню навигации -->
+		<nav>
+			<div class="mx-auto max-w-7xl px-4 py-4 md:px-6">
+				<div class="flex flex-wrap items-center gap-2 md:gap-4">
+					<a
+						routerLink="/layout/delivery"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
+						routerLinkActive="text-[#e30613]"
+						[routerLinkActiveOptions]="{ exact: false }"
+					>
+						Доставка
+					</a>
+					<a
+						routerLink="/layout/remont"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
+						routerLinkActive="text-[#e30613]"
+						[routerLinkActiveOptions]="{ exact: false }"
+					>
+						Ремонт КПП
+					</a>
+					<a
+						routerLink="/layout/brands"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
+						routerLinkActive="text-[#e30613]"
+						[routerLinkActiveOptions]="{ exact: false }"
+					>
+						Производители
+					</a>
+				</div>
+			</div>
+		</nav>
+
 		<!-- Hero: узкий контейнер по центру, компактные отступы -->
 		<section
-			class="relative left-1/2 flex min-h-[500px] w-screen max-w-none -translate-x-1/2 items-center justify-center bg-[#f8f9fa] py-8 "
+			class="relative left-1/2 flex min-h-[500px] w-screen max-w-none -translate-x-1/2 flex-col items-center justify-center  py-8"
 		>
 			<div class="mx-auto flex w-full max-w-[840px] flex-col items-center gap-4 text-center">
 				<!-- Строка 1: логотип и заголовок по центру, меньше расстояние -->
@@ -62,128 +115,26 @@ import { RouterLink } from '@angular/router';
 			</div>
 		</section>
 
-		<!-- Типографичные пары: серрифы и редакционные шрифты -->
-		<section class="border-b border-gray-200 bg-white px-4 py-8 md:px-6">
-			<div class="mx-auto max-w-3xl space-y-10">
-				<h2 class="text-lg font-semibold text-gray-500">
-					Типографичные пары: заголовок + текст
-				</h2>
-
-				<!-- Пара 1 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 1 — Unbounded + Fira Sans
-					</p>
-					<p
-						class="pair-1-heading text-2xl font-semibold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-1-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-
-				<!-- Пара 2 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 2 — Rampart One + Lato
-					</p>
-					<p
-						class="pair-2-heading text-2xl font-bold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-2-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-
-				<!-- Пара 3 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 3 — Exo 2 + Open Sans
-					</p>
-					<p
-						class="pair-3-heading text-2xl font-semibold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-3-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-
-				<!-- Пара 4 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 4 — Orbitron + Roboto
-					</p>
-					<p
-						class="pair-4-heading text-2xl font-semibold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-4-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-
-				<!-- Пара 5 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 5 — Righteous + Karla
-					</p>
-					<p
-						class="pair-5-heading text-2xl font-semibold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-5-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-
-				<!-- Пара 6 -->
-				<div class="rounded-xl border border-gray-200 bg-gray-50/50 p-6">
-					<p class="mb-3 text-xs font-medium uppercase tracking-wider text-gray-400">
-						Пара 6 — Archivo Black + Source Sans 3
-					</p>
-					<p
-						class="pair-6-heading text-2xl font-semibold leading-tight text-[#22262d] md:text-3xl"
-					>
-						Запчасти для грузовой и спецтехники
-						<span class="text-[#e30613]">с гарантией</span>
-						и точным подбором
-					</p>
-					<p class="pair-6-text mt-3 text-base leading-relaxed text-[#3d4451]">
-						С 2012 года поставляем оригинальные и качественные комплектующие для MAN,
-						IVECO, DAF, SCANIA, VOLVO, MERCEDES и RVI.
-					</p>
-				</div>
-			</div>
-		</section>
-
 		<div class="mx-auto max-w-7xl space-y-10 px-4 py-8 md:px-6">
 			<!-- О компании: сверху текст + «10 городов»; ниже на всю ширину — три блока и география с картой -->
 			<section
 				class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12"
 			>
+				<!-- Логотипы брендов — под строкой поиска, grayscale -->
+				<div class="mb-10 w-full">
+					<div class="grid w-full grid-cols-4 sm:grid-cols-6 lg:grid-cols-9 items-center justify-items-center gap-4">
+						@for (logo of heroLogos; track logo.src) {
+							<div class="flex min-w-0 max-w-24 items-center justify-center">
+								<img
+									[src]="logo.src"
+									[alt]="logo.alt"
+									class="h-auto w-full max-w-full object-contain grayscale opacity-80"
+								/>
+							</div>
+						}
+					</div>
+				</div>
+
 				<!-- Верхняя часть: только текст о компании и блок «В цифрах» -->
 				<div class="flex flex-col gap-8 md:flex-row md:items-start md:gap-12">
 					<div class="min-w-0 flex-1">
@@ -218,39 +169,42 @@ import { RouterLink } from '@angular/router';
 						<p class="text-sm font-semibold uppercase tracking-wider text-[#22262d]">
 							В цифрах
 						</p>
-						<p class="text-3xl font-black text-[#e30613]">10</p>
+						<p class="text-3xl font-black text-[#e30613]">{{ departments.length }}</p>
 						<p class="text-sm text-[#3d4451]">городов присутствия</p>
 					</aside>
 				</div>
 
-				<!-- Ниже — на всю ширину: три блока и география с картой -->
+				<!-- Группы товаров -->
 				<div class="mt-10 w-full border-t border-gray-200/80 pt-10">
-					<div class="grid w-full grid-cols-3 gap-5">
-						<a
-							routerLink="/layout/warehouse"
-							class="flex aspect-square min-h-[140px] flex-col items-center justify-center rounded-2xl border-2 border-gray-200/80 bg-[#f8f9fa] px-4 py-6 transition hover:border-[#e30613]/60 hover:bg-[#fff5f6] hover:shadow-lg"
-						>
-							<div class="mb-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-							<span class="text-center text-lg font-bold text-[#22262d]">
-								Сцепление
-							</span>
-						</a>
-						<a
-							routerLink="/layout/warehouse"
-							class="flex aspect-square min-h-[140px] flex-col items-center justify-center rounded-2xl border-2 border-gray-200/80 bg-[#f8f9fa] px-4 py-6 transition hover:border-[#e30613]/60 hover:bg-[#fff5f6] hover:shadow-lg"
-						>
-							<div class="mb-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-							<span class="text-center text-lg font-bold text-[#22262d]">
-								Ремкомплекты
-							</span>
-						</a>
-						<a
-							routerLink="/layout/remont"
-							class="flex aspect-square min-h-[140px] flex-col items-center justify-center rounded-2xl border-2 border-gray-200/80 bg-[#f8f9fa] px-4 py-6 transition hover:border-[#e30613]/60 hover:bg-[#fff5f6] hover:shadow-lg"
-						>
-							<div class="mb-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-							<span class="text-center text-lg font-bold text-[#22262d]">Ремонт</span>
-						</a>
+					<h3 class="text-xl font-black text-[#22262d] md:text-2xl">
+						Группы товаров
+					</h3>
+					<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+					<p class="mt-3 text-sm text-[#3d4451]">
+						Запчасти и решения для грузовой и спецтехники
+					</p>
+					<div class="mx-auto mt-6 grid w-full max-w-[80%] gap-6 sm:grid-cols-2 lg:grid-cols-3">
+						@for (group of productGroups; track group.title) {
+							<a
+								[routerLink]="group.route"
+								class="group relative flex aspect-square min-h-[200px] overflow-hidden rounded-2xl border border-gray-200/80 shadow-xl transition hover:shadow-2xl"
+							>
+								<img
+									[src]="group.image"
+									[alt]="group.title"
+									class="absolute inset-0 h-full w-full object-cover"
+								/>
+								<div
+									class="absolute inset-x-0 bottom-0 flex items-center justify-center p-4"
+								>
+									<span
+										class="rounded-xl bg-[#22262d] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition group-hover:bg-[#1a1e24]"
+									>
+										{{ group.title }}
+									</span>
+								</div>
+							</a>
+						}
 					</div>
 
 					<!-- География присутствия + карта России (SVG) -->
@@ -263,32 +217,41 @@ import { RouterLink } from '@angular/router';
 							Склады и офисы в крупных регионах России. Работаем с клиентами по всей
 							стране.
 						</p>
-						<div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2">
-							@for (city of cities; track city) {
-								<span class="text-[#22262d]">{{ city }}</span>
-								@if (!$last) {
-									<span class="text-gray-300" aria-hidden="true">·</span>
-								}
+						<!-- Контакты подразделений из GQL -->
+						<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+							@for (dept of departments; track dept.id) {
+								<div
+									class="rounded-xl border border-gray-200/80 bg-[#fafbfc] p-4 transition hover:border-[#e30613]/40"
+								>
+									<p class="font-bold text-[#22262d]">{{ dept.title }}</p>
+									@if (dept.address) {
+										<p class="mt-2 text-sm text-[#3d4451]">{{ dept.address }}</p>
+									}
+									@if (dept.telephone) {
+										<a
+											[href]="toTelHref(dept.telephone)"
+											class="mt-1 block text-sm font-medium text-[#e30613] hover:underline"
+										>
+											{{ dept.telephone }}
+										</a>
+									}
+									@if (dept.email) {
+										<a
+											[href]="'mailto:' + dept.email"
+											class="mt-0.5 block text-sm text-[#3d4451] hover:text-[#e30613]"
+										>
+											{{ dept.email }}
+										</a>
+									}
+									@if (dept.workTime) {
+										<p class="mt-1 text-xs text-gray-500">{{ dept.workTime }}</p>
+									}
+								</div>
 							}
 						</div>
-						<!-- SVG-карта России на всю ширину -->
-						<div
-							class="mt-6 w-full overflow-hidden rounded-xl border border-gray-200/80 bg-[#fafbfc]"
-						>
-							<svg
-								class="w-full"
-								viewBox="0 0 400 200"
-								aria-label="Карта России"
-								xmlns="http://www.w3.org/2000/svg"
-							>
-								<path
-									fill="#f0f2f5"
-									stroke="#22262d"
-									stroke-width="0.8"
-									stroke-linejoin="round"
-									d="M 20 100 L 55 96 L 95 92 L 145 90 L 200 88 L 255 90 L 305 92 L 345 96 L 378 100 L 372 125 L 345 155 L 290 178 L 200 182 L 110 175 L 55 160 L 25 135 Z"
-								/>
-							</svg>
+						<!-- Яндекс.Карта — география присутствия (чёрно-красная стилизация) -->
+						<div class="mt-6 w-full overflow-hidden rounded-xl border border-gray-200/80">
+							<ets-geography-map [cities]="departmentTitles" />
 						</div>
 					</div>
 				</div>
@@ -330,6 +293,26 @@ import { RouterLink } from '@angular/router';
 				</div>
 			</section>
 
+			<!-- Специальные условия для СТО -->
+			<section
+				class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-10"
+			>
+				<h2 class="text-2xl font-black text-[#22262d] md:text-3xl">
+					Специальные условия для СТО
+				</h2>
+				<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+				<p class="mt-4 max-w-2xl text-base leading-relaxed text-[#3d4451]">
+					Выгодные цены, отложенный платёж и приоритетная отгрузка для станций
+					технического обслуживания. Работаем с партнёрами на договорной основе.
+				</p>
+				<a
+					routerLink="/layout/warehouse"
+					class="mt-6 inline-flex rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+				>
+					Узнать условия
+				</a>
+			</section>
+
 			<section class="rounded-2xl bg-[#1f2329] p-6 shadow-xl md:p-8">
 				<h2 class="text-2xl font-black text-white md:text-3xl">
 					Почему выбирают ETS Group
@@ -346,6 +329,152 @@ import { RouterLink } from '@angular/router';
 					}
 				</div>
 			</section>
+
+			<!-- Программы сувениров WIRKSAM — варианты блоков -->
+			<div class="space-y-8">
+				<p class="text-sm font-semibold uppercase tracking-wider text-gray-400">
+					Варианты блока «Программы сувениров WIRKSAM» — выберите один
+				</p>
+
+				<!-- Вариант 1: Горизонтальный — текст слева, изображение справа -->
+				<section
+					class="relative flex overflow-hidden rounded-2xl bg-[#22262d] shadow-xl md:flex-row md:items-center"
+				>
+					<div class="relative flex-1 p-6 md:p-10">
+						<span class="absolute right-4 top-4 rounded bg-white/10 px-2 py-1 text-xs text-gray-400"
+							>1. Горизонтальный</span
+						>
+						<h2 class="text-2xl font-black text-white md:text-3xl">
+							Программы сувениров WIRKSAM
+						</h2>
+						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div> 
+						<p class="mt-5 max-w-xl text-base leading-relaxed text-gray-300">
+							Брендированная одежда и аксессуары для корпоративных программ.
+							Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
+						</p>
+						<a
+							href="https://etsgroup.ru/articles/wirksam"
+							target="_blank"
+							rel="noopener"
+							class="mt-6 inline-flex rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							Подробнее
+						</a>
+					</div>
+					<div class="relative h-64 shrink-0 md:h-auto md:min-h-[280px] md:w-[35%]">
+						<img
+							src="assets/images/main/5.png"
+							alt="Программы сувениров WIRKSAM"
+							class="h-full w-full object-cover object-center"
+						/>
+					</div>
+				</section>
+
+				<!-- Вариант 2: Горизонтальный — изображение слева, текст справа -->
+				<section
+					class="relative flex overflow-hidden rounded-2xl bg-[#22262d] shadow-xl md:flex-row-reverse md:items-center"
+				>
+					<div class="relative flex-1 p-6 md:p-10 md:pl-12">
+						<span class="absolute right-4 top-4 rounded bg-white/10 px-2 py-1 text-xs text-gray-400"
+							>2. Горизонтальный (инверсия)</span
+						>
+						<h2 class="text-2xl font-black text-white md:text-3xl">
+							Программы сувениров WIRKSAM
+						</h2>
+						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<p class="mt-5 max-w-xl text-base leading-relaxed text-gray-300">
+							Брендированная одежда и аксессуары для корпоративных программ.
+							Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
+						</p>
+						<a
+							href="https://etsgroup.ru/articles/wirksam"
+							target="_blank"
+							rel="noopener"
+							class="mt-6 inline-flex rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							Подробнее
+						</a>
+					</div>
+					<div class="relative h-64 shrink-0 md:h-auto md:min-h-[280px] md:w-[35%]">
+						<img
+							src="assets/images/main/5.png"
+							alt="Программы сувениров WIRKSAM"
+							class="h-full w-full object-cover object-center"
+						/>
+					</div>
+				</section>
+
+				<!-- Вертикальные варианты — каждый max 1/3 ширины -->
+				<div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+					<!-- Вариант 3: Вертикальный — изображение сверху, текст снизу -->
+					<section
+						class="relative col-span-1 flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#22262d] shadow-xl md:col-span-1"
+					>
+						<span class="absolute right-4 top-4 z-10 rounded bg-white/10 px-2 py-1 text-xs text-gray-400"
+							>3. Вертикальный (фото сверху)</span
+						>
+					<div class="relative h-56 w-full shrink-0 md:h-72">
+						<img
+							src="assets/images/main/5.png"
+							alt="Программы сувениров WIRKSAM"
+							class="h-full w-full object-cover object-center"
+						/>
+					</div>
+					<div class="flex flex-1 flex-col p-6 md:p-8">
+						<h2 class="text-2xl font-black text-white md:text-3xl">
+							Программы сувениров WIRKSAM
+						</h2>
+						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<p class="mt-5 max-w-xl text-base leading-relaxed text-gray-300">
+							Брендированная одежда и аксессуары для корпоративных программ.
+							Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
+						</p>
+						<a
+							href="https://etsgroup.ru/articles/wirksam"
+							target="_blank"
+							rel="noopener"
+							class="mt-6 inline-flex w-fit rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							Подробнее
+						</a>
+					</div>
+				</section>
+
+					<!-- Вариант 4: Вертикальный — текст сверху, изображение снизу -->
+					<section
+						class="relative col-span-1 flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#22262d] shadow-xl md:col-span-1"
+					>
+						<span class="absolute right-4 top-4 z-10 rounded bg-white/10 px-2 py-1 text-xs text-gray-400"
+							>4. Вертикальный (текст сверху)</span
+						>
+					<div class="flex flex-1 flex-col p-6 md:p-8">
+						<h2 class="text-2xl font-black text-white md:text-3xl">
+							Программы сувениров WIRKSAM
+						</h2>
+						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<p class="mt-5 max-w-xl text-base leading-relaxed text-gray-300">
+							Брендированная одежда и аксессуары для корпоративных программ.
+							Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
+						</p>
+						<a
+							href="https://etsgroup.ru/articles/wirksam"
+							target="_blank"
+							rel="noopener"
+							class="mt-6 inline-flex w-fit rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							Подробнее
+						</a>
+					</div>
+					<div class="relative h-56 w-full shrink-0 md:h-72">
+						<img
+							src="assets/images/main/5.png"
+							alt="Программы сувениров WIRKSAM"
+							class="h-full w-full object-cover object-center"
+						/>
+					</div>
+				</section>
+				</div>
+			</div>
 
 			<!-- Бренды и CTA — два блока в одном ряду -->
 			<div class="grid gap-6 lg:grid-cols-2">
@@ -387,9 +516,10 @@ import { RouterLink } from '@angular/router';
 
 				<!-- Нужна помощь: CTA-карточка -->
 				<section
-					class="flex flex-col justify-between rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 shadow-xl md:p-8"
+					class="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 shadow-xl md:p-8"
+					style="background-image: linear-gradient(45deg, rgb(32 35 41), rgb(34 38 45 / 81%)), url('assets/images/main/4.png'); background-size: cover; background-position: center;"
 				>
-					<div>
+					<div class="relative z-10">
 						<h2 class="text-xl font-black text-white md:text-2xl">
 							Нужна помощь с подбором?
 						</h2>
@@ -399,7 +529,7 @@ import { RouterLink } from '@angular/router';
 							аналогов.
 						</p>
 					</div>
-					<div class="mt-8 flex flex-wrap gap-3">
+					<div class="relative z-10 mt-8 flex flex-wrap gap-3">
 						<a
 							routerLink="/layout/warehouse"
 							class="rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
@@ -418,18 +548,66 @@ import { RouterLink } from '@angular/router';
 		</div>
 	`,
 })
-export class MainPageComponent {
-	readonly cities = [
-		'Москва',
-		'Санкт-Петербург',
-		'Красноярск',
-		'Новосибирск',
-		'Екатеринбург',
-		'Казань',
-		'Краснодар',
-		'Ростов-на-Дону',
-		'Челябинск',
-		'Самара',
+export class MainPageComponent implements OnInit {
+	departments: DepartmentGeo[] = [];
+	private readonly apollo = inject(Apollo);
+
+	ngOnInit(): void {
+		this.apollo
+			.query<DepartmentsGeoResponse>({ query: GET_DEPARTMENTS_GEO_QUERY })
+			.pipe(
+				map(res => res.data?.departmentsPublic ?? []),
+				catchError(() => of([])),
+			)
+			.pipe(untilDestroyed(this))
+			.subscribe(list => {
+				this.departments = list;
+			});
+	}
+
+	get departmentTitles(): string[] {
+		return this.departments.map(d => d.title).filter((t): t is string => Boolean(t));
+	}
+
+	toTelHref(phone: string | null | undefined): string {
+		if (!phone) return '#';
+		return 'tel:' + phone.replace(/\D/g, '');
+	}
+
+	readonly heroLogos = [
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg1.png', alt: 'MAN' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg2.png', alt: 'IVECO' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg3.png', alt: 'DAF' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg4.png', alt: 'SCANIA' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg5.png', alt: 'VOLVO' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg6.png', alt: 'MERCEDES' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg7.png', alt: 'RVI' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg8.png', alt: 'Brand' },
+		{ src: 'https://old.etsgroup.ru/assets/img/logos/lg9.png', alt: 'Brand' },
+	];
+
+	readonly productGroups = [
+		{
+			title: 'Двигатель и силовая передача',
+			description: 'Фильтры, масла, ремни, насосы и комплектующие для двигателей.',
+			image: 'assets/images/main/1.png',
+			route: '/layout/warehouse',
+			linkText: 'В каталог',
+		},
+		{
+			title: 'Ходовая часть и тормоза',
+			description: 'Сцепления, суппорты, колодки, подшипники и элементы подвески.',
+			image: 'assets/images/main/2.png',
+			route: '/layout/warehouse',
+			linkText: 'В каталог',
+		},
+		{
+			title: 'Ремонт агрегатов',
+			description: 'Профессиональный ремонт узлов и агрегатов грузовой техники.',
+			image: 'assets/images/main/3.png',
+			route: '/layout/remont',
+			linkText: 'Подробнее',
+		},
 	];
 
 	readonly services = [

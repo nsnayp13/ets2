@@ -215,8 +215,22 @@ export class HeaderComponent {
 				: await this.fetchProductsSearch(query);
 			this.searchResults.set(results);
 
-			if (results.length === 1) {
-				this.navigateToProduct(results[0]);
+			if (this.isAuthenticated()) {
+				// Авторизованные: при одном результате — переход на OfferPage
+				if (results.length === 1) {
+					this.navigateToProduct(results[0]);
+				}
+			} else {
+				// Неавторизованные: при одном результате — на product, при нескольких — на search-result-page
+				if (results.length === 1) {
+					this.navigateToProduct(results[0]);
+				} else if (results.length > 1) {
+					this.searchResults.set([]);
+					this.searchQuery.set('');
+					this.router.navigate(['/layout/search'], {
+						queryParams: { q: query.trim() },
+					});
+				}
 			}
 		} catch {
 			// Ошибка поиска — не логируем (no-console)

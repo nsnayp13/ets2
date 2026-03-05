@@ -24,13 +24,14 @@ export class DashOraProductMoveEntity {
 		columnType: 'jsonb',
 		nullable: true,
 	})
-	/** Данные синхронизации с Bitrix: dealId, последние отправленные statusId, deadline, mark_del */
+	/** Данные синхронизации с Bitrix: dealId, последние отправленные statusId, deadline, mark_del, days_overdue */
 	bitrix?: {
 		dealId: string;
 		statusId?: number;
 		/** Дата в формате YYYY-MM-DD для сравнения при выборке */
 		deadline?: string | null;
 		mark_del?: boolean;
+		days_overdue?: number;
 	} | null;
 
 	@Property({
@@ -49,11 +50,20 @@ export class DashOraProductMoveEntity {
 	})
 	mark_del!: boolean;
 
-	/** Срок завершения (CLOSEDATE в Bitrix), timestamp without time zone */
+	/** Срок завершения (CLOSEDATE в Bitrix), timestamp with time zone */
 	@Property({
 		columnType: 'timestamp',
 		fieldName: 'deadline',
-		nullable: true,
+		nullable: false,
 	})
-	deadline?: Date | null;
+	deadline: Date ;
+
+	/** Просрочка в днях (UF_CRM_1772706649070 в Bitrix) */
+	@Property({
+		columnType: 'integer',
+		fieldName: 'days_overdue',
+		nullable: false,
+		default: 0,
+	})
+	days_overdue!: number;
 }

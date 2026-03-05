@@ -52,7 +52,8 @@ export class BitrixMoveHandlerService {
 						`(m.bitrix IS NULL
 							OR (m.bitrix->>'statusId')::int IS DISTINCT FROM m.status_id
 							OR COALESCE(m.bitrix->>'deadline', '') IS DISTINCT FROM COALESCE(to_char(m.deadline, 'YYYY-MM-DD'), '')
-							OR COALESCE((m.bitrix->>'mark_del')::boolean, false) IS DISTINCT FROM m.mark_del)`,
+							OR COALESCE((m.bitrix->>'mark_del')::boolean, false) IS DISTINCT FROM m.mark_del
+							OR COALESCE((m.bitrix->>'days_overdue')::int, 0) IS DISTINCT FROM COALESCE(m.days_overdue, 0))`,
 					),
 				)
 				.orderBy({ documentId: 'ASC' })
@@ -122,25 +123,25 @@ export class BitrixMoveHandlerService {
 		const dealTitle = info.numberDoc;
 		const opportunity = Number(info.sumDoc) || 0;
 
-		/** Поля воронки 24: склад отправитель, склад получатель, пометка на удаление, дата завершения (CLOSEDATE) */
+		/** Поля воронки 24: склад отправитель, склад получатель, пометка на удаление, дата завершения (CLOSEDATE), просрочка в днях */
 		const funnelFields: Record<string, unknown> = {
 			UF_CRM_1771571758541: info.warehouseSource ?? '',
 			UF_CRM_1771571770026: info.warehouseTarget ?? '',
 			UF_CRM_1771571794471: move.mark_del === true,
+			UF_CRM_1772706649070: move.days_overdue ?? 0,
 			...(move.deadline && {
-				CLOSEDATE: new Date(move.deadline).toISOString().split('T')[0],
+				CLOSEDATE: move.deadline,
 			}),
 		};
 
 		if (existingDealId) {
 			const statusChanged = existingStatusId !== move.status.id;
-			const deadlineStr = move.deadline
-				? new Date(move.deadline).toISOString().split('T')[0]
-				: null;
-			const deadlineChanged = (move.bitrix?.deadline ?? null) !== (deadlineStr ?? null);
+			const deadlineChanged = (new Date(move.bitrix.deadline) ?? null) !== (move.deadline);
 			const markDelChanged = (move.bitrix?.mark_del ?? false) !== move.mark_del;
+			const daysOverdueChanged =
+				(move.bitrix?.days_overdue ?? 0) !== (move.days_overdue ?? 0);
 
-			if (!statusChanged && !deadlineChanged && !markDelChanged) {
+			if (!statusChanged && !deadlineChanged && !markDelChanged && !daysOverdueChanged) {
 				await job.log(
 					`[ПРОПУСК] document_id=${move.documentId}, сделка: ${existingDealId}, данные не изменились`,
 				);
@@ -151,6 +152,7 @@ export class BitrixMoveHandlerService {
 			if (statusChanged) changeParts.push(`статус ${existingStatusId}→${move.status.id}`);
 			if (deadlineChanged) changeParts.push('deadline');
 			if (markDelChanged) changeParts.push('mark_del');
+			if (daysOverdueChanged) changeParts.push('days_overdue');
 			await job.log(
 				`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}, ${changeParts.join(', ')}`,
 			);
@@ -169,8 +171,9 @@ export class BitrixMoveHandlerService {
 				if (!move.bitrix) move.bitrix = { dealId: existingDealId };
 				move.bitrix.dealId = existingDealId;
 				move.bitrix.statusId = move.status.id;
-				move.bitrix.deadline = deadlineStr ?? undefined;
+				move.bitrix.deadline = move.deadline.toISOString();
 				move.bitrix.mark_del = move.mark_del;
+				move.bitrix.days_overdue = move.days_overdue ?? 0;
 				await this.em.persistAndFlush(move);
 
 				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId}`);
@@ -214,14 +217,12 @@ export class BitrixMoveHandlerService {
 
 			const dealId = String(createResult.result);
 
-			const deadlineStr = move.deadline
-				? new Date(move.deadline).toISOString().split('T')[0]
-				: null;
 			move.bitrix = {
 				dealId,
 				statusId: move.status.id,
-				deadline: deadlineStr ?? undefined,
+				deadline: move.deadline.toISOString(),
 				mark_del: move.mark_del,
+				days_overdue: move.days_overdue ?? 0,
 			};
 			await this.em.persistAndFlush(move);
 

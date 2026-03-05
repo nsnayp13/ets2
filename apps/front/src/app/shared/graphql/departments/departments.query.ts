@@ -21,6 +21,22 @@ export const GET_DEPARTMENTS_PUBLIC_QUERY = gql`
 	}
 `;
 
+// Публичный запрос подразделений с контактами для географии присутствия
+export const GET_DEPARTMENTS_GEO_QUERY = gql`
+	query DepartmentsGeo {
+		departmentsPublic {
+			id
+			title
+			address
+			telephone
+			email
+			workTime
+			shortName
+			linkYaMap
+		}
+	}
+`;
+
 // GraphQL запрос для получения подразделения по ID
 export const GET_DEPARTMENT_BY_ID_QUERY = gql`
 	query GetDepartmentById($id: Int!) {
@@ -38,6 +54,15 @@ export type DepartmentsResponse = {
 
 export type DepartmentsPublicResponse = {
 	departmentsPublic: DepartmentOutput[];
+};
+
+export type DepartmentsGeoResponse = {
+	departmentsPublic: Array<
+		Pick<
+			DepartmentOutput,
+			'id' | 'title' | 'address' | 'telephone' | 'email' | 'workTime' | 'shortName' | 'linkYaMap'
+		>
+	>;
 };
 
 export type DepartmentByIdResponse = {

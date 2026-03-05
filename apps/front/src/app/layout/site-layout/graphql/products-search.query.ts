@@ -16,6 +16,11 @@ export const GET_PRODUCTS_SEARCH = gql`
 				code
 				name
 			}
+			images {
+				id
+				path
+				productId
+			}
 		}
 	}
 `;

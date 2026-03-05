@@ -68,6 +68,13 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'search',
+				loadComponent: () =>
+					import('./site-layout/pages/search-result-page/search-result-page.component').then(
+						m => m.SearchResultPageComponent,
+					),
+			},
+			{
 				path: 'profile',
 				canActivate: [requiredAuthGuard()],
 				children: [

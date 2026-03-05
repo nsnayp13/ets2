@@ -16,6 +16,9 @@ export class OfferStockFacadeService {
 	}
 
 	load(): void {
-		this.http.get<ReportOffersOurRow[]>(this.url).pipe(tap(data => this.reportOfferStock$.next(data))).subscribe();
+		this.http
+			.get<ReportOffersOurRow[]>(this.url)
+			.pipe(tap(data => this.reportOfferStock$.next(data)))
+			.subscribe();
 	}
 }

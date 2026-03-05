@@ -1,6 +1,7 @@
 <div class="w-full p-2 space-y-2">
 	<div
 		*ngFor="let p of products; trackBy: trackById"
+		[attr.data-product-id]="p?.id"
 		(click)="activeToggle.emit(+p.id); productClick.emit(p)"
 		(mouseenter)="productHover.emit(p)"
 		[class.active]="activeId === +p.id"

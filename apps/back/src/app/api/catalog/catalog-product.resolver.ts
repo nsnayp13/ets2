@@ -17,13 +17,15 @@ export class CatalogProductResolver {
 	async catalogProducts(
 		@AccountCtx() account: AccountEntity | null,
 		@Args('catalogLevelId', { type: () => Int }) catalogLevelId: number,
-		@Args('hitId', { type: () => Int, nullable: true }) hitId?: number,
+		@Args('hitId', { type: () => Int, nullable: true }) hitId?: number | null,
 	): Promise<CatalogProductOutput[]> {
 		const departmentId = account?.client?.department?.id;
+		const hitIdNum =
+			hitId != null && !Number.isNaN(Number(hitId)) ? Number(hitId) : undefined;
 		return this.catalogLevelService.getCatalogProductsByLevelId(
 			catalogLevelId,
 			departmentId,
-			hitId,
+			hitIdNum,
 		);
 	}
 }

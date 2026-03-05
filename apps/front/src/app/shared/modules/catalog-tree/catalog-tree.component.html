@@ -1,15 +1,15 @@
-@if(analogueVisible) {
-  <lib-caption size="xs" color="text-gray-900">
-    Выберите аналог, чтобы посмотреть его в каталогах
-  </lib-caption>
+@if (analogueVisible) {
+	<lib-caption size="xs" color="text-gray-900">
+		Выберите аналог, чтобы посмотреть его в каталогах
+	</lib-caption>
 
-  <lib-card class="flex" [size]="'xs'">
-    <lib-select-button
-      [options]="stateOptionsView()"
-      [(ngModel)]="boundStateValue"
-      (valueChange)="onStateValueChange($event)"
-    />
-  </lib-card>
+	<lib-card class="flex" [size]="'xs'">
+		<lib-select-button
+			[options]="stateOptionsView()"
+			[(ngModel)]="boundStateValue"
+			(valueChange)="onStateValueChange($event)"
+		/>
+	</lib-card>
 }
 
 <p-splitter
@@ -73,6 +73,10 @@
 							>
 								<div
 									class="relative inline-block"
+									[style.width.px]="(imageNaturalWidth() ?? 0) || 1"
+									[style.height.px]="(imageNaturalHeight() ?? 0) || 1"
+									[style.minWidth.px]="(imageNaturalWidth() ?? 0) || 1"
+									[style.minHeight.px]="(imageNaturalHeight() ?? 0) || 1"
 									style="
 										image-rendering: -webkit-optimize-contrast;
 										transform-origin: top left;
@@ -93,8 +97,13 @@
 										[products]="sortedProducts()"
 										[coordinates]="coordinatesImage()"
 										[activeId]="effectiveActiveId()"
+										[zoomScale]="currentZoomScale()"
+										[getScale]="getScale"
+										[contentWidthFallback]="imageNaturalWidth() ?? 0"
+										[contentHeightFallback]="imageNaturalHeight() ?? 0"
 										[hover]="true"
 										[hoverCoordinates]="hoverCoords()"
+										(productClick)="onDiagramDotClick($event)"
 									></ets-coordinates-image>
 								</div>
 							</div>

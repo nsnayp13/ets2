@@ -35,6 +35,17 @@ type NodeWithKey = { key?: string | number; data?: NodeDataWithImage };
 type NodeClickPayload = string | number | null | undefined | NodeWithKey;
 type ProductClickPayload = { placemarkX?: number | null; placemarkY?: number | null };
 
+function normalizedActionType(value: unknown): string {
+	if (value == null) return '';
+	if (typeof value === 'string') return value.trim().toUpperCase();
+	if (typeof value === 'object' && value !== null && 'value' in value) {
+		return String((value as { value?: unknown }).value ?? '')
+			.trim()
+			.toUpperCase();
+	}
+	return String(value).trim().toUpperCase();
+}
+
 /** Пропсы при открытии в popup: сервис передаёт один объект componentProps. */
 interface CatalogTreeComponentProps {
 	nodeClickCallback?: (nodeId: string | number | null) => void;
@@ -78,6 +89,8 @@ export class CatalogTreeComponent {
 	@ViewChild(PanZoomComponent) panZoom!: PanZoomComponent;
 	@ViewChild('pzContainer') pzContainer!: ElementRef<HTMLElement>;
 	@ViewChild('imgEl') imgEl!: ElementRef<HTMLImageElement>;
+	@ViewChild(CatalogProductsComponent, { read: ElementRef })
+	private catalogProductsRef?: ElementRef<HTMLElement>;
 	readonly panzoomModel = signal<PanZoomModel>({
 		zoomLevel: 0,
 		isPanning: false,
@@ -182,12 +195,26 @@ export class CatalogTreeComponent {
 		return inputProducts.length > 0 ? inputProducts : this.productsFromStore();
 	});
 
-	/** Товары, отсортированные: сначала купленные (ORDER), потом пробитые (HIT), потом остальные */
+	/** Товары: по id одна запись, приоритет — с заполненным actionType; сортировка: купленные, пробитые, остальные */
 	public readonly sortedProducts = computed(() => {
 		const list = this.effectiveProducts();
-		const rank = (p: CatalogProductOutput) =>
-			p.actionType === 'ORDER' ? 0 : p.actionType === 'HIT' ? 1 : 2;
-		return [...list].sort((a, b) => rank(a) - rank(b));
+		const byId = new Map<number, CatalogProductOutput>();
+		for (const p of list) {
+			const id = p?.id as number;
+			if (id == null) continue;
+			const cur = byId.get(id);
+			const hasAction = normalizedActionType(p?.actionType) !== '';
+			const curHasAction = cur ? normalizedActionType(cur.actionType) !== '' : false;
+			if (!cur || (hasAction && !curHasAction)) {
+				byId.set(id, p);
+			}
+		}
+		const merged = Array.from(byId.values());
+		const actionRank = (a: CatalogProductOutput) => {
+			const x = normalizedActionType(a.actionType);
+			return x === 'ORDER' ? 0 : x === 'HIT' ? 1 : 2;
+		};
+		return merged.sort((a, b) => actionRank(a) - actionRank(b));
 	});
 
 	public readonly effectiveTreeData = computed(() => {
@@ -255,6 +282,19 @@ export class CatalogTreeComponent {
 	neutralZoomLevel(): number {
 		return 2;
 	}
+
+	/** Текущий масштаб картинки (для обратного масштаба точек) */
+	public readonly currentZoomScale = computed(() => {
+		const m = this.panzoomModel();
+		const level = m?.zoomLevel ?? this.neutralZoomLevel();
+		return Math.pow(this.scalePerZoomLevel(), level - this.neutralZoomLevel());
+	});
+
+	/** Геттеры для оверлея точек (не зависят от масштаба картинки) */
+	getScale = (): number => this.panZoom?.getCurrentScale() ?? 1;
+	getPan = (): { x: number; y: number } => this.panZoom?.getPan() ?? { x: 0, y: 0 };
+	getContentWidth = (): number => this.panZoom?.getContentWidth() ?? 0;
+	getContentHeight = (): number => this.panZoom?.getContentHeight() ?? 0;
 
 	isFullscreen(): boolean {
 		return !!document.fullscreenElement;
@@ -429,5 +469,60 @@ export class CatalogTreeComponent {
 			placemarkY: (payload?.placemarkY as number | null) ?? null,
 		};
 		this.hoverCoords.set([next]);
+	}
+
+	/** Клик по точке на схеме: выделить продукт и прокрутить список к нему (якорный переход) */
+	public onDiagramDotClick(product: {
+		id?: number | string | null;
+		placemarkX?: number | null;
+		placemarkY?: number | null;
+	}): void {
+		if (product?.id != null) {
+			const id = Number(product.id);
+			if (Number.isFinite(id)) {
+				this.activeCardId.set(id);
+				this.coordinatesImage.set([
+					{
+						placemarkX: product.placemarkX ?? null,
+						placemarkY: product.placemarkY ?? null,
+					},
+				]);
+			}
+		}
+		const productId = product?.id != null ? String(product.id) : '';
+		if (!productId) return;
+		const host = this.catalogProductsRef?.nativeElement;
+		// Скролл на следующем тике, чтобы DOM успел обновиться (activeCardId и data-product-id)
+		setTimeout(() => this.scrollToProductElement(host, productId), 0);
+	}
+
+	private scrollToProductElement(host: HTMLElement | undefined, productId: string): void {
+		if (!host) return;
+		const el = host.querySelector<HTMLElement>(`[data-product-id="${productId}"]`);
+		if (!el) return;
+		let container: HTMLElement | null = host.parentElement;
+		while (container) {
+			const overflow = window.getComputedStyle(container).overflowY;
+			if (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') break;
+			container = container.parentElement;
+		}
+		if (!container || container.scrollHeight <= container.clientHeight) {
+			el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			return;
+		}
+		const duration = 200;
+		const start = performance.now();
+		const startScroll = container.scrollTop;
+		const elRect = el.getBoundingClientRect();
+		const contRect = container.getBoundingClientRect();
+		const distance = elRect.top + elRect.height / 2 - (contRect.top + contRect.height / 2);
+		const scrollContainer = container;
+		const step = (now: number): void => {
+			const t = Math.min((now - start) / duration, 1);
+			const ease = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+			scrollContainer.scrollTop = startScroll + distance * ease;
+			if (t < 1) requestAnimationFrame(step);
+		};
+		requestAnimationFrame(step);
 	}
 }

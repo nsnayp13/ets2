@@ -1,35 +1,90 @@
-<div class="absolute top-0 left-0 w-full h-full">
-	<!-- Все точки по продуктам: цвет по статусу (куплен=зелёный, пробит=синий, активный=красный, иначе серый) -->
-	<ng-container *ngFor="let p of products">
+<div
+	class="absolute top-0 left-0"
+	[class.dot-overlay-layer]="overlayMode"
+	[style.width.px]="!overlayMode && contentWidthFallback > 0 ? contentWidthFallback : null"
+	[style.height.px]="!overlayMode && contentHeightFallback > 0 ? contentHeightFallback : null"
+	[style.minWidth.px]="!overlayMode && contentWidthFallback > 0 ? contentWidthFallback : null"
+	[style.minHeight.px]="!overlayMode && contentHeightFallback > 0 ? contentHeightFallback : null"
+	[class.w-full]="overlayMode || !contentWidthFallback"
+	[class.h-full]="overlayMode || !contentHeightFallback"
+>
+	<!-- Точки по продуктам -->
+	<ng-container *ngFor="let p of products; let i = index; trackBy: trackByProduct">
 		<div
-			class="pointer"
+			class="pointer dot-fixed-size"
 			[ngClass]="getDotClass(p)"
-			[style.left.%]="p.placemarkX ?? 0"
-			[style.top.%]="p.placemarkY ?? 0"
+			[class.pointer-events-auto]="overlayMode"
+			[style.left.%]="overlayMode || useInnerPx ? null : (p.placemarkX ?? 0)"
+			[style.top.%]="overlayMode || useInnerPx ? null : (p.placemarkY ?? 0)"
+			[style.left.px]="
+				(overlayMode || useInnerPx) && productPositions[i] ? productPositions[i].x : null
+			"
+			[style.top.px]="
+				(overlayMode || useInnerPx) && productPositions[i] ? productPositions[i].y : null
+			"
+			[style.transform]="overlayMode ? null : dotTransform()"
+			(click)="$event.stopPropagation(); productClick.emit(p)"
+			role="button"
+			tabindex="0"
+			(keydown.enter)="$event.preventDefault(); productClick.emit(p)"
+			(keydown.space)="$event.preventDefault(); productClick.emit(p)"
+			aria-label="Перейти к позиции в списке"
 		></div>
 	</ng-container>
 
-	<!-- Активные/наведённые точки (координаты) с подсветкой -->
-	<ng-container *ngFor="let c of coordinates">
+	<!-- Активные/наведённые точки (координаты) -->
+	<ng-container *ngFor="let c of coordinates; let i = index; trackBy: trackByIndex">
 		<div
-			class="point"
-			[style.left.%]="c.placemarkX ?? 0"
-			[style.top.%]="c.placemarkY ?? 0"
+			class="point dot-fixed-size"
+			[class.pointer-events-auto]="overlayMode"
+			[style.left.%]="overlayMode || useInnerPx ? null : (c.placemarkX ?? 0)"
+			[style.top.%]="overlayMode || useInnerPx ? null : (c.placemarkY ?? 0)"
+			[style.left.px]="
+				(overlayMode || useInnerPx) && coordinatePositions[i]
+					? coordinatePositions[i].x
+					: null
+			"
+			[style.top.px]="
+				(overlayMode || useInnerPx) && coordinatePositions[i]
+					? coordinatePositions[i].y
+					: null
+			"
+			[style.transform]="overlayMode ? null : dotTransform()"
 		></div>
 		<div
-			class="pointer"
+			class="pointer dot-fixed-size"
 			[class.hover-enabled]="hover"
-			[style.left.%]="c.placemarkX ?? 0"
-			[style.top.%]="c.placemarkY ?? 0"
+			[class.pointer-events-auto]="overlayMode"
+			[style.left.%]="overlayMode || useInnerPx ? null : (c.placemarkX ?? 0)"
+			[style.top.%]="overlayMode || useInnerPx ? null : (c.placemarkY ?? 0)"
+			[style.left.px]="
+				(overlayMode || useInnerPx) && coordinatePositions[i]
+					? coordinatePositions[i].x
+					: null
+			"
+			[style.top.px]="
+				(overlayMode || useInnerPx) && coordinatePositions[i]
+					? coordinatePositions[i].y
+					: null
+			"
+			[style.transform]="overlayMode ? null : dotTransform()"
 		></div>
 	</ng-container>
 
-	<!-- Наведение: только бледно-розовая заливка без активации -->
-	<ng-container *ngFor="let h of hoverCoordinates">
+	<!-- Наведение: бледно-розовая заливка -->
+	<ng-container *ngFor="let h of hoverCoordinates; let i = index; trackBy: trackByIndex">
 		<div
-			class="pointer hover-only"
-			[style.left.%]="h.placemarkX ?? 0"
-			[style.top.%]="h.placemarkY ?? 0"
+			class="pointer hover-only dot-fixed-size"
+			[class.pointer-events-auto]="overlayMode"
+			[style.left.%]="overlayMode || useInnerPx ? null : (h.placemarkX ?? 0)"
+			[style.top.%]="overlayMode || useInnerPx ? null : (h.placemarkY ?? 0)"
+			[style.left.px]="
+				(overlayMode || useInnerPx) && hoverPositions[i] ? hoverPositions[i].x : null
+			"
+			[style.top.px]="
+				(overlayMode || useInnerPx) && hoverPositions[i] ? hoverPositions[i].y : null
+			"
+			[style.transform]="overlayMode ? null : dotTransform()"
 		></div>
 	</ng-container>
 </div>

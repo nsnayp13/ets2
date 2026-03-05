@@ -4,9 +4,80 @@ svg {
 	display: block;
 }
 
+/* Оверлей: контейнер не блокирует pan/zoom, точки кликабельны */
+.dot-overlay-layer {
+	pointer-events: none;
+}
+.dot-overlay-layer .pointer-events-auto {
+	pointer-events: auto;
+}
+
+/* В оверлее точки всегда 10px и без scale — не зависят от масштаба картинки */
+.dot-overlay-layer .pointer.dot-fixed-size,
+.dot-overlay-layer .point.dot-fixed-size {
+	width: 10px !important;
+	height: 10px !important;
+	min-width: 10px !important;
+	min-height: 10px !important;
+	transform: translate(-50%, -50%) !important;
+}
+
+/* Фиксированный размер точек 10px; scale(1/zoomScale) в inline компенсирует зум картинки */
+.dot-fixed-size {
+	width: 10px;
+	height: 10px;
+	transform-origin: center;
+	/* Чёткий рендер при зуме */
+	backface-visibility: hidden;
+}
+
+/* Все точки одного размера, чёткие, с border (без box-shadow) */
+.pointer.dot-fixed-size,
+.point.dot-fixed-size {
+	width: 10px;
+	height: 10px;
+	min-width: 10px;
+	min-height: 10px;
+	aspect-ratio: unset;
+	box-sizing: border-box;
+	box-shadow: none !important;
+	border: 1px solid rgba(0, 0, 0, 0.35);
+}
+/* Пульсация выбранной точки — кольцо через ::after, без размытия самой точки */
+.point.dot-fixed-size {
+	animation: none;
+	overflow: visible;
+}
+.point.dot-fixed-size::after {
+	content: '';
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 10px;
+	height: 10px;
+	margin-left: -5px;
+	margin-top: -5px;
+	border-radius: 50%;
+	border: 1px solid rgba(239, 68, 68, 0.7);
+	animation: pointWaveRing 2s ease-out infinite;
+	pointer-events: none;
+	box-sizing: border-box;
+}
+@keyframes pointWaveRing {
+	0% {
+		transform: scale(0.6);
+		opacity: 1;
+		border-color: rgba(239, 68, 68, 0.7);
+	}
+	100% {
+		transform: scale(2.5);
+		opacity: 0;
+		border-color: rgba(239, 68, 68, 0);
+	}
+}
+
 .point {
 	position: absolute;
-	/* Масштабироваться вместе с картинкой: ширина в % контейнера, высота из aspect-ratio */
 	width: clamp(6px, 1.2%, 12px);
 	height: auto;
 	aspect-ratio: 1 / 1;
@@ -16,57 +87,58 @@ svg {
 	animation: pointWave 4s infinite;
 	border: 1px solid #fff;
 	transform: translate(-50%, -50%);
-	/* pointer-events: none; не блокируем ховер по pointer сверху */
 }
 
 .pointer {
-	/* Масштабироваться вместе с картинкой */
 	width: clamp(6px, 1.2%, 12px);
 	height: auto;
 	aspect-ratio: 1 / 1;
 	position: absolute;
 	cursor: pointer;
 	border-radius: 50%;
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+	border: 1px solid rgba(0, 0, 0, 0.35);
+	box-shadow: none;
 	transform: translate(-50%, -50%);
 }
 
 /* Обычная точка (без статуса куплен/пробит) */
 .pointer.dot--default {
 	background-color: #9ca3af;
+	border-color: rgba(0, 0, 0, 0.35);
 }
 
 /* Куплен */
 .pointer.dot--order {
 	background-color: #22c55e;
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+	border-color: rgba(0, 0, 0, 0.25);
 }
 
 /* Пробит */
 .pointer.dot--hit {
 	background-color: #3b82f6;
-	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15);
+	border-color: rgba(0, 0, 0, 0.25);
 }
 
 /* Активный (на котором стоишь) */
 .pointer.dot--active {
 	background-color: #ef4444;
-	box-shadow: 0 0 0 1px #fff;
+	border-color: #fff;
 }
 
 .pointer.hover-enabled:hover {
-	box-shadow: rgb(255, 10, 10) 0px 0px 4.20682px 1px;
+	border-color: #ef4444;
+	border-width: 1px;
 }
 
 .pointer:hover {
 	background-color: rgba(255, 0, 0, 0.342);
+	border-color: rgba(0, 0, 0, 0.4);
 }
 
-/* Ховер без активации: бледно-розовая заливка и без тени */
+/* Ховер без активации: бледно-розовая заливка */
 .hover-only {
-	/* background-color: rgba(255, 105, 180, 0.35); pale pink */
-	background-color: rgba(255, 153, 173, 1); /* pale pink */
-	box-shadow: none !important;
+	background-color: rgba(255, 153, 173, 1);
+	border-color: rgba(0, 0, 0, 0.3);
 }
 
 @keyframes pointWave {

@@ -5,14 +5,14 @@ import { gql } from 'apollo-angular';
  * Используется в header для кнопки "История поиска" (только для авторизованных).
  */
 export const GET_PRODUCT_HIT_HISTORY = gql`
-  query ProductHitHistory {
-    productHitHistory {
-      brand
-      dateCreate
-      id
-      name
-      oem
-      productId
-    }
-  }
+	query ProductHitHistory {
+		productHitHistory {
+			brand
+			dateCreate
+			id
+			name
+			oem
+			productId
+		}
+	}
 `;

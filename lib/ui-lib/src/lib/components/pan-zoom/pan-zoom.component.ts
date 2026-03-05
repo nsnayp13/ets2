@@ -962,6 +962,41 @@ export class PanZoomComponent
 		};
 	}
 
+	/** Текущий масштаб контента (из DOM или модели). Нужен для компенсации точек вне зоны CD. */
+	getCurrentScale(): number {
+		try {
+			const el = this.zoomElementRef().nativeElement;
+			const style = window.getComputedStyle(el);
+			const t = style.transform;
+			if (t && t !== 'none') {
+				const m = t.match(/matrix(?:3d)?\(([^)]+)\)/);
+				if (m) {
+					const parts = m[1].split(',').map(s => parseFloat(s.trim()));
+					if (parts.length >= 1) {
+						const scale = Math.abs(parts[0]) || 1;
+						if (Number.isFinite(scale)) return scale;
+					}
+				}
+			}
+		} catch {
+			// ignore
+		}
+		return this.getCssScale(this.model()?.zoomLevel ?? this.base.zoomLevel);
+	}
+
+	/** Текущий pan (для оверлея точек в координатах viewport). */
+	getPan(): { x: number; y: number } {
+		return this.model()?.pan ?? this.base.pan;
+	}
+
+	getContentWidth(): number {
+		return this.contentWidth;
+	}
+
+	getContentHeight(): number {
+		return this.contentHeight;
+	}
+
 	getModelPosition(viewPosition: Point): Point {
 		// p = (1/s)(p' - t)
 		const pmark = viewPosition;

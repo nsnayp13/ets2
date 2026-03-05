@@ -363,10 +363,10 @@ export class CatalogLevelService {
 			}
 		}
 
-		// Если передан hitId, получаем информацию о хитах и заказах
+		// Если передан hitId (в т.ч. 0), получаем информацию о хитах и заказах
 		// ВАЖНО: Для формирования actionType используется аккаунт из хита, а не из контекста
 		const actionTypeMap = new Map<number, CatalogProductActionType>();
-		if (hitId) {
+		if (typeof hitId === 'number' && !Number.isNaN(hitId)) {
 			const anchorHit = await this.em.findOne(
 				HitEntity,
 				{ id: hitId },
@@ -408,23 +408,77 @@ export class CatalogLevelService {
 					hitIds.push(hit.id);
 				}
 
-				// Получаем все заказы для этих хитов одним запросом
+				// Получаем все заказы для этих хитов одним запросом (populate hit чтобы item.hit.id был доступен)
 				const orderedHitIds = new Set<number>();
 				if (orderStatus && hitIds.length > 0) {
-					const orderItems = await this.em.find(ItemEntity, {
-						hit: { $in: hitIds },
-						status: orderStatus,
-					});
+					const orderItems = await this.em.find(
+						ItemEntity,
+						{
+							hit: { $in: hitIds },
+							status: orderStatus,
+						},
+						{ populate: ['hit'] },
+					);
 					orderItems.forEach(item => {
-						if (item.hit?.id) {
-							orderedHitIds.add(item.hit.id);
-						}
+						if (item.hit?.id != null) orderedHitIds.add(item.hit.id);
 					});
 				}
 
-				// Собираем все originalProductId для товаров без product
+				// Множества productId по статусу хита (для подсветки по прямому совпадению продукта)
+				const orderedProductIds = new Set<number>();
+				const hitProductIds = new Set<number>();
+				for (const hit of hits) {
+					const pid = hit.product?.id;
+					if (pid != null) {
+						if (orderedHitIds.has(hit.id)) {
+							orderedProductIds.add(pid);
+						} else {
+							hitProductIds.add(pid);
+						}
+					}
+				}
+
+				// Добавляем в множества все продукты из тех же cross_group, что и хиты (чтобы все позиции каталога в группе подсвечивались)
+				const hitCrossGroupIds = [
+					...new Set(
+						hits
+							.map(h => h.product?.crossGroup?.id)
+							.filter((id): id is number => id != null),
+					),
+				];
+				if (hitCrossGroupIds.length > 0) {
+					const productsInHitGroups = await this.em.find(
+						ProductEntity,
+						{ crossGroup: { id: { $in: hitCrossGroupIds } } },
+						{ populate: ['crossGroup'], fields: ['id'] },
+					);
+					const crossGroupOrdered = new Set<number>();
+					const crossGroupHasHit = new Set<number>();
+					for (const hit of hits) {
+						const cgId = hit.product?.crossGroup?.id;
+						if (cgId != null && !Number.isNaN(Number(cgId))) {
+							const n = Number(cgId);
+							crossGroupHasHit.add(n);
+							if (orderedHitIds.has(hit.id)) crossGroupOrdered.add(n);
+						}
+					}
+					for (const p of productsInHitGroups) {
+						const cgId = p.crossGroup?.id;
+						const cgNum =
+							cgId != null && !Number.isNaN(Number(cgId)) ? Number(cgId) : null;
+						if (cgNum != null && p.id != null) {
+							if (crossGroupOrdered.has(cgNum)) {
+								orderedProductIds.add(p.id);
+							} else if (crossGroupHasHit.has(cgNum)) {
+								hitProductIds.add(p.id);
+							}
+						}
+					}
+				}
+
+				// Собираем все originalProductId (для cross_group и для fallback по productId)
 				const originalProductIds = catalogProducts
-					.filter(cp => !cp.product && cp.originalProductId)
+					.filter(cp => cp.originalProductId)
 					.map(cp => Number(cp.originalProductId))
 					.filter((id): id is number => !isNaN(id));
 
@@ -441,7 +495,8 @@ export class CatalogLevelService {
 					});
 				}
 
-				// Для каждого товара проверяем, есть ли хит с таким же cross_group_id
+				// Для каждого товара проверяем, есть ли хит с таким же cross_group_id.
+				// Учитываем все подходящие хиты: если хотя бы один заказан — статус ORDER, иначе HIT.
 				for (const cp of catalogProducts) {
 					// Используем product или originalProduct (как в PHP: COALESCE(cp.product_id, cp.original_product_id))
 					const product =
@@ -449,21 +504,76 @@ export class CatalogLevelService {
 						(cp.originalProductId
 							? originalProductsMap.get(Number(cp.originalProductId))
 							: null);
-					const productCrossGroupId = product?.crossGroup?.id ?? null;
-					if (productCrossGroupId) {
-						// Ищем хит с таким же cross_group_id
+					const productCrossGroupId = product?.crossGroup?.id;
+					const cgNum =
+						productCrossGroupId != null && !Number.isNaN(Number(productCrossGroupId))
+							? Number(productCrossGroupId)
+							: null;
+					if (cgNum != null) {
+						let hasOrder = false;
+						let hasHit = false;
 						for (const [hId, hCrossGroupId] of hitCrossGroupMap.entries()) {
-							if (hCrossGroupId === productCrossGroupId) {
-								// Проверяем, был ли товар заказан
+							if (Number(hCrossGroupId) === cgNum) {
 								if (orderedHitIds.has(hId)) {
-									actionTypeMap.set(cp.id, CatalogProductActionType.ORDER);
+									hasOrder = true;
 								} else {
-									actionTypeMap.set(cp.id, CatalogProductActionType.HIT);
+									hasHit = true;
 								}
-								break;
 							}
 						}
+						if (hasOrder) {
+							actionTypeMap.set(cp.id, CatalogProductActionType.ORDER);
+						} else if (hasHit) {
+							actionTypeMap.set(cp.id, CatalogProductActionType.HIT);
+						}
 					}
+				}
+
+				// Дополнительно: подсветка по прямому совпадению productId (основной и original)
+				for (const cp of catalogProducts) {
+					if (actionTypeMap.has(cp.id)) continue;
+					const mainId = cp.product?.id ?? null;
+					const originalId =
+						cp.originalProductId != null
+							? originalProductsMap.get(Number(cp.originalProductId))?.id ?? null
+							: null;
+					const ids = [mainId, originalId].filter((id): id is number => id != null);
+					let isOrder = false;
+					let isHit = false;
+					for (const pid of ids) {
+						if (orderedProductIds.has(pid)) isOrder = true;
+						if (hitProductIds.has(pid)) isHit = true;
+					}
+					if (isOrder) {
+						actionTypeMap.set(cp.id, CatalogProductActionType.ORDER);
+					} else if (isHit) {
+						actionTypeMap.set(cp.id, CatalogProductActionType.HIT);
+					}
+				}
+
+				// Распространение по плейсмарку: если на одной точке одна позиция пробита/куплена — помечаем все позиции на этой точке (ключ — округлённые координаты)
+				const roundPlace = (v: number) =>
+					Number.isFinite(v) ? Math.round(v * 100) / 100 : 0;
+				const placemarkToAction = new Map<string, CatalogProductActionType>();
+				for (const cp of catalogProducts) {
+					const at = actionTypeMap.get(cp.id);
+					if (at == null) continue;
+					const key = `${roundPlace(Number(cp.placemarkX ?? 0))}_${roundPlace(Number(cp.placemarkY ?? 0))}`;
+					const existing = placemarkToAction.get(key);
+					if (
+						existing === CatalogProductActionType.ORDER ||
+						at === CatalogProductActionType.ORDER
+					) {
+						placemarkToAction.set(key, CatalogProductActionType.ORDER);
+					} else if (!existing) {
+						placemarkToAction.set(key, at);
+					}
+				}
+				for (const cp of catalogProducts) {
+					if (actionTypeMap.has(cp.id)) continue;
+					const key = `${roundPlace(Number(cp.placemarkX ?? 0))}_${roundPlace(Number(cp.placemarkY ?? 0))}`;
+					const at = placemarkToAction.get(key);
+					if (at) actionTypeMap.set(cp.id, at);
 				}
 			}
 		}

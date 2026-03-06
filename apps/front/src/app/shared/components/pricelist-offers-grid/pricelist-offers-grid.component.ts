@@ -89,10 +89,26 @@ export class PricelistOffersGridComponent implements OnInit, OnChanges {
 	offersLoading = false;
 	readonly offersColumns: Any[] = [
 		{ caption: 'ID товара', dataType: 'number', dataField: 'product.id', visible: true },
-		{ caption: 'Название товара', dataType: 'string', dataField: 'product.name', visible: true },
+		{
+			caption: 'Название товара',
+			dataType: 'string',
+			dataField: 'product.name',
+			visible: true,
+		},
 		{ caption: 'OEM', dataType: 'string', dataField: 'product.oem', visible: true },
-		{ caption: 'Код бренда', dataType: 'string', dataField: 'product.brand.code', visible: true },
-		{ caption: 'Цена (ОПТ 0)', dataType: 'number', dataField: 'price', format: '#,##0.00', visible: true },
+		{
+			caption: 'Код бренда',
+			dataType: 'string',
+			dataField: 'product.brand.code',
+			visible: true,
+		},
+		{
+			caption: 'Цена (ОПТ 0)',
+			dataType: 'number',
+			dataField: 'price',
+			format: '#,##0.00',
+			visible: true,
+		},
 		{ caption: 'Количество', dataType: 'number', dataField: 'rest', visible: true },
 	];
 

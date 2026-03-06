@@ -480,7 +480,10 @@ export class OfferPageComponent implements OnInit {
 		if (id === null || id === undefined) return;
 		const numericId = typeof id === 'string' ? Number(id) : (id as number);
 		if (!Number.isFinite(numericId)) return;
-		this.catalogProductsStore.loadFor(numericId, { hitId: null, networkOnly: false });
+		// Передаём hitId из текущего оффера, чтобы точки каталога подсвечивались (пробит/куплен)
+		const hitId =
+			this.store.offers()[0]?.hitId != null ? Number(this.store.offers()[0].hitId) : null;
+		this.catalogProductsStore.loadFor(numericId, { hitId, networkOnly: false });
 	}
 
 	onCatalogMenuToggle(id: number | string): void {

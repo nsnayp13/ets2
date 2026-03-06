@@ -10,17 +10,17 @@ import { gql } from 'apollo-angular';
  * - type (опциональный) — тип поиска
  */
 export const GET_PRODUCT_SEARCH = gql`
-  query NEW_LayoutProductSearch($query: String!, $brand: String, $type: Float) {
-    productSearch(query: $query, brand: $brand, type: $type) {
-      id
-      brand
-      oem
-      name
-      department
-      hitId
-      hitKey
-      total
-      stockType
-    }
-  }
+	query NEW_LayoutProductSearch($query: String!, $brand: String, $type: Float) {
+		productSearch(query: $query, brand: $brand, type: $type) {
+			id
+			brand
+			oem
+			name
+			department
+			hitId
+			hitKey
+			total
+			stockType
+		}
+	}
 `;

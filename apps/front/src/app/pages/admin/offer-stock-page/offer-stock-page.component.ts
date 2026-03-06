@@ -7,7 +7,7 @@ import { DxDataGridComponent } from '@ui/components/dx-datagrid';
 
 @Component({
 	selector: 'ets-offer-stock-page',
-	imports: [DxDataGridComponent], 
+	imports: [DxDataGridComponent],
 	templateUrl: './offer-stock-page.component.html',
 	styleUrl: './offer-stock-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,

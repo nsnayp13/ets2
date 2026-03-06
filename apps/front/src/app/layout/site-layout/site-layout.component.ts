@@ -57,10 +57,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 		<div class="site-layout">
 			<ets-city-modal />
 			<ets-header />
-			<main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  pt-[57px]" style="background: url(/assets/images/main/6.png);
-    background-size: contain;
-    background-position: top;
-    background-repeat: no-repeat;">
+			<main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  mt-[57px]" >
 				<div class="max-w-7xl mx-auto flex flex-col w-full gap-4">
 					<!-- <img
 						class="w-full"
@@ -80,6 +77,7 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 				display: flex;
 				flex-direction: column;
 				min-height: 100vh;
+				overflow-x: hidden;
 			}
 
 			.site-layout__content {

@@ -42,11 +42,11 @@ import { Popover } from 'primeng/popover';
 	],
 	template: `
 		<header
-			class="fixed top-0 left-0 right-0 z-10 flex items-center px-4 py-3 md:px-6 bg-white border-b border-gray-200 min-h-14"
+			class="fixed top-0 left-0 right-0 z-10000 flex items-center px-4 py-3 md:px-6 bg-white border-b border-gray-200 min-h-14"
 		>
-			<div class="max-w-7xl mx-auto flex flex-row w-full items-center gap-2 md:gap-4">
-				<!-- Логотип -->
-				<div class="font-semibold text-lg shrink-0">
+			<div class="max-w-7xl mx-auto grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 md:grid-cols-[1fr_minmax(280px,50%)_1fr] md:gap-4">
+				<!-- Логотип + слоган (левая колонка) -->
+				<div class="flex min-w-0 shrink-0 items-center gap-2 md:gap-3">
 					<a
 						routerLink="/layout/main"
 						class="no-underline text-gray-900 whitespace-nowrap"
@@ -57,42 +57,39 @@ import { Popover } from 'primeng/popover';
 							class="h-10 md:h-12"
 						/>
 					</a>
+					<p class="hidden max-w-[140px] text-[10px] font-semibold uppercase leading-tight tracking-wide text-[#22262d] md:block md:max-w-[180px] md:text-xs">
+						ЗАПЧАСТИ ДЛЯ ГРУЗОВОЙ И СПЕЦИАЛИЗИРОВАННОЙ<br />ТЕХНИКИ
+					</p>
 				</div>
 
-				<!-- Выбор города -->
-				<div class="shrink-0" *ngIf="false">
-					<ets-city-plaque />
-				</div>
-
-				<!-- Поиск: для всех (авторизованных — productSearch + история, неавторизованных — products без истории) -->
-				<div class="relative flex items-center gap-1.5 flex-1 min-w-0">
-					<div class="relative flex-1 flex items-center min-w-0" [class.pr-11]="isAuthenticated()">
-						<input
-							pInputText
-							type="text"
-							placeholder="Поиск товара..."
-							class="flex-1 w-full min-w-0"
-							[ngModel]="searchQuery()"
-							(ngModelChange)="searchQuery.set($event)"
-							(keydown.enter)="onSearch()"
-						/>
-						@if (isAuthenticated()) {
-							<div class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto">
-								<app-header-search-history />
-							</div>
-						}
+				<!-- Поиск: всегда по центру контейнера, не зависит от лого и кнопок -->
+				<div class="relative flex min-w-0 items-center justify-center gap-1.5 md:gap-2">
+					<div class="relative flex w-full min-w-0 max-w-full items-center gap-1.5 md:max-w-none md:flex-1 md:justify-center">
+						<div class="relative flex min-w-0 flex-1 items-center" [class.pr-11]="isAuthenticated()">
+							<input
+								pInputText
+								type="text"
+								placeholder="Поиск товара..."
+								class="w-full min-w-0"
+								[ngModel]="searchQuery()"
+								(ngModelChange)="searchQuery.set($event)"
+								(keydown.enter)="onSearch()"
+							/>
+							@if (isAuthenticated()) {
+								<div class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto">
+									<app-header-search-history />
+								</div>
+							}
+						</div>
+						<button
+							type="button"
+							class="shrink-0 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511] max-md:hidden disabled:opacity-60 disabled:cursor-not-allowed"
+							[disabled]="searchLoading()"
+							(click)="onSearch()"
+						>
+							{{ searchLoading() ? 'Поиск...' : 'Найти' }}
+						</button>
 					</div>
-					<button
-						pButton
-						type="button"
-						label="Найти"
-						class="p-button-primary shrink-0 max-md:!hidden"
-						[loading]="searchLoading()"
-						[disabled]="searchLoading()"
-						(click)="onSearch()"
-					>
-						Найти
-					</button>
 
 					@if (searchResults().length > 0) {
 						<div
@@ -116,8 +113,8 @@ import { Popover } from 'primeng/popover';
 					}
 				</div>
 
-				<!-- Корзина + пользователь -->
-				<div class="flex flex-row items-center gap-2 shrink-0">
+				<!-- Корзина и пользователь (правая колонка) -->
+				<div class="flex min-w-0 shrink-0 flex-row items-center justify-end gap-2 md:justify-end">
 					<ets-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
 					<div class="flex items-center gap-2">
@@ -126,7 +123,7 @@ import { Popover } from 'primeng/popover';
 							<button
 								pButton
 								type="button"
-								class="p-button-outlined p-button-rounded w-10! h-10! p-0! md:hidden!"
+								class="!rounded-xl !border-2 !border-[#22262d] !bg-transparent !w-10 !h-10 !p-0 !text-[#22262d] md:!hidden"
 								icon="pi pi-user"
 								(click)="toggleUserPopover($event)"
 								aria-label="Меню пользователя"
@@ -139,7 +136,7 @@ import { Popover } from 'primeng/popover';
 								pButton
 								type="button"
 								[label]="userName()"
-								class="text-sm! truncate max-w-[120px] md:max-w-none max-md:!hidden md:!inline-flex"
+								class="!rounded-xl !border-2 !border-[#22262d] !bg-transparent !px-5 !py-2.5 !text-sm !font-semibold !text-[#22262d] hover:!bg-[#22262d] hover:!text-white truncate max-w-[120px] md:max-w-none max-md:!hidden md:!inline-flex"
 								(click)="toggleUserPopover($event)"
 							>
 								{{ userName() }}
@@ -153,10 +150,8 @@ import { Popover } from 'primeng/popover';
 							</p-popover>
 						} @else {
 							<a
-								pButton
 								routerLink="/layout/auth/sign-in"
-								label="Войти"
-								class="p-button-text p-button-sm"
+								class="inline-flex items-center justify-center rounded-xl border-2 border-[#22262d] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#22262d] transition hover:bg-[#22262d] hover:text-white"
 							>
 								Войти
 							</a>

@@ -43,24 +43,29 @@ export class BitrixMoveHandlerService {
 		await job.log('[НАЧАЛО] Обработка перемещений из dash_ora_product_move');
 
 		try {
-			// Ключи deadline/mark_del в bitrix могут отсутствовать у старых записей — COALESCE обрабатывает NULL
-			const moves = await this.em
+			// Сравнение deadline: bitrix.deadline (UTC ISO) и m.deadline (timestamptz) приводим к timestamptz
+			const qb = this.em
 				.createQueryBuilder(DashOraProductMoveEntity, 'm')
 				.leftJoinAndSelect('m.status', 's')
 				.where(
 					raw(
 						`(m.bitrix IS NULL
 							OR (m.bitrix->>'statusId')::int IS DISTINCT FROM m.status_id
-							OR COALESCE(m.bitrix->>'deadline', '') IS DISTINCT FROM COALESCE(to_char(m.deadline, 'YYYY-MM-DD'), '')
+							OR (m.bitrix->>'deadline')::timestamptz IS DISTINCT FROM m.deadline
 							OR COALESCE((m.bitrix->>'mark_del')::boolean, false) IS DISTINCT FROM m.mark_del
 							OR COALESCE((m.bitrix->>'days_overdue')::int, 0) IS DISTINCT FROM COALESCE(m.days_overdue, 0))`,
 					),
 				)
 				.orderBy({ documentId: 'ASC' })
-				.limit(100)
-				.getResultList();
+				.limit(100);
 
-			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 300)`);
+			const sql = qb.getFormattedQuery();
+			this.logger.debug(`[dash_ora_product_move] SQL: ${sql}`);
+			await job.log(`[SQL] ${sql}`);
+
+			const moves = await qb.getResultList();
+
+			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 100)`);
 
 			let totalProcessed = 0;
 			let totalCreated = 0;

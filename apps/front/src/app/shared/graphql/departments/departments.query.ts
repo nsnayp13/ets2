@@ -33,6 +33,7 @@ export const GET_DEPARTMENTS_GEO_QUERY = gql`
 			workTime
 			shortName
 			linkYaMap
+			linkYaNavi
 		}
 	}
 `;
@@ -60,7 +61,7 @@ export type DepartmentsGeoResponse = {
 	departmentsPublic: Array<
 		Pick<
 			DepartmentOutput,
-			'id' | 'title' | 'address' | 'telephone' | 'email' | 'workTime' | 'shortName' | 'linkYaMap'
+			'id' | 'title' | 'address' | 'telephone' | 'email' | 'workTime' | 'shortName' | 'linkYaMap' | 'linkYaNavi'
 		>
 	>;
 };

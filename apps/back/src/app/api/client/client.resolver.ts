@@ -8,7 +8,9 @@ import {
 	ClientService,
 	TypeServiceEntity,
 	ClientContractorEntity,
+	RealizationService,
 } from '@ets/service';
+import { GroupBy } from '@ets/types/ts';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ClientOutput } from './model/client.output';
 import { OrderOutput } from '../order/model/order.output';
@@ -32,7 +34,7 @@ import { CallOutput } from '../call/model/call.output';
 import { CallOutputMapper } from '../call/mappers/call-output.mapper';
 import { CallDataLoader } from '../call/loaders/call.loader';
 import { CallFilterInputClientCtx } from '../call/model/call-filter.input';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, Logger } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { DepartmentOutput } from '../department/department.output';
 import { DepartmentOutputMapper } from '../department/department-output.mapper';
@@ -90,10 +92,13 @@ import { MoveContractorToClientOutput } from './model/move-contractor.output';
 @Resolver(() => ClientOutput)
 @UseGuards(AuthGuard)
 export class ClientResolver {
+	private readonly logger = new Logger(ClientResolver.name);
+
 	constructor(
 		private readonly em: EntityManager,
 		private readonly clientRepository: ClientRepository,
 		private readonly clientService: ClientService,
+		private readonly realizationService: RealizationService,
 		private readonly accountDataLoader: AccountDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
 		private readonly fkDataLoader: FKDataLoader,
@@ -144,17 +149,23 @@ export class ClientResolver {
 	 * Использует ClientRepository.filter() напрямую для получения Entity.
 	 *
 	 * @param filter - Опциональный фильтр типа ClientFilterInput с валидаторами
+	 * @param includeSummaryFilters - Клиент должен быть в каждом из summary (AND = пересечение).
+	 * @param excludeSummaryFilters - Клиент не должен быть ни в одном из этих summary (вычитание множеств).
 	 * @returns Promise<ClientOutput[]> - Массив Output моделей клиентов
 	 *
 	 * @example
 	 * ```graphql
 	 * query {
-	 *   clients(filter: { ids: [1, 2, 3] }) {
+	 *   clients(
+	 *     includeSummaryFilters: [
+	 *       { periodType: PREV_MONTH, maxSum: 10000 }
+	 *       { periodType: THIS_MONTH, minSum: 100000 }
+	 *     ]
+	 *     excludeSummaryFilters: [{ period: ["2024-01-01", "2024-12-31"] }]
+	 *   ) {
 	 *     id
-	 *     potential
-	 *     companyId
-	 *     departmentId
-	 *     responsibleId
+	 *     company { name }
+	 *     createdAt
 	 *   }
 	 * }
 	 * ```
@@ -166,9 +177,110 @@ export class ClientResolver {
 	async clients(
 		@Args('filter', { type: () => ClientFilterInput, nullable: true })
 		filter?: ClientFilterInput,
+		@Args('includeSummaryFilters', {
+			type: () => [RealizationSummaryFilterInputClientCtx],
+			nullable: true,
+			description: 'Клиент должен быть в каждом из summary (AND).',
+		})
+		includeSummaryFilters?: RealizationSummaryFilterInputClientCtx[],
+		@Args('excludeSummaryFilters', {
+			type: () => [RealizationSummaryFilterInputClientCtx],
+			nullable: true,
+			description: 'Клиент не должен быть ни в одном из этих summary.',
+		})
+		excludeSummaryFilters?: RealizationSummaryFilterInputClientCtx[],
 	): Promise<ClientOutput[]> {
-		// ✅ Вызываем репозиторий напрямую для фильтрации
-		const entities = await this.clientRepository.filter(filter || {});
+		let effectiveFilter: ClientFilterInput = filter ?? {};
+
+		// INCLUDE: пересечение множеств (AND)
+		if (includeSummaryFilters != null && includeSummaryFilters.length > 0) {
+			let candidateIds: number[] | null = null;
+
+			for (let i = 0; i < includeSummaryFilters.length; i++) {
+				const f = includeSummaryFilters[i];
+				const { user, ...rest } = f;
+				const groupBy = f.groupBy?.length > 0 ? f.groupBy : [GroupBy.CLIENT];
+				const summaryArg = { ...rest, groupBy, userFilter: user };
+				this.logger.debug(`clients includeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`);
+				const summaries = await this.realizationService.summary(summaryArg);
+				const ids = [
+					...new Set(summaries.map(s => s.clientId).filter((id): id is number => id != null)),
+				];
+				this.logger.debug(`clients includeSummaryFilters[${i}] summaries count=${summaries.length}, clientIds count=${ids.length}, sample ids=[${ids.slice(0, 5).join(', ')}]`);
+				if (ids.length === 0) {
+					candidateIds = [];
+					break;
+				}
+				if (candidateIds === null) {
+					candidateIds = ids;
+				} else {
+					const set = new Set(ids);
+					candidateIds = candidateIds.filter(id => set.has(id));
+					if (candidateIds.length === 0) break;
+				}
+			}
+
+			if (candidateIds === null || candidateIds.length === 0) {
+				this.logger.debug('clients includeSummaryFilters: candidateIds empty, returning []');
+				return [];
+			}
+			this.logger.debug(`clients includeSummaryFilters: candidateIds count=${candidateIds.length}, sample=[${candidateIds.slice(0, 5).join(', ')}]`);
+			const existingIds = effectiveFilter.ids;
+			effectiveFilter = {
+				...effectiveFilter,
+				ids:
+					existingIds?.length > 0
+						? existingIds.filter(id => candidateIds!.includes(id))
+						: candidateIds,
+			};
+		}
+
+		// EXCLUDE: вычитаем клиентов, попавших в эти summary
+		if (excludeSummaryFilters != null && excludeSummaryFilters.length > 0) {
+			const excludeSet = new Set<number>();
+
+			for (let i = 0; i < excludeSummaryFilters.length; i++) {
+				const f = excludeSummaryFilters[i];
+				const { user, ...rest } = f;
+				const groupBy = f.groupBy?.length > 0 ? f.groupBy : [GroupBy.CLIENT];
+				const summaryArg = { ...rest, groupBy, userFilter: user };
+				this.logger.debug(`clients excludeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`);
+				const summaries = await this.realizationService.summary(summaryArg);
+				for (const s of summaries) {
+					if (s.clientId != null) excludeSet.add(s.clientId);
+				}
+				this.logger.debug(`clients excludeSummaryFilters[${i}] summaries count=${summaries.length}, excludeSet size after=${excludeSet.size}`);
+			}
+
+			const existingIds = effectiveFilter.ids;
+			this.logger.debug(`clients excludeSummaryFilters: existingIds length=${existingIds?.length ?? 0}, excludeSet size=${excludeSet.size}, sample excludeIds=[${[...excludeSet].slice(0, 10).join(', ')}]`);
+
+			if (existingIds != null && existingIds.length > 0) {
+				const before = existingIds.length;
+				effectiveFilter = {
+					...effectiveFilter,
+					ids: existingIds.filter(id => !excludeSet.has(id)),
+				};
+				this.logger.debug(`clients excludeSummaryFilters: after subtract ids length ${before} -> ${effectiveFilter.ids!.length}`);
+			} else if (existingIds === undefined && excludeSet.size > 0) {
+				// Базового множества не было (не было include и filter.ids) — получаем всех клиентов и вычитаем exclude
+				const allEntities = await this.clientRepository.filter({});
+				const allIds = allEntities.map(e => e.id);
+				effectiveFilter = {
+					...effectiveFilter,
+					ids: allIds.filter(id => !excludeSet.has(id)),
+				};
+				this.logger.debug(`clients excludeSummaryFilters: no base ids, loaded all ${allIds.length}, after subtract=${effectiveFilter.ids!.length}`);
+			}
+			// иначе existingIds === [] (пустое множество после include) — ничего не делаем, результат остаётся пустым
+		}
+
+		// Пустой ids: [] репозиторий не фильтрует (ids?.length = 0), вернул бы всех — возвращаем [] явно
+		if (effectiveFilter.ids?.length === 0) {
+			return [];
+		}
+
+		const entities = await this.clientRepository.filter(effectiveFilter);
 		return entities.map(entity => this.clientOutputMapper.entityToOutput(entity));
 	}
 

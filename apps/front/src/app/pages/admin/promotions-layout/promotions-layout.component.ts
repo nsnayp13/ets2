@@ -10,13 +10,29 @@ import { CommonModule } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { type SaleSummary } from '@common/back-gql/graphql';
 import { PromotionDetailComponent } from '../../../components/admin/promotion-detail/promotion-detail.component';
-import type { Promotion } from '../../../components/admin/promotion-detail/promotion.types';
+import type { Promotion, PromotionDataSettings } from '../../../components/admin/promotion-detail/promotion.types';
 import { getPromotionsConfig } from './promotions-config';
 import { promotionMappers } from './promotion-mappers';
-import { GET_REALIZATION_SUMMARY } from './promotions-layout.graphql';
+import { GET_CLIENTS_IDS, GET_REALIZATION_SUMMARY } from './promotions-layout.graphql';
 
 interface SummaryResponse {
 	summary: SaleSummary[];
+}
+
+interface ClientsIdsResponse {
+	clients: Array<{ id: number }>;
+}
+
+/** Сериализует фильтр для GraphQL (даты в ISO-строки). */
+function serializeSummaryFilter<T extends Record<string, unknown>>(obj: T): T {
+	const out = { ...obj } as Record<string, unknown>;
+	const period = out['period'];
+	if (Array.isArray(period) && period.length === 2) {
+		out['period'] = period.map((d: unknown) =>
+			d instanceof Date ? d.toISOString() : d,
+		);
+	}
+	return out as T;
 }
 
 @Component({
@@ -89,12 +105,14 @@ export class PromotionsLayoutComponent {
 	}
 
 	private loadSummaryForPromotion(promotion: Promotion): void {
-		if (!promotion.settings?.filter || !promotion.settings?.mapper) {
+		const mapperKey = promotion.settings?.mapper;
+		const dataConfig = this.getDataConfig(promotion);
+		if (!dataConfig || !mapperKey) {
 			this.tableData.set([]);
 			return;
 		}
 
-		const dataPeriod = promotion.settings.dataPeriod;
+		const dataPeriod = promotion.settings!.dataPeriod;
 		const dateFrom = dataPeriod
 			? dataPeriod.dateFrom
 			: (typeof promotion.dateFrom === 'string' ? new Date(promotion.dateFrom) : promotion.dateFrom);
@@ -107,11 +125,59 @@ export class PromotionsLayoutComponent {
 		}
 
 		const period = [dateFrom.toISOString(), dateTo.toISOString()];
-		const filter = { ...promotion.settings.filter, period } as Record<string, unknown>;
-
 		this.loadingSummary.set(true);
-		const mapperKey = promotion.settings.mapper;
 
+		if (dataConfig.type === 'summary') {
+			this.runSummaryQuery(
+				{ ...serializeSummaryFilter(dataConfig.filter as Record<string, unknown>), period },
+				mapperKey,
+			);
+			return;
+		}
+
+		// type === 'client': сначала clients, потом summary с clientIds
+		const includeSummaryFilters = (dataConfig.clientSummaryFilters.includeSummaryFilters ?? []).map(
+			f => serializeSummaryFilter(f as Record<string, unknown>),
+		);
+		const excludeSummaryFilters = (dataConfig.clientSummaryFilters.excludeSummaryFilters ?? []).map(
+			f => serializeSummaryFilter(f as Record<string, unknown>),
+		);
+
+		this.apollo
+			.query<ClientsIdsResponse>({
+				query: GET_CLIENTS_IDS,
+				variables: { includeSummaryFilters, excludeSummaryFilters },
+				fetchPolicy: 'network-only',
+			})
+			.subscribe({
+				next: result => {
+					const clientIds = (result.data?.clients ?? []).map(c => c.id);
+					const filter = {
+						...serializeSummaryFilter(dataConfig.filter as Record<string, unknown>),
+						period,
+						clientIds,
+					} as Record<string, unknown>;
+					this.runSummaryQuery(filter, mapperKey);
+				},
+				error: () => {
+					this.tableData.set([]);
+					this.loadingSummary.set(false);
+				},
+			});
+	}
+
+	/** Конфиг источника данных: data либо legacy filter. */
+	private getDataConfig(promotion: Promotion): PromotionDataSettings | null {
+		if (promotion.settings?.data) {
+			return promotion.settings.data;
+		}
+		if (promotion.settings?.filter) {
+			return { type: 'summary', filter: promotion.settings.filter };
+		}
+		return null;
+	}
+
+	private runSummaryQuery(filter: Record<string, unknown>, mapperKey: string): void {
 		this.apollo
 			.query<SummaryResponse>({
 				query: GET_REALIZATION_SUMMARY,

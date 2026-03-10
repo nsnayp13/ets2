@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { EntityManager, raw } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
+import type { DashOraProductMoveInfo } from '@ets/service';
 import { DashOraProductMoveEntity, UserEntity, BitrixService } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
@@ -20,7 +21,8 @@ const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
 
 /**
  * Сервис для обработки записей dash_ora_product_move и создания/обновления сделок в Bitrix24 воронке 24.
- * Обрабатываются записи, у которых bitrix пусто или изменились status_id, deadline или mark_del.
+ * Выборка: bitrix IS NULL либо bitrix.dm < entity.dm (запись изменилась после последней синхронизации).
+ * В bitrix хранятся только dealId и dm.
  */
 @Injectable()
 export class BitrixMoveHandlerService {
@@ -43,21 +45,18 @@ export class BitrixMoveHandlerService {
 		await job.log('[НАЧАЛО] Обработка перемещений из dash_ora_product_move');
 
 		try {
-			// Сравнение deadline: bitrix.deadline (UTC ISO) и m.deadline (timestamptz) приводим к timestamptz
+			// Выборка: нет синхронизации (bitrix IS NULL) либо запись изменилась (bitrix.dm < entity.dm).
+			// date_trunc до миллисекунд, т.к. bitrix.dm пишем через toISOString() (только мс), а m.dm в БД — с микросекундами.
 			const qb = this.em
 				.createQueryBuilder(DashOraProductMoveEntity, 'm')
 				.leftJoinAndSelect('m.status', 's')
 				.where(
 					raw(
-						`(m.bitrix IS NULL
-							OR (m.bitrix->>'statusId')::int IS DISTINCT FROM m.status_id
-							OR (m.bitrix->>'deadline')::timestamptz IS DISTINCT FROM m.deadline
-							OR COALESCE((m.bitrix->>'mark_del')::boolean, false) IS DISTINCT FROM m.mark_del
-							OR COALESCE((m.bitrix->>'days_overdue')::int, 0) IS DISTINCT FROM COALESCE(m.days_overdue, 0))`,
+						`(m.bitrix IS NULL OR (m.bitrix->>'dm')::timestamptz < date_trunc('millisecond', m.dm))`,
 					),
 				)
-				.orderBy({ documentId: 'ASC' })
-				.limit(100);
+				.orderBy({ documentId: 'DESC' })
+				.limit(50);
 
 			const sql = qb.getFormattedQuery();
 			this.logger.debug(`[dash_ora_product_move] SQL: ${sql}`);
@@ -118,7 +117,6 @@ export class BitrixMoveHandlerService {
 		}
 
 		const existingDealId = move.bitrix?.dealId;
-		const existingStatusId = move.bitrix?.statusId;
 		const newStageId = STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
 
 		const user = await this.em.findOne(UserEntity, { id: info.responsibleId });
@@ -128,39 +126,11 @@ export class BitrixMoveHandlerService {
 		const dealTitle = info.numberDoc;
 		const opportunity = Number(info.sumDoc) || 0;
 
-		/** Поля воронки 24: склад отправитель, склад получатель, пометка на удаление, дата завершения (CLOSEDATE), просрочка в днях */
-		const funnelFields: Record<string, unknown> = {
-			UF_CRM_1771571758541: info.warehouseSource ?? '',
-			UF_CRM_1771571770026: info.warehouseTarget ?? '',
-			UF_CRM_1771571794471: move.mark_del === true,
-			UF_CRM_1772706649070: move.days_overdue ?? 0,
-			...(move.deadline && {
-				CLOSEDATE: move.deadline,
-			}),
-		};
+		/** Все поля воронки 24 для создания/обновления сделки */
+		const funnelFields = this.buildFunnelFields(move, info);
 
 		if (existingDealId) {
-			const statusChanged = existingStatusId !== move.status.id;
-			const deadlineChanged = (new Date(move.bitrix.deadline) ?? null) !== (move.deadline);
-			const markDelChanged = (move.bitrix?.mark_del ?? false) !== move.mark_del;
-			const daysOverdueChanged =
-				(move.bitrix?.days_overdue ?? 0) !== (move.days_overdue ?? 0);
-
-			if (!statusChanged && !deadlineChanged && !markDelChanged && !daysOverdueChanged) {
-				await job.log(
-					`[ПРОПУСК] document_id=${move.documentId}, сделка: ${existingDealId}, данные не изменились`,
-				);
-				return { created: false, updated: false };
-			}
-
-			const changeParts: string[] = [];
-			if (statusChanged) changeParts.push(`статус ${existingStatusId}→${move.status.id}`);
-			if (deadlineChanged) changeParts.push('deadline');
-			if (markDelChanged) changeParts.push('mark_del');
-			if (daysOverdueChanged) changeParts.push('days_overdue');
-			await job.log(
-				`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}, ${changeParts.join(', ')}`,
-			);
+			await job.log(`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}`);
 
 			const updateFields: Record<string, unknown> = {
 				STAGE_ID: newStageId,
@@ -173,12 +143,7 @@ export class BitrixMoveHandlerService {
 			try {
 				await this.bitrixService.updateDeal(existingDealId, updateFields);
 
-				if (!move.bitrix) move.bitrix = { dealId: existingDealId };
-				move.bitrix.dealId = existingDealId;
-				move.bitrix.statusId = move.status.id;
-				move.bitrix.deadline = move.deadline.toISOString();
-				move.bitrix.mark_del = move.mark_del;
-				move.bitrix.days_overdue = move.days_overdue ?? 0;
+				move.bitrix = { dealId: existingDealId, dm: move.dm.toISOString() };
 				await this.em.persistAndFlush(move);
 
 				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId}`);
@@ -222,13 +187,7 @@ export class BitrixMoveHandlerService {
 
 			const dealId = String(createResult.result);
 
-			move.bitrix = {
-				dealId,
-				statusId: move.status.id,
-				deadline: move.deadline.toISOString(),
-				mark_del: move.mark_del,
-				days_overdue: move.days_overdue ?? 0,
-			};
+			move.bitrix = { dealId, dm: move.dm.toISOString() };
 			await this.em.persistAndFlush(move);
 
 			await job.log(`[СОЗДАНО] ✓ Сделка ${dealId} для ${info.numberDoc}`);
@@ -239,5 +198,50 @@ export class BitrixMoveHandlerService {
 			await job.log(`[ОШИБКА] Не удалось создать сделку: ${(error as Error).message}`);
 			throw error;
 		}
+	}
+
+	/** Собирает все поля воронки 24 для отправки в Bitrix (создание/обновление сделки) */
+	private buildFunnelFields(
+		move: DashOraProductMoveEntity,
+		info: DashOraProductMoveInfo,
+	): Record<string, unknown> {
+		const fields: Record<string, unknown> = {
+			UF_CRM_1771571758541: info.warehouseSource ?? '',
+			UF_CRM_1771571770026: info.warehouseTarget ?? '',
+			UF_CRM_1771571794471: move.mark_del === true,
+			...(move.days_overdue != null && move.days_overdue !== 0 && {
+				UF_CRM_1772706649070: move.days_overdue,
+			}),
+			...(move.deadline && { CLOSEDATE: move.deadline }),
+			...(move.description != null && move.description !== '' && { COMMENTS: move.description }),
+			...(move.date_plan_deal_end != null && {
+				UF_CRM_1773139902857: move.date_plan_deal_end,
+			}),
+			...(move.date_fact_deal_end != null && {
+				UF_CRM_1773139933680: move.date_fact_deal_end,
+			}),
+			...(move.deviant_days_request != null && move.deviant_days_request !== 0 && {
+				UF_CRM_1773139957912: move.deviant_days_request,
+			}),
+			...(move.deviant_days_picking_source != null && move.deviant_days_picking_source !== 0 && {
+				UF_CRM_1773139975984: move.deviant_days_picking_source,
+			}),
+			...(move.deviant_days_transit != null && move.deviant_days_transit !== 0 && {
+				UF_CRM_1773140045481: move.deviant_days_transit,
+			}),
+			...(move.deviant_days_acceptance_target != null && move.deviant_days_acceptance_target !== 0 && {
+				UF_CRM_1773140065696: move.deviant_days_acceptance_target,
+			}),
+			...(move.deviant_days_sending_to_tk != null && move.deviant_days_sending_to_tk !== 0 && {
+				UF_CRM_1773140107385: move.deviant_days_sending_to_tk,
+			}),
+			...(move.deviant_days_received_at_warehouse != null && move.deviant_days_received_at_warehouse !== 0 && {
+				UF_CRM_1773140126648: move.deviant_days_received_at_warehouse,
+			}),
+			...(move.deviant_days != null && move.deviant_days !== 0 && {
+				UF_CRM_1773140856017: move.deviant_days,
+			}),
+		};
+		return fields;
 	}
 }

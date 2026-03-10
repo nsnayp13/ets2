@@ -98,36 +98,59 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 	},
 
 	/**
-	 * Сцепление для новых клиентов: groupBy [AUTHOR, CLIENT], только клиенты с createdAt в марте.
-	 * Порог: не менее 5 новых клиентов и не менее 300 тыс. выручки.
+	 * Сцепление для новых клиентов: groupBy [AUTHOR, CLIENT].
+	 * clientList — для колонки clientLinks: ссылка на компанию + сумма по компании.
 	 */
 	wirksamClutchNewClients: (summary: SaleSummary[]): Record<string, unknown>[] => {
-		const MIN_CLIENTS = 5;
-		const MIN_SUM = 300_000;
-		const byAuthor = new Map<number, { authorName: string; clientCount: number; sum: number }>();
+		const byAuthor = new Map<
+			number,
+			{
+				authorName: string;
+				clientCount: number;
+				sum: number;
+				clientList: Map<number, { companyName: string; sum: number }>;
+			}
+		>();
 		for (const s of summary) {
 			const aid = s.authorId ?? 0;
 			const sum = s.sum ?? 0;
 			if (aid === 0) continue;
+			const companyId = s.client?.company?.id;
+			const companyName = s.client?.company?.name?.trim() ?? '';
 			const existing = byAuthor.get(aid);
 			if (existing) {
 				existing.clientCount += 1;
 				existing.sum += sum;
+				if (companyId != null) {
+					const cur = existing.clientList.get(companyId);
+					if (cur) cur.sum += sum;
+					else existing.clientList.set(companyId, { companyName: companyName || `Компания ${companyId}`, sum });
+				}
 			} else {
 				byAuthor.set(aid, {
 					authorName: s.author?.shortName ?? '',
 					clientCount: 1,
 					sum,
+					clientList: new Map(
+						companyId != null
+							? [[companyId, { companyName: companyName || `Компания ${companyId}`, sum }]]
+							: [],
+					),
 				});
 			}
 		}
-		const rows = Array.from(byAuthor.values())
-			.filter(r => r.clientCount >= MIN_CLIENTS && r.sum >= MIN_SUM)
-			.map(r => ({
-				authorName: r.authorName,
-				clientCount: r.clientCount,
-				sum: r.sum,
-			}));
+		const rows = Array.from(byAuthor.values()).map(r => ({
+			authorName: r.authorName,
+			clientCount: r.clientCount,
+			sum: r.sum,
+			clientList: [...r.clientList.entries()]
+				.sort((a, b) => a[1].companyName.localeCompare(b[1].companyName))
+				.map(([companyId, { companyName, sum: companySum }]) => ({
+					companyId,
+					companyName,
+					sum: companySum,
+				})),
+		}));
 		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
 		return rows;
 	},

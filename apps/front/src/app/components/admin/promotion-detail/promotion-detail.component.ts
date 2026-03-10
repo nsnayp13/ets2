@@ -4,21 +4,27 @@ import {
 	computed,
 	inject,
 	input,
+	signal,
+	ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import { Popover } from 'primeng/popover';
 import {
 	Promotion,
 	PromotionType,
 	PrizeGroup,
 	PrizePlace,
 	PromotionTableColumnConfig,
+	type PromotionClientLinkItem,
 } from './promotion.types';
 
+const COMPANY_FORM_URL = 'https://etsgroup.ru/companyForm?fullScreen=true&companyId=';
+
 @Component({
-	selector: 'ets-promotion-detail', 
+	selector: 'ets-promotion-detail',
 	standalone: true,
-	imports: [CommonModule],
+	imports: [CommonModule, Popover],
 	templateUrl: './promotion-detail.component.html',
 	styleUrls: ['./promotion-detail.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,7 +32,11 @@ import {
 export class PromotionDetailComponent {
 	private readonly sanitizer = inject(DomSanitizer);
 
+	@ViewChild('clientListPopover', { static: false }) clientListPopover?: Popover;
+
 	readonly promotion = input<Promotion | null>(null);
+	/** Текущий список клиентов для popover (при клике на иконку в колонке clientLinks) */
+	readonly popoverClientList = signal<PromotionClientLinkItem[]>([]);
 
 	/** Данные таблицы с бэка (например summary). Если заданы — используются вместо promotion.tableData */
 	readonly tableDataInput = input<Record<string, unknown>[] | null>(null);
@@ -153,7 +163,37 @@ export class PromotionDetailComponent {
 		return d instanceof Date && !isNaN(d.getTime()) ? d.toLocaleDateString() : String(value);
 	}
 
+	/** Список клиентов для колонки clientLinks (типизированный). */
+	getClientList(row: Record<string, unknown>, field: string): PromotionClientLinkItem[] {
+		const raw = row[field];
+		if (!Array.isArray(raw)) return [];
+		return raw.filter(
+			(x): x is PromotionClientLinkItem =>
+				x != null && typeof (x as PromotionClientLinkItem).companyId === 'number',
+		);
+	}
+
+	openClientListPopover(event: Event, list: unknown): void {
+		const items = Array.isArray(list)
+			? (list as PromotionClientLinkItem[]).filter(
+					(x): x is PromotionClientLinkItem =>
+						x != null && typeof (x as PromotionClientLinkItem).companyId === 'number',
+				)
+			: [];
+		this.popoverClientList.set(items);
+		const target = (event?.currentTarget as HTMLElement) ?? undefined;
+		if (this.clientListPopover && target) {
+			this.clientListPopover.target = target;
+			this.clientListPopover.toggle(event);
+		}
+	}
+
+	clientLinkUrl(companyId: number): string {
+		return `${COMPANY_FORM_URL}${companyId}`;
+	}
+
 	formatCellValue(row: Record<string, unknown>, col: PromotionTableColumnConfig): string | number | boolean | null {
+		if (col.type === 'clientLinks') return '';
 		const val = row[col.field];
 		if (val === null || val === undefined) return '';
 		if (col.type === 'date' || col.type === 'datetime') {

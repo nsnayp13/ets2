@@ -5,7 +5,35 @@
  * - no_prizes: все зарабатывают — распределение соразмерно вкладу, нет «выигрывают только 3 места»
  */
 
-import { RealizationSummaryFilterInput } from "@common/back-gql/graphql";
+import {
+	RealizationSummaryFilterInput,
+	RealizationSummaryFilterInputClientCtx,
+} from "@common/back-gql/graphql";
+
+/** Критерии выборки клиентов: clients(includeSummaryFilters, excludeSummaryFilters) */
+export interface PromotionClientSummaryFilters {
+	includeSummaryFilters: RealizationSummaryFilterInputClientCtx[];
+	excludeSummaryFilters?: RealizationSummaryFilterInputClientCtx[];
+}
+
+/**
+ * Источник данных для таблицы акции — два типа:
+ * - summary: один запрос summary(filter), period подставляется из dateFrom/dateTo
+ * - client: сначала clients(includeSummaryFilters, excludeSummaryFilters), затем summary(filter + clientIds)
+ */
+export type PromotionDataSettings =
+	| {
+			type: 'summary';
+			/** Фильтр для запроса summary. period добавится из периода акции. */
+			filter: RealizationSummaryFilterInput;
+	  }
+	| {
+			type: 'client';
+			/** Критерии выборки клиентов; затем summary с подставленными clientIds */
+			clientSummaryFilters: PromotionClientSummaryFilters;
+			/** Фильтр для summary (period и clientIds подставятся при запросе). */
+			filter: RealizationSummaryFilterInput;
+	  };
 
 /** Тип акции по способу распределения призов */
 export type PromotionType = 'no_prizes' | 'single_prizes' | 'group_prizes';
@@ -24,19 +52,29 @@ export interface PrizeGroup {
 	places: PrizePlace[];
 }
 
+/** Элемент списка клиентов для колонки типа clientLinks (ссылка + сумма в popover) */
+export interface PromotionClientLinkItem {
+	companyId: number;
+	companyName: string;
+	/** Сумма по компании из результата запроса */
+	sum?: number;
+}
+
 /** Конфигурация колонки таблицы (зависит от настроек акции) */
 export interface PromotionTableColumnConfig {
 	field: string;
 	header: string;
-	type?: 'string' | 'number' | 'date' | 'datetime' | 'boolean';
+	type?: 'string' | 'number' | 'date' | 'datetime' | 'boolean' | 'clientLinks';
 	format?: string;
 	visible?: boolean;
 }
 
-/** Настройки акции: колонки, фильтр, маппер */
+/** Настройки акции: колонки, источник данных, маппер */
 export interface PromotionSettings {
 	tableColumns?: PromotionTableColumnConfig[];
-	/** Фильтр для summary ( period добавится из dateFrom/dateTo или dataPeriod ) */
+	/** Как загружать данные: summary (один запрос) или client (сначала клиенты по критериям, потом summary по ним) */
+	data?: PromotionDataSettings;
+	/** @deprecated Использовать data: { type: 'summary', filter }. Оставлено для обратной совместимости. */
 	filter?: RealizationSummaryFilterInput;
 	/** Ключ маппера из реестра promotionMappers */
 	mapper?: string;

@@ -24,14 +24,11 @@ export class DashOraProductMoveEntity {
 		columnType: 'jsonb',
 		nullable: true,
 	})
-	/** Данные синхронизации с Bitrix: dealId, последние отправленные statusId, deadline, mark_del, days_overdue */
+	/** Данные синхронизации с Bitrix: dealId и dm (date_modification) — выборка по (bitrix IS NULL OR bitrix.dm < entity.dm) */
 	bitrix?: {
 		dealId: string;
-		statusId?: number;
-		/** Дата в формате YYYY-MM-DD для сравнения при выборке */
-		deadline?: string | null;
-		mark_del?: boolean;
-		days_overdue?: number;
+		/** Дата изменения записи (UTC ISO), для сравнения с entity.dm */
+		dm?: string;
 	} | null;
 
 	@Property({
@@ -66,4 +63,84 @@ export class DashOraProductMoveEntity {
 		default: 0,
 	})
 	days_overdue!: number;
+
+	/** Описание */
+	@Property({
+		columnType: 'text',
+		fieldName: 'description',
+		nullable: true,
+	})
+	description?: string | null;
+
+	/** Плановая дата завершения перемещения  UF_CRM_1773139902857*/
+	@Property({
+		columnType: 'timestamp',
+		fieldName: 'date_plan_deal_end',
+		nullable: true,
+	})
+	date_plan_deal_end?: Date | null;
+
+	/** Скорректированная дата завершения перемещения  UF_CRM_1773139933680*/
+	@Property({
+		columnType: 'timestamp',
+		fieldName: 'date_fact_deal_end',
+		nullable: true,
+	})
+	date_fact_deal_end?: Date | null;
+
+	/** Отклонение на этапе "Заявка на перемещение" UF_CRM_1773139957912*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_request',
+		nullable: true,
+	})
+	deviant_days_request?: number | null;
+
+	/** Отклонение на этапе "Сборка на складе-отправителя" UF_CRM_1773139975984*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_picking_source',
+		nullable: true,
+	})
+	deviant_days_picking_source?: number | null;
+
+	/** Отклонение на этапе "Транспортировка" UF_CRM_1773140045481*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_transit',
+		nullable: true,
+	})
+	deviant_days_transit?: number | null;
+
+	/** Отклонение на этапе "Приемка на складе-получателя" UF_CRM_1773140065696*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_acceptance_target',
+		nullable: true,
+	})
+	deviant_days_acceptance_target?: number | null;
+
+	/** Отклонение на этапе "Отправка в ТК" UF_CRM_1773140107385*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_sending_to_tk',
+		nullable: true,
+	})
+	deviant_days_sending_to_tk?: number | null;
+
+	/** Отклонение на этапе "Получен на склад (от ТК)" UF_CRM_1773140126648*/
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days_received_at_warehouse',
+		nullable: true,
+	})
+	deviant_days_received_at_warehouse?: number | null;
+
+	/** Отклонение от плановой даты завершения (UF_CRM_1773140856017 в Bitrix) */
+	@Property({
+		columnType: 'integer',
+		fieldName: 'deviant_days',
+		nullable: true,
+	})
+	deviant_days?: number | null;
 }

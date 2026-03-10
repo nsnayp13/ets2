@@ -2432,7 +2432,14 @@ type Query {
   clientPotentialQuery(id: Float!): ClientPotentialQueryOutput
 
   """Получение списка клиентов с фильтрацией"""
-  clients(filter: ClientFilterInput): [ClientOutput!]!
+  clients(
+    """Клиент не должен быть ни в одном из этих summary."""
+    excludeSummaryFilters: [RealizationSummaryFilterInputClientCtx!]
+    filter: ClientFilterInput
+
+    """Клиент должен быть в каждом из summary (AND)."""
+    includeSummaryFilters: [RealizationSummaryFilterInputClientCtx!]
+  ): [ClientOutput!]!
 
   """Получение списка компаний с фильтрацией"""
   companies(filter: CompanyFilterInput): [CompanyOutput!]!

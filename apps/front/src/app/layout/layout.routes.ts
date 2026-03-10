@@ -300,6 +300,14 @@ export const layoutRoutes: Routes = [
 						m => m.CallsPageComponent,
 					),
 			},
+			{
+				path: 'promotions',
+				data: { hideAdminNav: true },
+				loadComponent: () =>
+					import('../pages/admin/promotions-layout/promotions-layout.component').then(
+						m => m.PromotionsLayoutComponent,
+					),
+			},
 		],
 	},
 	// ── Auth: авторизация, регистрация, восстановление пароля ──

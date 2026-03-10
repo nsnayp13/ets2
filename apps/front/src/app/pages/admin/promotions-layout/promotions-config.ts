@@ -284,15 +284,34 @@ export function getPromotionsConfig(): Promotion[] {
 				tableColumns: [
 					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
 					{ field: 'clientCount', header: 'Новых клиентов', type: 'number', visible: true },
+					{ field: 'clientList', header: 'Клиенты', type: 'clientLinks', visible: true },
 					{ field: 'sum', header: 'Сумма', type: 'number', visible: true },
 				],
-				filter: {
-					groupBy: [GroupBy.Author, GroupBy.Client],
-					brandIds: [WIRKSAM_BRAND_ID],
-					groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
-					user: { isHead: false },
-					client: {
-						createdAt: [new Date('2026-03-01'), new Date('2026-03-31 23:59:59')],
+				data: {
+					type: 'client',
+					clientSummaryFilters: {
+						includeSummaryFilters: [
+							{
+								period: [new Date('2026-03-01'), new Date('2026-03-31')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+						excludeSummaryFilters: [
+							{
+								period: [new Date('2020-01-01'), new Date('2026-02-29')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+					},
+					filter: {
+						groupBy: [GroupBy.Author, GroupBy.Client],
+						brandIds: [WIRKSAM_BRAND_ID],
+						groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+						user: { isHead: false },
 					},
 				},
 				mapper: 'wirksamClutchNewClients',

@@ -129,7 +129,24 @@
 											[class.text-left]="col.type !== 'number'"
 											[class.text-right]="col.type === 'number'"
 											[class.font-mono]="col.type === 'number'"
-										>{{ formatCellValue(row, col) }}</td>
+										>
+											@if (col.type === 'clientLinks') {
+												@let list = getClientList(row, col.field);
+												@if (list.length > 0) {
+													<button
+														type="button"
+														class="text-indigo-600 hover:underline text-left"
+														(click)="openClientListPopover($event, list)"
+													>
+														Клиентов ({{ list.length }})
+													</button>
+												} @else {
+													—
+												}
+											} @else {
+												{{ formatCellValue(row, col) }}
+											}
+										</td>
 									}
 								</tr>
 							}
@@ -163,6 +180,31 @@
 						}
 					</table>
 				</div>
+				<!-- Popover: список клиентов со ссылками на companyForm -->
+				<p-popover
+					#clientListPopover
+					[appendTo]="'body'"
+					styleClass="promotion-client-list-popover !min-w-[240px] max-w-[360px] max-h-[320px] overflow-hidden flex flex-col bg-white rounded-lg shadow-lg border border-slate-200 p-0"
+				>
+					<div class="px-3 py-2 border-b border-slate-200 bg-slate-50 font-medium text-slate-700 text-xs">
+						Клиенты
+					</div>
+					<div class="overflow-y-auto p-2">
+						@for (item of popoverClientList(); track item.companyId) {
+							<a
+								[href]="clientLinkUrl(item.companyId)"
+								target="_blank"
+								rel="noopener noreferrer"
+								class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:underline rounded group"
+							>
+								<span class="truncate min-w-0">{{ item.companyName }}</span>
+								@if (item.sum != null) {
+									<span class="font-mono text-slate-600 shrink-0">{{ formatSum(item.sum) }} ₽</span>
+								}
+							</a>
+						}
+					</div>
+				</p-popover>
 			</div>
 		}
 	</div>

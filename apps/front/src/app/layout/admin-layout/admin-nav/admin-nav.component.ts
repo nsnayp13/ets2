@@ -31,7 +31,6 @@ export class AdminNavComponent {
 		{ label: 'Лояльность', path: '/layout/admin/loyalty/stat' },
 		{ label: 'Права', path: '/layout/admin/rights' },
 		{ label: 'Доки возвратов', path: '/layout/admin/refund-brand-responsibles' },
-
-		
+		{ label: 'Акции', path: '/layout/admin/promotions' },
 	];
 }

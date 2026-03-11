@@ -17,10 +17,12 @@ export interface ProductClickPayload {
   selector: 'app-offer-alternatives-panel',
   standalone: true,
   imports: [CommonModule],
+  styles: [`:host h3 { font-family: 'Exo 2', sans-serif; }`],
   template: `
     @if (items().length > 0) {
       <div class="w-64 shrink-0">
-        <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Альтернативы</h3>
+        <h3 class="text-2xl font-black tracking-tight text-[#22262d]">Альтернативы</h3>
+        <div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
         <div class="flex flex-col gap-1">
           @for (item of items(); track item.id) {
             <button

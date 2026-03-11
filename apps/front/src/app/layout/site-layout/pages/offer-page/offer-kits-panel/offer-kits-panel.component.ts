@@ -19,13 +19,15 @@ export interface MainProductLabel {
   standalone: true,
   imports: [CommonModule, AccordionModule],
   styles: [
+    `:host h3 { font-family: 'Exo 2', sans-serif; }`,
     `:host ::ng-deep .p-accordioncontent-content { padding: 0; }`,
     `:host ::ng-deep .p-accordionheader { padding: 0.375rem 0.5rem; }`,
   ],
   template: `
     <div class="min-w-0 max-w-full" [class.w-64]="!fullWidth()" [class.shrink-0]="!fullWidth()" [class.w-full]="fullWidth()">
       @if (showTitle()) {
-        <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Комплекты</h3>
+        <h3 class="text-2xl font-black tracking-tight text-[#22262d]">Комплекты</h3>
+        <div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
       }
 
       <!-- Клик по тексту заголовка — выбор комплекта; клик по стрелке — открыть/закрыть панель -->

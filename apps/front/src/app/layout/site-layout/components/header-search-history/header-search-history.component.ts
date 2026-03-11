@@ -1,52 +1,39 @@
-import {
-  Component,
-  ElementRef,
-  inject,
-  signal,
-  ViewChild,
-} from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ProductHitHistory } from '@common/back-gql/graphql';
-import { Popover } from 'primeng/popover';
 import { ButtonModule } from 'primeng/button';
 import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
 
 /**
  * Кнопка "История поиска" в header.
- * Показывается только для авторизованного пользователя.
- * По клику открывает popover со списком истории поиска; выбор элемента — переход на страницу оффера.
+ * По клику открывает блок под полем поиска — те же классы и позиция, что у результатов поиска.
  */
 @Component({
   selector: 'app-header-search-history',
   standalone: true,
-  imports: [CommonModule, ButtonModule, Popover, DatePipe],
+  imports: [CommonModule, ButtonModule, DatePipe],
   template: `
     <button
       pButton
-      #triggerBtn
       type="button"
       icon="pi pi-history"
-      class="p-button-rounded p-button-text p-button-sm  p-button-secondary"
-      (click)="togglePopover($event)"
-      [attr.aria-expanded]="popoverOpen()"
+      class="p-button-rounded p-button-text p-button-sm p-button-secondary"
+      (click)="toggle()"
+      [attr.aria-expanded]="open()"
       aria-label="История поиска"
     ></button>
 
-    <p-popover
-      #historyPopover
-      [appendTo]="'body'"
-      styleClass="header-search-history-popover !w-screen md:!w-auto md:!min-w-[320px] bg-white rounded-lg shadow-lg border border-gray-200 p-0"
-      (onShow)="onPopoverShow()"
-      (onHide)="onPopoverHide()"
-    >
-      <div class="p-3 border-b border-gray-100 font-medium text-gray-700">
-        История поиска
-      </div>
-      <div class="max-h-80 overflow-y-auto">
+    @if (open()) {
+      <div
+        class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-100 max-h-80 overflow-y-auto"
+      >
+        <div class="flex items-center gap-2 px-3 py-2.5 text-sm border-b border-gray-100 font-medium text-gray-700 bg-gray-50/80">
+          История поиска
+        </div>
         @if (loading()) {
           <div class="p-4 text-center text-gray-500 text-sm">Загрузка...</div>
         } @else if (history().length === 0) {
@@ -56,48 +43,36 @@ import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
         } @else {
           @for (item of history(); track item.id) {
             <div
-              class="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer border-b border-gray-100 last:border-b-0 hover:bg-gray-50 transition-colors"
+              class="flex items-center gap-2 px-3 py-2.5 text-sm cursor-pointer border-b border-gray-100 last:border-b-0 hover:bg-gray-100"
               (click)="onSelectItem(item)"
             >
-              <span class="font-semibold text-gray-900 min-w-[60px]">{{
+              <span class="font-semibold text-gray-900 min-w-[60px] shrink-0">{{
                 item.brand ?? '—'
               }}</span>
-              <span class="text-blue-600 min-w-[80px]">{{ item.oem ?? '—' }}</span>
-              <span class="text-gray-500 truncate flex-1">{{ item.name ?? '' }}</span>
-              <span class="text-gray-400 text-xs whitespace-nowrap">{{
+              <span class="text-blue-600 min-w-[80px] shrink-0">{{ item.oem ?? '—' }}</span>
+              <span class="text-gray-500 truncate flex-1 min-w-0">{{ item.name ?? '' }}</span>
+              <span class="text-gray-400 text-xs whitespace-nowrap shrink-0">{{
                 item.dateCreate | date : 'dd.MM.yy HH:mm'
               }}</span>
             </div>
           }
         }
       </div>
-    </p-popover>
+    }
   `,
 })
 export class HeaderSearchHistoryComponent {
   private readonly apollo = inject(Apollo);
   private readonly router = inject(Router);
 
-  @ViewChild('historyPopover', { static: false }) popover?: Popover;
-  @ViewChild('triggerBtn', { static: false }) triggerBtn?: ElementRef<HTMLButtonElement>;
-
   readonly history = signal<ProductHitHistory[]>([]);
   readonly loading = signal(false);
-  readonly popoverOpen = signal(false);
+  readonly open = signal(false);
 
-  togglePopover(event: Event): void {
-    if (!this.popover || !this.triggerBtn) return;
-    this.popover.target = this.triggerBtn.nativeElement;
-    this.popover.toggle(event);
-  }
-
-  onPopoverShow(): void {
-    this.popoverOpen.set(true);
-    this.loadHistory();
-  }
-
-  onPopoverHide(): void {
-    this.popoverOpen.set(false);
+  toggle(): void {
+    const next = !this.open();
+    this.open.set(next);
+    if (next) this.loadHistory();
   }
 
   private async loadHistory(): Promise<void> {
@@ -124,7 +99,7 @@ export class HeaderSearchHistoryComponent {
   onSelectItem(item: ProductHitHistory): void {
     const brand = (item.brand ?? '').toUpperCase();
     const oem = item.oem ?? '';
-    this.popover?.hide();
+    this.open.set(false);
     this.router.navigate(['/layout/offers', brand, oem]);
   }
 }

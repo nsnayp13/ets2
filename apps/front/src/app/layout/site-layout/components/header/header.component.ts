@@ -78,7 +78,7 @@ import { Popover } from 'primeng/popover';
 							<div class="flex shrink-0 items-center">
 								@if (isAuthenticated()) {
 									<div class="flex items-center px-1">
-										<app-header-search-history />
+										<app-header-search-history ngSkipHydration />
 									</div>
 								}
 								<button
@@ -104,13 +104,13 @@ import { Popover } from 'primeng/popover';
 									class="flex items-center gap-2 px-3 py-2.5 cursor-pointer text-sm border-b border-gray-100 last:border-b-0 hover:bg-gray-100"
 									(click)="onSelectProduct(item)"
 								>
-									<span class="font-semibold text-gray-900 min-w-[60px]">
+									<span class="font-semibold text-gray-900 min-w-[60px] shrink-0">
 										{{ getSearchItemBrand(item) }}
 									</span>
-									<span class="text-blue-600 min-w-[80px]">
+									<span class="text-blue-600 min-w-[80px] shrink-0">
 										{{ getSearchItemOem(item) }}
 									</span>
-									<span class="text-gray-500 truncate">{{ getSearchItemName(item) }}</span>
+									<span class="text-gray-500 truncate flex-1 min-w-0">{{ getSearchItemName(item) }}</span>
 								</div>
 							}
 						</div>

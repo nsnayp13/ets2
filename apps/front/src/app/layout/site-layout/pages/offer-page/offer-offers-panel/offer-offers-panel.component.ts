@@ -8,6 +8,8 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { PrimeTemplate } from 'primeng/api';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 export type OfferViewMode = 'list' | 'groupedByBrand';
 
@@ -57,15 +59,17 @@ export interface ProductImageThumb {
 		`
 			:host {
 				display: flex;
-				flex: 1 1 0%;
+				min-width: 0;
 				min-height: 0;
+				flex: 1 1 0%;
 				flex-direction: column;
+				overflow: hidden;
 			}
 		`,
 	], 
 	template: `
 		<div
-			class="flex min-h-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl !pb-15"
+			class="flex min-h-0 min-w-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl pb-15 overflow-hidden"
 		>
 			<!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
 			<div class="flex flex-col md:flex-row md:items-center gap-3 mb-3">
@@ -230,6 +234,7 @@ export interface ProductImageThumb {
 											type="button"
 											icon="pi pi-image"
 											pTooltip="Фото товара"
+											(click)="openProductGallery(getImagesForGroup(item.group.productId))"
 											class="p-button-rounded p-button-secondary p-button-sm shrink-0"
 										>
 											<span class="sr-only">Фото товара</span>
@@ -695,5 +700,27 @@ export class OfferOffersPanelComponent {
 
 	handleRemoveFromBasket(offer: OfferCalculated): void {
 		this.removeFromBasket.emit(offer);
+	}
+
+	private readonly productImagesBase = 'https://api.etsgroup.ru/productImages';
+
+	getProductImageUrl(path: string): string {
+		return path ? this.productImagesBase + path : '';
+	}
+
+	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
+	openProductGallery(images: ProductImageThumb[] | string): void {
+		if (!images || (Array.isArray(images) && images.length === 0)) return;
+
+		if (typeof images === 'string') {
+			const slides = [{ src: this.getProductImageUrl(images) }];
+			Fancybox.show(slides, { startIndex: 0 });
+			return;
+		}
+
+		const slides = images.map(img => ({
+			src: this.getProductImageUrl(img.path || (img as unknown as string)),
+		}));
+		Fancybox.show(slides, { startIndex: 0 });
 	}
 }

@@ -26,6 +26,8 @@ import { CatalogTreeComponent } from '../../../../shared/modules/catalog-tree/ca
 import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
 import { OfferPageFilterStorageService } from './offer-page-filter-storage.service';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 /**
  * Offer Page — страница товара с офферами.
@@ -53,6 +55,16 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 		CatalogTreeComponent,
 	],
 	providers: [ProductOfferStore],
+	styles: [
+		`
+			:host h1,
+			:host h2,
+			:host h3,
+			:host h4 {
+				font-family: 'Exo 2', sans-serif;
+			}
+		`,
+	],
 	template: `
 		<div class="max-w-7xl mx-auto pb-10">
 			@if (store.loading()) {
@@ -62,21 +74,24 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 					{{ store.error() }}
 				</div>
 			} @else if (store.isReady()) {
-				<!-- Заголовок товара -->
+				<!-- Заголовок товара: артикул и каталоги в стиле главной -->
 				<div class="mb-4">
-					<h1 class="text-2xl font-semibold">
+					<h1 class="text-2xl font-black tracking-tight text-[#22262d] md:text-4xl">
 						{{ store.product()?.brand }} {{ store.product()?.oem }}
 					</h1>
-					<p class="text-gray-500 mt-1">{{ store.product()?.name }}</p>
-					<div class="flex flex-wrap items-center gap-4 mt-2">
-						<div class="flex gap-6 text-sm text-gray-500">
+					<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+					<p class="mt-4 max-w-2xl text-base leading-relaxed text-[#3d4451] md:text-lg">
+						{{ store.product()?.name }}
+					</p>
+					<div class="flex flex-wrap items-center gap-4 mt-4">
+						<div class="flex gap-6 text-sm text-[#3d4451]">
 							<span>
 								Аккаунт:
-								<strong class="text-gray-800">{{ accountName() }}</strong>
+								<strong class="text-[#22262d]">{{ accountName() }}</strong>
 							</span>
 							<span>
 								Корзина:
-								<strong class="text-gray-800">{{ basketTitle() }}</strong>
+								<strong class="text-[#22262d]">{{ basketTitle() }}</strong>
 							</span>
 						</div>
 						@if (store.inCatalogs()) {
@@ -85,7 +100,7 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 								type="button"
 								label="Каталоги"
 								icon="pi pi-book"
-								class="p-button-outlined p-button-sm"
+								class="p-button-outlined p-button-sm border-[#e30613]! text-[#e30613]! hover:bg-[#e30613]/10!"
 								(click)="openCatalogModal()"
 							>
 								Каталоги
@@ -100,33 +115,47 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
 						@if (store.images().length > 0) {
 							<div class="flex flex-col gap-2">
-								<!-- Главное фото -->
-								<img
-									[src]="
-										'https://api.etsgroup.ru/productImages' +
-										(store.images()[selectedImageIndex()]?.path ?? '')
-									"
-									[alt]="store.product()?.name"
-									class="w-full aspect-square rounded-xl border border-gray-200 object-cover bg-gray-50"
-								/>
-								<!-- Миниатюры -->
-								<div class="flex flex-wrap gap-1.5">
-									@for (img of store.images(); track img.id; let i = $index) {
+								<!-- Главное фото (клик — открыть галерею в Fancybox) -->
+								<button
+									type="button"
+									class="w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 block"
+									(click)="openProductGallery(selectedImageIndex())"
+								>
+									<img
+										[src]="
+											getProductImageUrl(
+												store.images()[selectedImageIndex()]?.path ?? ''
+											)
+										"
+										[alt]="store.product()?.name"
+										class="w-full h-full object-cover"
+									/>
+								</button>
+								<!-- Миниатюры: максимум 4, остальные — через Fancybox -->
+								<div class="flex justify-between flex-wrap gap-1.5 items-center">
+									@for (img of visibleThumbnails(); track img.id; let i = $index) {
 										<button
 											type="button"
-											class="shrink-0 w-12 h-12 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
+											class="shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
 											[class.border-blue-500]="selectedImageIndex() === i"
 											[class.border-gray-200]="selectedImageIndex() !== i"
 											(click)="selectedImageIndex.set(i)"
 										>
 											<img
-												[src]="
-													'https://api.etsgroup.ru/productImages' +
-													img.path
-												"
+												[src]="getProductImageUrl(img.path)"
 												[alt]="store.product()?.name"
 												class="w-full h-full object-cover"
 											/>
+										</button>
+									}
+									@if (store.images().length > 4) {
+										<button
+											type="button"
+											class="shrink-0 w-11 h-11 rounded-lg border-2 border-gray-200 bg-gray-100 text-gray-600 text-xs font-medium flex items-center justify-center hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer"
+											(click)="openProductGallery(4)"
+											title="Ещё {{ store.images().length - 4 }} фото"
+										>
+											+{{ store.images().length - 4 }}
 										</button>
 									}
 								</div>
@@ -208,23 +237,25 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 					</div>
 
 					<!-- Правая панель: offers — тянется по высоте до левой колонки -->
-					<div class="flex-1 min-w-0 flex min-h-0 flex-col md:h-full">
-						<ets-offer-offers-panel
-							[offers]="store.offers()"
-							[offersLoading]="store.offersLoading()"
-							[headerTitle]="offersPanelTitle()"
-							[showBackButton]="!store.isMainProduct()"
-							[filterOnlyInStock]="onlyInStock()"
-							[productImages]="store.offersPanelImages()"
-							[kitBadgeByProductId]="kitBadgeByProductId()"
-							(back)="store.resetToMainProduct()"
-							(onlyInStockChange)="onOnlyInStockChange($event)"
-							(badgeClick)="openKitBadgeModal($event)"
-							(openCatalog)="openCatalogModalForProduct($event)"
-							(addToBasket)="onAddToBasket($event)"
-							(removeFromBasket)="onRemoveFromBasket($event)"
-						/>
-					</div>
+					<div class="flex min-h-0 min-w-0 flex-1 flex-col">
+					
+							<ets-offer-offers-panel
+								[offers]="store.offers()"
+								[offersLoading]="store.offersLoading()"
+								[headerTitle]="offersPanelTitle()"
+								[showBackButton]="!store.isMainProduct()"
+								[filterOnlyInStock]="onlyInStock()"
+								[productImages]="store.offersPanelImages()"
+								[kitBadgeByProductId]="kitBadgeByProductId()"
+								(back)="store.resetToMainProduct()"
+								(onlyInStockChange)="onOnlyInStockChange($event)"
+								(badgeClick)="openKitBadgeModal($event)"
+								(openCatalog)="openCatalogModalForProduct($event)"
+								(addToBasket)="onAddToBasket($event)"
+								(removeFromBasket)="onRemoveFromBasket($event)"
+							/>
+						</div>
+					
 				</div>
 
 				<!-- Drawer: тот же компонент комплектов, что и в левой панели; по клику — запрос и обновление офферов -->
@@ -315,6 +346,23 @@ export class OfferPageComponent implements OnInit {
 
 	/** Индекс выбранного фото для главного отображения. */
 	readonly selectedImageIndex = signal(0);
+
+	/** Первые 4 картинки для миниатюр; остальные — через Fancybox. */
+	readonly visibleThumbnails = computed(() => this.store.images().slice(0, 4));
+
+	private readonly productImagesBase = 'https://api.etsgroup.ru/productImages';
+
+	getProductImageUrl(path: string): string {
+		return path ? this.productImagesBase + path : '';
+	}
+
+	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
+	openProductGallery(startIndex: number): void {
+		const images = this.store.images();
+		if (images.length === 0) return;
+		const slides = images.map(img => ({ src: this.getProductImageUrl(img.path) }));
+		Fancybox.show(slides, { startIndex: Math.min(startIndex, images.length - 1) });
+	}
 
 	/** Фильтр «только в наличии» — состояние страницы. Читается из localStorage только в ngOnInit. */
 	readonly onlyInStock = signal(false);

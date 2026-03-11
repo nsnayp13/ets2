@@ -19,13 +19,15 @@ export interface ProductClickPayload {
   standalone: true,
   imports: [CommonModule, AccordionModule],
   styles: [
+    `:host h3 { font-family: 'Exo 2', sans-serif; }`,
     `:host ::ng-deep .p-accordioncontent-content { padding: 0.375rem 0.5rem; }`,
     `:host ::ng-deep .p-accordionheader { padding: 0.375rem 0.5rem; }`,
   ],
   template: `
     @if (items().length > 0) {
       <div class="w-64 shrink-0">
-        <h3 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Комплексные замены</h3>
+        <h3 class="text-2xl font-black tracking-tight text-[#22262d]">Комплексные замены</h3>
+        <div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
         <p-accordion [value]="null">
           @for (cr of items(); track cr.id) {
             <p-accordion-panel [value]="cr.id">

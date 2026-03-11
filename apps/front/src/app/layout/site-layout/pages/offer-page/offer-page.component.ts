@@ -26,6 +26,8 @@ import { CatalogTreeComponent } from '../../../../shared/modules/catalog-tree/ca
 import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
 import { OfferPageFilterStorageService } from './offer-page-filter-storage.service';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 /**
  * Offer Page — страница товара с офферами.
@@ -100,33 +102,47 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
 						@if (store.images().length > 0) {
 							<div class="flex flex-col gap-2">
-								<!-- Главное фото -->
-								<img
-									[src]="
-										'https://api.etsgroup.ru/productImages' +
-										(store.images()[selectedImageIndex()]?.path ?? '')
-									"
-									[alt]="store.product()?.name"
-									class="w-full aspect-square rounded-xl border border-gray-200 object-cover bg-gray-50"
-								/>
-								<!-- Миниатюры -->
-								<div class="flex flex-wrap gap-1.5">
-									@for (img of store.images(); track img.id; let i = $index) {
+								<!-- Главное фото (клик — открыть галерею в Fancybox) -->
+								<button
+									type="button"
+									class="w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 block"
+									(click)="openProductGallery(selectedImageIndex())"
+								>
+									<img
+										[src]="
+											getProductImageUrl(
+												store.images()[selectedImageIndex()]?.path ?? ''
+											)
+										"
+										[alt]="store.product()?.name"
+										class="w-full h-full object-cover"
+									/>
+								</button>
+								<!-- Миниатюры: максимум 4, остальные — через Fancybox -->
+								<div class="flex justify-between flex-wrap gap-1.5 items-center">
+									@for (img of visibleThumbnails(); track img.id; let i = $index) {
 										<button
 											type="button"
-											class="shrink-0 w-12 h-12 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
+											class="shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
 											[class.border-blue-500]="selectedImageIndex() === i"
 											[class.border-gray-200]="selectedImageIndex() !== i"
 											(click)="selectedImageIndex.set(i)"
 										>
 											<img
-												[src]="
-													'https://api.etsgroup.ru/productImages' +
-													img.path
-												"
+												[src]="getProductImageUrl(img.path)"
 												[alt]="store.product()?.name"
 												class="w-full h-full object-cover"
 											/>
+										</button>
+									}
+									@if (store.images().length > 4) {
+										<button
+											type="button"
+											class="shrink-0 w-11 h-11 rounded-lg border-2 border-gray-200 bg-gray-100 text-gray-600 text-xs font-medium flex items-center justify-center hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer"
+											(click)="openProductGallery(4)"
+											title="Ещё {{ store.images().length - 4 }} фото"
+										>
+											+{{ store.images().length - 4 }}
 										</button>
 									}
 								</div>
@@ -317,6 +333,23 @@ export class OfferPageComponent implements OnInit {
 
 	/** Индекс выбранного фото для главного отображения. */
 	readonly selectedImageIndex = signal(0);
+
+	/** Первые 4 картинки для миниатюр; остальные — через Fancybox. */
+	readonly visibleThumbnails = computed(() => this.store.images().slice(0, 4));
+
+	private readonly productImagesBase = 'https://api.etsgroup.ru/productImages';
+
+	getProductImageUrl(path: string): string {
+		return path ? this.productImagesBase + path : '';
+	}
+
+	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
+	openProductGallery(startIndex: number): void {
+		const images = this.store.images();
+		if (images.length === 0) return;
+		const slides = images.map(img => ({ src: this.getProductImageUrl(img.path) }));
+		Fancybox.show(slides, { startIndex: Math.min(startIndex, images.length - 1) });
+	}
 
 	/** Фильтр «только в наличии» — состояние страницы. Читается из localStorage только в ngOnInit. */
 	readonly onlyInStock = signal(false);

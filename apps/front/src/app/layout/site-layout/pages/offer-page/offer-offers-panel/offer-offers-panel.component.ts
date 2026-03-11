@@ -8,6 +8,8 @@ import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { PrimeTemplate } from 'primeng/api';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
+import { Fancybox } from '@fancyapps/ui';
+import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 export type OfferViewMode = 'list' | 'groupedByBrand';
 
@@ -231,6 +233,7 @@ export interface ProductImageThumb {
 											type="button"
 											icon="pi pi-image"
 											pTooltip="Фото товара"
+											(click)="openProductGallery(getImagesForGroup(item.group.productId))"
 											class="p-button-rounded p-button-secondary p-button-sm shrink-0"
 										>
 											<span class="sr-only">Фото товара</span>
@@ -696,5 +699,31 @@ export class OfferOffersPanelComponent {
 
 	handleRemoveFromBasket(offer: OfferCalculated): void {
 		this.removeFromBasket.emit(offer);
+	}
+
+	private readonly productImagesBase = 'https://api.etsgroup.ru/productImages';
+
+	getProductImageUrl(path: string): string {
+		return path ? this.productImagesBase + path : '';
+	}
+
+	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
+	openProductGallery(images: any[] | string): void {		
+		// Проверка на массив изображений
+		if (!images || (Array.isArray(images) && images.length === 0)) return;
+		
+		// Если images - это строка (путь к одному изображению)
+		if (typeof images === 'string') {
+			const slides = [{ src: this.getProductImageUrl(images) }];
+			Fancybox.show(slides, { startIndex: 0 });
+			return;
+		}
+		
+		// Если images - это массив изображений
+		const slides = images.map(img => ({ 
+			src: this.getProductImageUrl(img.path || img) 
+		}));
+		
+		Fancybox.show(slides, { startIndex: 0 });
 	}
 }

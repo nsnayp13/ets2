@@ -61,6 +61,20 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'contacts',
+				loadComponent: () =>
+					import('./site-layout/pages/contacts-page/contacts-page.component').then(
+						m => m.ContactsPageComponent,
+					),
+			},
+			{
+				path: 'partners',
+				loadComponent: () =>
+					import('./site-layout/pages/partners-page/partners-page.component').then(
+						m => m.PartnersPageComponent,
+					),
+			},
+			{
 				path: 'remont',
 				loadComponent: () =>
 					import('./site-layout/pages/remont-page/remont-page.component').then(

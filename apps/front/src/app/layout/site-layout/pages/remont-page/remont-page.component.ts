@@ -1,45 +1,30 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink, RouterLinkActive } from '@angular/router';
 import { ImgComponent } from '@ui/components/img/img.component';
+import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
+
+const HERO_BG = 'assets/images/main/warehouse.jpg';
 
 @Component({
 	selector: 'app-remont-page',
 	standalone: true,
-	imports: [CommonModule, RouterLink, RouterLinkActive, ImgComponent],
-	styles: [
-		`
-			:host h1,
-			:host h2,
-			:host h3,
-			:host h4 {
-				font-family: 'Exo 2', sans-serif;
-			}
-		`,
-	],
+	imports: [CommonModule, ImgComponent, SiteNavComponent],
 	template: `
-		<!-- Hero: фон баннера ремонта, контент поверх -->
+		<!-- Hero: тот же фон, что на главной -->
 		<section
 			class="w-screen relative left-1/2 flex min-h-[500px] max-w-none -translate-x-1/2 flex-col items-center justify-center py-8 overflow-hidden"
 		>
 			<div
-				class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-				style="background-image: url('https://siteapi.etsgroup.ru/media/images/site/remont/Банер_верхний.jpg');"
+				class="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat blur-[0px]"
+				[style.background-image]="'url(' + heroBgImage + ')'"
 			></div>
-			<div class="absolute inset-0 z-[1] bg-black/50"></div>
+			<div class="absolute inset-0 z-1 bg-black/50"></div>
 		</section>
 
 		<div class="relative z-10 -mt-[500px] mx-auto max-w-7xl space-y-10 py-10">
-			<nav class="flex flex-wrap items-center justify-center gap-10 px-4">
-				<a routerLink="/layout/main" routerLinkActive="border-b-2 border-[#e30613] pb-0.5" [routerLinkActiveOptions]="{ exact: true }" class="font-bold text-white transition hover:text-white/90">Главная</a>
-				<a routerLink="/layout/brands" routerLinkActive="border-b-2 border-[#e30613] pb-0.5" class="font-bold text-white transition hover:text-white/90">Бренды</a>
-				<a routerLink="/layout/delivery" routerLinkActive="border-b-2 border-[#e30613] pb-0.5" class="font-bold text-white transition hover:text-white/90">Доставка</a>
-				<a routerLink="/layout/main" fragment="contacts" class="font-bold text-white transition hover:text-white/90">Контакты</a>
-				<a routerLink="/layout/remont" routerLinkActive="border-b-2 border-[#e30613] pb-0.5" class="font-bold text-white transition hover:text-white/90">Ремонт КПП</a>
-				<a routerLink="/layout/main" class="font-bold text-white transition hover:text-white/90">Партнерам</a>
-			</nav>
+			<ets-site-nav></ets-site-nav>
 
-			<!-- О ремонте: бейдж, заголовок, текст -->
+			<!-- Весь контент в одном блоке -->
 			<section class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12">
 				<span class="inline-block rounded-full bg-[#e30613] px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
 					Более 11 лет
@@ -53,31 +38,29 @@ import { ImgComponent } from '@ui/components/img/img.component';
 					осуществляет комплексный ремонт агрегатной продукции европейского производства:
 					MAN, VOLVO TRUCKS, IVECO, MERCEDES-BENZ, DAF, SCANIA, FORD TRUCKS, RENAULT и др.
 				</p>
-			</section>
 
-			<!-- Плюсы работы с нами: карточки в стиле main-page -->
-			<section class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12">
-				<h2 class="text-xl font-black text-[#22262d] md:text-2xl">
-					Плюсы работы с нами
-				</h2>
+				<div class="mt-8 w-full overflow-hidden rounded-xl">
+					<lib-img
+						src="https://siteapi.etsgroup.ru/media/images/site/remont/Банер_верхний.jpg"
+						height="250px"
+						class="w-full object-cover"
+					></lib-img>
+				</div>
+
+				<h2 class="mt-12 text-xl font-black text-[#22262d] md:text-2xl">Плюсы работы с нами</h2>
 				<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
 				<div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
 					@for (item of items; track item.name) {
-						<div class="flex flex-col gap-4 rounded-2xl border border-[#22262d]/15 p-6 shadow-xl transition hover:shadow-2xl md:p-6">
+						<div class="flex flex-col gap-4 rounded-2xl border border-[#22262d]/15 p-6 shadow-xl transition hover:shadow-2xl">
 							<div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#fafbfc]">
 								<lib-img [src]="item.imgSrc" height="48px" width="48px" objectFit="contain"></lib-img>
 							</div>
-							<p class="text-sm leading-relaxed text-[#3d4451]">
-								{{ item.name }}
-							</p>
+							<p class="text-sm leading-relaxed text-[#3d4451]">{{ item.name }}</p>
 						</div>
 					}
 				</div>
-			</section>
 
-			<!-- Фотографии и видео наших работ -->
-			<section class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12">
-				<h2 class="text-center text-xl font-black text-[#22262d] md:text-2xl">
+				<h2 class="mt-12 text-center text-xl font-black text-[#22262d] md:text-2xl">
 					Фотографии и видео наших работ
 				</h2>
 				<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613] mx-auto"></div>
@@ -103,37 +86,43 @@ import { ImgComponent } from '@ui/components/img/img.component';
 						class="w-full cursor-pointer overflow-hidden rounded-2xl border border-gray-200/80"
 					></lib-img>
 				</div>
-			</section>
 
-			<!-- Наши сервисы: CTA с телефоном -->
-			<section
-				class="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 md:p-8"
-				style="background-image: linear-gradient(45deg, rgb(32 35 41), rgb(34 38 45 / 81%)), url('assets/images/main/4.png'); background-size: cover; background-position: center;"
-			>
-				<div class="relative z-10">
-					<h2 class="text-xl font-black text-white md:text-2xl">
-						Наши сервисы
-					</h2>
-					<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-					<p class="mt-5 max-w-sm text-sm leading-relaxed text-gray-300">
-						Свяжитесь с нами для консультации и записи на ремонт.
-					</p>
+				<div
+					class="relative mt-12 flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 md:p-8"
+					style="background-image: linear-gradient(45deg, rgb(32 35 41), rgb(34 38 45 / 81%)), url('assets/images/main/4.png'); background-size: cover; background-position: center;"
+				>
+					<div class="relative z-10">
+						<h2 class="text-xl font-black text-white md:text-2xl">Наши сервисы</h2>
+						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<p class="mt-5 max-w-sm text-sm leading-relaxed text-gray-300">
+							Свяжитесь с нами для консультации и записи на ремонт.
+						</p>
+					</div>
+					<div class="relative z-10 mt-8">
+						<a
+							href="tel:+79661726678"
+							class="group inline-flex items-center gap-2 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							+7 (966) 172 66 78
+							<span class="transition group-hover:translate-x-0.5">→</span>
+						</a>
+					</div>
 				</div>
-				<div class="relative z-10 mt-8">
-					<a
-						href="tel:+79661726678"
-						class="group inline-flex items-center gap-2 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
-					>
-						+7 (966) 172 66 78
-						<span class="transition group-hover:translate-x-0.5">→</span>
-					</a>
+
+				<div class="mt-12 w-full overflow-hidden rounded-xl">
+					<img
+						src="https://siteapi.etsgroup.ru/media/images/site/remont/%D0%9A%D0%B0%D1%80%D1%82%D0%B0%20%D0%9C%D0%A1%D0%9A%20%D1%81%20%D0%BC%D0%B5%D1%82%D0%BA%D0%B0%D0%BC%D0%B8_%D1%8D%D0%B4%D0%B8%D1%82.png"
+						alt="Карта Москвы с метками сервисов"
+						class="w-full rounded-xl"
+					/>
 				</div>
 			</section>
 		</div>
 	`,
 })
 export class RemontPageComponent {
-	items = [
+	readonly heroBgImage = HERO_BG;
+	readonly items = [
 		{ name: 'Сертифицированные мастера с опытом работы более 11 лет и подтвержденной квалификацией', imgSrc: 'https://siteapi.etsgroup.ru/media/images/site/remont/294868.png' },
 		{ name: 'Быстрая очередь (при условии согласования со стороны клиента: разбор / дефектовка / утверждение / сборка)', imgSrc: 'https://siteapi.etsgroup.ru/media/images/site/remont/294868.png' },
 		{ name: 'Делаем фото и видео фиксацию неисправности агрегата', imgSrc: 'https://siteapi.etsgroup.ru/media/images/site/remont/294868.png' },

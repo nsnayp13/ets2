@@ -3411,6 +3411,7 @@ export type RealizationOutput = {
   clientId?: Maybe<Scalars['Int']['output']>;
   contractor?: Maybe<ContractorOutput>;
   contractorId?: Maybe<Scalars['Int']['output']>;
+  cost?: Maybe<Scalars['Float']['output']>;
   datePayment?: Maybe<Scalars['DateTime']['output']>;
   debit: Scalars['Float']['output'];
   department?: Maybe<DepartmentOutput>;

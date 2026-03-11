@@ -6,6 +6,7 @@ export const GET_REALIZATIONS = gql`
 			id
 			period
 			debit
+			cost
 			isPaid
 			docName
 			datePayment
@@ -46,6 +47,7 @@ export interface RealizationRow {
 	id: number;
 	period: string;
 	debit: number;
+	cost: number | null;
 	isPaid: boolean;
 	docName: string | null;
 	datePayment: string | null;
@@ -64,6 +66,7 @@ export interface GetRealizationsQueryResult {
 		id: number;
 		period: string;
 		debit: number;
+		cost?: number | null;
 		isPaid: boolean;
 		docName?: string | null;
 		datePayment?: string | null;
@@ -83,6 +86,7 @@ export function mapRealizationToRow(r: GetRealizationsQueryResult['realizations'
 		id: r.id,
 		period: r.period,
 		debit: r.debit,
+		cost: r.cost ?? null,
 		isPaid: r.isPaid,
 		docName: r.docName ?? null,
 		datePayment: r.datePayment ?? null,

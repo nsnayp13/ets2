@@ -2655,6 +2655,7 @@ type RealizationOutput {
   clientId: Int
   contractor: ContractorOutput
   contractorId: Int
+  cost: Float
   datePayment: DateTime
   debit: Float!
   department: DepartmentOutput

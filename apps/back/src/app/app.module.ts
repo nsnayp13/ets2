@@ -31,6 +31,7 @@ import {
 } from './api/realization/realization.resolver';
 import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
 import { RealizationByClientDataLoader } from './api/realization/loaders/realization-by-client.loader';
+import { RealizationCostSumDataLoader } from './api/realization/loaders/realization-cost-sum.loader';
 import { RealizationOutputMapper } from './api/realization/mappers/realization-output.mapper';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentPublicResolver } from './api/department/department-public.resolver';
@@ -480,6 +481,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RealizationOutputResolver,
 		RealizationSummaryByClientDataLoader,
 		RealizationByClientDataLoader,
+		RealizationCostSumDataLoader,
 		RealizationOutputMapper,
 		LoyaltyResolver,
 		LoyaltyProductOutputResolver,

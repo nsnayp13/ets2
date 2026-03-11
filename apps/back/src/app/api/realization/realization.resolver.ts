@@ -1,4 +1,4 @@
-import { Resolver, Query, Args, ResolveField, Parent } from '@nestjs/graphql';
+import { Resolver, Query, Args, ResolveField, Parent, Float } from '@nestjs/graphql';
 import {
 	RealizationService,
 	UserEntity,
@@ -29,6 +29,7 @@ import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
 import { ClientOutput } from '../client/model/client.output';
 import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
 import { ContractorOutput } from '../contractor/model/contractor.output';
+import { RealizationCostSumDataLoader } from './loaders/realization-cost-sum.loader';
 
 @Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
@@ -125,6 +126,7 @@ export class RealizationOutputResolver {
 		private readonly realService: RealizationService,
 		private readonly realizationOutputMapper: RealizationOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
+		private readonly realizationCostSumDataLoader: RealizationCostSumDataLoader,
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly departmentOutputMapper: DepartmentOutputMapper,
 		private readonly clientOutputMapper: ClientOutputMapper,
@@ -195,5 +197,11 @@ export class RealizationOutputResolver {
 		const contractor = await contractorLoader.load(realization.contractorId);
 
 		return contractor ? this.contractorOutputMapper.entityToOutput(contractor) : null;
+	}
+
+	@ResolveField(() => Float, { nullable: true })
+	async cost(@Parent() realization: RealizationOutput): Promise<number | null> {
+		const id = typeof realization.id === 'bigint' ? Number(realization.id) : realization.id;
+		return this.realizationCostSumDataLoader.costSum().load(id);
 	}
 }

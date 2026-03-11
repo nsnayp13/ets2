@@ -35,6 +35,12 @@ const REALIZATIONS_COLUMNS_BASE: Any[] = [
 		format: 'currency',
 	},
 	{
+		dataField: 'cost',
+		caption: 'Себестоимость',
+		dataType: 'number',
+		format: 'currency',
+	},
+	{
 		dataField: 'debitPaid',
 		caption: 'Сумма оплаченных',
 		dataType: 'number',
@@ -181,6 +187,13 @@ export class RealizationsPageComponent implements OnInit {
 							column: 'debit',
 							summaryType: 'sum',
 							showInColumn: 'debit',
+							displayFormat: '{0}',
+							valueFormat: 'currency',
+						},
+						{
+							column: 'cost',
+							summaryType: 'sum',
+							showInColumn: 'cost',
 							displayFormat: '{0}',
 							valueFormat: 'currency',
 						},

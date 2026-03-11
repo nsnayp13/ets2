@@ -39,4 +39,8 @@ export class RealizationOutput {
 
 	@Field(() => Int, { nullable: true })
 	clientId?: number | null;
+
+	/** Сумма себестоимости по позициям (resolve через DataLoader) */
+	@Field(() => Float, { nullable: true })
+	cost?: number | null;
 }

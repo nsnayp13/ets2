@@ -63,13 +63,12 @@ export interface ProductImageThumb {
 				min-height: 0;
 				flex: 1 1 0%;
 				flex-direction: column;
-				overflow: hidden;
 			}
 		`,
 	], 
 	template: `
 		<div
-			class="flex min-h-0 min-w-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl pb-15 overflow-hidden"
+			class="flex min-h-0 min-w-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl pb-15"
 		>
 			<!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
 			<div class="flex flex-col md:flex-row md:items-center gap-3 mb-3">

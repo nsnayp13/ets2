@@ -6,12 +6,16 @@ import {
 	SectionEntity,
 	BrandEntity,
 	ClientEntity,
+	ContractorEntity,
 } from '@ets/service';
 import { UseGuards } from '@nestjs/common';
-import { AuthGuard } from '../../guards/auth.guard';
+import { Role } from '../../enums/role.enum';
+import { AuthGuard, Roles } from '../../guards/auth.guard';
 import { RealizationSummaryFilterInput } from './model/realization-summary-filter.input';
 import { SaleSummary } from './model/realization-filter.output';
 import { RealizationOutput } from './model/realization.output';
+import { RealizationFilterInput } from './model/realization-filter.input';
+import { RealizationOutputMapper } from './mappers/realization-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { UserOutput } from '../users/model/user.output';
@@ -23,9 +27,12 @@ import { BrandOutputMapper } from '../brand/brand-output.mapper';
 import { BrandOutput } from '../brand/brand.output';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
 import { ClientOutput } from '../client/model/client.output';
+import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
+import { ContractorOutput } from '../contractor/model/contractor.output';
 
 @Resolver(() => SaleSummary)
 @UseGuards(AuthGuard)
+@Roles(Role.MANAGER, Role.ADMIN)
 export class RealizationResolver {
 	constructor(
 		private readonly realService: RealizationService,
@@ -112,11 +119,26 @@ export class RealizationResolver {
  */
 @Resolver(() => RealizationOutput)
 @UseGuards(AuthGuard)
+@Roles(Role.MANAGER, Role.ADMIN)
 export class RealizationOutputResolver {
 	constructor(
+		private readonly realService: RealizationService,
+		private readonly realizationOutputMapper: RealizationOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly userOutputMapper: UserOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly clientOutputMapper: ClientOutputMapper,
+		private readonly contractorOutputMapper: ContractorOutputMapper,
 	) {}
+
+	@Query(() => [RealizationOutput])
+	async realizations(
+		@Args('filter', { type: () => RealizationFilterInput, nullable: true })
+		filter?: RealizationFilterInput,
+	): Promise<RealizationOutput[]> {
+		const entities = await this.realService.filter(filter ?? {});
+		return entities.map(e => this.realizationOutputMapper.entityToOutput(e));
+	}
 
 	/**
 	 * Разрешение связи с автором реализации
@@ -137,5 +159,41 @@ export class RealizationOutputResolver {
 		const user = await userLoader.load(realization.authorId);
 
 		return user ? this.userOutputMapper.entityToOutput(user) : null;
+	}
+
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() realization: RealizationOutput): Promise<DepartmentOutput | null> {
+		if (!realization.departmentId) {
+			return null;
+		}
+
+		const departmentLoader = this.fkDataLoader.create(DepartmentEntity);
+		const department = await departmentLoader.load(realization.departmentId);
+
+		return department ? this.departmentOutputMapper.entityToOutput(department) : null;
+	}
+
+	@ResolveField(() => ClientOutput, { nullable: true })
+	async client(@Parent() realization: RealizationOutput): Promise<ClientOutput | null> {
+		if (!realization.clientId) {
+			return null;
+		}
+
+		const clientLoader = this.fkDataLoader.create(ClientEntity);
+		const client = await clientLoader.load(realization.clientId);
+
+		return client ? this.clientOutputMapper.entityToOutput(client) : null;
+	}
+
+	@ResolveField(() => ContractorOutput, { nullable: true })
+	async contractor(@Parent() realization: RealizationOutput): Promise<ContractorOutput | null> {
+		if (!realization.contractorId) {
+			return null;
+		}
+
+		const contractorLoader = this.fkDataLoader.create(ContractorEntity);
+		const contractor = await contractorLoader.load(realization.contractorId);
+
+		return contractor ? this.contractorOutputMapper.entityToOutput(contractor) : null;
 	}
 }

@@ -1,7 +1,8 @@
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
-import { IsArray, IsBoolean, IsOptional, IsDate, IsNumber, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsOptional, IsDate, IsNumber, IsString, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RealizationFilterType } from '@ets/service';
+import { Period } from '@ets/types/ts';
 import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 /**
@@ -25,6 +26,14 @@ export class RealizationFilterInput implements RealizationFilterType {
 	@Type(() => Date)
 	@IsDate({ each: true })
 	period?: [Date, Date];
+
+	@Field(() => Period, {
+		nullable: true,
+		description: 'Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period',
+	})
+	@IsOptional()
+	@IsEnum(Period)
+	periodType?: Period;
 
 	@Field(() => Boolean, { nullable: true, description: 'Filter only work days' })
 	@IsOptional()

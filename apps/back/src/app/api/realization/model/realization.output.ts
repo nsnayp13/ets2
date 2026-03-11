@@ -28,14 +28,14 @@ export class RealizationOutput {
 	@Field(() => Date, { nullable: true })
 	datePayment?: Date | null;
 
-	@Field(() => Int)
-	departmentId: number;
+	@Field(() => Int, { nullable: true })
+	departmentId?: number | null;
 
 	@Field(() => Int, { nullable: true })
 	authorId?: number | null;
 
-	@Field(() => Int)
-	contractorId: number;
+	@Field(() => Int, { nullable: true })
+	contractorId?: number | null;
 
 	@Field(() => Int, { nullable: true })
 	clientId?: number | null;

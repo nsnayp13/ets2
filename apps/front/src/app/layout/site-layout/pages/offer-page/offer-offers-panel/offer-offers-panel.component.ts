@@ -53,9 +53,20 @@ export interface ProductImageThumb {
 		PrimeTemplate,
 		AddToBasketButtonComponent,
 	],
+	styles: [
+		`
+			:host {
+				display: flex;
+				flex: 1 1 0%;
+				min-height: 0;
+				height: 100%;
+				flex-direction: column;
+			}
+		`,
+	], 
 	template: `
 		<div
-			class="flex-1 min-w-0 bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl min-h-[600px] !pb-15"
+			class="flex min-h-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl !pb-15"
 		>
 			<!-- Заголовок: на мобилке 2 строки — заголовок, затем фильтры -->
 			<div class="flex flex-col md:flex-row md:items-center gap-3 mb-3">

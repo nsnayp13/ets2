@@ -40,19 +40,9 @@ export class RealizationByClientDataLoader {
 
 			const realizations = await this.realizationService.filter(serviceFilter);
 
-			// Популировать связи для дальнейших мапперов при необходимости
-			if (realizations && realizations.length > 0) {
-				await this.em.populate(realizations, [
-					'department',
-					'author',
-					'contractor',
-					'client',
-				]);
-			}
-
 			const map = new Map<number, RealizationEntity[]>();
 			for (const realization of realizations) {
-				const realizationClientId = realization.client?.id;
+				const realizationClientId = realization.client?.id ?? (realization as any).company_department_id;
 				if (realizationClientId) {
 					if (!map.has(realizationClientId)) map.set(realizationClientId, []);
 					map.get(realizationClientId).push(realization);

@@ -14,7 +14,6 @@ import { HeaderSearchHistoryComponent } from '../header-search-history/header-se
 import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
 import { GET_PRODUCT_SEARCH, GET_PRODUCTS_SEARCH } from '../../graphql';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { Popover } from 'primeng/popover';
 
 /**
@@ -37,14 +36,13 @@ import { Popover } from 'primeng/popover';
 		HeaderSearchHistoryComponent,
 		HeaderUserMenuComponent,
 		ButtonModule,
-		InputTextModule,
 		Popover,
 	],
 	template: `
 		<header
-			class="fixed top-0 left-0 right-0 z-10000 flex items-center px-4 py-3 md:px-6 bg-white border-b border-gray-200 min-h-14"
+			class="fixed top-0 left-0 right-0 z-10000 flex items-center py-3 bg-white border-b border-gray-200 min-h-14"
 		>
-			<div class="max-w-7xl mx-auto grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 md:grid-cols-[1fr_minmax(280px,50%)_1fr] md:gap-4">
+			<div class="max-w-7xl mx-auto grid w-full grid-cols-[auto_1fr_auto] items-center gap-2 md:grid-cols-[1fr_minmax(280px,40%)_1fr] md:gap-4">
 				<!-- Логотип + слоган (левая колонка) -->
 				<div class="flex min-w-0 shrink-0 items-center gap-2 md:gap-3">
 					<a
@@ -64,31 +62,37 @@ import { Popover } from 'primeng/popover';
 
 				<!-- Поиск: всегда по центру контейнера, не зависит от лого и кнопок -->
 				<div class="relative flex min-w-0 items-center justify-center gap-1.5 md:gap-2">
-					<div class="relative flex w-full min-w-0 max-w-full items-center gap-1.5 md:max-w-none md:flex-1 md:justify-center">
-						<div class="relative flex min-w-0 flex-1 items-center" [class.pr-11]="isAuthenticated()">
+					<div class="relative flex w-full min-w-0 max-w-full md:max-w-none md:flex-1 md:justify-center">
+						<div
+							class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-gray-300 focus-within:border-[#e30613] focus-within:ring-2 focus-within:ring-[#e30613]/30"
+						>
 							<input
-								pInputText
 								type="text"
 								placeholder="Поиск товара..."
-								class="w-full min-w-0"
+								class="min-w-0 flex-1 border-0 bg-transparent px-3 py-2.5 text-sm focus:outline-none focus:ring-0"
+								[class.pr-10]="isAuthenticated()"
 								[ngModel]="searchQuery()"
 								(ngModelChange)="searchQuery.set($event)"
 								(keydown.enter)="onSearch()"
 							/>
-							@if (isAuthenticated()) {
-								<div class="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-auto">
-									<app-header-search-history />
-								</div>
-							}
+							<div class="flex shrink-0 items-center">
+								@if (isAuthenticated()) {
+									<div class="flex items-center px-1">
+										<app-header-search-history />
+									</div>
+								}
+								<button
+									pButton
+									type="button"
+									icon="pi pi-search"
+									class="p-button-rounded p-button-text p-button-sm mr-1  p-button-danger"
+									[disabled]="searchLoading()"
+									(click)="onSearch()"
+									[title]="searchLoading() ? 'Поиск...' : 'Найти'"
+									aria-label="Найти"
+								></button>
+							</div>
 						</div>
-						<button
-							type="button"
-							class="shrink-0 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511] max-md:hidden disabled:opacity-60 disabled:cursor-not-allowed"
-							[disabled]="searchLoading()"
-							(click)="onSearch()"
-						>
-							{{ searchLoading() ? 'Поиск...' : 'Найти' }}
-						</button>
 					</div>
 
 					@if (searchResults().length > 0) {
@@ -117,33 +121,31 @@ import { Popover } from 'primeng/popover';
 				<div class="flex min-w-0 shrink-0 flex-row items-center justify-end gap-2 md:justify-end">
 					<ets-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
 
-					<div class="flex items-center gap-2">
+					<div class="flex items-center">
 						@if (isAuthenticated()) {
-							<!-- Мобильная: круглая иконка пользователя -->
+							<!-- Мобильная: круглая иконка пользователя в стиле корзины -->
 							<button
-								pButton
 								type="button"
-								class="!rounded-xl !border-2 !border-[#22262d] !bg-transparent !w-10 !h-10 !p-0 !text-[#22262d] md:!hidden"
-								icon="pi pi-user"
+								class="flex items-center justify-center rounded-xl bg-[#e30613] w-10 h-10 p-0 text-white transition hover:bg-[#c80511] md:hidden"
 								(click)="toggleUserPopover($event)"
 								aria-label="Меню пользователя"
 							>
-								<span class="sr-only">Меню</span>
+								<span class="pi pi-user" aria-hidden="true"></span>
 							</button>
-							<!-- Десктоп: кнопка с email (скрыта на мобильной) -->
+							<!-- Десктоп: кнопка с email — макс. 120px, высота как у корзины, текст с многоточием -->
 							<button
 								#userPopoverTrigger
-								pButton
 								type="button"
-								[label]="userName()"
-								class="!rounded-xl !border-2 !border-[#22262d] !bg-transparent !px-5 !py-2.5 !text-sm !font-semibold !text-[#22262d] hover:!bg-[#22262d] hover:!text-white truncate max-w-[120px] md:max-w-none max-md:!hidden md:!inline-flex"
+								class="inline-flex items-center justify-center h-10 min-w-0 max-w-[120px] rounded-xl bg-[#e30613] px-3 py-0 text-sm font-semibold text-white transition hover:bg-[#c80511] truncate max-md:hidden"
 								(click)="toggleUserPopover($event)"
+								[title]="userName()"
 							>
-								{{ userName() }}
+								<span class="truncate">{{ userName() }}</span>
 							</button>
 							<p-popover
 								#userPopover
 								[appendTo]="'body'"
+								[baseZIndex]="10010"
 								styleClass="user-popover !w-screen md:!w-full md:!max-w-7xl md:mx-auto bg-white rounded-lg shadow-lg border border-gray-200 p-4"
 							>
 								<ets-header-user-menu (closePopover)="userPopover.hide()" />
@@ -151,7 +153,7 @@ import { Popover } from 'primeng/popover';
 						} @else {
 							<a
 								routerLink="/layout/auth/sign-in"
-								class="inline-flex items-center justify-center rounded-xl border-2 border-[#22262d] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#22262d] transition hover:bg-[#22262d] hover:text-white"
+								class="inline-flex items-center justify-center h-10 rounded-xl bg-[#e30613] px-5 text-sm font-semibold text-white transition hover:bg-[#c80511]"
 							>
 								Войти
 							</a>

@@ -126,11 +126,15 @@ export class Order1cService {
 		};
 		if (contractor) {
 			contractorData = await this.findContractorOdata(contractor);
-			if (!contractorData && !contractorData?.Ref_Key) {
+			if (!contractorData || !contractorData?.Ref_Key) {
 				log(`Не нашли контрагента в КА по гуиду: ${contractor?.uid1c}`);
-				await this.createContractorWithPartner(contractor, log);
+				throw new Error(
+					`Контрагент ${contractor.id} ${contractor.title} (uid1c: ${contractor.uid1c}) не найден в 1С. Создание партнёра и контрагента отключено.`,
+				);
 			}
-			contractorData = await this.findContractorOdata(contractor);
+			// Закомментировано автосоздание партнёра и контрагента в 1С:
+			// await this.createContractorWithPartner(contractor, log);
+			// contractorData = await this.findContractorOdata(contractor);
 		}
 
 		const loyaltyOrder = await this.loyaltyService.findLoyaltyOrder(order.id);

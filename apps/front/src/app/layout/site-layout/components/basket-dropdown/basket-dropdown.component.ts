@@ -6,7 +6,6 @@ import { BasketModel } from '../../../../../../../common/back-gql/graphql';
 import { BasketStore } from '../../stores';
 import { Popover } from 'primeng/popover';
 import { ScrollPanel } from 'primeng/scrollpanel';
-import { ButtonModule } from 'primeng/button';
 
 /**
  * BasketDropdown — двойная кнопка корзины в header.
@@ -18,50 +17,40 @@ import { ButtonModule } from 'primeng/button';
 @Component({
 	selector: 'ets-basket-dropdown',
 	standalone: true,
-	imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel, ButtonModule],
+	imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel],
 	template: `
-		<div class="relative flex items-center gap-2">
+		<div class="relative flex items-center">
 			<!-- Мобильная: одна круглая иконка корзины -->
 			<button
-				pButton
 				type="button"
-				class="p-button-primary p-button-rounded w-10! h-10! p-0! md:hidden!"
-				icon="pi pi-shopping-cart"
+				class="flex items-center justify-center rounded-xl bg-[#e30613] w-10 h-10 p-0 text-white transition hover:bg-[#c80511] md:hidden"
 				(click)="togglePopover($event)"
 				[attr.aria-expanded]="popoverOpen()"
 				aria-label="Корзина"
 			>
-				<span class="sr-only">Корзина</span>
+				<span class="pi pi-shopping-cart" aria-hidden="true"></span>
 			</button>
 
-			<!-- Десктоп: название корзины + стрелка -->
-			<div class="hidden md:flex items-stretch">
-				<button
-					pButton
+			<!-- Десктоп: название корзины + стрелка — макс. 120px, высота h-10, текст с многоточием -->
+			<div class="hidden md:flex items-center max-w-[120px] h-10">
+				<a
 					#desktopTriggerBtn
-					type="button"
-					class="p-button-primary"
 					routerLink="/layout/profile/baskets"
+					class="inline-flex items-center min-w-0 flex-1 gap-1 rounded-l-xl bg-[#e30613] h-10 px-2.5 text-sm font-medium text-white transition hover:bg-[#c80511]"
 					[attr.aria-expanded]="popoverOpen()"
-					style="border-radius: 6px 0 0 6px"
+					[title]="basketStore.activeBasketTitle()"
 				>
-					<span class="text-base">🛒</span>
-					<span class="font-medium max-w-[120px] truncate">
-						{{ basketStore.activeBasketTitle() }}
-					</span>
-					<span class="text-xs text-gray-500">({{ basketStore.totalItems() }})</span>
-				</button>
+					<span class="shrink-0 text-base leading-none">🛒</span>
+					<span class="min-w-0 truncate">{{ basketStore.activeBasketTitle() }}</span>
+					<span class="shrink-0 text-xs text-white/80">({{ basketStore.totalItems() }})</span>
+				</a>
 				<button
-					pButton
 					type="button"
-					class="p-button-primary"
+					class="flex shrink-0 items-center justify-center w-8 h-10 rounded-r-xl bg-[#e30613] text-white transition hover:bg-[#c80511]"
 					(click)="togglePopover($event)"
 					[attr.aria-expanded]="popoverOpen()"
-					style="border-radius: 0 6px 6px 0"
 				>
-					<span class="text-[10px] text-gray-500 leading-none">
-						{{ popoverOpen() ? '▲' : '▼' }}
-					</span>
+					<span class="text-[10px] leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
 				</button>
 			</div>
 
@@ -173,7 +162,7 @@ export class BasketDropdownComponent {
 
 	@ViewChild('basketPopover', { static: false }) popover?: Popover;
 	@ViewChild('desktopTriggerBtn', { static: false })
-	desktopTriggerBtn?: ElementRef<HTMLButtonElement>;
+	desktopTriggerBtn?: ElementRef<HTMLAnchorElement>;
 
 	/** Состояние popover для стрелки и aria-expanded (синхронизируется через onShow/onHide). */
 	readonly popoverOpen = signal(false);

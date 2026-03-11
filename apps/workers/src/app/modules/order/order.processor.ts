@@ -54,25 +54,25 @@ export class OrderProcessor extends WorkerHost {
 			return;
 		}
 
-		// await this.order1cQueue.add(
-		// 	ORDER_1C_JOBS.ORDER_1C_CREATE,
-		// 	{ id: job.data.payload.id },
-		// 	{
-		// 		removeOnComplete: 100,
-		// 		attempts: 3,
-		// 		backoff: { type: 'fixed', delay: 1000 * 60 },
-		// 	},
-		// );
-
 		await this.order1cQueue.add(
-			ORDER_1C_JOBS.ORDER_1C_PEREHOD_CREATE,
+			ORDER_1C_JOBS.ORDER_1C_CREATE,
 			{ id: job.data.payload.id },
 			{
 				removeOnComplete: 100,
-				attempts: 2,
+				attempts: 3,
 				backoff: { type: 'fixed', delay: 1000 * 60 },
 			},
 		);
+
+		// await this.order1cQueue.add(
+		// 	ORDER_1C_JOBS.ORDER_1C_PEREHOD_CREATE,
+		// 	{ id: job.data.payload.id },
+		// 	{
+		// 		removeOnComplete: 100,
+		// 		attempts: 2,
+		// 		backoff: { type: 'fixed', delay: 1000 * 60 },
+		// 	},
+		// );
 
 		// const companyId = Number(
 		// 	order.account?.clientAccount?.client?.company?.id ?? order.account?.company?.id ?? 0,

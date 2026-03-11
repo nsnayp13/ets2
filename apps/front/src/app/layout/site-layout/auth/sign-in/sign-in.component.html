@@ -1,82 +1,87 @@
-<p-card class="login shadow-xl">
-	<ng-template pTemplate="header">
-		<div class="login-header">
-			<a [routerLink]="['/layout/main']" class="logo-link">
-				<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
-			</a>
-			<h2 class="text-2xl font-semibold">Авторизация</h2>
+<div
+	class="auth-page"
+	[style.background-image]="'url(' + heroBgImage + ')'"
+>
+	<div class="auth-page-overlay"></div>
+	<div class="auth-card-wrapper">
+		<div class="auth-card">
+			<header class="auth-header">
+				<a [routerLink]="['/layout/main']" class="auth-logo-link">
+					<lib-icon height="36" name="logo" class="auth-logo-icon"></lib-icon>
+				</a>
+				<h1 class="auth-title">Авторизация</h1>
+				<div class="auth-title-bar"></div>
+			</header>
+
+			<form class="auth-form" [formGroup]="loginForm">
+				<fieldset class="auth-fields">
+					<div class="auth-field">
+						<input
+							id="login"
+							type="text"
+							pInputText
+							formControlName="login"
+							placeholder="Email"
+							[class.auth-input-invalid]="isFieldInvalid('login')"
+							class="auth-input"
+						/>
+						@if (isFieldInvalid('login')) {
+							<small class="auth-error">{{ getErrorMessage('login') }}</small>
+						}
+					</div>
+
+					<div class="auth-field">
+						<p-password
+							id="password"
+							formControlName="password"
+							placeholder="Пароль"
+							[inputStyleClass]="isFieldInvalid('password') ? 'auth-input auth-input-invalid w-full' : 'auth-input w-full'"
+							[feedback]="false"
+							[toggleMask]="true"
+							styleClass="w-full"
+							[class.auth-input-invalid]="isFieldInvalid('password')"
+						></p-password>
+						@if (isFieldInvalid('password')) {
+							<small class="auth-error">{{ getErrorMessage('password') }}</small>
+						}
+					</div>
+				</fieldset>
+
+				<div class="auth-field auth-checkbox-row">
+					<p-checkbox
+						formControlName="privacyAgreement"
+						[disabled]="true"
+						binary="true"
+						inputId="privacy-agreement"
+					></p-checkbox>
+					<label for="privacy-agreement" class="auth-checkbox-label">
+						Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
+						152-ФЗ «О персональных данных»
+					</label>
+				</div>
+
+				@if (loginForm.getError('unauthorized')) {
+					<lib-notice
+						type="error"
+						size="3"
+						[text]="loginForm.getError('unauthorized')"
+					></lib-notice>
+				}
+
+				<button
+					type="button"
+					class="auth-submit"
+					(click)="onSubmit()"
+					[disabled]="loading || loginForm.invalid"
+				>
+					Войти
+				</button>
+
+				<nav class="auth-links">
+					<a [routerLink]="['/layout/auth/registration']" class="auth-link">Зарегистрироваться</a>
+					<a [routerLink]="['/layout/auth/forgot-password']" class="auth-link">Изменить пароль</a>
+				</nav>
+			</form>
 		</div>
-	</ng-template>
-
-	<form class="login-form flex gap-2" [formGroup]="loginForm">
-		<fieldset class="login-form-inputs">
-			<div class="p-field">
-				<input
-					id="login"
-					type="text"
-					pInputText
-					formControlName="login"
-					placeholder="Email"
-					[class.p-invalid]="isFieldInvalid('login')"
-					class="w-full"
-				/>
-				<small *ngIf="isFieldInvalid('login')" class="p-error">
-					{{ getErrorMessage('login') }}
-				</small>
-			</div>
-
-			<div class="p-field">
-				<p-password
-					id="password"
-					formControlName="password"
-					placeholder="Пароль"
-					[inputStyleClass]="isFieldInvalid('password') ? 'p-invalid w-full' : 'w-full'"
-					[feedback]="false"
-					[toggleMask]="true"
-					styleClass="w-full"
-					[class.p-invalid]="isFieldInvalid('password')"
-				></p-password>
-				<small *ngIf="isFieldInvalid('password')" class="p-error">
-					{{ getErrorMessage('password') }}
-				</small>
-			</div>
-		</fieldset>
-
-		<div class="p-field">
-			<p-checkbox
-				formControlName="privacyAgreement"
-				[disabled]="true"
-				binary="true"
-				inputId="privacy-agreement"
-			></p-checkbox>
-			<label for="privacy-agreement" class="ml-2 text-xs">
-				Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
-				152-ФЗ «О персональных данных»
-			</label>
-		</div>
-
-		<ng-container class="flex flex-col gap-2">
-			<lib-notice
-				*ngIf="loginForm.getError('unauthorized')"
-				type="error"
-				size="3"
-				[text]="loginForm.getError('unauthorized')"
-			></lib-notice>
-		</ng-container>
-
-		<p-button
-			severity="primary"
-			type="button"
-			(onClick)="onSubmit()"
-			[disabled]="loading || loginForm.invalid"
-			class="w-full flex justify-center"
-		>
-			Войти
-		</p-button>
-
-		<div class="registration justify-center">
-			<a [routerLink]="['/layout/auth/registration']">Зарегистрироваться</a>
-			<a [routerLink]="['/layout/auth/forgot-password']">Изменить пароль</a>
-		</div>
-	</form>
-</p-card>
+	</div>
+</div>

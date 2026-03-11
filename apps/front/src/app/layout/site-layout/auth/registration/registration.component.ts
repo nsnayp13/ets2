@@ -19,8 +19,6 @@ import {
 import { CaptionComponent } from '@ui/components/typography/caption/caption.component';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { InputTextModule } from 'primeng/inputtext';
-import { CardModule } from 'primeng/card';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -40,8 +38,6 @@ import { SiteLayoutAuthService } from '../site-layout-auth.service';
 		RouterLink,
 		FormsModule,
 		InputTextModule,
-		CardModule,
-		ButtonModule,
 		SelectModule,
 		CheckboxModule,
 		InputGroupModule,
@@ -52,6 +48,8 @@ import { SiteLayoutAuthService } from '../site-layout-auth.service';
 	styleUrl: './registration.component.css',
 })
 export class SiteLayoutRegistrationComponent implements OnInit {
+	readonly heroBgImage = 'assets/images/main/warehouse.jpg';
+
 	protected form!: FormGroup<{
 		login: FormControl<string | null>;
 		department: FormControl<number | null>;

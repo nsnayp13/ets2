@@ -197,14 +197,26 @@ export class RealizationService {
 	}
 
 	async filter(filter: RealizationFilterType) {
-		const qb = this.em.createQueryBuilder(RealizationEntity);
+		// Если передан periodType — разрешаем в [Date, Date] через PeriodService.toDate (приоритет над period)
+		let effectiveFilter: RealizationFilterType = { ...filter };
+		if (filter.periodType != null) {
+			effectiveFilter = {
+				...effectiveFilter,
+				period: this.periodService.toDate(filter.periodType),
+				periodType: undefined,
+			};
+		}
+
+		const qb = this.em.createQueryBuilder(RealizationEntity, 'real');
 
 		// Если есть excludeCompanyIds, используем специальный метод
-		if (filter.excludeCompanyIds && filter.excludeCompanyIds.length > 0) {
-			this.applyFiltersWithExcludeCompany(qb, filter);
+		if (effectiveFilter.excludeCompanyIds && effectiveFilter.excludeCompanyIds.length > 0) {
+			this.applyFiltersWithExcludeCompany(qb, effectiveFilter);
 		} else {
-			qb.where(this.getFilterQuery(filter));
+			qb.where(this.getFilterQuery(effectiveFilter));
 		}
+
+		qb.orderBy({ period: 'DESC' });
 
 		return await qb.getResult();
 	}

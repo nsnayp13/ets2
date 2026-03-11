@@ -30,7 +30,7 @@ import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
       #triggerBtn
       type="button"
       icon="pi pi-history"
-      class="p-button-rounded p-button-text p-button-sm"
+      class="p-button-rounded p-button-text p-button-sm  p-button-secondary"
       (click)="togglePopover($event)"
       [attr.aria-expanded]="popoverOpen()"
       aria-label="История поиска"

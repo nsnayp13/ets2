@@ -1,104 +1,117 @@
-<p-card class="login shadow-xl">
-	<ng-template pTemplate="header">
-		<div class="login-header">
-			<a [routerLink]="['/layout/main']" class="logo-link">
-				<lib-icon height="30" name="logo" class="logo-icon"></lib-icon>
-			</a>
-			<h2 class="text-2xl font-semibold">Регистрация</h2>
-			<lib-caption>
-				Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
-			</lib-caption>
-		</div>
-	</ng-template>
-	<form class="login-form flex gap-2" [formGroup]="form">
-		<fieldset class="login-form-inputs">
-			<div class="p-field">
-				<input
-					id="email"
-					type="email"
-					pInputText
-					formControlName="login"
-					placeholder="Email"
-					[class.p-invalid]="isEmailInvalid() || form.getError('unauthorized')"
-					class="w-full"
-				/>
-				<small *ngIf="isEmailInvalid()" class="p-error">{{ getEmailError() }}</small>
-				<small *ngIf="form.getError('unauthorized') && !isEmailInvalid()" class="p-error">
-					{{ form.getError('unauthorized') }}
-				</small>
-			</div>
+<div
+	class="auth-page"
+	[style.background-image]="'url(' + heroBgImage + ')'"
+>
+	<div class="auth-page-overlay"></div>
+	<div class="auth-card-wrapper">
+		<div class="auth-card">
+			<header class="auth-header">
+				<a [routerLink]="['/layout/main']" class="auth-logo-link">
+					<lib-icon height="36" name="logo" class="auth-logo-icon"></lib-icon>
+				</a>
+				<h1 class="auth-title">Регистрация</h1>
+				<div class="auth-title-bar"></div>
+				<lib-caption class="auth-caption">
+					Укажите реальные данные, на почту мы отправим ваш пароль. Телефон останется только у нас
+				</lib-caption>
+			</header>
 
-			<div class="p-field">
-				<p-select
-					formControlName="department"
-					[options]="departmentOptions"
-					optionLabel="title"
-					optionValue="id"
-					placeholder="Выберите подразделение"
-					[showClear]="true"
-					[loading]="departmentsLoading"
-					[class.p-invalid]="isDepartmentInvalid()"
-					class="w-full"
-				></p-select>
-				<small *ngIf="isDepartmentInvalid()" class="p-error">{{ getDepartmentError() }}</small>
-			</div>
+			<form class="auth-form" [formGroup]="form">
+				<fieldset class="auth-fields">
+					<div class="auth-field">
+						<input
+							id="email"
+							type="email"
+							pInputText
+							formControlName="login"
+							placeholder="Email"
+							[class.auth-input-invalid]="isEmailInvalid() || form.getError('unauthorized')"
+							class="auth-input"
+						/>
+						@if (isEmailInvalid()) {
+							<small class="auth-error">{{ getEmailError() }}</small>
+						}
+						@if (form.getError('unauthorized') && !isEmailInvalid()) {
+							<small class="auth-error">{{ form.getError('unauthorized') }}</small>
+						}
+					</div>
 
-			<div class="p-field">
-				<p-inputGroup>
-					<p-inputGroupAddon>
+					<div class="auth-field">
 						<p-select
-							formControlName="countryCode"
-							[options]="countryOptions"
-							optionLabel="label"
-							optionValue="code"
-							[class.p-invalid]="isPhoneInvalid()"
-							[style]="{ border: '0' }"
-							styleClass="border-0"
+							formControlName="department"
+							[options]="departmentOptions"
+							optionLabel="title"
+							optionValue="id"
+							placeholder="Выберите подразделение"
+							[showClear]="true"
+							[loading]="departmentsLoading"
+							[class.auth-input-invalid]="isDepartmentInvalid()"
+							styleClass="auth-select"
 						></p-select>
-					</p-inputGroupAddon>
-					<p-inputMask
-						id="phone"
-						formControlName="phone"
-						[mask]="phoneMask"
-						slotChar=" "
-						[unmask]="false"
-						[autoClear]="false"
-						[required]="true"
-						placeholder="Номер телефона"
-						[class.p-invalid]="isPhoneInvalid()"
-						styleClass="w-full"
-					></p-inputMask>
-				</p-inputGroup>
-				<small *ngIf="isPhoneInvalid()" class="p-error">{{ getPhoneError() }}</small>
-			</div>
-		</fieldset>
+						@if (isDepartmentInvalid()) {
+							<small class="auth-error">{{ getDepartmentError() }}</small>
+						}
+					</div>
 
-		<div class="p-field">
-			<p-checkbox
-				formControlName="privacyAgreement"
-				[disabled]="true"
-				binary="true"
-				inputId="privacy-agreement-reg"
-			></p-checkbox>
-			<label for="privacy-agreement-reg" class="ml-2 text-xs">
-				Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
-				152-ФЗ «О персональных данных»
-			</label>
+					<div class="auth-field">
+						<p-inputGroup>
+							<p-inputGroupAddon>
+								<p-select
+									formControlName="countryCode"
+									[options]="countryOptions"
+									optionLabel="label"
+									optionValue="code"
+									[class.auth-input-invalid]="isPhoneInvalid()"
+									[style]="{ border: '0' }"
+									styleClass="auth-select auth-select-addon"
+								></p-select>
+							</p-inputGroupAddon>
+							<p-inputMask
+								id="phone"
+								formControlName="phone"
+								[mask]="phoneMask"
+								slotChar=" "
+								[unmask]="false"
+								[autoClear]="false"
+								[required]="true"
+								placeholder="Номер телефона"
+								[class.auth-input-invalid]="isPhoneInvalid()"
+								styleClass="auth-input auth-input-group"
+							></p-inputMask>
+						</p-inputGroup>
+						@if (isPhoneInvalid()) {
+							<small class="auth-error">{{ getPhoneError() }}</small>
+						}
+					</div>
+				</fieldset>
+
+				<div class="auth-field auth-checkbox-row">
+					<p-checkbox
+						formControlName="privacyAgreement"
+						[disabled]="true"
+						binary="true"
+						inputId="privacy-agreement-reg"
+					></p-checkbox>
+					<label for="privacy-agreement-reg" class="auth-checkbox-label">
+						Я согласен(а) с обработкой персональных данных в соответствии с Федеральным законом №
+						152-ФЗ «О персональных данных»
+					</label>
+				</div>
+
+				<button
+					type="button"
+					class="auth-submit"
+					(click)="onSubmit()"
+					[disabled]="loading || form.invalid"
+				>
+					Зарегистрироваться
+				</button>
+
+				<nav class="auth-links">
+					<a [routerLink]="['/layout/auth/sign-in']" class="auth-link">Я уже зарегистрирован</a>
+					<a [routerLink]="['/layout/auth/forgot-password']" class="auth-link">Изменить пароль</a>
+				</nav>
+			</form>
 		</div>
-
-		<p-button
-			severity="primary"
-			type="button"
-			(onClick)="onSubmit()"
-			[disabled]="loading || form.invalid"
-			class="w-full flex justify-center"
-		>
-			Зарегистрироваться
-		</p-button>
-
-		<div class="registration justify-center">
-			<a [routerLink]="['/layout/auth/sign-in']">Я уже зарегистрирован</a>
-			<a [routerLink]="['/layout/auth/forgot-password']">Изменить пароль</a>
-		</div>
-	</form>
-</p-card>
+	</div>
+</div>

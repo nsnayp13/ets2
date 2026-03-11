@@ -54,7 +54,7 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 	],
 	providers: [ProductOfferStore],
 	template: `
-		<div class="max-w-7xl mx-auto">
+		<div class="max-w-7xl mx-auto pb-10">
 			@if (store.loading()) {
 				<p class="text-gray-500 py-8">Загрузка...</p>
 			} @else if (store.error()) {
@@ -95,7 +95,7 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 				</div>
 
 				<!-- Основной layout: слева фото + комплекты (скрыто на мобильной), справа offers на всю ширину -->
-				<div class="flex flex-col md:flex-row gap-6">
+				<div class="flex flex-col md:flex-row md:items-stretch gap-6">
 					<!-- Левая колонка: фото над комплектами — скрыта на мобильной -->
 					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
 						@if (store.images().length > 0) {
@@ -169,11 +169,48 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 								(productClick)="onProductClick($event)"
 							/>
 						}
+
+						<!-- Программы сувениров WIRKSAM — тёмный блок как на главной -->
+						<section
+							class="relative flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#22262d] shadow-xl"
+						>
+							<div class="relative h-40 w-full shrink-0">
+								<img
+									src="assets/images/main/5.png"
+									alt="Программы сувениров WIRKSAM"
+									class="h-full w-full object-cover object-center"
+								/>
+								<div
+									class="pointer-events-none absolute inset-0"
+									style="background: linear-gradient(to bottom, transparent 76%, #22262d 100%);"
+								></div>
+							</div>
+							<div class="flex flex-1 flex-col p-4">
+								<h2 class="text-base font-black text-white md:text-lg">
+									Программы сувениров WIRKSAM
+								</h2>
+								<div class="mt-1.5 h-1 w-8 rounded-full bg-[#e30613]"></div>
+								<p class="mt-4 max-w-xl text-sm leading-relaxed text-gray-300">
+									Брендированная одежда и аксессуары для корпоративных программ.
+									Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
+								</p>
+								<a
+									href="https://etsgroup.ru/articles/wirksam"
+									target="_blank"
+									rel="noopener"
+									class="group mt-4 inline-flex w-fit items-center gap-1 rounded-xl bg-[#e30613] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+								>
+									Подробнее
+									<span class="transition group-hover:translate-x-0.5">→</span>
+								</a>
+							</div>
+						</section>
 					</div>
 
-					<!-- Правая панель: offers -->
-					<div class="flex-1 min-w-0 flex flex-col gap-0">
-						<ets-offer-offers-panel
+					<!-- Правая панель: offers — тянется по высоте до левой колонки -->
+					<div class="flex min-h-0 flex-1 flex-col md:self-stretch">
+						<div class="flex min-h-0 flex-1 flex-col">
+							<ets-offer-offers-panel
 							[offers]="store.offers()"
 							[offersLoading]="store.offersLoading()"
 							[headerTitle]="offersPanelTitle()"
@@ -187,7 +224,8 @@ import { OfferPageFilterStorageService } from './offer-page-filter-storage.servi
 							(openCatalog)="openCatalogModalForProduct($event)"
 							(addToBasket)="onAddToBasket($event)"
 							(removeFromBasket)="onRemoveFromBasket($event)"
-						/>
+							/>
+						</div>
 					</div>
 				</div>
 

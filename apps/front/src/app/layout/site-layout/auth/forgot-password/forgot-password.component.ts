@@ -8,12 +8,9 @@ import {
 	Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { InputTextModule } from 'primeng/inputtext';
-import { CardModule } from 'primeng/card';
-import { ButtonModule } from 'primeng/button';
 import { SiteLayoutAuthService } from '../site-layout-auth.service';
 
 @UntilDestroy()
@@ -25,15 +22,14 @@ import { SiteLayoutAuthService } from '../site-layout-auth.service';
 		IconComponent,
 		ReactiveFormsModule,
 		RouterLink,
-		NgIf,
 		InputTextModule,
-		CardModule,
-		ButtonModule,
 	],
 	templateUrl: './forgot-password.component.html',
 	styleUrl: './forgot-password.component.css',
 })
 export class SiteLayoutForgotPasswordComponent implements OnInit {
+	readonly heroBgImage = 'assets/images/main/warehouse.jpg';
+
 	protected form!: FormGroup<{
 		login: FormControl<string | null>;
 		code: FormControl<string | null>;

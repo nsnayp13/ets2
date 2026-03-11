@@ -7,7 +7,8 @@ import { RealizationOutput } from '../model/realization.output';
  *
  * @description Синхронный маппер для преобразования RealizationEntity в RealizationOutput.
  * НЕ выполняет запросов к БД.
- * FK связи преобразуются в ID для последующего разрешения через @ResolveField.
+ * FK связи преобразуются в ID для последующего разрешения через @ResolveField (DataLoader в резолвере).
+ * Entity может приходить без populate связей: используем .id у Reference (MikroORM не подгружает связь).
  */
 @Injectable()
 export class RealizationOutputMapper {
@@ -26,9 +27,9 @@ export class RealizationOutputMapper {
 		output.isPaid = entity.isPaid;
 		output.docName = entity.docName ?? null;
 		output.datePayment = entity.datePayment ?? null;
-		output.departmentId = entity.department.id;
+		output.departmentId = entity.department?.id ?? null;
 		output.authorId = entity.author?.id ?? null;
-		output.contractorId = entity.contractor.id;
+		output.contractorId = entity.contractor?.id ?? null;
 		output.clientId = entity.client?.id ?? null;
 
 		return output;

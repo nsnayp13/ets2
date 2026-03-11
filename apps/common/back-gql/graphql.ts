@@ -2854,6 +2854,8 @@ export type Query = {
   department: DepartmentOutput;
   departmentMaps: Array<DepartmentMapOutput>;
   departments: Array<DepartmentOutput>;
+  /** Публичный список подразделений (без авторизации) */
+  departmentsPublic: Array<DepartmentOutput>;
   discountBrands: Array<DiscountBrandOutput>;
   discounts: Array<DiscountOutput>;
   /** УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта. */
@@ -2905,6 +2907,7 @@ export type Query = {
   productSearchByPartNumbers: Array<PartNumberSearchResult>;
   products: Array<ProductOutput>;
   profile: ProfileModel;
+  realizations: Array<RealizationOutput>;
   refundBrandResponsibles: Array<RefundBrandResponsibleOutput>;
   refundDocuments: Array<RefundDocumentOutput>;
   /** Заявка на возврат по id (только своего аккаунта). */
@@ -3033,7 +3036,9 @@ export type QueryClientPotentialQueryArgs = {
 
 
 export type QueryClientsArgs = {
+  excludeSummaryFilters?: InputMaybe<Array<RealizationSummaryFilterInputClientCtx>>;
   filter?: InputMaybe<ClientFilterInput>;
+  includeSummaryFilters?: InputMaybe<Array<RealizationSummaryFilterInputClientCtx>>;
 };
 
 
@@ -3254,6 +3259,11 @@ export type QueryProductsArgs = {
 };
 
 
+export type QueryRealizationsArgs = {
+  filter?: InputMaybe<RealizationFilterInput>;
+};
+
+
 export type QueryRefundDocumentsArgs = {
   refundBrandResponsibleId?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -3333,6 +3343,37 @@ export type QueryUsersArgs = {
   filter?: InputMaybe<UserFilterInput>;
 };
 
+export type RealizationFilterInput = {
+  /** Filter by Author IDs */
+  authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Brand IDs */
+  brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Client IDs */
+  clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Department IDs */
+  departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by document name */
+  docName?: InputMaybe<Scalars['String']['input']>;
+  /** Exclude Company IDs */
+  excludeCompanyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Exclude Contractor IDs */
+  excludeContractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Group IDs */
+  groupIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Realization ID */
+  id?: InputMaybe<Scalars['Int']['input']>;
+  /** Filter only work days */
+  onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by period [from, to] */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period */
+  periodType?: InputMaybe<Period>;
+  /** Filter by Product IDs */
+  productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
+  /** Filter by Section IDs */
+  sectionIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
 export type RealizationFilterInputClientCtx = {
   /** Filter by Author IDs */
   authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -3354,6 +3395,8 @@ export type RealizationFilterInputClientCtx = {
   onlyWorkDays?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by period [from, to] */
   period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period */
+  periodType?: InputMaybe<Period>;
   /** Filter by Product IDs */
   productIds?: InputMaybe<Array<Scalars['BigInt']['input']>>;
   /** Filter by Section IDs */
@@ -3364,11 +3407,14 @@ export type RealizationOutput = {
   __typename?: 'RealizationOutput';
   author?: Maybe<UserOutput>;
   authorId?: Maybe<Scalars['Int']['output']>;
+  client?: Maybe<ClientOutput>;
   clientId?: Maybe<Scalars['Int']['output']>;
-  contractorId: Scalars['Int']['output'];
+  contractor?: Maybe<ContractorOutput>;
+  contractorId?: Maybe<Scalars['Int']['output']>;
   datePayment?: Maybe<Scalars['DateTime']['output']>;
   debit: Scalars['Float']['output'];
-  departmentId: Scalars['Int']['output'];
+  department?: Maybe<DepartmentOutput>;
+  departmentId?: Maybe<Scalars['Int']['output']>;
   docName?: Maybe<Scalars['String']['output']>;
   id: Scalars['BigInt']['output'];
   isPaid: Scalars['Boolean']['output'];

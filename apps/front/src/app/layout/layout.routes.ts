@@ -301,6 +301,13 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'realizations',
+				loadComponent: () =>
+					import('./admin-layout/pages/realizations-page/realizations-page.component').then(
+						m => m.RealizationsPageComponent,
+					),
+			},
+			{
 				path: 'promotions',
 				data: { hideAdminNav: true },
 				loadComponent: () =>

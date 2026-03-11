@@ -7,13 +7,10 @@ import {
 	Validators,
 } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NgIf } from '@angular/common';
 import { IconComponent } from '@ui/components/icon/icon.component';
 import { NoticeComponent } from '@ui/components/notice/notice.component';
 import { InputTextModule } from 'primeng/inputtext';
 import { PasswordModule } from 'primeng/password';
-import { CardModule } from 'primeng/card';
-import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { SiteLayoutAuthService } from '../site-layout-auth.service';
 
@@ -25,18 +22,17 @@ import { SiteLayoutAuthService } from '../site-layout-auth.service';
 		ReactiveFormsModule,
 		IconComponent,
 		RouterLink,
-		NgIf,
 		NoticeComponent,
 		InputTextModule,
 		PasswordModule,
-		CardModule,
-		ButtonModule,
 		CheckboxModule,
 	],
 	templateUrl: './sign-in.component.html',
 	styleUrl: './sign-in.component.css',
 })
 export class SiteLayoutSignInComponent implements OnInit {
+	readonly heroBgImage = 'assets/images/main/warehouse.jpg';
+
 	protected loginForm!: FormGroup<{
 		password: FormControl<string | null>;
 		login: FormControl<string | null>;

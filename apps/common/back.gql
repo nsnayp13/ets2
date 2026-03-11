@@ -2522,6 +2522,7 @@ type Query {
   productSearchByPartNumbers(items: [PartNumberSearchInput!]!, type: Float): [PartNumberSearchResult!]!
   products(filter: ProductFilterInput): [ProductOutput!]!
   profile: ProfileModel!
+  realizations(filter: RealizationFilterInput): [RealizationOutput!]!
   refundBrandResponsibles: [RefundBrandResponsibleOutput!]!
   refundDocuments(refundBrandResponsibleId: Int): [RefundDocumentOutput!]!
 
@@ -2558,6 +2559,52 @@ type Query {
   users(filter: UserFilterInput): [UserOutput!]!
 }
 
+input RealizationFilterInput {
+  """Filter by Author IDs"""
+  authorIds: [Int!]
+
+  """Filter by Brand IDs"""
+  brandIds: [Int!]
+
+  """Filter by Client IDs"""
+  clientIds: [Int!]
+
+  """Filter by Department IDs"""
+  departmentIds: [Int!]
+
+  """Filter by document name"""
+  docName: String
+
+  """Exclude Company IDs"""
+  excludeCompanyIds: [Int!]
+
+  """Exclude Contractor IDs"""
+  excludeContractorIds: [Int!]
+
+  """Filter by Group IDs"""
+  groupIds: [Int!]
+
+  """Filter by Realization ID"""
+  id: Int
+
+  """Filter only work days"""
+  onlyWorkDays: Boolean
+
+  """Filter by period [from, to]"""
+  period: [DateTime!]
+
+  """
+  Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period
+  """
+  periodType: Period
+
+  """Filter by Product IDs"""
+  productIds: [BigInt!]
+
+  """Filter by Section IDs"""
+  sectionIds: [Int!]
+}
+
 input RealizationFilterInputClientCtx {
   """Filter by Author IDs"""
   authorIds: [Int!]
@@ -2589,6 +2636,11 @@ input RealizationFilterInputClientCtx {
   """Filter by period [from, to]"""
   period: [DateTime!]
 
+  """
+  Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period
+  """
+  periodType: Period
+
   """Filter by Product IDs"""
   productIds: [BigInt!]
 
@@ -2599,11 +2651,14 @@ input RealizationFilterInputClientCtx {
 type RealizationOutput {
   author: UserOutput
   authorId: Int
+  client: ClientOutput
   clientId: Int
-  contractorId: Int!
+  contractor: ContractorOutput
+  contractorId: Int
   datePayment: DateTime
   debit: Float!
-  departmentId: Int!
+  department: DepartmentOutput
+  departmentId: Int
   docName: String
   id: BigInt!
   isPaid: Boolean!

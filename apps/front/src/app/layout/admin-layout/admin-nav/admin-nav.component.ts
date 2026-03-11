@@ -22,6 +22,7 @@ export class AdminNavComponent {
 		{ label: 'Клиенты 2', path: '/layout/admin/clients2' },
 		{ label: 'Задачи', path: '/layout/admin/tasks' },
 		{ label: 'Звонки', path: '/layout/admin/calls' },
+		{ label: 'Реализации', path: '/layout/admin/realizations' },
 		{ label: 'Прайслисты', path: '/layout/admin/pricelists' },
 		{ label: 'Загрузки прайслистов', path: '/layout/admin/price-downloads-list' },
 		{ label: 'Пользователи', path: '/layout/admin/users' },

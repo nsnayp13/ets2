@@ -132,11 +132,6 @@ type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 				<!-- Верхняя часть: только текст о компании и блок «В цифрах» -->
 				<div class="flex flex-col gap-8 md:flex-row md:items-start md:gap-12">
 					<div class="min-w-0 flex-1">
-						<span
-							class="inline-block rounded-full bg-[#e30613] px-3 py-1 text-xs font-bold uppercase tracking-wider text-white"
-						>
-							С 2012 года
-						</span>
 						<h2
 							class="mt-4 text-2xl font-black tracking-tight text-[#22262d] md:text-4xl"
 						>
@@ -177,165 +172,39 @@ type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 						}
 					</div>
 				</div>
- 
-				<!-- Ключевые услуги: только блоки в стиле CTA -->
-				<div class="mt-10 w-full border-t border-gray-200/80 pt-10">
-					<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-						@for (service of services; track service.title) {
-							<a
-								[routerLink]="service.route"
-								class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 p-6 shadow-xl transition hover:shadow-2xl md:p-8"
-								[class.bg-[#22262d]]="!service.inverted"
-								[class.bg-white]="service.inverted"
-							>
-								<div class="relative z-10">
-									<h3
-										class="text-xl font-black md:text-2xl"
-										[class.text-white]="!service.inverted"
-										[class.text-[#22262d]]="service.inverted"
-									>
-										{{ service.title }}
-									</h3>
-									<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-									<p
-										class="mt-5 text-sm leading-relaxed"
-										[class.text-gray-300]="!service.inverted"
-										[class.text-[#3d4451]]="service.inverted"
-									>
-										{{ service.description }}
-									</p>
-								</div>
-								<span
-									class="relative z-10 mt-6 inline-flex w-fit items-center gap-1 rounded-xl px-5 py-3 text-sm font-semibold transition group-hover:bg-[#c80511]"
-									[class.bg-[#e30613]]="!service.inverted"
-									[class.text-white]="!service.inverted"
-									[class.border]="service.inverted"
-									[class.border-[#e30613]]="service.inverted"
-									[class.bg-transparent]="service.inverted"
-									[class.text-[#e30613]]="service.inverted"
-									[class.group-hover:bg-[#e30613]]="service.inverted"
-									[class.group-hover:text-white]="service.inverted"
-								>
-									Подробнее
-									<span class="transition group-hover:translate-x-0.5">→</span>
-								</span>
-							</a>
-						}
-					</div>
-				</div>
 
-				<!-- Склады по всей России: переключатель городов, контакты и сотрудники, карта -->
-				<div class="mt-10 w-full border-t border-gray-200/80 pt-10">
-					<h3 class="text-xl font-black text-[#22262d] md:text-2xl">
-						Склады по всей России
-					</h3>
-					<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
-					<p class="mt-3 text-sm text-[#3d4451]">
-						Склады и офисы в крупных регионах России. Работаем с клиентами по всей
-						стране.
-					</p>
-
-					<!-- Кнопки городов -->
-					<div class="mt-6 flex flex-wrap gap-2">
-						@for (dept of departments; track dept.id) {
-							<button
-								type="button"
-								(click)="selectedDepartmentId = dept.id"
-								class="rounded-xl border px-4 py-2.5 text-sm font-semibold transition"
-								[class.border-[#e30613]]="selectedDepartmentId === dept.id"
-								[class.bg-[#e30613]]="selectedDepartmentId === dept.id"
-								[class.text-white]="selectedDepartmentId === dept.id"
-								[class.border-gray-200]="selectedDepartmentId !== dept.id"
-								[class.bg-white]="selectedDepartmentId !== dept.id"
-								[class.text-[#22262d]]="selectedDepartmentId !== dept.id"
-								[class.hover:border-[#e30613]/80]="selectedDepartmentId !== dept.id"
-							>
-								{{ dept.title }}
-							</button>
-						}
-					</div>
-
-					<!-- Контакты и сотрудники выбранного города -->
-					@if (selectedDepartment; as dept) {
-						<div class="mt-8 space-y-6">
-							<!-- Контакты подразделения — на фоне основного блока, справа кнопка маршрута -->
-							<div class="flex flex-wrap items-center  gap-8">
-								<div class="w-1/2 flex flex-col space-y-1">
-									<h3 class="font-bold text-xl text-[#22262d] ">{{ dept.title }}</h3>
-									@if (dept.address) {
-										<p class="text-sm text-[#3d4451]" [innerHTML]="sanitizedHtml(dept.address)"></p>
-									}
-									@if (dept.telephone) {
-										<a
-											[href]="toTelHref(dept.telephone)"
-											class="block text-xl font-bold text-[#e30613] hover:text-[#c80511]"
-										>
-											{{ dept.telephone }}
-										</a>
-									}
-									@if (dept.email) {
-										<a
-											[href]="'mailto:' + dept.email"
-											class="block text-sm text-[#3d4451] hover:text-[#e30613]"
-										>
-											{{ dept.email }}
-										</a>
-									}
-									@if (dept.workTime) {
-										<p class="text-xs text-gray-500">{{ dept.workTime }}</p>
-									}
-								</div>
-								@if (dept.linkYaNavi || dept.linkYaMap) {
-									<a
-										[href]="dept.linkYaNavi || dept.linkYaMap || '#'"
-										target="_blank"
-										rel="noopener noreferrer"
-										class="group inline-flex items-center gap-2 rounded-xl border-2 border-[#1a1e24] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#1a1e24] transition hover:bg-[#1a1e24] hover:text-white"
-									>
-										<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-											<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-										</svg>
-										Построить маршрут
-										<span class="transition group-hover:translate-x-0.5">→</span>
-									</a>
-								}
+				<!-- Сцепления и редукторы, КПП — внутри первого блока под логотипами -->
+				<div class="mt-10 grid w-full grid-cols-1 gap-6 md:grid-cols-2">
+					@for (block of productBlocks; track block.title) {
+						<section
+							class="flex flex-col overflow-hidden rounded-2xl bg-white md:flex-row md:items-start"
+						>
+							<div class="relative h-64 shrink-0 overflow-hidden md:h-auto  md:w-[35%]">
+								<img
+									[src]="block.image"
+									[alt]="block.title"
+									class="h-full w-full object-cover object-center rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none"
+								/>
 							</div>
-
-							<!-- Сотрудники (active, show in contacts) — макс. 3 случайных -->
-							@if (displayDepartmentUsers.length > 0) {
-								<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-									@for (user of displayDepartmentUsers; track user.id) {
-											<div
-												class="flex items-center gap-4 rounded-xl bg-white p-4 align-middle"
-											>
-												<img
-													[src]="userPhotoUrl(user)"
-													[alt]="userDisplayName(user)"
-													class="h-20 w-20 shrink-0 rounded-full object-cover bg-gray-100 grayscale"
-												/>
-												<div class="min-w-0 flex-1">
-													<p class="font-semibold text-[#22262d]">{{ userDisplayName(user) }}</p>
-													@if (user.email) {
-														<a
-															[href]="'mailto:' + user.email"
-															class="mt-1 block text-sm text-[#3d4451] hover:text-[#e30613]"
-														>
-															{{ user.email }}
-														</a>
-													}
-												</div>
-											</div>
+							<div class="relative flex-1 px-6 py-10 ">
+								<h2 class="text-2xl font-black text-[#22262d] md:text-2xl">
+									{{ block.title }}
+								</h2>
+								<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+								<nav class="mt-5 flex flex-col gap-2">
+									@for (link of block.links; track link.route) {
+										<a
+											[routerLink]="link.route"
+											class="inline-flex items-center gap-1 text-[#e30613] transition hover:text-[#c80511]"
+										>
+											{{ link.label }}
+											<span>→</span>
+										</a>
 									}
-									</div>
-							}
-						</div>
+								</nav>
+							</div>
+						</section>
 					}
-
-					<!-- Карта со всеми городами -->
-					<div class="mt-8 w-full overflow-hidden rounded-xl border border-gray-200/80">
-						<ets-geography-map [cities]="departmentTitles" />
-					</div>
 				</div>
 			</section>
 
@@ -368,6 +237,163 @@ type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 					/>
 				</div>
 			</section>
+
+			<!-- Склады по всей России: переключатель городов, контакты и сотрудники, карта -->
+			<section
+				class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12 mt-10"
+			>
+				<h3 class="text-xl font-black text-[#22262d] md:text-2xl">
+					Склады по всей России
+				</h3>
+				<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+				<p class="mt-3 text-sm text-[#3d4451]">
+					Склады и офисы в крупных регионах России. Работаем с клиентами по всей
+					стране.
+				</p>
+
+				<div class="mt-6 flex flex-wrap gap-2">
+					@for (dept of departments; track dept.id) {
+						<button
+							type="button"
+							(click)="selectedDepartmentId = dept.id"
+							class="rounded-xl border px-4 py-2.5 text-sm font-semibold transition"
+							[class.border-[#e30613]]="selectedDepartmentId === dept.id"
+							[class.bg-[#e30613]]="selectedDepartmentId === dept.id"
+							[class.text-white]="selectedDepartmentId === dept.id"
+							[class.border-gray-200]="selectedDepartmentId !== dept.id"
+							[class.bg-white]="selectedDepartmentId !== dept.id"
+							[class.text-[#22262d]]="selectedDepartmentId !== dept.id"
+							[class.hover:border-[#e30613]/80]="selectedDepartmentId !== dept.id"
+						>
+							{{ dept.title }}
+						</button>
+					}
+				</div>
+
+				@if (selectedDepartment; as dept) {
+					<div class="mt-8 space-y-6">
+						<div class="flex flex-wrap items-center  gap-8">
+							<div class="w-1/2 flex flex-col space-y-1">
+								<h3 class="font-bold text-xl text-[#22262d] ">{{ dept.title }}</h3>
+								@if (dept.address) {
+									<p class="text-sm text-[#3d4451]" [innerHTML]="sanitizedHtml(dept.address)"></p>
+								}
+								@if (dept.telephone) {
+									<a
+										[href]="toTelHref(dept.telephone)"
+										class="block text-xl font-bold text-[#e30613] hover:text-[#c80511]"
+									>
+										{{ dept.telephone }}
+									</a>
+								}
+								@if (dept.email) {
+									<a
+										[href]="'mailto:' + dept.email"
+										class="block text-sm text-[#3d4451] hover:text-[#e30613]"
+									>
+										{{ dept.email }}
+									</a>
+								}
+								@if (dept.workTime) {
+									<p class="text-xs text-gray-500">{{ dept.workTime }}</p>
+								}
+							</div>
+							@if (dept.linkYaNavi || dept.linkYaMap) {
+								<a
+									[href]="dept.linkYaNavi || dept.linkYaMap || '#'"
+									target="_blank"
+									rel="noopener noreferrer"
+									class="group inline-flex items-center gap-2 rounded-xl border-2 border-[#1a1e24] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#1a1e24] transition hover:bg-[#1a1e24] hover:text-white"
+								>
+									<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+									</svg>
+									Построить маршрут
+									<span class="transition group-hover:translate-x-0.5">→</span>
+								</a>
+							}
+						</div>
+
+						@if (displayDepartmentUsers.length > 0) {
+							<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								@for (user of displayDepartmentUsers; track user.id) {
+									<div
+										class="flex items-center gap-4 rounded-xl bg-white p-4 align-middle"
+									>
+										<img
+											[src]="userPhotoUrl(user)"
+											[alt]="userDisplayName(user)"
+											class="h-20 w-20 shrink-0 rounded-full object-cover bg-gray-100 grayscale"
+										/>
+										<div class="min-w-0 flex-1">
+											<p class="font-semibold text-[#22262d]">{{ userDisplayName(user) }}</p>
+											@if (user.email) {
+												<a
+													[href]="'mailto:' + user.email"
+													class="mt-1 block text-sm text-[#3d4451] hover:text-[#e30613]"
+												>
+													{{ user.email }}
+												</a>
+											}
+										</div>
+									</div>
+								}
+							</div>
+						}
+					</div>
+				}
+
+				<div class="mt-8 w-full overflow-hidden rounded-xl border border-gray-200/80">
+					<ets-geography-map [cities]="departmentTitles" />
+				</div>
+			</section>
+
+			<!-- Ключевые услуги: Склады по всей стране, Оптовые поставки, Ремонт агрегатов -->
+			<div class="mt-10 w-full">
+				<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+					@for (service of services; track service.title) {
+						<a
+							[routerLink]="service.route"
+							class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 p-6 shadow-xl transition hover:shadow-2xl md:p-8"
+							[class.bg-[#22262d]]="!service.inverted"
+							[class.bg-white]="service.inverted"
+						>
+							<div class="relative z-10">
+								<h3
+									class="text-xl font-black md:text-2xl"
+									[class.text-white]="!service.inverted"
+									[class.text-[#22262d]]="service.inverted"
+								>
+									{{ service.title }}
+								</h3>
+								<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+								<p
+									class="mt-5 text-sm leading-relaxed"
+									[class.text-gray-300]="!service.inverted"
+									[class.text-[#3d4451]]="service.inverted"
+								>
+									{{ service.description }}
+								</p>
+							</div>
+							<span
+								class="relative z-10 mt-6 inline-flex w-fit items-center gap-1 rounded-xl px-5 py-3 text-sm font-semibold transition group-hover:bg-[#c80511]"
+								[class.bg-[#e30613]]="!service.inverted"
+								[class.text-white]="!service.inverted"
+								[class.border]="service.inverted"
+								[class.border-[#e30613]]="service.inverted"
+								[class.bg-transparent]="service.inverted"
+								[class.text-[#e30613]]="service.inverted"
+								[class.group-hover:bg-[#e30613]]="service.inverted"
+								[class.group-hover:text-white]="service.inverted"
+							>
+								Подробнее
+								<span class="transition group-hover:translate-x-0.5">→</span>
+							</span>
+						</a>
+					}
+				</div>
+			</div>
 
 			<!-- Группы товаров — под блоком О компании, 4 карточки без заголовка -->
 			<!-- <div class="w-full">
@@ -406,40 +432,6 @@ type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 					</a>
 				</div>
 			</div> -->
-
-			<!-- Два блока: слева картинка, справа ссылки на товары — в одну строку -->
-			<div class="mt-10 grid w-full grid-cols-1 gap-6 md:grid-cols-2">
-				@for (block of productBlocks; track block.title) {
-					<section
-						class="flex flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white md:flex-row md:items-start"
-					>
-						<div class="relative h-64 shrink-0 overflow-hidden md:h-auto  md:w-[35%]">
-							<img
-								[src]="block.image"
-								[alt]="block.title"
-								class="h-full w-full object-cover object-center rounded-t-2xl md:rounded-l-2xl md:rounded-tr-none"
-							/>
-						</div>
-						<div class="relative flex-1 px-6 py-10 "> 
-							<h2 class="text-2xl font-black text-[#22262d] md:text-2xl">
-								{{ block.title }}
-							</h2>
-							<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
-							<nav class="mt-5 flex flex-col gap-2">
-								@for (link of block.links; track link.route) {
-									<a
-										[routerLink]="link.route"
-										class="inline-flex items-center gap-1 text-[#e30613] transition hover:text-[#c80511]"
-									>
-										{{ link.label }}
-										<span>→</span>
-									</a>
-								}
-							</nav>
-						</div>
-					</section>
-				}
-			</div>
 
 			<!-- Почему выбирают ETS Group — закомментировано
 			<section class="rounded-2xl bg-[#1f2329] p-6 shadow-xl md:p-8">
@@ -800,7 +792,14 @@ export class MainPageComponent implements OnInit {
 		},
 	];
 
+	/** Порядок: Склады по всей стране, Оптовые поставки запчастей, Ремонт агрегатов */
 	readonly services = [
+		{
+			title: 'Склады по всей стране',
+			description: 'Оперативная отгрузка по Москве, области и в регионы через ТК.',
+			route: '/layout/delivery',
+			inverted: true,
+		},
 		{
 			title: 'Оптовые поставки запчастей',
 			description: 'Оригинальные детали и проверенные аналоги для коммерческого транспорта.',
@@ -810,12 +809,6 @@ export class MainPageComponent implements OnInit {
 			title: 'Ремонт агрегатов',
 			description: 'Профессиональный ремонт узлов MAN, VOLVO, IVECO, MERCEDES, DAF и SCANIA.',
 			route: '/layout/remont',
-		},
-		{
-			title: 'Склады по всей стране',
-			description: 'Оперативная отгрузка по Москве, области и в регионы через ТК.',
-			route: '/layout/delivery',
-			inverted: true,
 		},
 	];
 

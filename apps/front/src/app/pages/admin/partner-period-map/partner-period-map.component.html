@@ -1,0 +1,110 @@
+<div class="container mx-auto p-6 ">
+	<h1 class="text-2xl font-bold mb-6">Сроки по типам периода (partner_period_map)</h1>
+
+	@if (loading()) {
+		<div class="flex justify-center items-center py-8">
+			<p-progressSpinner></p-progressSpinner>
+		</div>
+	} @else {
+		<p-card>
+			<form [formGroup]="form" (ngSubmit)="onSave()">
+				<!-- Тип периода -->
+				<div class="mb-4">
+					<label class="block text-sm font-medium mb-2">
+						Тип периода <span class="text-red-500">*</span>
+					</label>
+					<p-select
+						formControlName="periodTypeId"
+						[options]="periodTypes()"
+						optionLabel="name"
+						optionValue="id"
+						placeholder="Выберите тип периода"
+						[style]="{ width: '100%', 'max-width': '400px' }"
+						(onChange)="onPeriodTypeChange($event.value)"
+					></p-select>
+				</div>
+
+				<!-- Подразделение отправления -->
+				<div class="mb-6">
+					<label class="block text-sm font-medium mb-2">
+						Подразделение отправления <span class="text-red-500">*</span>
+					</label>
+					<p-select
+						formControlName="fromId"
+						[options]="departments()"
+						optionLabel="title"
+						optionValue="id"
+						placeholder="Выберите подразделение"
+						[style]="{ width: '100%', 'max-width': '400px' }"
+						(onChange)="onFromDepartmentChange($event.value)"
+					></p-select>
+				</div>
+
+				@if (error()) {
+					<div class="mb-4">
+						<p-message severity="error" [text]="error()!"></p-message>
+					</div>
+				}
+				@if (success()) {
+					<div class="mb-4">
+						<p-message severity="success" [text]="success()!"></p-message>
+					</div>
+				}
+
+				@if (selectedPeriodTypeId() != null && selectedFromId() != null && directions.length > 0) {
+					<div class="mb-6">
+						<h2 class="text-xl font-semibold mb-4">
+							Тип «{{ getPeriodTypeName(selectedPeriodTypeId()!) }}» — направления от
+							{{ getDepartmentName(selectedFromId()!) }}
+						</h2>
+
+						<div class="space-y-2">
+							@for (direction of directions.controls; track direction.value.toId) {
+								<div
+									class="flex items-center gap-3 rounded"
+									[class.opacity-60]="isSelfDirection(direction)"
+								>
+									<div class="min-w-[150px]">
+										<span class="text-sm font-medium text-gray-700">
+											{{ getDepartmentName(direction.value.toId) }}
+										</span>
+									</div>
+									<div class="flex items-center gap-2">
+										<label class="text-xs text-gray-600 whitespace-nowrap">
+											Дней <span class="text-red-500">*</span>:
+										</label>
+										<p-inputNumber
+											[formControl]="getFormControl(direction, 'days')"
+											[showButtons]="true"
+											[min]="0"
+											[size]="'small'"
+											[disabled]="isSelfDirection(direction)"
+										></p-inputNumber>
+									</div>
+								</div>
+							}
+						</div>
+
+						<div class="mt-6 flex justify-start">
+							<p-button
+								type="submit"
+								label="Сохранить"
+								icon="pi pi-save"
+								[loading]="saving()"
+								[disabled]="form.invalid || saving()"
+							></p-button>
+						</div>
+					</div>
+				} @else if (selectedFromId() != null && selectedPeriodTypeId() != null) {
+					<div class="text-center py-8 text-gray-500">
+						Нет доступных подразделений для направления
+					</div>
+				} @else {
+					<div class="text-center py-8 text-gray-400">
+						Выберите тип периода и подразделение отправления
+					</div>
+				}
+			</form>
+		</p-card>
+	}
+</div>

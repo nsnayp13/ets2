@@ -80,6 +80,13 @@ export const adminRoutes: Route[] = [
 			),
 	},
 	{
+		path: 'partner-period-map',
+		loadComponent: () =>
+			import('./partner-period-map/partner-period-map.component').then(
+				m => m.PartnerPeriodMapComponent,
+			),
+	},
+	{
 		path: 'loyalty-stat',
 		loadComponent: () =>
 			import('./loyalty-stat-page/loyalty-stat-page.component').then(

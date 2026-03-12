@@ -287,6 +287,13 @@ export const layoutRoutes: Routes = [
 					).then(m => m.DeliveryTimeframesComponent),
 			},
 			{
+				path: 'partner-period-map',
+				loadComponent: () =>
+					import(
+						'../pages/admin/partner-period-map/partner-period-map.component'
+					).then(m => m.PartnerPeriodMapComponent),
+			},
+			{
 				path: 'offer-stock',
 				loadComponent: () =>
 					import('../pages/admin/offer-stock-page/offer-stock-page.component').then(

@@ -21,6 +21,7 @@ import { AvitoService } from './avito/avito.service';
 import { ManagerService } from './user/manager.service';
 import { RealizationService } from './realization/realization.service';
 import { DepartmentService } from './department/department.service';
+import { PartnerPeriodMapService } from './department/partner-period-map/partner-period-map.service';
 import { PlanReportService } from './report/plan-report.service';
 import { OrderService } from './order/order.service';
 import { HitService } from './hit/hit.service';
@@ -120,6 +121,7 @@ import { CompanyWizardService } from './company';
 		ManagerService,
 		RealizationService,
 		DepartmentService,
+		PartnerPeriodMapService,
 		PlanReportService,
 		OrderService,
 		HitService,
@@ -209,6 +211,7 @@ import { CompanyWizardService } from './company';
 		ManagerService,
 		RealizationService,
 		DepartmentService,
+		PartnerPeriodMapService,
 		PlanReportService,
 		OrderService,
 		HitService,

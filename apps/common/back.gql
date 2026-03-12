@@ -1767,6 +1767,7 @@ type Mutation {
   patchCompany(input: CompanyPatchInput!): CompanyOutput!
   removeOfferRequestItem(id: Int!): Boolean!
   saveDepartmentMapDirections(input: DepartmentMapSaveDirectionsInput!): [DepartmentMapOutput!]!
+  savePartnerPeriodMapDirections(input: PartnerPeriodMapSaveDirectionsInput!): [PartnerPeriodMapOutput!]!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
@@ -2138,6 +2139,39 @@ type PartNumberSearchResult {
   part_number: String!
 }
 
+input PartnerPeriodMapDirectionInput {
+  days: Int!
+  toId: Int!
+}
+
+input PartnerPeriodMapFilterInput {
+  fromId: Int
+  fromIds: [Int!]
+  ids: [Int!]
+  periodTypeId: Int
+  toId: Int
+  toIds: [Int!]
+}
+
+type PartnerPeriodMapOutput {
+  days: Int!
+  fromId: Int!
+  id: Int!
+  periodTypeId: Int!
+  toId: Int!
+}
+
+input PartnerPeriodMapSaveDirectionsInput {
+  directions: [PartnerPeriodMapDirectionInput!]!
+  fromId: Int!
+  periodTypeId: Int!
+}
+
+type PartnerPeriodTypeOutput {
+  id: Int!
+  name: String!
+}
+
 """Периоды времени для фильтрации данных"""
 enum Period {
   """Последние 24 часа"""
@@ -2507,6 +2541,8 @@ type Query {
 
   """Получение списка бонусных лиц (Ozon) с фильтрацией"""
   ozons(filter: OzonFilterInput): [OzonOutput!]!
+  partnerPeriodMaps(filter: PartnerPeriodMapFilterInput): [PartnerPeriodMapOutput!]!
+  partnerPeriodTypes: [PartnerPeriodTypeOutput!]!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!

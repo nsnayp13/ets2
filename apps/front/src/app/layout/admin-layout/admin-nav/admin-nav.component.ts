@@ -29,6 +29,7 @@ export class AdminNavComponent {
 		{ label: 'Наличие', path: '/layout/admin/offer-stock' },
 		{ label: 'Проценки', path: '/layout/admin/procenki' },
 		{ label: 'Сроки', path: '/layout/admin/delivery-timeframes' },
+		{ label: 'Сроки по типам периода', path: '/layout/admin/partner-period-map' },
 		{ label: 'Лояльность', path: '/layout/admin/loyalty/stat' },
 		{ label: 'Права', path: '/layout/admin/rights' },
 		{ label: 'Доки возвратов', path: '/layout/admin/refund-brand-responsibles' },

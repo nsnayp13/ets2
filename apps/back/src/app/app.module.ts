@@ -37,6 +37,9 @@ import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentPublicResolver } from './api/department/department-public.resolver';
 import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
 import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
+import { PartnerPeriodTypeResolver } from './api/partner-period-type/partner-period-type.resolver';
+import { PartnerPeriodMapResolver } from './api/partner-period-map/partner-period-map.resolver';
+import { PartnerPeriodMapOutputMapper } from './api/partner-period-map/mappers/partner-period-map-output.mapper';
 import { ComponentResolver } from './api/component/component.resolver';
 import { RefundBrandResponsibleResolver } from './api/refund-brand-responsible/refund-brand-responsible.resolver';
 import { ComponentOutputMapper } from './api/component/mappers/component-output.mapper';
@@ -454,6 +457,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		DepartmentPublicResolver,
 		DepartmentMapResolver,
 		DepartmentMapOutputMapper,
+		PartnerPeriodTypeResolver,
+		PartnerPeriodMapResolver,
+		PartnerPeriodMapOutputMapper,
 		ComponentResolver,
 		RefundBrandResponsibleResolver,
 		ComponentOutputMapper,

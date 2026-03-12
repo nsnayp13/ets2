@@ -85,6 +85,7 @@ export class FullLayoutsComponent implements OnInit {
 						items: [
 							{ label: 'Проценки', routerLink: '/admin/procenki' },
 							{ label: 'Сроки', routerLink: '/admin/delivery-timeframes' },
+							{ label: 'Сроки по типам периода', routerLink: '/admin/partner-period-map' },
 						],
 					},
 				],

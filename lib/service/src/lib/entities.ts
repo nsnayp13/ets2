@@ -24,6 +24,8 @@ import { ProductTypeEntity } from './testEntity/product-type.entity';
 import { ProductImageEntity } from './product/image/product-image.entity';
 import { OfferEntity } from './offer/offer.entity';
 import { DepartmentMapEntity } from './department/department-map/department-map.entity';
+import { PartnerPeriodTypeEntity } from './department/partner-period-type/partner-period-type.entity';
+import { PartnerPeriodMapEntity } from './department/partner-period-map/partner-period-map.entity';
 import { DiscountBrandEntity } from './entity/discount-brand.entity';
 import { AccountEntity } from './account/account.entity';
 import { RealizationEntity } from './realization/realization.entity';
@@ -149,6 +151,8 @@ export const ALL_ENTITIES = [
 	ProductImageEntity,
 	OfferEntity,
 	DepartmentMapEntity,
+	PartnerPeriodTypeEntity,
+	PartnerPeriodMapEntity,
 	DiscountBrandEntity,
 	AccountEntity,
 	RealizationEntity,

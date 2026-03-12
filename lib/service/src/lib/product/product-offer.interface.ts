@@ -16,6 +16,8 @@ export interface ProductOfferInterface {
 		id: number;
 		path: string;
 		productId: number;
+		brand?: string;
+		oem?: string;
 	}[];
 	kits?: KitInterface[];
 	alternatives?: AlternativeInterface[];

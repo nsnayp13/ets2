@@ -82,6 +82,8 @@ export const GET_PRODUCT_OFFER = gql`
 				id
 				path
 				productId
+				brand
+				oem
 			}
 			alternatives {
 				id

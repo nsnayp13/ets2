@@ -234,9 +234,9 @@ export interface ProductImageThumb {
 											icon="pi pi-image"
 											pTooltip="Фото товара"
 											(click)="openProductGallery(getImagesForGroup(item.group.productId))"
-											class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+											class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 										>
-											<span class="sr-only">Фото товара</span>
+											
 										</button>
 									}
 									@if (isGroupInCatalogs(item.group)) {
@@ -245,13 +245,13 @@ export interface ProductImageThumb {
 											type="button"
 											icon="pi pi-book"
 											pTooltip="Каталоги"
-											class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+											class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 											(click)="
 												openCatalog.emit(item.group.productId);
 												$event.stopPropagation()
 											"
 										>
-											<span class="sr-only">Каталоги</span>
+											
 										</button>
 									}
 									@if (getKitBadge(item.group.productId); as flags) {
@@ -261,7 +261,7 @@ export interface ProductImageThumb {
 												type="button"
 												icon="pi pi-box"
 												pTooltip="Является комплектом"
-												class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+												class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 												(click)="
 													$event.stopPropagation();
 													badgeClick.emit({
@@ -269,16 +269,17 @@ export interface ProductImageThumb {
 													})
 												"
 											>
-												<span class="sr-only">Является комплектом</span>
+												
 											</button>
 										}
 										@if (flags.isInKit) {
 											<button
 												pButton
 												type="button"
+												
 												icon="pi pi-link"
 												pTooltip="Входит в комплект"
-												class="p-button-rounded p-button-secondary p-button-sm shrink-0"
+												class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 												(click)="
 													$event.stopPropagation();
 													badgeClick.emit({
@@ -286,7 +287,7 @@ export interface ProductImageThumb {
 													})
 												"
 											>
-												<span class="sr-only">Входит в комплект</span>
+												
 											</button>
 										}
 									}

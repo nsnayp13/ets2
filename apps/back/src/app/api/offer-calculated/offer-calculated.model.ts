@@ -63,8 +63,8 @@ export class OfferCalculated implements OfferCalculatedType {
 	@Field(() => Number, { description: 'Идентификатор товара' })
 	productId: number;
 
-	@Field(() => String, { description: 'Наименование товара' })
-	name: string;
+	@Field(() => String, { nullable: true, description: 'Наименование товара' })
+	name?: string | null;
 
 	@Field(() => String, { description: 'Код бренда товара' })
 	brand: string;

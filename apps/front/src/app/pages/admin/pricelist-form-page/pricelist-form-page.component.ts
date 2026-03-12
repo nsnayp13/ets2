@@ -40,11 +40,11 @@ export class PricelistFormPageComponent implements OnInit {
 					this.pricelistId = id;
 				} else {
 					// Если ID невалидный, редиректим на список прайслистов
-					this.router.navigate(['/admin/pricelists']);
+					this.router.navigate(['/layout/admin/pricelists']);
 				}
 			} else {
 				// Если ID отсутствует, редиректим на список прайслистов
-				this.router.navigate(['/admin/pricelists']);
+				this.router.navigate(['/layout/admin/pricelists']);
 			}
 		});
 	}

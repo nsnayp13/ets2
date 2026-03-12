@@ -2216,7 +2216,7 @@ export type OfferCalculated = {
   /** Кратность продажи (минимальное количество для заказа) */
   multyQty?: Maybe<Scalars['Float']['output']>;
   /** Наименование товара */
-  name: Scalars['String']['output'];
+  name?: Maybe<Scalars['String']['output']>;
   /** OEM-номер товара (если указан) */
   oem?: Maybe<Scalars['String']['output']>;
   /** Информация о прайс-листе (складе), откуда предлагается товар */
@@ -2752,7 +2752,9 @@ export type ProductHitHistory = {
 
 export type ProductImage = {
   __typename?: 'ProductImage';
+  brand?: Maybe<Scalars['String']['output']>;
   id: Scalars['Float']['output'];
+  oem?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
   productId?: Maybe<Scalars['Float']['output']>;
 };

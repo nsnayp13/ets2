@@ -3,7 +3,7 @@ import { ItemModel } from '../basket/model/item.model';
 export type OfferCalculatedType = {
 	id: number;
 	productId: number;
-	name: string;
+	name?: string | null;
 	brand: string;
 	crossGroupId?: number;
 	rest: number;

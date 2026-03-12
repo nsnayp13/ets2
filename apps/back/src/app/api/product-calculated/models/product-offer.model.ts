@@ -17,6 +17,12 @@ export class ProductImage {
 
 	@Field(() => Number, { nullable: true })
 	productId?: number;
+
+	@Field(() => String, { nullable: true })
+	brand?: string;
+
+	@Field(() => String, { nullable: true })
+	oem?: string;
 }
 
 @ObjectType()

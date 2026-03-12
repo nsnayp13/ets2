@@ -224,6 +224,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'pricelists/:id',
+				data: { hideAdminNav: true },
+				loadComponent: () =>
+					import('../pages/admin/pricelist-form-page/pricelist-form-page.component').then(
+						m => m.PricelistFormPageComponent,
+					),
+			},
+			{
 				path: 'price-downloads-list',
 				loadComponent: () =>
 					import(

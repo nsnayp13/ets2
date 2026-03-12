@@ -1827,7 +1827,7 @@ type OfferCalculated {
   multyQty: Float
 
   """Наименование товара"""
-  name: String!
+  name: String
 
   """OEM-номер товара (если указан)"""
   oem: String
@@ -2351,7 +2351,9 @@ type ProductHitHistory {
 }
 
 type ProductImage {
+  brand: String
   id: Float!
+  oem: String
   path: String!
   productId: Float
 }

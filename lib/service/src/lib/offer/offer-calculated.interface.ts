@@ -3,7 +3,7 @@ import { ItemInterface } from '../order/basket.interface';
 export interface OfferCalculatedInterface {
 	id: number;
 	productId: number;
-	name: string;
+	name?: string | null;
 	brand: string;
 	crossGroupId?: number;
 	rest: number;

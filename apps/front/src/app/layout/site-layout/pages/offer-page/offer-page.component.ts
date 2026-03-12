@@ -66,7 +66,7 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 		`,
 	],
 	template: `
-		<div class="max-w-7xl mx-auto pb-10">
+		<div class="max-w-7xl mx-auto py-10">
 			@if (store.loading()) {
 				<p class="text-gray-500 py-8">Загрузка...</p>
 			} @else if (store.error()) {
@@ -74,51 +74,28 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 					{{ store.error() }}
 				</div>
 			} @else if (store.isReady()) {
-				<!-- Заголовок товара: артикул и каталоги в стиле главной -->
-				<div class="mb-4">
-					<h1 class="text-2xl font-black tracking-tight text-[#22262d] md:text-4xl">
-						{{ store.product()?.brand }} {{ store.product()?.oem }}
-					</h1>
-					<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
-					<p class="mt-4 max-w-2xl text-base leading-relaxed text-[#3d4451] md:text-lg">
-						{{ store.product()?.name }}
-					</p>
-					<div class="flex flex-wrap items-center gap-4 mt-4">
-						<div class="flex gap-6 text-sm text-[#3d4451]">
-							<span>
-								Аккаунт:
-								<strong class="text-[#22262d]">{{ accountName() }}</strong>
-							</span>
-							<span>
-								Корзина:
-								<strong class="text-[#22262d]">{{ basketTitle() }}</strong>
-							</span>
-						</div>
-						@if (store.inCatalogs()) {
-							<button
-								pButton
-								type="button"
-								label="Каталоги"
-								icon="pi pi-book"
-								class="p-button-outlined p-button-sm border-[#e30613]! text-[#e30613]! hover:bg-[#e30613]/10!"
-								(click)="openCatalogModal()"
-							>
-								Каталоги
-							</button>
-						}
-					</div>
-				</div>
-
 				<!-- Основной layout: слева фото + комплекты (скрыто на мобильной), справа offers на всю ширину -->
 				<div class="flex flex-col md:flex-row md:items-stretch gap-6">
-					<!-- Левая колонка: фото над комплектами — скрыта на мобильной -->
+					<!-- Левая колонка: заголовок + фото + комплекты — скрыта на мобильной -->
 					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
+						<!-- Заголовок товара в стиле «Комплекты» -->
+						<div class="min-w-0">
+							<h3 class="text-2xl font-black tracking-tight text-[#22262d] truncate">
+								{{ store.product()?.brand }} {{ store.product()?.oem }}
+							</h3>
+							<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
+							@if (store.product()?.name) {
+								<span class="text-xs text-gray-400 truncate mt-0.5 block mb-4">{{ store.product()?.name }}</span>
+							} @else {
+								<div class="mb-4"></div>
+							}
+						</div>
 						@if (store.images().length > 0) {
-							<div class="flex flex-col gap-2">
-								<!-- Главное фото (клик — открыть галерею в Fancybox) -->
+							<div class="flex flex-col gap-2"> 
+								<!-- Главное фото (клик — открыть галерею в Fancybox), снизу оверлей с брендом и артикулом -->
 								<button
 									type="button"
-									class="w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 block"
+									class="relative w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 block"
 									(click)="openProductGallery(selectedImageIndex())"
 								>
 									<img
@@ -130,6 +107,14 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 										[alt]="store.product()?.name"
 										class="w-full h-full object-cover"
 									/>
+									<div
+										class="absolute inset-x-0 bottom-0 pt-8 pb-2 px-3 text-left"
+									style="background: linear-gradient(to top,#fff 0%, transparent 100%);"
+									>
+										<span class="text-sm text-black drop-shadow-sm truncate block">
+											Фото {{ selectedImageBrandOem() }}
+										</span>
+									</div>
 								</button>
 								<!-- Миниатюры: максимум 4, остальные — через Fancybox -->
 								<div class="flex justify-between flex-wrap gap-1.5 items-center">
@@ -160,6 +145,18 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 									}
 								</div>
 							</div>
+						}
+						@if (store.inCatalogs()) {
+							<button
+								pButton
+								type="button"
+								label="Каталоги"
+								icon="pi pi-book"
+								class="p-button-outlined p-button-sm border-[#e30613]! text-[#e30613]! hover:bg-[#e30613]/10! w-full"
+								(click)="openCatalogModal()"
+							>
+								
+							</button>
 						}
 
 						@if (store.kits().length > 0) {
@@ -349,6 +346,13 @@ export class OfferPageComponent implements OnInit {
 
 	/** Первые 4 картинки для миниатюр; остальные — через Fancybox. */
 	readonly visibleThumbnails = computed(() => this.store.images().slice(0, 4));
+
+	/** Подпись для текущего выбранного фото: brand и oem приходят с бэка в каждом image. */
+	readonly selectedImageBrandOem = computed(() => {
+		const images = this.store.images();
+		const img = images[this.selectedImageIndex()];
+		return img ? `${img.brand ?? ''} ${img.oem ?? ''}`.trim() : '';
+	});
 
 	private readonly productImagesBase = 'https://api.etsgroup.ru/productImages';
 

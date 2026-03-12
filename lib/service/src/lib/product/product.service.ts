@@ -80,7 +80,7 @@ export class ProductService {
 			.getRepository(ProductImageEntity)
 			.find(
 				{ product: { crossGroup: product.crossGroup } },
-				{ populate: ['product'] },
+				{ populate: ['product', 'product.brand'] },
 			);
 	}
 
@@ -265,6 +265,8 @@ export class ProductService {
 				id: image.id,
 				path: image.path,
 				productId: image.product.id,
+				brand: image.product?.brand?.code ?? undefined,
+				oem: image.product?.oem ?? undefined,
 			})),
 			kits: kits.map(kit => this.kitService.mapKitMainToKit(kit)),
 			alternatives: alternatives.map(alt =>

@@ -20,8 +20,11 @@ export interface MainProductLabel {
   imports: [CommonModule, AccordionModule],
   styles: [
     `:host h3 { font-family: 'Exo 2', sans-serif; }`,
-    `:host ::ng-deep .p-accordioncontent-content { padding: 0; }`,
-    `:host ::ng-deep .p-accordionheader { padding: 0.375rem 0.5rem; }`,
+    `:host ::ng-deep .p-accordioncontent-content { padding: 0; background: transparent; }`,
+    `:host ::ng-deep .p-accordioncontent { background: transparent; }`,
+    `:host ::ng-deep .p-accordionheader { padding: 0.375rem 0.5rem; background: transparent; }`,
+    `:host ::ng-deep .p-accordion,
+    :host ::ng-deep .p-accordionpanel { background: transparent; }`,
   ],
   template: `
     <div class="min-w-0 max-w-full" [class.w-64]="!fullWidth()" [class.shrink-0]="!fullWidth()" [class.w-full]="fullWidth()">
@@ -39,16 +42,18 @@ export interface MainProductLabel {
                 class="flex flex-col w-full min-w-0 cursor-pointer rounded"
                 (click)="$event.stopPropagation(); selectKit.emit(kit)"
               >
-                <span class="flex items-center gap-2 w-full min-w-0 text-sm truncate flex-wrap">
+                <span class="flex items-center gap-2 w-full min-w-0 text-sm flex-wrap">
                   <i
                     class="fas fa-circle text-[10px] shrink-0"
                     [ngClass]="isInStock(kit.stockType) ? 'text-green-500' : 'text-red-500'"
                     title="{{ isInStock(kit.stockType) ? 'В наличии' : 'Нет в наличии' }}"
                   ></i>
                   <span
-                    class="truncate rounded px-0.5 -mx-0.5"
+                    class="min-w-0 truncate text-sm rounded px-0.5 -mx-0.5 inline"
                     [class.bg-yellow-200]="isKitHighlighted(kit)"
-                  >{{ kit.brand }} {{ kit.oem }}</span>
+                  >
+                    <span class="font-semibold">{{ kit.brand }}</span> {{ kit.oem }}
+                  </span>
                   @if (isHighlightInKitItems(kit)) {
                     <span class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 whitespace-nowrap">Входит в состав</span>
                   }
@@ -78,10 +83,12 @@ export interface MainProductLabel {
                           title="{{ isInStock(item.stockType) ? 'В наличии' : 'Нет в наличии' }}"
                        ></i>
                         <div class="min-w-0 flex-1">
-                          <div
-                            class="truncate rounded px-0.5 -mx-0.5 inline"
+                          <span
+                            class="truncate text-sm rounded px-0.5 -mx-0.5 inline"
                             [class.bg-yellow-200]="isItemHighlighted(item.id)"
-                          >{{ item.brand }} {{ item.oem }}</div>
+                          >
+                            <span class="font-semibold">{{ item.brand }}</span> {{ item.oem }}
+                          </span>
                           <div class="flex items-center gap-2 mt-0.5">
                             @if (item.name) {
                               <span class="text-gray-400 truncate">{{ item.name }}</span>

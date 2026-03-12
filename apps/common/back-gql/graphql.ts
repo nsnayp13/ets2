@@ -1771,6 +1771,7 @@ export type Mutation = {
   patchCompany: CompanyOutput;
   removeOfferRequestItem: Scalars['Boolean']['output'];
   saveDepartmentMapDirections: Array<DepartmentMapOutput>;
+  savePartnerPeriodMapDirections: Array<PartnerPeriodMapOutput>;
   saveTableState: UserTableFilterOutput;
   saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
@@ -2082,6 +2083,11 @@ export type MutationRemoveOfferRequestItemArgs = {
 
 export type MutationSaveDepartmentMapDirectionsArgs = {
   input: DepartmentMapSaveDirectionsInput;
+};
+
+
+export type MutationSavePartnerPeriodMapDirectionsArgs = {
+  input: PartnerPeriodMapSaveDirectionsInput;
 };
 
 
@@ -2524,6 +2530,41 @@ export type PartNumberSearchResult = {
   part_number: Scalars['String']['output'];
 };
 
+export type PartnerPeriodMapDirectionInput = {
+  days: Scalars['Int']['input'];
+  toId: Scalars['Int']['input'];
+};
+
+export type PartnerPeriodMapFilterInput = {
+  fromId?: InputMaybe<Scalars['Int']['input']>;
+  fromIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  periodTypeId?: InputMaybe<Scalars['Int']['input']>;
+  toId?: InputMaybe<Scalars['Int']['input']>;
+  toIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type PartnerPeriodMapOutput = {
+  __typename?: 'PartnerPeriodMapOutput';
+  days: Scalars['Int']['output'];
+  fromId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+  periodTypeId: Scalars['Int']['output'];
+  toId: Scalars['Int']['output'];
+};
+
+export type PartnerPeriodMapSaveDirectionsInput = {
+  directions: Array<PartnerPeriodMapDirectionInput>;
+  fromId: Scalars['Int']['input'];
+  periodTypeId: Scalars['Int']['input'];
+};
+
+export type PartnerPeriodTypeOutput = {
+  __typename?: 'PartnerPeriodTypeOutput';
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
 /** Периоды времени для фильтрации данных */
 export enum Period {
   /** Последние 24 часа */
@@ -2893,6 +2934,8 @@ export type Query = {
   ozon?: Maybe<OzonOutput>;
   /** Получение списка бонусных лиц (Ozon) с фильтрацией */
   ozons: Array<OzonOutput>;
+  partnerPeriodMaps: Array<PartnerPeriodMapOutput>;
+  partnerPeriodTypes: Array<PartnerPeriodTypeOutput>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
   priceType?: Maybe<PriceTypeOutput>;
@@ -3206,6 +3249,11 @@ export type QueryOzonArgs = {
 
 export type QueryOzonsArgs = {
   filter?: InputMaybe<OzonFilterInput>;
+};
+
+
+export type QueryPartnerPeriodMapsArgs = {
+  filter?: InputMaybe<PartnerPeriodMapFilterInput>;
 };
 
 

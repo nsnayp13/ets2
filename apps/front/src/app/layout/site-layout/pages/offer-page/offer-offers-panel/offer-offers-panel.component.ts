@@ -1,4 +1,13 @@
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import {
+	Component,
+	computed,
+	ElementRef,
+	effect,
+	input,
+	output,
+	signal,
+	ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OfferCalculated } from '../../../../../../../../common/back-gql/graphql';
@@ -6,6 +15,8 @@ import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { Popover } from 'primeng/popover';
+import { CheckboxModule } from 'primeng/checkbox';
 import { PrimeTemplate } from 'primeng/api';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
 import { Fancybox } from '@fancyapps/ui';
@@ -24,6 +35,9 @@ export interface KitBadgeFlags {
 	isKit: boolean;
 	isInKit: boolean;
 }
+
+/** Бренды, доступные в фильтре по бренду (попап с чекбоксами). */
+export const BRAND_FILTER_OPTIONS = ['WIRKSAM', 'ER', 'ZF', 'KACMAZLAR'] as const;
 
 /** Миниатюра фото товара для отображения в заголовке группы (productId — для фильтра по группе). */
 export interface ProductImageThumb {
@@ -50,6 +64,8 @@ export interface ProductImageThumb {
 		TooltipModule,
 		ToggleSwitchModule,
 		SelectButtonModule,
+		Popover,
+		CheckboxModule,
 		PrimeTemplate,
 		AddToBasketButtonComponent,
 	],
@@ -87,13 +103,42 @@ export interface ProductImageThumb {
 						<span class="text-lg font-semibold">{{ headerTitle() }}</span>
 						<span class="text-sm text-gray-400">
 							Найдено {{ offers().length }} предложений
-							@if (filterOnlyInStock() && offers().length > filteredOffers().length) {
+							@if ((filterOnlyInStock() || hasActiveBrandFilter()) && offers().length > filteredOffers().length) {
 								, {{ offers().length - filteredOffers().length }} скрыто фильтрами
 							}
 						</span>
 					</div>
 				</div>
 				<div class="flex flex-wrap items-center gap-3 w-full md:w-auto md:ml-auto">
+					<div #brandFilterTrigger class="inline-flex" (click)="openBrandFilterPopover($event)">
+						<button
+							pButton
+							type="button"
+							icon="pi pi-filter"
+							[label]="brandFilterButtonLabel()"
+							severity="secondary"
+							rounded
+							size="small"
+							
+						></button>
+					</div>
+					<p-popover #brandFilterPopover [dismissable]="true">
+						<div class="p-3 flex flex-col gap-2 min-w-[10rem]">
+							<span class="text-sm font-semibold text-gray-700">Бренды</span>
+							@for (brand of brandFilterOptions; track brand) {
+								<div class="flex items-center gap-2">
+									<p-checkbox
+										[ngModel]="selectedBrandsSet().has(brand)"
+										(ngModelChange)="toggleBrandFilter(brand, $event)"
+										[inputId]="'brand-filter-' + brand"
+										[binary]="true"
+									></p-checkbox>
+									<label [for]="'brand-filter-' + brand" class="text-sm cursor-pointer">{{ brand }}</label>
+								</div>
+							}
+						</div>
+					</p-popover>
+
 					<label for="toggleOnlyInStock" class="flex items-center gap-2 cursor-pointer">
 						<p-toggleSwitch
 							inputId="toggleOnlyInStock"
@@ -109,7 +154,11 @@ export interface ProductImageThumb {
 			@if (offersLoading()) {
 				<p class="text-gray-500 text-sm">Загрузка предложений...</p>
 			} @else if (filteredOffers().length === 0) {
-				<p class="text-gray-400 text-sm">Нет предложений</p>
+				@if (offers().length > 0 && (filterOnlyInStock() || hasActiveBrandFilter())) {
+					<!-- Все скрыты — блок покажем внизу (hasOffersHiddenByFilters) -->
+				} @else {
+					<p class="text-gray-400 text-sm">Нет предложений</p>
+				}
 			} @else {
 				<div class="flex flex-col gap-0">
 					@for (item of groupsWithVisible(); track item.index) {
@@ -325,27 +374,44 @@ export interface ProductImageThumb {
 			}
 			@if (
 				!offersLoading() &&
-				filteredOffers().length > 0 &&
-				filterOnlyInStock() &&
+				offers().length > 0 &&
+				(filterOnlyInStock() || hasActiveBrandFilter()) &&
 				offers().length > filteredOffers().length
 			) {
 				<div
-					class="mt-3 rounded-2xl bg-ets-gray-500 px-6 py-6 text-center text-sm text-gray-500"
+					class="mt-6 rounded-2xl bg-[#f8fafd] px-6 py-6 text-center text-sm text-gray-500"
 				>
-					{{ offers().length - filteredOffers().length }} предложений скрыто фильтрами.
-					<br />
-
-					Чтобы показать скрытые предложения нажмите
-					<a
-						href="javascript:void(0)"
-						class="text-blue-500"
-						(click)="clearOnlyInStockFilter($event)"
-					>
-						снять фильтр
-					</a>
+					<ng-container *ngTemplateOutlet="hiddenByFiltersTpl; context: { $implicit: offers().length - filteredOffers().length }"></ng-container>
 				</div>
 			}
 
+			<ng-template #hiddenByFiltersTpl let-count="$implicit">
+				
+				<i class="pi pi-filter"></i>
+				<br />
+				{{ count }} предложений скрыто фильтрами.
+				<br />
+				Чтобы показать скрытые предложения нажмите
+				<br>
+				<!-- <a
+					href="javascript:void(0)"
+					class="text-blue-500"
+					(click)="clearOnlyInStockFilter($event)"
+				>
+					снять фильтр
+				</a> -->
+				<button
+							pButton
+							type="button"
+						
+							label="Снять фильтр"
+							class="p-button-secondary p-button-sm"
+							(click)="clearOnlyInStockFilter($event)"
+						>
+							
+						</button>
+
+			</ng-template>
 			<ng-template #deliveryToggle let-offer="$implicit" let-grouped="grouped">
 				@if (isInStock(offer)) {
 					<span
@@ -379,6 +445,9 @@ export interface ProductImageThumb {
 	`,
 })
 export class OfferOffersPanelComponent {
+	@ViewChild('brandFilterPopover') brandFilterPopover!: Popover;
+	@ViewChild('brandFilterTrigger', { read: ElementRef }) brandFilterTriggerRef!: ElementRef<HTMLElement>;
+
 	readonly offers = input.required<OfferCalculated[]>();
 	readonly offersLoading = input<boolean>(false);
 	readonly headerTitle = input<string>('Предложения');
@@ -398,9 +467,13 @@ export class OfferOffersPanelComponent {
 	readonly removeFromBasket = output<OfferCalculated>();
 	/** Эмит при изменении фильтра «только в наличии». Родитель владеет состоянием. */
 	readonly onlyInStockChange = output<boolean>();
+	/** Эмит при изменении набора выбранных брендов (для сохранения в localStorage). */
+	readonly selectedBrandsChange = output<string[]>();
 
 	/** Фильтр «только в наличии» — приходит снаружи (input), по умолчанию false. Имя без «on» чтобы не конфликтовать с event binding. */
 	readonly filterOnlyInStock = input<boolean>(false);
+	/** Выбранные бренды для фильтра — приходят снаружи (из localStorage). */
+	readonly filterSelectedBrands = input<string[]>([]);
 	/** Текущее значение фильтра для фильтрации и отображения; синхронизируется с input и обновляется сразу при переключении. */
 	readonly onlyInStockFilter = signal(false);
 	/** Всегда «по бренду»; оставлен для совместимости со скомпилированным шаблоном (переключатель вида убран). */
@@ -409,10 +482,14 @@ export class OfferOffersPanelComponent {
 	readonly expandedByIndex = signal<boolean[]>([]);
 	/** Выбор доставки по offerId: true = авиа, false = авто. По умолчанию авто. */
 	readonly deliveryChoiceByOfferId = signal<Map<number, boolean>>(new Map());
+	/** Выбранные бренды (локальный сигнал). Синхронизируется с input при изменении извне; при переключении чекбокса обновляется сразу и эмитится родителю. */
+	readonly selectedBrands = signal<Set<string>>(new Set());
+
+	/** Список брендов для фильтра (чекбоксы в попапе). */
+	readonly brandFilterOptions = BRAND_FILTER_OPTIONS;
 
 	/** Для двустороннего связывания с p-toggleSwitch (нужна мутабельная переменная). */
 	onlyInStockValue = false;
-
 	constructor() {
 		// Синхронизация с input (родитель прислал значение, в т.ч. восстановленное из localStorage).
 		effect(() => {
@@ -422,15 +499,34 @@ export class OfferOffersPanelComponent {
 		effect(() => {
 			this.onlyInStockValue = this.onlyInStockFilter();
 		});
+		// Синхронизация выбранных брендов из input (как onlyInStock — родитель загружает из localStorage в ngOnInit и передаёт сюда).
+		effect(() => {
+			this.selectedBrands.set(new Set(this.filterSelectedBrands()));
+		});
 	}
 
-	/** Отфильтрованные офферы: при «только в наличии» — только с delivery.srok === 0. Используем input напрямую, чтобы фильтр работал сразу при значении из localStorage. */
-	readonly filteredOffers = computed(() => {
-		const list = this.offers();
-		const inStock = this.filterOnlyInStock();
-		if (!inStock) return list;
-		return list.filter(o => (o.delivery?.srok ?? -1) === 0);
+	/** Алиас для шаблона (selectedBrandsSet в части мест оставлен для ясности). */
+	readonly selectedBrandsSet = this.selectedBrands;
+
+	/** Текст кнопки фильтра по брендам: «Все бренды» или «бренд1, бренд2». */
+	readonly brandFilterButtonLabel = computed(() => {
+		const brands = this.selectedBrands();
+		if (brands.size === 0) return 'Все бренды';
+		return [...brands].sort().join(', ');
 	});
+
+	/** Отфильтрованные офферы: «только в наличии» + фильтр по брендам (если выбран хотя бы один бренд). */
+	readonly filteredOffers = computed(() => {
+		let list = this.offers();
+		const inStock = this.filterOnlyInStock();
+		if (inStock) list = list.filter(o => (o.delivery?.srok ?? -1) === 0);
+		const brands = this.selectedBrands();
+		if (brands.size > 0) list = list.filter(o => brands.has(o.brand ?? ''));
+		return list;
+	});
+
+	/** Есть ли активный фильтр по брендам (выбран хотя бы один бренд). */
+	readonly hasActiveBrandFilter = computed(() => this.selectedBrands().size > 0);
 
 	/** Группировка по productId (бренд + артикул): группы сортируются по лучшему офферу, внутри группы — по сроку и цене. */
 	readonly groupedByBrand = computed((): BrandGroup[] => {
@@ -542,10 +638,29 @@ export class OfferOffersPanelComponent {
 	}
 
 	/** Снять фильтр «только в наличии» по клику на «Снять фильтр». */
+	/** Снять все фильтры: «только в наличии» и фильтр по брендам. */
 	clearOnlyInStockFilter(event?: Event): void {
 		event?.preventDefault();
 		this.onlyInStockFilter.set(false);
 		this.onlyInStockChange.emit(false);
+		this.selectedBrands.set(new Set());
+		this.selectedBrandsChange.emit([]);
+	}
+
+	/** Открыть/закрыть попап фильтра по брендам. Popover привязываем к wrapper-div, чтобы не менять классы у кнопки. */
+	openBrandFilterPopover(event: Event): void {
+		this.brandFilterPopover.toggle(event, this.brandFilterTriggerRef?.nativeElement);
+	}
+
+	/** Переключить фильтр по бренду (чекбокс в попапе). */
+	toggleBrandFilter(brand: string, checked: boolean): void {
+		this.selectedBrands.update(s => {
+			const next = new Set(s);
+			if (checked) next.add(brand);
+			else next.delete(brand);
+			return next;
+		});
+		this.selectedBrandsChange.emit([...this.selectedBrands()]);
 	}
 
 	/** Есть ли у группы товар в каталогах (по любому офферу группы). */

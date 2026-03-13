@@ -238,10 +238,12 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 								[headerTitle]="offersPanelTitle()"
 								[showBackButton]="!store.isMainProduct()"
 								[filterOnlyInStock]="onlyInStock()"
+								[filterSelectedBrands]="selectedBrands()"
 								[productImages]="store.offersPanelImages()"
 								[kitBadgeByProductId]="kitBadgeByProductId()"
 								(back)="store.resetToMainProduct()"
 								(onlyInStockChange)="onOnlyInStockChange($event)"
+								(selectedBrandsChange)="onSelectedBrandsChange($event)"
 								(badgeClick)="openKitBadgeModal($event)"
 								(openCatalog)="openCatalogModalForProduct($event)"
 								(addToBasket)="onAddToBasket($event)"
@@ -366,6 +368,8 @@ export class OfferPageComponent implements OnInit {
 
 	/** Фильтр «только в наличии» — состояние страницы. Читается из localStorage только в ngOnInit. */
 	readonly onlyInStock = signal(false);
+	/** Выбранные бренды для фильтра офферов. Синхронизируется с localStorage (как onlyInStock). */
+	readonly selectedBrands = signal<string[]>([]);
 
 	constructor() {
 		effect(() => {
@@ -380,6 +384,11 @@ export class OfferPageComponent implements OnInit {
 	onOnlyInStockChange(value: boolean): void {
 		this.onlyInStock.set(value);
 		this.offerPageFilterStorage.setOnlyInStock(value);
+	}
+
+	onSelectedBrandsChange(brands: string[]): void {
+		this.selectedBrands.set(brands);
+		this.offerPageFilterStorage.setSelectedBrands(brands);
 	}
 
 	/** По productId — флаги «Комплект» и «В комплекте». Товар может быть и тем и другим одновременно. Для правой панели — из offersPanelKits. */
@@ -445,6 +454,7 @@ export class OfferPageComponent implements OnInit {
 
 	ngOnInit(): void {
 		this.onlyInStock.set(this.offerPageFilterStorage.getOnlyInStock());
+		this.selectedBrands.set(this.offerPageFilterStorage.getSelectedBrands());
 
 		this.route.params.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
 			const brand = params['brand'];

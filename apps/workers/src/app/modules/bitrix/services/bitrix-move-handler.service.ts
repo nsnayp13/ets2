@@ -220,27 +220,33 @@ export class BitrixMoveHandlerService {
 			...(move.date_fact_deal_end != null && {
 				UF_CRM_1773139933680: move.date_fact_deal_end,
 			}),
-			...(move.deviant_days_request != null && move.deviant_days_request !== 0 && {
-				UF_CRM_1773139957912: move.deviant_days_request,
-			}),
-			...(move.deviant_days_picking_source != null && move.deviant_days_picking_source !== 0 && {
-				UF_CRM_1773139975984: move.deviant_days_picking_source,
-			}),
-			...(move.deviant_days_transit != null && move.deviant_days_transit !== 0 && {
-				UF_CRM_1773140045481: move.deviant_days_transit,
-			}),
-			...(move.deviant_days_acceptance_target != null && move.deviant_days_acceptance_target !== 0 && {
-				UF_CRM_1773140065696: move.deviant_days_acceptance_target,
-			}),
-			...(move.deviant_days_sending_to_tk != null && move.deviant_days_sending_to_tk !== 0 && {
-				UF_CRM_1773140107385: move.deviant_days_sending_to_tk,
-			}),
-			...(move.deviant_days_received_at_warehouse != null && move.deviant_days_received_at_warehouse !== 0 && {
-				UF_CRM_1773140126648: move.deviant_days_received_at_warehouse,
-			}),
-			...(move.deviant_days != null && move.deviant_days !== 0 && {
-				UF_CRM_1773140856017: move.deviant_days,
-			}),
+			UF_CRM_1773139957912:
+				move.deviant_days_request != null && move.deviant_days_request !== 0
+					? move.deviant_days_request
+					: null,
+			UF_CRM_1773139975984:
+				move.deviant_days_picking_source != null && move.deviant_days_picking_source !== 0
+					? move.deviant_days_picking_source
+					: null,
+			UF_CRM_1773140045481:
+				move.deviant_days_transit != null && move.deviant_days_transit !== 0
+					? move.deviant_days_transit
+					: null,
+			UF_CRM_1773140065696:
+				move.deviant_days_acceptance_target != null && move.deviant_days_acceptance_target !== 0
+					? move.deviant_days_acceptance_target
+					: null,
+			UF_CRM_1773140107385:
+				move.deviant_days_sending_to_tk != null && move.deviant_days_sending_to_tk !== 0
+					? move.deviant_days_sending_to_tk
+					: null,
+			UF_CRM_1773140126648:
+				move.deviant_days_received_at_warehouse != null &&
+				move.deviant_days_received_at_warehouse !== 0
+					? move.deviant_days_received_at_warehouse
+					: null,
+			UF_CRM_1773140856017:
+				move.deviant_days != null && move.deviant_days !== 0 ? move.deviant_days : null,
 		};
 		return fields;
 	}

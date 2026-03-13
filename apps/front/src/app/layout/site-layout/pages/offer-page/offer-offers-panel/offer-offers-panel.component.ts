@@ -18,6 +18,7 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { Popover } from 'primeng/popover';
 import { CheckboxModule } from 'primeng/checkbox';
 import { PrimeTemplate } from 'primeng/api';
+import { SkeletonModule } from 'primeng/skeleton';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
 import { Fancybox } from '@fancyapps/ui';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
@@ -67,6 +68,7 @@ export interface ProductImageThumb {
 		Popover,
 		CheckboxModule,
 		PrimeTemplate,
+		SkeletonModule,
 		AddToBasketButtonComponent,
 	],
 	styles: [
@@ -152,7 +154,48 @@ export interface ProductImageThumb {
 
 			<!-- Таблица offers по группам брендов -->
 			@if (offersLoading()) {
-				<p class="text-gray-500 text-sm">Загрузка предложений...</p>
+				<div class="flex flex-col gap-0">
+					@for (g of [1, 2, 3]; track g) {
+						<div class="relative border-b border-gray-200 bg-white overflow-visible px-2 md:px-0 pb-4">
+							<!-- Заголовок группы скелетон -->
+							<div
+								class="flex items-center gap-2 md:gap-4 px-0 py-4 md:px-4 text-sm rounded-t-lg"
+								style="background: linear-gradient(180deg, #f8fafdd1, transparent);"
+							>
+								<div class="shrink-0 flex items-center justify-center md:w-10">
+									<p-skeleton shape="circle" size="1.75rem" />
+								</div>
+								<div class="min-w-0 shrink flex-1 flex flex-col gap-1">
+									<p-skeleton width="100%" height="0.875rem" />
+									<p-skeleton width="100%" height="0.75rem" />
+								</div>
+								<div class="flex items-center gap-1.5 shrink-0 flex-wrap max-md:ml-auto">
+									<p-skeleton shape="circle" size="1.75rem" />
+									<p-skeleton shape="circle" size="1.75rem" />
+								</div>
+							</div>
+							<!-- Строки предложений скелетон -->
+							@for (r of [1, 2]; track r) {
+								<div class="flex items-center w-full gap-2 px-0 py-1 md:gap-4 md:px-4">
+									<div class="hidden md:block w-10 shrink-0"></div>
+									<div class="flex flex-col gap-0.5 flex-1 min-w-0 md:contents md:flex-initial">
+										<p-skeleton width="100%" height="0.875rem" class="md:flex-[0_0_14%]" />
+										<p-skeleton width="100%" height="0.75rem" class="max-md:hidden" />
+										<div class="flex items-center justify-start md:justify-end shrink-0 w-full md:w-[6rem]">
+											<p-skeleton width="100%" height="1.5rem" borderRadius="0.5rem" />
+										</div>
+									</div>
+									<div class="flex flex-1 min-w-0 items-center justify-end shrink-0 md:flex-none md:w-[5.5rem]">
+										<p-skeleton width="100%" height="0.875rem" />
+									</div>
+									<div class="flex flex-1 min-w-0 items-center justify-end shrink-0 md:flex-none md:w-[8rem]">
+										<p-skeleton width="100%" height="2rem" borderRadius="0.375rem" />
+									</div>
+								</div>
+							}
+						</div>
+					}
+				</div>
 			} @else if (filteredOffers().length === 0) {
 				@if (offers().length > 0 && (filterOnlyInStock() || hasActiveBrandFilter())) {
 					<!-- Все скрыты — блок покажем внизу (hasOffersHiddenByFilters) -->

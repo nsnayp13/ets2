@@ -12,25 +12,21 @@ type Story = StoryObj<SearchInputComponent>;
 
 export const Primary: Story = {
 	args: {
-		size: 'medium',
+		size: 'md',
 		disabled: false,
 		value: '',
 		clear: false,
 		placeholder: 'Поиск',
-		searchType: 'user',
-		onlyActive: false,
 	},
 };
 
 export const Heading: Story = {
 	args: {
-		size: 'medium',
+		size: 'md',
 		disabled: false,
 		value: '',
 		clear: false,
 		placeholder: 'Поиск',
-		searchType: 'user',
-		onlyActive: false,
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

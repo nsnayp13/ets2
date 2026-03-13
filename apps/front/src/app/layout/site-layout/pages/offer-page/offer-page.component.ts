@@ -80,15 +80,11 @@ import '@fancyapps/ui/dist/fancybox/fancybox.css';
 					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
 						<!-- Заголовок товара в стиле «Комплекты» -->
 						<div class="min-w-0">
-							<h3 class="text-2xl font-black tracking-tight text-[#22262d] truncate">
-								{{ store.product()?.brand }} {{ store.product()?.oem }}
+							<h3 class="text-xl font-black tracking-tight text-[#22262d] ">
+								{{ store.product()?.brand }} {{ store.product()?.oem }} {{store.product()?.name}}
 							</h3>
 							<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
-							@if (store.product()?.name) {
-								<span class="text-xs text-gray-400 truncate mt-0.5 block mb-4">{{ store.product()?.name }}</span>
-							} @else {
-								<div class="mb-4"></div>
-							}
+							
 						</div>
 						@if (store.images().length > 0) {
 							<div class="flex flex-col gap-2"> 

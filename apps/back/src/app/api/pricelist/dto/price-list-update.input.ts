@@ -103,6 +103,12 @@ export class PriceListUpdateInput implements PriceListUpdateType {
 	@IsBoolean()
 	autoLoadingEnabled?: boolean;
 
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	uploadMapping?: number[];
+
 	@Field(() => String, { nullable: true })
 	@IsOptional()
 	@IsString()

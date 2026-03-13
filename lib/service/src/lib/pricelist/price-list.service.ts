@@ -83,6 +83,7 @@ export class PriceListService {
 			autoLoadingFormulas: dto.autoLoadingFormulas,
 			autoLoadingEmail: dto.autoLoadingEmail,
 			autoLoadingEnabled: dto.autoLoadingEnabled,
+			uploadMapping: dto.uploadMapping,
 			contractor: contractor,
 		});
 
@@ -217,6 +218,9 @@ export class PriceListService {
 		}
 		if (dto.autoLoadingEnabled !== undefined) {
 			priceList.autoLoadingEnabled = dto.autoLoadingEnabled;
+		}
+		if (dto.uploadMapping !== undefined) {
+			priceList.uploadMapping = dto.uploadMapping;
 		}
 
 		// Обновляем партнера, если передан

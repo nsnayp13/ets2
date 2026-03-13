@@ -125,6 +125,9 @@ export class PriceListEntity {
 	@Property({ columnType: 'boolean', nullable: true, default: false })
 	autoLoadingEnabled?: boolean;
 
+	@Property({ columnType: 'int2[]', nullable: true, fieldName: 'upload_mapping' })
+	uploadMapping?: number[];
+
 	@OneToMany(() => PriceListUploadEntity, priceListUpload => priceListUpload.pricelist)
 	priceListUploads?: PriceListUploadEntity[];
 

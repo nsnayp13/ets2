@@ -11,8 +11,6 @@ import { AddToBasketButtonComponent } from '../../../components/add-to-basket-bu
 import { Fancybox } from '@fancyapps/ui';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
-export type OfferViewMode = 'list' | 'groupedByBrand';
-
 /** Группа офферов по productId (один товар = бренд + артикул). */
 export interface BrandGroup {
 	productId: number;
@@ -40,7 +38,7 @@ export interface ProductImageThumb {
  * переданные offers, заголовок и опциональную кнопку «Назад».
  * Родитель прокидывает headerTitle и showBackButton; при клике «Назад» эмитится back.
  * Фильтр «только в наличии» оставляет офферы с delivery.srok === 0.
- * Вид: список или сгруппированный по бренду (логика группировки как в offers-list).
+ * Офферы отображаются сгруппированными по бренду (логика группировки как в offers-list).
  */
 @Component({
 	selector: 'ets-offer-offers-panel',
@@ -82,7 +80,7 @@ export interface ProductImageThumb {
 							class="p-button-secondary p-button-sm"
 							(click)="back.emit()"
 						>
-							Назад
+							
 						</button>
 					}
 					<div class="flex flex-col min-w-0">
@@ -104,95 +102,14 @@ export interface ProductImageThumb {
 						></p-toggleSwitch>
 						<span class="text-sm whitespace-nowrap">Только в наличии</span>
 					</label>
-					<p-selectButton
-						[options]="viewModeOptions"
-						[(ngModel)]="viewModeValue"
-						(ngModelChange)="onViewModeChange($event)"
-						optionLabel="label"
-						optionValue="value"
-					/>
 				</div>
 			</div>
 
-			<!-- Таблица offers (плоский список или по группам брендов) -->
+			<!-- Таблица offers по группам брендов -->
 			@if (offersLoading()) {
 				<p class="text-gray-500 text-sm">Загрузка предложений...</p>
 			} @else if (filteredOffers().length === 0) {
 				<p class="text-gray-400 text-sm">Нет предложений</p>
-			} @else if (viewMode() === 'list') {
-				<div class="flex flex-col">
-					@for (offer of filteredOffers(); track offer.id) {
-						<div class="flex items-center w-full gap-4 py-3">
-							<div class="flex items-center gap-3 min-w-0 flex-[0_0_38%] shrink-0">
-								<img
-									[src]="
-										'https://old.etsgroup.ru/img_serv/brands/' +
-										offer.brand +
-										'.png'
-									"
-									[alt]="offer.brand"
-									class="w-[30px] h-[30px] shrink-0 grayscale opacity-80 object-contain"
-								/>
-								<div class="flex flex-col min-w-0">
-									<span class="text-sm truncate">
-										{{ offer.brand }}
-										<span class="font-semibold">{{ offer.oem }}</span>
-									</span>
-									<span class="text-xs text-gray-500 truncate">
-										{{ offer.name }}
-									</span>
-									@if (offer.weight) {
-										<span class="text-xs text-gray-400 max-md:hidden">
-											Вес: {{ offer.weight }}
-										</span>
-									}
-								</div>
-							</div>
-							<div class="flex items-center gap-3 flex-[0_0_18%] shrink-0 text-xs">
-								<span class="text-gray-500 truncate">
-									{{ offer.pricelist.shortName }}
-								</span>
-							</div>
-							<div
-								class="flex items-center gap-4 text-xs text-gray-500 min-w-0 flex-[1_1_0]"
-							>
-								<span>Остаток: {{ offer.rest }}</span>
-							</div>
-							<div
-								class="flex items-center justify-end shrink-0 w-[5.5rem] text-right"
-							>
-								@if (offer.prices.specialPrice) {
-									<span
-										class="text-orange-600 font-medium whitespace-nowrap font-onest"
-									>
-										{{ offer.prices.specialPrice | number: '1.0-0' : 'ru-RU' }}
-										₽
-									</span>
-								} @else {
-									<span class="whitespace-nowrap font-onest">
-										{{ offer.prices.price | number: '1.0-0' : 'ru-RU' }} ₽
-									</span>
-								}
-							</div>
-							<div class="flex items-center justify-end shrink-0 w-[6rem]">
-								<ng-container
-									[ngTemplateOutlet]="deliveryToggle"
-									[ngTemplateOutletContext]="{ $implicit: offer, grouped: false }"
-								></ng-container>
-							</div>
-							<div class="flex items-center justify-end shrink-0 w-[8rem]">
-								<app-add-to-basket-button
-									[isInCart]="!!offer.basketItem"
-									[quantityInCart]="offer.basketItem?.quantity ?? 0"
-									[multiplicity]="offer.multyQty ?? 1"
-									[rest]="offer.rest"
-									(addToBasket)="handleAddToBasket(offer, $event)"
-									(removeFromBasket)="handleRemoveFromBasket(offer)"
-								/>
-							</div>
-						</div>
-					}
-				</div>
 			} @else {
 				<div class="flex flex-col gap-0">
 					@for (item of groupsWithVisible(); track item.index) {
@@ -227,6 +144,16 @@ export interface ProductImageThumb {
 								<div
 									class="flex items-center gap-1.5 shrink-0 flex-wrap max-md:ml-auto"
 								>
+									@if (item.group.brand === 'WIRKSAM') {
+										<button
+											pButton
+											type="button"
+											icon="pi pi-gift"
+											pTooltip="Акция WIRKSAM. При единовременном заказе продукции бренда WIRKSAM можно получить подарок."
+											class="p-button-rounded p-button-danger p-button-outlined p-button-sm shrink-0"
+										>
+										</button>
+									}
 									@if (getImagesForGroup(item.group.productId).length > 0) {
 										<button
 											pButton
@@ -236,7 +163,6 @@ export interface ProductImageThumb {
 											(click)="openProductGallery(getImagesForGroup(item.group.productId))"
 											class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 										>
-											
 										</button>
 									}
 									@if (isGroupInCatalogs(item.group)) {
@@ -382,7 +308,7 @@ export interface ProductImageThumb {
 								>
 									<button
 										type="button"
-										class="text-black bg-white text-sm px-1 rounded text-ets-red hover:underline cursor-pointer"
+										class="bg-white text-sm px-1 rounded text-[#e30613] hover:underline cursor-pointer"
 										(click)="toggleGroupExpanded(item.index)"
 									>
 										{{
@@ -477,7 +403,8 @@ export class OfferOffersPanelComponent {
 	readonly filterOnlyInStock = input<boolean>(false);
 	/** Текущее значение фильтра для фильтрации и отображения; синхронизируется с input и обновляется сразу при переключении. */
 	readonly onlyInStockFilter = signal(false);
-	readonly viewMode = signal<OfferViewMode>('groupedByBrand');
+	/** Всегда «по бренду»; оставлен для совместимости со скомпилированным шаблоном (переключатель вида убран). */
+	readonly viewMode = signal<'groupedByBrand'>('groupedByBrand');
 	/** Развёрнутые группы по индексу: expandedByIndex[i] === true — группа i развёрнута. */
 	readonly expandedByIndex = signal<boolean[]>([]);
 	/** Выбор доставки по offerId: true = авиа, false = авто. По умолчанию авто. */
@@ -485,8 +412,6 @@ export class OfferOffersPanelComponent {
 
 	/** Для двустороннего связывания с p-toggleSwitch (нужна мутабельная переменная). */
 	onlyInStockValue = false;
-	/** Для p-selectButton. */
-	viewModeValue: OfferViewMode = 'groupedByBrand';
 
 	constructor() {
 		// Синхронизация с input (родитель прислал значение, в т.ч. восстановленное из localStorage).
@@ -498,11 +423,6 @@ export class OfferOffersPanelComponent {
 			this.onlyInStockValue = this.onlyInStockFilter();
 		});
 	}
-
-	readonly viewModeOptions: { label: string; value: OfferViewMode }[] = [
-		{ label: 'Список', value: 'list' },
-		{ label: 'По бренду', value: 'groupedByBrand' },
-	];
 
 	/** Отфильтрованные офферы: при «только в наличии» — только с delivery.srok === 0. Используем input напрямую, чтобы фильтр работал сразу при значении из localStorage. */
 	readonly filteredOffers = computed(() => {
@@ -626,10 +546,6 @@ export class OfferOffersPanelComponent {
 		event?.preventDefault();
 		this.onlyInStockFilter.set(false);
 		this.onlyInStockChange.emit(false);
-	}
-
-	onViewModeChange(value: OfferViewMode): void {
-		this.viewMode.set(value);
 	}
 
 	/** Есть ли у группы товар в каталогах (по любому офферу группы). */

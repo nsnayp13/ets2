@@ -92,6 +92,12 @@ export class PricelistCreateInput implements PriceListCreateType {
 	@IsBoolean()
 	autoLoadingEnabled?: boolean;
 
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	uploadMapping?: number[];
+
 	@Field(() => String, { nullable: true })
 	@IsOptional()
 	@IsString()

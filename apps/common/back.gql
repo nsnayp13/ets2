@@ -2239,6 +2239,7 @@ type PriceListOutput {
   type: PriceTypeOutput
   typeId: Int
   updateDays: Int
+  uploadMapping: [Int!]
   uploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]
 }
 
@@ -2264,6 +2265,7 @@ input PriceListUpdateInput {
   trusted: Boolean
   typeId: Int
   updateDays: Int
+  uploadMapping: [Int!]
 }
 
 input PriceListUploadFilterInput {
@@ -2316,6 +2318,7 @@ input PricelistCreateInput {
   trusted: Boolean
   typeId: Int!
   updateDays: Int
+  uploadMapping: [Int!]
 }
 
 type ProductBase {

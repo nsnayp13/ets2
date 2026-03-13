@@ -136,6 +136,11 @@ export class PricelistBackendService {
 			auto_loading_formulas: backend.autoLoadingFormulas || null,
 			auto_loading_email: backend.autoLoadingEmail || null,
 			auto_loading_enabled: backend.autoLoadingEnabled || null,
+			upload_mapping_art: backend.uploadMapping?.[0] ?? 1,
+			upload_mapping_brand: backend.uploadMapping?.[1] ?? 2,
+			upload_mapping_name: backend.uploadMapping?.[2] ?? 3,
+			upload_mapping_price: backend.uploadMapping?.[3] ?? 4,
+			upload_mapping_qty: backend.uploadMapping?.[4] ?? 5,
 			onecId: backend.onecId || null,
 			contractor_id:
 				'contractorId' in backend
@@ -180,6 +185,13 @@ export class PricelistBackendService {
 			autoLoadingEmail: form.auto_loading_email || undefined,
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+			uploadMapping: [
+				form.upload_mapping_art ?? 1,
+				form.upload_mapping_brand ?? 2,
+				form.upload_mapping_name ?? 3,
+				form.upload_mapping_price ?? 4,
+				form.upload_mapping_qty ?? 5,
+			],
 			onecId: form.onecId || undefined,
 			contractorId: toInt(form.contractor_id),
 		} as PricelistCreateInput;
@@ -222,6 +234,13 @@ export class PricelistBackendService {
 			autoLoadingEmail: form.auto_loading_email || undefined,
 			autoLoadingEnabled:
 				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+			uploadMapping: [
+				form.upload_mapping_art ?? 1,
+				form.upload_mapping_brand ?? 2,
+				form.upload_mapping_name ?? 3,
+				form.upload_mapping_price ?? 4,
+				form.upload_mapping_qty ?? 5,
+			],
 			onecId: form.onecId || undefined,
 			contractorId: toInt(form.contractor_id),
 		} as PriceListUpdateInput;

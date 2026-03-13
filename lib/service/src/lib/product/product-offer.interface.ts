@@ -10,6 +10,8 @@ export interface ProductOfferInterface {
 		id: number;
 		oem: string;
 		brand: string;
+		name?: string;
+		groupId?: number | null;
 	};
 	offers: OfferCalculatedInterface[];
 	images: {

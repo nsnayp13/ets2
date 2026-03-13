@@ -13,66 +13,110 @@ import { ButtonModule } from 'primeng/button';
   standalone: true,
   imports: [CommonModule, FormsModule, ButtonModule],
   template: `
-    @if (isInCart()) {
-      <!-- В корзине: кнопка на всё место, клик = удалить -->
-
- <!-- Не в корзине: input + кнопка «в корзину» -->
- <div
-        class="flex items-center justify-between w-[76px]  p-0.5 rounded-lg overflow-hidden transition-all duration-200 bg-ets-red" 
-
-        (click)="removeFromBasket.emit()"
+    <div
+      class="add-to-basket-toggle"
+      [class.bg-ets-red]="isInCart()"
+      [class.opacity-70]="disabled() && !isInCart()"
+      [class.cursor-not-allowed]="disabled() && !isInCart()"
+      (click)="isInCart() && removeFromBasket.emit()"
+    >
+      <input
+        type="number"
+        class="basket-qty-input"
+        [class.basket-qty-input--in-cart]="isInCart()"
+        [style.background]="isInCart() ? 'transparent' : ''"
+        [min]="minQuantity()"
+        [max]="maxQuantity()"
+        [step]="multiplicity()"
+        [(ngModel)]="inputQuantity"
+        (ngModelChange)="onQuantityChange($event)"
+        [disabled]="isInCart()"
+        (click)="$event.stopPropagation()"
+      />
+      <span
+        class="add-to-basket-icon"
+        [class.add-to-basket-icon--in-cart]="isInCart()"
+        (click)="onIconClick($event)"
       >
-        <input
-        disabled
-          type="number"
-          class="basket-qty-input w-10 h-7 px-1 text-[0.8125rem] text-center border-0 rounded-lg bg-ets-gray-500 text-black focus:outline-none"
-          [(ngModel)]="inputQuantity"
-  
-        
-        />
-     
-        <i class="pi pi-times  px-2 text-white"  style='font-size:14px'></i>
-      </div>
-
-      <!-- <button
-        type="button"
-        class="inline-flex items-center justify-center gap-1.5 w-[76px] h-8 px-2 rounded-lg cursor-pointer transition-all duration-200 text-ets-red bg-ets-dark-gray"
-        (click)="removeFromBasket.emit()"
-      >
-        <span class="text-sm">{{ quantityInCart() }}</span>
-        <i class="pi pi-times " style='font-size:14px'></i>
-      </button> -->
-    } @else {
-      <!-- Не в корзине: input + кнопка «в корзину» -->
-      <div
-        class="flex items-center justify-between w-[76px]  p-0.5 rounded-lg overflow-hidden transition-all duration-200  p-button-secondary" 
-        [class.opacity-70]="disabled()"
-        [class.cursor-not-allowed]="disabled()"
-      >
-        <input
-          type="number"
-          class="basket-qty-input w-10 h-7 px-1 text-[0.8125rem] text-center border-0 rounded-lg bg-white text-black focus:outline-none"
-          [min]="minQuantity()"
-          [max]="maxQuantity()"
-          [step]="multiplicity()"
-          [(ngModel)]="inputQuantity"
-          (ngModelChange)="onQuantityChange($event)"
-          (click)="$event.stopPropagation()"
-        />
-     
-        <i class="pi pi-shopping-cart  px-2 text-ets-red"  style='font-size:14px' (click)="onAddClick(); $event.stopPropagation()"></i>
-      </div>
-    }
+        <i [class]="isInCart() ? 'pi pi-times' : 'pi pi-shopping-cart'"></i>
+      </span>
+    </div>
   `,
   styles: [
     `
+      .add-to-basket-toggle {
+        height: 34px;
+        position: relative;
+        background-color: #e5eaf1;
+        border-radius: 20px;
+        width: 65px;
+        padding: 4px;
+        transition: background-color 0.2s ease;
+      }
+      .add-to-basket-toggle.bg-ets-red {
+        background-color: #ccd4e1;
+      }
       .basket-qty-input {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        left: 36px;
+        width: calc(100% - 40px);
+        height: 28px;
+        padding: 0;
+        margin: 0;
+        font-size: 0.8125rem;
+        text-align: center;
+        border: 0;
+        border-radius: 16px;
+        color: #000;
         -moz-appearance: textfield;
+        transition: left 0.25s ease;
+        z-index: 100;
+      }
+      .basket-qty-input--in-cart {
+        left: 4px;
+      }
+      .basket-qty-input:focus {
+        outline: none;
       }
       .basket-qty-input::-webkit-outer-spin-button,
       .basket-qty-input::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
+      }
+      .add-to-basket-icon {
+        position: absolute;
+        top: 50%;
+        left: 4px;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        min-height: 28px;
+        border-radius: 50%;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #22262d;
+        cursor: pointer;
+        transition: left 0.25s ease, background 0.25s ease;
+      }
+      .add-to-basket-icon--in-cart {
+        /* Числовой left чтобы transition работал (auto не анимируется) */
+        left: calc(100% - 4px - 28px);
+        background: red;
+      }
+      .add-to-basket-icon .pi {
+        font-size: 14px;
+      }
+      .add-to-basket-icon:not(.add-to-basket-icon--in-cart) .pi {
+        color: #fff;
+      }
+      .add-to-basket-icon--in-cart .pi {
+        color: #fff;
       }
     `,
   ],
@@ -148,5 +192,14 @@ export class AddToBasketButtonComponent {
     const qty = this.normalizeQuantity(this.inputQuantity);
     this.inputQuantity = qty;
     this.addToBasket.emit(qty);
+  }
+
+  onIconClick($event: Event): void {
+    $event.stopPropagation();
+    if (this.isInCart()) {
+      this.removeFromBasket.emit();
+    } else {
+      this.onAddClick();
+    }
   }
 }

@@ -249,7 +249,30 @@ export class FileProcessingService {
 			let chatgptPrompt: string | null = null;
 			let chatgptAttempts = 0;
 
-			if (headerCells.length === 5) {
+			// Если в прайслисте задан маппинг колонок (номера с 1) — используем его
+			const mapping = uploadEntity.pricelist?.uploadMapping;
+			const hasValidMapping =
+				mapping &&
+				Array.isArray(mapping) &&
+				mapping.length >= 5 &&
+				mapping.every(
+					(v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 1,
+				);
+
+			if (hasValidMapping) {
+				// В форме номера колонок заданы с 1, в коде индексы с 0
+				indexes = {
+					article: (mapping[0] as number) - 1,
+					brand: (mapping[1] as number) - 1,
+					name: (mapping[2] as number) - 1,
+					price: (mapping[3] as number) - 1,
+					qty: (mapping[4] as number) - 1,
+				};
+				this.logger.log(
+					`Using pricelist uploadMapping for ${finalName}: ` +
+						`article=${indexes.article}, brand=${indexes.brand}, name=${indexes.name}, qty=${indexes.qty}, price=${indexes.price}`,
+				);
+			} else if (headerCells.length === 5) {
 				const headerMap = new Map<string, number>();
 				for (let i = 0; i < headerCells.length; i += 1) headerMap.set(headerCells[i], i);
 				const headerAliases: Record<keyof ColumnIndexes, readonly string[]> = {

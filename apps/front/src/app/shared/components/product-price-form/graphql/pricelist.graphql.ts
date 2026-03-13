@@ -23,6 +23,7 @@ export const GET_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			uploadMapping
 			onecId
 			contractorId
 			contractor {
@@ -62,6 +63,7 @@ export const GET_PRICELISTS = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			uploadMapping
 			onecId
 			contractorId
 			contractor {
@@ -108,6 +110,7 @@ export const CREATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			uploadMapping
 			onecId
 			contractorId
 			contractor {
@@ -143,6 +146,7 @@ export const UPDATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			uploadMapping
 			onecId
 			contractorId
 			contractor {

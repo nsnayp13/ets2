@@ -20,6 +20,16 @@ export interface ProductPriceFormData {
 	auto_loading_formulas: string[] | null;
 	auto_loading_email: string | null;
 	auto_loading_enabled: boolean | null;
+	/** Номер колонки в файле: Артикул (по умолчанию 1) */
+	upload_mapping_art?: number;
+	/** Номер колонки в файле: Бренд (по умолчанию 2) */
+	upload_mapping_brand?: number;
+	/** Номер колонки в файле: Наименование (по умолчанию 3) */
+	upload_mapping_name?: number;
+	/** Номер колонки в файле: Цена (по умолчанию 4) */
+	upload_mapping_price?: number;
+	/** Номер колонки в файле: Количество (по умолчанию 5) */
+	upload_mapping_qty?: number;
 	onecId: string | null;
 	contractor_id: number | null;
 }

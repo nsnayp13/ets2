@@ -604,6 +604,36 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		placeholder: 'Включить автоматическую загрузку',
 		required: false,
 	}),
+	upload_mapping_art: createNumberField('Маппинг: Артикул (№ колонки)', {
+		placeholder: '1',
+		required: false,
+		min: 0,
+		defaultValue: 1,
+	}),
+	upload_mapping_brand: createNumberField('Маппинг: Бренд (№ колонки)', {
+		placeholder: '2',
+		required: false,
+		min: 0,
+		defaultValue: 2,
+	}),
+	upload_mapping_name: createNumberField('Маппинг: Наименование (№ колонки)', {
+		placeholder: '3',
+		required: false,
+		min: 0,
+		defaultValue: 3,
+	}),
+	upload_mapping_price: createNumberField('Маппинг: Цена (№ колонки)', {
+		placeholder: '4',
+		required: false,
+		min: 0,
+		defaultValue: 4,
+	}),
+	upload_mapping_qty: createNumberField('Маппинг: Количество (№ колонки)', {
+		placeholder: '5',
+		required: false,
+		min: 0,
+		defaultValue: 5,
+	}),
 	onecId: createStringField('ID 1С', {
 		placeholder: 'ID документа в 1С',
 		required: false,

@@ -30,6 +30,7 @@ export type PriceListFields = {
 	autoLoadingFormulas: string[];
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;
+	uploadMapping?: number[] | null;
 	onecId: string | null;
 	contractorId?: number | null;
 	contractor?: ContractorFields;

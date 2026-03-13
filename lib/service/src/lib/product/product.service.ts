@@ -259,6 +259,8 @@ export class ProductService {
 				id: product.id,
 				oem: product.oem,
 				brand: product.brand.code,
+				name: product.name,
+				groupId: product.groupId ?? undefined,
 			},
 			offers,
 			images: imageEntities.map(image => ({

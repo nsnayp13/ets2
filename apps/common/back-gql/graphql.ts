@@ -2625,6 +2625,7 @@ export type PriceListOutput = {
   type?: Maybe<PriceTypeOutput>;
   typeId?: Maybe<Scalars['Int']['output']>;
   updateDays?: Maybe<Scalars['Int']['output']>;
+  uploadMapping?: Maybe<Array<Scalars['Int']['output']>>;
   uploads?: Maybe<Array<PriceListUploadOutput>>;
 };
 
@@ -2660,6 +2661,7 @@ export type PriceListUpdateInput = {
   trusted?: InputMaybe<Scalars['Boolean']['input']>;
   typeId?: InputMaybe<Scalars['Int']['input']>;
   updateDays?: InputMaybe<Scalars['Int']['input']>;
+  uploadMapping?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 export type PriceListUploadFilterInput = {
@@ -2714,6 +2716,7 @@ export type PricelistCreateInput = {
   trusted?: InputMaybe<Scalars['Boolean']['input']>;
   typeId: Scalars['Int']['input'];
   updateDays?: InputMaybe<Scalars['Int']['input']>;
+  uploadMapping?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 export type ProductBase = {

@@ -248,6 +248,39 @@ type Any = any;
 													"
 												></ng-container>
 											</div>
+											<div class="font-semibold mt-2 mb-1">Маппинг колонок при загрузке прайса</div>
+											<div class="flex flex-wrap gap-2">
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'upload_mapping_art' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'upload_mapping_brand' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'upload_mapping_name' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'upload_mapping_price' }
+													"
+												></ng-container>
+												<ng-container
+													*ngTemplateOutlet="
+														template;
+														context: { $implicit: 'upload_mapping_qty' }
+													"
+												></ng-container>
+											</div>
 										</p-accordion-content>
 									</p-accordion-panel>
 

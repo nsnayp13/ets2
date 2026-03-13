@@ -73,6 +73,9 @@ export class PriceListOutput {
 	@Field(() => Boolean, { nullable: true })
 	autoLoadingEnabled?: boolean;
 
+	@Field(() => [Int], { nullable: true })
+	uploadMapping?: number[];
+
 	@Field(() => String, { nullable: true })
 	onecId?: string;
 

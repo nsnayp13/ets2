@@ -1,17 +1,40 @@
 /**
  * Цвета (Design Tokens)
  *
- * Цвета кнопок — с префиксом nx (только для кнопок): nx-primary, nx-secondary, …
- * Tailwind строит классы: bg-nx-primary, hover:bg-ets-primary-hover и т.д.
- *
- * Остальные цвета — без префикса (primary-light, accent, gray для дропдаунов, инпутов и т.д.).
+ * Префикс ets. Tailwind строит классы: bg-ets-accent, text-ets-heading и т.д.
  */
- @theme {
-	/* ========== Цвета кнопок (префикс ets) ========== */
+@theme {
+	/* ─── Бренд (главная, CTA, заголовки) ───────────────────────────── */
+	--color-ets-accent: #e30613;
+	--color-ets-accent-hover: #c80511;
+
+	--color-ets-dark: #1a1e24;
+	--color-ets-dark-hover: #15181d;
+
+	--color-ets-heading: #22262d;
+
+	/* ─── Нейтральные / UI (кнопки secondary, фоны, бордеры) ───────── */
 	--color-ets-primary: #413d3d;
-	--color-ets-red:#af1917;
-	--color-ets-gray: #cbd5e1; 
-	--color-ets-gray-500:#f6f6f6;
-	--color-ets-dark-gray:#cbd5e1; 
-	
+	--color-ets-primary-hover: #353232;
+	--color-ets-primary-active: #2a2727;
+
+	--color-ets-gray: #cbd5e1;
+	--color-ets-gray-hover: #b0b8c4;
+	--color-ets-gray-active: #94a3b8;
+	--color-ets-gray-500: #f6f6f6;
+	--color-ets-dark-gray: #94a3b8;
+
+	/* ─── Семантика (danger, success, warning, info) ─────────────────── */
+	--color-ets-red: #af1917;
+	--color-ets-red-hover: #961412;
+	--color-ets-red-active: #7d100e;
+
+	--color-ets-success: #22c55e;
+	--color-ets-success-hover: #16a34a;
+
+	--color-ets-warning: #eab308;
+	--color-ets-warning-hover: #ca8a04;
+
+	--color-ets-info: #3b82f6;
+	--color-ets-info-hover: #2563eb;
 } 

@@ -6,11 +6,27 @@
 		'btn-lg': size === 'lg',
 		'btn-primary': type === 'primary',
 		'btn-secondary': type === 'secondary',
+		'btn-outline': type === 'outline',
+		'btn-outline-danger': type === 'outline-danger',
 		'btn-danger': type === 'danger',
+		'btn-success': type === 'success',
+		'btn-warning': type === 'warning',
+		'btn-info': type === 'info',
+		'btn-active': active,
 		'opacity-50 cursor-not-allowed': disabled,
 	}"
 	(click)="handleClick()"
 	[disabled]="disabled"
 >
-	<ng-content></ng-content>
+	@if (iconLeft ?? (iconPosition === 'left' ? icon : null); as leftIcon) {
+		<i [class]="leftIcon" class="btn-icon btn-icon-left"></i>
+	}
+	@if (label) {
+		{{ label }}
+	} @else {
+		<ng-content></ng-content>
+	}
+	@if (iconRight ?? (iconPosition === 'right' ? icon : null); as rightIcon) {
+		<i [class]="rightIcon" class="btn-icon btn-icon-right"></i>
+	}
 </button>

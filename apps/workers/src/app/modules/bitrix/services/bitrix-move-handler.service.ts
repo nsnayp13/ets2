@@ -209,9 +209,8 @@ export class BitrixMoveHandlerService {
 			UF_CRM_1771571758541: info.warehouseSource ?? '',
 			UF_CRM_1771571770026: info.warehouseTarget ?? '',
 			UF_CRM_1771571794471: move.mark_del === true,
-			...(move.days_overdue != null && move.days_overdue !== 0 && {
-				UF_CRM_1772706649070: move.days_overdue,
-			}),
+			UF_CRM_1772706649070:
+				move.days_overdue != null && move.days_overdue !== 0 ? move.days_overdue : null,
 			...(move.deadline && { CLOSEDATE: move.deadline }),
 			...(move.description != null && move.description !== '' && { COMMENTS: move.description }),
 			...(move.date_plan_deal_end != null && {

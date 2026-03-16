@@ -6,6 +6,9 @@ import type { DashOraProductMoveInfo } from '@ets/service';
 import { DashOraProductMoveEntity, UserEntity, BitrixService } from '@ets/service';
 import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config';
 
+/** Размер батча для Bitrix24 (ограничение API) — по аналогии с воронками 12/16 */
+const BATCH_LIMIT = 50;
+
 /** Маппинг status.id (dash_ora_product_move_status) → стадия Bitrix воронки MOVES (24) */
 const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
 	1: 'C24:NEW', // Заявка на перемещение
@@ -64,28 +67,108 @@ export class BitrixMoveHandlerService {
 
 			const moves = await qb.getResultList();
 
-			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 100)`);
+			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 50)`);
 
-			let totalProcessed = 0;
+			const movesWithInfo = moves.filter((m): m is typeof m & { info: NonNullable<typeof m.info> } => !!m.info);
+			const skipped = moves.length - movesWithInfo.length;
+			if (skipped > 0) {
+				await job.log(`[ПРОПУСК] Записей без info: ${skipped}`);
+			}
+
+			const responsibleIds = [...new Set(movesWithInfo.map(m => m.info.responsibleId))];
+			const users = await this.em.find(UserEntity, { id: { $in: responsibleIds } });
+			const assignedByIdMap = new Map<number, number | string>(
+				users.map(u => [u.id, u.bitrixId ?? this.DEFAULT_ASSIGNED_BY_ID]),
+			);
+
+			const toUpdate = movesWithInfo.filter(m => m.bitrix?.dealId);
+			const toCreate = movesWithInfo.filter(m => !m.bitrix?.dealId);
+
+			await job.log(
+				`[БАТЧ] К обновлению: ${toUpdate.length}, к созданию: ${toCreate.length}`,
+			);
+
 			let totalCreated = 0;
 			let totalUpdated = 0;
 
-			for (const move of moves) {
-				try {
-					const result = await this.processMove(move, job);
-					totalProcessed++;
-					if (result.created) totalCreated++;
-					else if (result.updated) totalUpdated++;
-				} catch (error) {
-					this.logger.error(
-						`Ошибка обработки перемещения document_id=${move.documentId}:`,
-						error,
-					);
+			// Обновление сделок батчами по 50 (как в воронках 12/16)
+			for (let i = 0; i < toUpdate.length; i += BATCH_LIMIT) {
+				const batch = toUpdate.slice(i, i + BATCH_LIMIT);
+				const dealsToUpdate = batch.map(move => {
+					const assignedById =
+						assignedByIdMap.get(move.info.responsibleId) ?? this.DEFAULT_ASSIGNED_BY_ID;
+					return {
+						id: move.bitrix!.dealId,
+						fields: this.buildUpdateFields(move, assignedById),
+					};
+				});
+
+				const batchResult = await this.bitrixService.updateDealsBatch(dealsToUpdate);
+
+				const toPersist: DashOraProductMoveEntity[] = [];
+				for (let j = 0; j < batch.length; j++) {
+					const move = batch[j];
+					const success = batchResult.results[j];
+					if (success === true) {
+						move.bitrix = { dealId: move.bitrix!.dealId, dm: move.dm.toISOString() };
+						toPersist.push(move);
+						totalUpdated++;
+					} else {
+						const err = batchResult.errors.get(move.bitrix!.dealId);
+						this.logger.error(
+							`Ошибка обновления сделки ${move.bitrix!.dealId} (document_id=${move.documentId}):`,
+							err,
+						);
+						await job.log(
+							`[ОШИБКА] document_id=${move.documentId}, сделка ${move.bitrix!.dealId}: ${err?.message ?? 'unknown'}`,
+						);
+					}
+				}
+				if (toPersist.length > 0) {
+					await this.em.persistAndFlush(toPersist);
 					await job.log(
-						`[ОШИБКА] document_id=${move.documentId}: ${(error as Error).message}`,
+						`[ОБНОВЛЕНО] Пакет ${Math.floor(i / BATCH_LIMIT) + 1}: ${toPersist.length} сделок`,
 					);
 				}
 			}
+
+			// Создание сделок батчами по 50 (как в воронках 12/16)
+			for (let i = 0; i < toCreate.length; i += BATCH_LIMIT) {
+				const batch = toCreate.slice(i, i + BATCH_LIMIT);
+				const dealsToCreate = batch.map(move => {
+					const assignedById =
+						assignedByIdMap.get(move.info.responsibleId) ?? this.DEFAULT_ASSIGNED_BY_ID;
+					return { fields: this.buildCreateFields(move, assignedById) };
+				});
+
+				const createResults = await this.bitrixService.createDealsBatch(dealsToCreate);
+
+				const toPersist: DashOraProductMoveEntity[] = [];
+				for (let j = 0; j < batch.length; j++) {
+					const move = batch[j];
+					const dealId = createResults[j];
+					if (dealId != null && dealId !== 0 && !Number.isNaN(Number(dealId))) {
+						move.bitrix = { dealId: String(dealId), dm: move.dm.toISOString() };
+						toPersist.push(move);
+						totalCreated++;
+					} else {
+						this.logger.error(
+							`Не удалось создать сделку для document_id=${move.documentId}, результат: ${dealId}`,
+						);
+						await job.log(
+							`[ОШИБКА] Создание сделки document_id=${move.documentId}: результат ${dealId}`,
+						);
+					}
+				}
+				if (toPersist.length > 0) {
+					await this.em.persistAndFlush(toPersist);
+					await job.log(
+						`[СОЗДАНО] Пакет ${Math.floor(i / BATCH_LIMIT) + 1}: ${toPersist.length} сделок`,
+					);
+				}
+			}
+
+			const totalProcessed = totalCreated + totalUpdated;
 
 			await job.log(
 				`[ЗАВЕРШЕНО] Обработано: ${totalProcessed}, создано: ${totalCreated}, обновлено: ${totalUpdated}`,
@@ -106,98 +189,48 @@ export class BitrixMoveHandlerService {
 		}
 	}
 
-	private async processMove(
-		move: DashOraProductMoveEntity,
-		job: Job,
-	): Promise<{ created: boolean; updated: boolean }> {
+	/**
+	 * Поля для обновления сделки воронки 24 (батчинг).
+	 */
+	private buildUpdateFields(
+		move: DashOraProductMoveEntity & { info: NonNullable<DashOraProductMoveEntity['info']> },
+		assignedById: string | number,
+	): Record<string, unknown> {
 		const info = move.info;
-		if (!info) {
-			await job.log(`[ПРОПУСК] document_id=${move.documentId}: нет данных info`);
-			return { created: false, updated: false };
-		}
-
-		const existingDealId = move.bitrix?.dealId;
 		const newStageId = STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
-
-		const user = await this.em.findOne(UserEntity, { id: info.responsibleId });
-		const assignedById = user?.bitrixId ?? this.DEFAULT_ASSIGNED_BY_ID;
-
-		/** В названии сделки — только номер документа */
-		const dealTitle = info.numberDoc;
-		const opportunity = Number(info.sumDoc) || 0;
-
-		/** Все поля воронки 24 для создания/обновления сделки */
 		const funnelFields = this.buildFunnelFields(move, info);
+		return {
+			STAGE_ID: newStageId,
+			OPPORTUNITY: Number(info.sumDoc) || 0,
+			ASSIGNED_BY_ID: assignedById,
+			TITLE: info.numberDoc,
+			...funnelFields,
+		};
+	}
 
-		if (existingDealId) {
-			await job.log(`[ОБНОВЛЕНИЕ] document_id=${move.documentId}, сделка: ${existingDealId}`);
-
-			const updateFields: Record<string, unknown> = {
-				STAGE_ID: newStageId,
-				OPPORTUNITY: opportunity,
-				ASSIGNED_BY_ID: assignedById,
-				TITLE: dealTitle,
-				...funnelFields,
-			};
-
-			try {
-				await this.bitrixService.updateDeal(existingDealId, updateFields);
-
-				move.bitrix = { dealId: existingDealId, dm: move.dm.toISOString() };
-				await this.em.persistAndFlush(move);
-
-				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId}`);
-				return { created: false, updated: true };
-			} catch (error) {
-				this.logger.error(`Ошибка обновления сделки ${existingDealId}:`, error);
-				await job.log(
-					`[ОШИБКА] Не удалось обновить сделку ${existingDealId}: ${(error as Error).message}`,
-				);
-				throw error;
-			}
-		}
-
-		await job.log(
-			`[СОЗДАНИЕ] document_id=${move.documentId}, стадия: ${newStageId}, ответственный: ${assignedById}`,
-		);
-
+	/**
+	 * Поля для создания сделки воронки 24 (батчинг).
+	 */
+	private buildCreateFields(
+		move: DashOraProductMoveEntity & { info: NonNullable<DashOraProductMoveEntity['info']> },
+		assignedById: string | number,
+	): Record<string, unknown> {
+		const info = move.info;
+		const newStageId = STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
+		const funnelFields = this.buildFunnelFields(move, info);
 		const beginDate = info.dateDoc
 			? new Date(info.dateDoc).toISOString().split('T')[0]
 			: new Date().toISOString().split('T')[0];
-
-		const createFields: Record<string, unknown> = {
-			TITLE: dealTitle,
+		return {
+			TITLE: info.numberDoc,
 			CATEGORY_ID: this.FUNNEL_ID,
 			STAGE_ID: newStageId,
-			OPPORTUNITY: opportunity,
+			OPPORTUNITY: Number(info.sumDoc) || 0,
 			ASSIGNED_BY_ID: assignedById,
 			BEGINDATE: beginDate,
 			COMMENTS: `Перемещение товара.\nНомер: ${info.numberDoc}\nОт: ${info.warehouseSource}\nК: ${info.warehouseTarget}`,
 			...funnelFields,
 		};
-
-		try {
-			const createResult = await this.bitrixService.createDeal({
-				fields: createFields,
-			});
-
-			if (!createResult?.result) {
-				throw new Error('Не удалось создать сделку: результат пустой');
-			}
-
-			const dealId = String(createResult.result);
-
-			move.bitrix = { dealId, dm: move.dm.toISOString() };
-			await this.em.persistAndFlush(move);
-
-			await job.log(`[СОЗДАНО] ✓ Сделка ${dealId} для ${info.numberDoc}`);
-			this.logger.log(`Создана сделка ${dealId} для перемещения ${info.numberDoc}`);
-			return { created: true, updated: false };
-		} catch (error) {
-			this.logger.error(`Ошибка создания сделки для document_id=${move.documentId}:`, error);
-			await job.log(`[ОШИБКА] Не удалось создать сделку: ${(error as Error).message}`);
-			throw error;
-		}
 	}
 
 	/** Собирает все поля воронки 24 для отправки в Bitrix (создание/обновление сделки) */

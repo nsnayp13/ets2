@@ -62,12 +62,42 @@ export class AuthStore {
 	// ── Actions ────────────────────────────────────────────
 
 	/**
+	 * Поддержка старого токена из URL (accessTokenOld).
+	 * Если в query есть accessTokenOld — сохраняем в localStorage и убираем из URL.
+	 * Вызывается в начале init(), чтобы при переходе со старой админки токен подхватился.
+	 */
+	private applyAccessTokenOldFromUrl(): void {
+		if (!isPlatformBrowser(this.platformId) || typeof window === 'undefined') {
+			return;
+		}
+		const urlParams = new URLSearchParams(window.location.search);
+		const oldToken = urlParams.get('accessTokenOld');
+		if (!oldToken?.trim()) {
+			return;
+		}
+		try {
+			// Формат как у LocalStorageService.setItem (JSON.stringify), чтобы Apollo authLink и jwt interceptor видели токен
+			localStorage.setItem(ACCESS_TOKEN_KEY, JSON.stringify(oldToken.trim()));
+			urlParams.delete('accessTokenOld');
+			const newSearch = urlParams.toString();
+			const newUrl =
+				window.location.pathname +
+				(newSearch ? '?' + newSearch : '') +
+				window.location.hash;
+			window.history.replaceState({}, '', newUrl);
+		} catch {
+			// Storage может быть недоступен
+		}
+	}
+
+	/**
 	 * Инициализация сессии.
 	 * Идемпотентна — повторные вызовы возвращают тот же промис.
 	 *
-	 * 1. Читает access_token из localStorage
-	 * 2. Если токен есть — делает getProfile через GraphQL
-	 * 3. Сохраняет ProfileModel в signal
+	 * 1. Подменяет токен из URL (accessTokenOld), если есть
+	 * 2. Читает access_token из localStorage
+	 * 3. Если токен есть — делает getProfile через GraphQL
+	 * 4. Сохраняет ProfileModel в signal
 	 */
 	init(): Promise<void> {
 		if (this._initPromise) {
@@ -110,6 +140,7 @@ export class AuthStore {
 
 	private async performInit(): Promise<void> {
 		try {
+			this.applyAccessTokenOldFromUrl();
 			const accessToken = this.getAccessToken();
 
 			if (!accessToken) {

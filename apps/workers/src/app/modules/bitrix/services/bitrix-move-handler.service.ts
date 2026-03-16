@@ -9,6 +9,25 @@ import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config'
 /** Размер батча для Bitrix24 (ограничение API) — по аналогии с воронками 12/16 */
 const BATCH_LIMIT = 50;
 
+/** Форматирует дату для Bitrix: 'YYYY-MM-DD' */
+function formatDateForBitrix(value: Date | string | null | undefined): string | undefined {
+	if (value == null) return undefined;
+	const d = typeof value === 'string' ? new Date(value) : value;
+	// d.setHours(d.getHours() + 3);
+	if (Number.isNaN(d.getTime())) return undefined;
+	return d.toISOString().split('T')[0];
+}
+
+/**
+ * Значение для опционального числового поля в Bitrix.
+ * API игнорирует null — поле не обновляется, остаётся старое значение.
+ * Чтобы очистить поле, передаём пустую строку.
+ */
+function bitrixOptionalNumber(value: number | null | undefined): number | string {
+	if (value == null || value === 0) return '';
+	return value;
+}
+
 /** Маппинг status.id (dash_ora_product_move_status) → стадия Bitrix воронки MOVES (24) */
 const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
 	1: 'C24:NEW', // Заявка на перемещение
@@ -103,7 +122,16 @@ export class BitrixMoveHandlerService {
 					};
 				});
 
+				for (let k = 0; k < dealsToUpdate.length; k++) {
+					await job.log(`[ОТПРАВКА ОБНОВЛЕНИЕ] dealId=${dealsToUpdate[k].id} document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToUpdate[k].fields)}`);
+				}
 				const batchResult = await this.bitrixService.updateDealsBatch(dealsToUpdate);
+				const errorsForLog = Object.fromEntries(
+					[...batchResult.errors.entries()].map(([id, err]) => [id, err?.message ?? String(err)]),
+				);
+				await job.log(
+					`[ОТВЕТ БИТРИКС ОБНОВЛЕНИЕ] results=${JSON.stringify(batchResult.results)} errors=${JSON.stringify(errorsForLog)}`,
+				);
 
 				const toPersist: DashOraProductMoveEntity[] = [];
 				for (let j = 0; j < batch.length; j++) {
@@ -141,7 +169,11 @@ export class BitrixMoveHandlerService {
 					return { fields: this.buildCreateFields(move, assignedById) };
 				});
 
+				for (let k = 0; k < dealsToCreate.length; k++) {
+					await job.log(`[ОТПРАВКА СОЗДАНИЕ] document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToCreate[k].fields)}`);
+				}
 				const createResults = await this.bitrixService.createDealsBatch(dealsToCreate);
+				await job.log(`[ОТВЕТ БИТРИКС СОЗДАНИЕ] result=${JSON.stringify(createResults)}`);
 
 				const toPersist: DashOraProductMoveEntity[] = [];
 				for (let j = 0; j < batch.length; j++) {
@@ -218,9 +250,7 @@ export class BitrixMoveHandlerService {
 		const info = move.info;
 		const newStageId = STATUS_ID_TO_STAGE_MAP[move.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
 		const funnelFields = this.buildFunnelFields(move, info);
-		const beginDate = info.dateDoc
-			? new Date(info.dateDoc).toISOString().split('T')[0]
-			: new Date().toISOString().split('T')[0];
+		const beginDate = formatDateForBitrix(info.dateDoc) ?? formatDateForBitrix(new Date());
 		return {
 			TITLE: info.numberDoc,
 			CATEGORY_ID: this.FUNNEL_ID,
@@ -238,47 +268,27 @@ export class BitrixMoveHandlerService {
 		move: DashOraProductMoveEntity,
 		info: DashOraProductMoveInfo,
 	): Record<string, unknown> {
+		const closedate = formatDateForBitrix(move.deadline);
+		const datePlan = formatDateForBitrix(move.date_plan_deal_end);
+		const dateFact = formatDateForBitrix(move.date_fact_deal_end);
 		const fields: Record<string, unknown> = {
 			UF_CRM_1771571758541: info.warehouseSource ?? '',
 			UF_CRM_1771571770026: info.warehouseTarget ?? '',
 			UF_CRM_1771571794471: move.mark_del === true,
-			UF_CRM_1772706649070:
+			UF_CRM_1772706649070: bitrixOptionalNumber(
 				move.days_overdue != null && move.days_overdue !== 0 ? move.days_overdue : null,
-			...(move.deadline && { CLOSEDATE: move.deadline }),
+			),
+			...(closedate && { CLOSEDATE: closedate }),
 			...(move.description != null && move.description !== '' && { COMMENTS: move.description }),
-			...(move.date_plan_deal_end != null && {
-				UF_CRM_1773139902857: move.date_plan_deal_end,
-			}),
-			...(move.date_fact_deal_end != null && {
-				UF_CRM_1773139933680: move.date_fact_deal_end,
-			}),
-			UF_CRM_1773139957912:
-				move.deviant_days_request != null && move.deviant_days_request !== 0
-					? move.deviant_days_request
-					: null,
-			UF_CRM_1773139975984:
-				move.deviant_days_picking_source != null && move.deviant_days_picking_source !== 0
-					? move.deviant_days_picking_source
-					: null,
-			UF_CRM_1773140045481:
-				move.deviant_days_transit != null && move.deviant_days_transit !== 0
-					? move.deviant_days_transit
-					: null,
-			UF_CRM_1773140065696:
-				move.deviant_days_acceptance_target != null && move.deviant_days_acceptance_target !== 0
-					? move.deviant_days_acceptance_target
-					: null,
-			UF_CRM_1773140107385:
-				move.deviant_days_sending_to_tk != null && move.deviant_days_sending_to_tk !== 0
-					? move.deviant_days_sending_to_tk
-					: null,
-			UF_CRM_1773140126648:
-				move.deviant_days_received_at_warehouse != null &&
-				move.deviant_days_received_at_warehouse !== 0
-					? move.deviant_days_received_at_warehouse
-					: null,
-			UF_CRM_1773140856017:
-				move.deviant_days != null && move.deviant_days !== 0 ? move.deviant_days : null,
+			...(datePlan && { UF_CRM_1773139902857: datePlan }),
+			...(dateFact && { UF_CRM_1773139933680: dateFact }),
+			UF_CRM_1773139957912: bitrixOptionalNumber(move.deviant_days_request),
+			UF_CRM_1773139975984: bitrixOptionalNumber(move.deviant_days_picking_source),
+			UF_CRM_1773140045481: bitrixOptionalNumber(move.deviant_days_transit),
+			UF_CRM_1773140065696: bitrixOptionalNumber(move.deviant_days_acceptance_target),
+			UF_CRM_1773140107385: bitrixOptionalNumber(move.deviant_days_sending_to_tk),
+			UF_CRM_1773140126648: bitrixOptionalNumber(move.deviant_days_received_at_warehouse),
+			UF_CRM_1773140856017: bitrixOptionalNumber(move.deviant_days),
 		};
 		return fields;
 	}

@@ -352,6 +352,7 @@ type Any = any;
 								</div>
 							</p-tabpanel>
 							<p-tabpanel value="1">
+								<!-- Таблица предложений закомментирована
 								<ets-dx-data-grid-extended
 									*ngIf="formData?.id"
 									[showCalendar]="false"
@@ -372,6 +373,7 @@ type Any = any;
 										</p>
 									</div>
 								</div>
+								-->
 							</p-tabpanel>
 							<p-tabpanel value="2">
 								<ng-template #content>3</ng-template>

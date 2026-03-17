@@ -99,9 +99,13 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 
 	/**
 	 * Сцепление для новых клиентов: groupBy [AUTHOR, CLIENT].
+	 * Порог: 5 новых клиентов и 300 тыс. ₽. Сначала участники, прошедшие порог, затем остальные по сумме.
 	 * clientList — для колонки clientLinks: ссылка на компанию + сумма по компании.
 	 */
 	wirksamClutchNewClients: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const MIN_CLIENTS = 5;
+		const MIN_SUM = 300_000;
+
 		const byAuthor = new Map<
 			number,
 			{
@@ -151,7 +155,13 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 					sum: companySum,
 				})),
 		}));
-		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
+		// Сначала прошедшие порог (5 клиентов и 300k), затем остальные; внутри группы — по сумме убывание
+		rows.sort((a, b) => {
+			const passedA = (Number(a.clientCount) >= MIN_CLIENTS && Number(a.sum) >= MIN_SUM) ? 1 : 0;
+			const passedB = (Number(b.clientCount) >= MIN_CLIENTS && Number(b.sum) >= MIN_SUM) ? 1 : 0;
+			if (passedB !== passedA) return passedB - passedA;
+			return Number(b.sum) > Number(a.sum) ? 1 : -1;
+		});
 		return rows;
 	},
 

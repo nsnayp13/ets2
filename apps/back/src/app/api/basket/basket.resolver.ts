@@ -60,6 +60,12 @@ function getAccountIdFromContext(ctx: BasketSubscriptionContext | undefined): nu
 	return Number.isNaN(parsed) ? null : parsed;
 }
 
+/** Приводит значение к Date для корректной сериализации DateTime в GraphQL (scalar ожидает объект Date, не строку). */
+function toDate(value: Date | string | null | undefined): Date | undefined {
+	if (value == null) return undefined;
+	return value instanceof Date ? value : new Date(value);
+}
+
 @Resolver(() => BasketModel)
 @UseGuards(AuthGuard)
 @Roles(Role.MANAGER, Role.CLIENT)
@@ -78,6 +84,7 @@ export class BasketResolver {
 		const baskets = await this.basketService.findAllForAccount(account);
 		return baskets.map(b => ({
 			...b,
+			dc: toDate(b.dc),
 			offers: b.offers.map(mapOfferCalculatedToOutput),
 		}));
 	}
@@ -91,6 +98,7 @@ export class BasketResolver {
 		if (!basket) return null;
 		return {
 			...basket,
+			dc: toDate(basket.dc),
 			offers: basket.offers.map(mapOfferCalculatedToOutput),
 		};
 	}
@@ -105,6 +113,7 @@ export class BasketResolver {
 		const created = await this.basketService.create(account, { title, visible });
 		const basketModel: BasketModel = {
 			...created,
+			dc: toDate(created.dc),
 			offers: created.offers.map(mapOfferCalculatedToOutput),
 		};
 		if (this.pubSub) {

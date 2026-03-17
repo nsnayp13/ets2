@@ -119,7 +119,7 @@ import { Popover } from 'primeng/popover';
 
 				<!-- Корзина и пользователь (правая колонка) -->
 				<div class="flex min-w-0 shrink-0 flex-row items-center justify-end gap-2 md:justify-end">
-					<ets-basket-dropdown *ngIf="isAuthenticated() && hasActiveBasket()" />
+					<ets-basket-dropdown *ngIf="isAuthenticated()" />
 
 					<div class="flex items-center">
 						@if (isAuthenticated()) {

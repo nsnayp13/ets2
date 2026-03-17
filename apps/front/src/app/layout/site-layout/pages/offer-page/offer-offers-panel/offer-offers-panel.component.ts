@@ -21,7 +21,6 @@ import { PrimeTemplate } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { AddToBasketButtonComponent } from '../../../components/add-to-basket-button/add-to-basket-button.component';
 import { Fancybox } from '@fancyapps/ui';
-import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 /** Группа офферов по productId (один товар = бренд + артикул). */
 export interface BrandGroup {

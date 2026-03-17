@@ -23,12 +23,15 @@ import { CardModule } from 'primeng/card';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { CheckboxModule } from 'primeng/checkbox';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { InputTextModule } from 'primeng/inputtext';
 import { FormsModule } from '@angular/forms';
 import {
 	GET_COMPONENTS,
 	GET_USER_COMPONENT_RIGHTS,
 	SAVE_USER_COMPONENT_RIGHTS,
+	GET_ROLE_COMPONENT_RIGHTS,
+	SAVE_ROLE_COMPONENT_RIGHTS,
 } from './rights-page.graphql';
 import { map } from 'rxjs/operators';
 import { forkJoin } from 'rxjs';
@@ -43,6 +46,10 @@ import { UPDATE_USER, GET_USER } from '../../../shared/components/user-form-new/
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../core/services/logger.service';
 import { RoleOutput } from '@common/back-gql/graphql';
+import {
+	CREATE_COMPONENT_FOR_MODULE5,
+	UPDATE_COMPONENT,
+} from './rights-page.graphql.create-component';
 
 // Типы на основе GraphQL схемы
 type ComponentOutput = {
@@ -53,21 +60,16 @@ type ComponentOutput = {
 	moduleId: number;
 };
 
+/** Ответ: список componentId, у которых есть связь (право). */
 type ComponentUserRightOutput = {
 	componentId: number;
-	read: boolean;
-	write: boolean;
 };
 
-// Тип для сравнения значений формы
 type FormComparisonValue = {
-	userId: number | null;
+	userId?: number | null;
+	roleId?: number | null;
 	roleIds: number[];
-	componentRights: Array<{
-		componentId: number;
-		read: boolean;
-		write: boolean;
-	}>;
+	componentRights: Array<{ componentId: number; hasAccess: boolean }>;
 };
 
 @Component({
@@ -83,6 +85,7 @@ type FormComparisonValue = {
 		ProgressSpinnerModule,
 		CheckboxModule,
 		SelectModule,
+		SelectButtonModule,
 		InputTextModule,
 		UniSelectLookupComponent,
 	],
@@ -102,25 +105,50 @@ export class RightsPageComponent {
 	// Signals
 	components = signal<ComponentOutput[]>([]);
 	roles = signal<RoleOutput[]>([]);
+	editMode = signal<'user' | 'role'>('user');
 	selectedUserId = signal<number | null>(null);
+	selectedRoleId = signal<number | null>(null);
+	/** Id компонентов, у которых есть право (загружены с бэка для выбранного user/role). */
+	loadedComponentIds = signal<Set<number>>(new Set());
 	loading = signal<boolean>(false);
 	saving = signal<boolean>(false);
 	hasChanges = signal<boolean>(false);
 	initialFormValue: FormComparisonValue | null = null;
-	rightsFilter = signal<'all' | 'read' | 'write' | 'both' | 'none'>('all');
+	rightsFilter = signal<'all' | 'enabled' | 'none'>('all');
 	rightsSearchQuery = signal<string>('');
+	addingNewRow = signal<boolean>(false);
+	editingComponentId = signal<number | null>(null);
+	addComponentSaving = signal<boolean>(false);
+	editComponentSaving = signal<boolean>(false);
 
-	// Form
+	/** Показывать тоггл «Доступ» только когда выбран пользователь или роль. */
+	showAccessToggles = computed(
+		() =>
+			(this.editMode() === 'user' && this.selectedUserId() != null) ||
+			(this.editMode() === 'role' && this.selectedRoleId() != null),
+	);
+
+	// Form (userId используется в режиме пользователя; в режиме роли — selectedRoleId)
 	form = this.fb.group({
-		userId: [null as number | null, Validators.required],
+		userId: [null as number | null],
 		roleIds: this.fb.array<FormControl<boolean>>([]),
 		componentRights: this.fb.array<
 			FormGroup<{
 				componentId: FormControl<number>;
-				read: FormControl<boolean>;
-				write: FormControl<boolean>;
+				hasAccess: FormControl<boolean>;
 			}>
 		>([]),
+	});
+
+	addComponentForm = this.fb.group({
+		name: ['', [Validators.required]],
+		title: ['', [Validators.required]],
+	});
+
+	editComponentForm = this.fb.group({
+		componentId: [0, Validators.required],
+		name: ['', [Validators.required]],
+		title: ['', [Validators.required]],
 	});
 
 	// User lookup config
@@ -139,17 +167,32 @@ export class RightsPageComponent {
 			this.checkFormChanges();
 		});
 
-		// Реакция на изменение userId
+		// Реакция только на режим и выбранную сущность (без components — иначе effect перезатирает форму)
 		effect(() => {
+			const mode = this.editMode();
 			const userId = this.selectedUserId();
-			if (userId) {
-				this.loadUserRights(userId);
-				this.loadUserRoles(userId);
+			const roleId = this.selectedRoleId();
+
+			if (mode === 'user') {
+				if (userId != null) {
+					this.loadUserRights(userId);
+					this.loadUserRoles(userId);
+				} else {
+					this.roleIds.clear();
+					this.loadedComponentIds.set(new Set());
+					this.patchComponentRightsFormToIds(new Set());
+					this.hasChanges.set(false);
+					this.initialFormValue = null;
+				}
 			} else {
-				this.componentRights.clear();
-				this.roleIds.clear();
-				this.hasChanges.set(false);
-				this.initialFormValue = null;
+				if (roleId != null) {
+					this.loadRoleRights(roleId);
+				} else {
+					this.loadedComponentIds.set(new Set());
+					this.patchComponentRightsFormToIds(new Set());
+					this.hasChanges.set(false);
+					this.initialFormValue = null;
+				}
 			}
 		});
 	}
@@ -162,13 +205,24 @@ export class RightsPageComponent {
 		return this.form.get('roleIds') as FormArray;
 	}
 
-	// Опции фильтра по правам
+	editModeOptions = [
+		{ label: 'Пользователь', value: 'user' as const },
+		{ label: 'Роль', value: 'role' as const },
+	];
+
+	// Опции для выбора роли (модуль 5)
+	roleSelectOptions = computed(() =>
+		this.roles().map(role => ({
+			label: this.getRoleName(role),
+			value: role.id,
+		})),
+	);
+
+	// Опции фильтра по правам (право = наличие связи)
 	rightsFilterOptions = [
 		{ label: 'Все компоненты', value: 'all' },
-		{ label: 'Только с правом чтения', value: 'read' },
-		{ label: 'Только с правом записи', value: 'write' },
-		{ label: 'С обоими правами', value: 'both' },
-		{ label: 'Без прав', value: 'none' },
+		{ label: 'С доступом', value: 'enabled' },
+		{ label: 'Без доступа', value: 'none' },
 	];
 
 	// Отфильтрованные компоненты на основе выбранного фильтра и поиска
@@ -181,18 +235,12 @@ export class RightsPageComponent {
 		let byFilter = allRights;
 		if (filter !== 'all') {
 			byFilter = allRights.filter(control => {
-				const right = control.value;
-				const read = right.read || false;
-				const write = right.write || false;
+				const hasAccess = control.value.hasAccess || false;
 				switch (filter) {
-					case 'read':
-						return read && !write;
-					case 'write':
-						return write && !read;
-					case 'both':
-						return read && write;
+					case 'enabled':
+						return hasAccess;
 					case 'none':
-						return !read && !write;
+						return !hasAccess;
 					default:
 						return true;
 				}
@@ -217,6 +265,22 @@ export class RightsPageComponent {
 		});
 	});
 
+	// Сортировка по названию (лейбл: title или name)
+	sortedComponentRights = computed(() => {
+		const rights = this.filteredComponentRights();
+		const components = this.components();
+		const label = (c: ComponentOutput) =>
+			(c.title || c.name || '').toLowerCase();
+		return [...rights].sort((a, b) => {
+			const compA = components.find(c => c.id === a.value.componentId);
+			const compB = components.find(c => c.id === b.value.componentId);
+			return label(compA || ({} as ComponentOutput)).localeCompare(
+				label(compB || ({} as ComponentOutput)),
+				'ru',
+			);
+		});
+	});
+
 	/**
 	 * Проверка изменений формы
 	 */
@@ -237,19 +301,27 @@ export class RightsPageComponent {
 	 */
 	private getFormValueForComparison(): FormComparisonValue {
 		const formValue = this.form.getRawValue();
+		const roleIds = (formValue.roleIds as boolean[])
+			.map((selected, index) => (selected ? this.roles()[index]?.id : null))
+			.filter((id): id is number => id !== null)
+			.sort((a, b) => a - b);
+		const componentRights = (formValue.componentRights || [])
+			.map(right => ({
+				componentId: right.componentId,
+				hasAccess: right.hasAccess || false,
+			}))
+			.sort((a, b) => a.componentId - b.componentId);
+		if (this.editMode() === 'role') {
+			return {
+				roleId: this.selectedRoleId(),
+				roleIds: [],
+				componentRights,
+			};
+		}
 		return {
 			userId: formValue.userId,
-			roleIds: (formValue.roleIds as boolean[])
-				.map((selected, index) => (selected ? this.roles()[index]?.id : null))
-				.filter((id): id is number => id !== null)
-				.sort((a, b) => a - b),
-			componentRights: (formValue.componentRights || [])
-				.map(right => ({
-					componentId: right.componentId,
-					read: right.read || false,
-					write: right.write || false,
-				}))
-				.sort((a, b) => a.componentId - b.componentId),
+			roleIds,
+			componentRights,
 		};
 	}
 
@@ -268,6 +340,9 @@ export class RightsPageComponent {
 			.subscribe({
 				next: components => {
 					this.components.set(components);
+					if (components.length > 0) {
+						this.buildComponentRightsForm(components, this.loadedComponentIds());
+					}
 					this.loading.set(false);
 				},
 				error: error => {
@@ -359,24 +434,9 @@ export class RightsPageComponent {
 			.pipe(map(result => result.data.userComponentRights))
 			.subscribe({
 				next: rights => {
-					this.componentRights.clear();
-					const allComponents = this.components();
-
-					// Ждем, если компоненты еще не загружены
-					if (allComponents.length === 0) {
-						// Если компоненты еще не загружены, ждем их загрузки
-						const checkInterval = setInterval(() => {
-							const components = this.components();
-							if (components.length > 0) {
-								clearInterval(checkInterval);
-								this.buildComponentRightsForm(components, rights);
-							}
-						}, 100);
-						// Таймаут на случай, если компоненты не загрузятся
-						setTimeout(() => clearInterval(checkInterval), 5000);
-					} else {
-						this.buildComponentRightsForm(allComponents, rights);
-					}
+					const ids = new Set(rights.map(r => Number(r.componentId)));
+					this.loadedComponentIds.set(ids);
+					this.patchComponentRightsFormToIds(ids);
 					this.loading.set(false);
 				},
 				error: error => {
@@ -389,29 +449,61 @@ export class RightsPageComponent {
 			});
 	}
 
+	loadRoleRights(roleId: number) {
+		this.loading.set(true);
+		this.apollo
+			.query<{ roleComponentRights: ComponentUserRightOutput[] }>({
+				query: GET_ROLE_COMPONENT_RIGHTS,
+				variables: { roleId },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data.roleComponentRights))
+			.subscribe({
+				next: rights => {
+					const ids = new Set(rights.map(r => Number(r.componentId)));
+					this.loadedComponentIds.set(ids);
+					this.patchComponentRightsFormToIds(ids);
+					this.loading.set(false);
+				},
+				error: error => {
+					this.notificationToastService.addToast(
+						'Ошибка загрузки прав роли: ' + error.message,
+						'error',
+					);
+					this.loading.set(false);
+				},
+			});
+	}
+
+	/** Строит форму компонентов один раз по списку; hasAccess берётся из loadedComponentIds. */
 	private buildComponentRightsForm(
 		components: ComponentOutput[],
-		rights: ComponentUserRightOutput[],
+		ids: Set<number>,
 	) {
 		this.componentRights.clear();
-		// Создаем форму для каждого компонента
 		for (const component of components) {
-			const existingRight = rights.find(r => r.componentId === component.id);
-
-			const rightGroup = this.fb.group({
-				componentId: [component.id, Validators.required],
-				read: [existingRight?.read ?? false],
-				write: [existingRight?.write ?? false],
-			});
-
-			this.componentRights.push(rightGroup);
+			const id = Number(component.id);
+			this.componentRights.push(
+				this.fb.group({
+					componentId: [id, Validators.required],
+					hasAccess: [ids.has(id)],
+				}),
+			);
 		}
+		this.initialFormValue = this.getFormValueForComparison();
+		this.hasChanges.set(false);
+	}
 
-		// Сохраняем начальное значение после загрузки всех данных
-		setTimeout(() => {
-			this.initialFormValue = this.getFormValueForComparison();
-			this.hasChanges.set(false);
-		}, 100);
+	/** Обновляет только hasAccess в существующей форме (без пересоздания). */
+	private patchComponentRightsFormToIds(ids: Set<number>) {
+		const arr = this.componentRights;
+		for (let i = 0; i < arr.length; i++) {
+			const group = arr.at(i) as FormGroup;
+			const id = Number(group.get('componentId')?.value);
+			group.get('hasAccess')?.setValue(ids.has(id), { emitEvent: true });
+		}
+		this.initialFormValue = this.getFormValueForComparison();
+		this.hasChanges.set(false);
 	}
 
 	onUserChange(userId: number | null) {
@@ -419,62 +511,82 @@ export class RightsPageComponent {
 		this.form.patchValue({ userId });
 	}
 
+	setEditMode(mode: 'user' | 'role') {
+		this.editMode.set(mode);
+		if (mode === 'user') this.selectedRoleId.set(null);
+		else this.selectedUserId.set(null);
+	}
+
+	onRoleChange(roleId: number | null) {
+		this.selectedRoleId.set(roleId);
+	}
+
 	onSave() {
-		if (this.form.invalid) {
-			this.notificationToastService.addToast('Пожалуйста, выберите пользователя', 'error');
+		if (!this.hasChanges()) {
+			this.notificationToastService.addToast('Нет изменений для сохранения', 'warning');
 			return;
 		}
 
 		const formValue = this.form.getRawValue();
+		const componentIds =
+			formValue.componentRights
+			?.filter(r => r.hasAccess)
+				.map(r => r.componentId) ?? [];
+
+		if (this.editMode() === 'role') {
+			const roleId = this.selectedRoleId();
+			if (!roleId) {
+				this.notificationToastService.addToast('Выберите роль', 'error');
+				return;
+			}
+			this.saving.set(true);
+			this.apollo
+				.mutate<{ saveRoleComponentRights: ComponentUserRightOutput[] }>({
+					mutation: SAVE_ROLE_COMPONENT_RIGHTS,
+					variables: {
+						input: { roleId, componentIds },
+					},
+				})
+				.subscribe({
+					next: () => {
+						this.notificationToastService.addToast('Права роли сохранены', 'ok');
+						this.saving.set(false);
+						this.loadRoleRights(roleId);
+					},
+					error: error => {
+						this.notificationToastService.addToast(
+							'Ошибка сохранения: ' + error.message,
+							'error',
+						);
+						this.saving.set(false);
+					},
+				});
+			return;
+		}
+
 		const userId = formValue.userId;
 		if (!userId) {
 			this.notificationToastService.addToast('Выберите пользователя', 'error');
 			return;
 		}
 
-		if (!this.hasChanges()) {
-			this.notificationToastService.addToast('Нет изменений для сохранения', 'warning');
-			return;
-		}
-
 		this.saving.set(true);
-
-		const componentRights =
-			formValue.componentRights?.map(right => ({
-				componentId: right.componentId,
-				read: right.read ?? false,
-				write: right.write ?? false,
-			})) || [];
-
-		// Получаем выбранные роли из FormArray
 		const roleIds = (formValue.roleIds as boolean[])
 			.map((selected, index) => (selected ? this.roles()[index]?.id : null))
 			.filter((id): id is number => id !== null);
 
-		// Сохраняем права на компоненты и роли параллельно
 		const saveComponentRights$ = this.apollo.mutate<{
 			saveUserComponentRights: ComponentUserRightOutput[];
 		}>({
 			mutation: SAVE_USER_COMPONENT_RIGHTS,
-			variables: {
-				input: {
-					userId,
-					componentRights,
-				},
-			},
+			variables: { input: { userId, componentIds } },
 		});
 
 		const saveRoles$ = this.apollo.mutate<{ updateUser: { id: number } }>({
 			mutation: UPDATE_USER,
-			variables: {
-				input: {
-					id: userId,
-					roles: roleIds,
-				},
-			},
+			variables: { input: { id: userId, roles: roleIds } },
 		});
 
-		// Выполняем оба запроса параллельно
 		forkJoin([saveComponentRights$, saveRoles$]).subscribe({
 			next: () => {
 				this.notificationToastService.addToast(
@@ -482,7 +594,6 @@ export class RightsPageComponent {
 					'ok',
 				);
 				this.saving.set(false);
-				// Перезагружаем данные
 				this.loadUserRights(userId);
 				this.loadUserRoles(userId);
 			},
@@ -504,6 +615,11 @@ export class RightsPageComponent {
 	getComponentName(componentId: number): string {
 		const component = this.components().find(c => c.id === componentId);
 		return component?.title || component?.name || `ID: ${componentId}`;
+	}
+
+	getComponentKey(componentId: number): string {
+		const component = this.components().find(c => c.id === componentId);
+		return component?.name || '';
 	}
 
 	getRoleName(role: RoleOutput): string {
@@ -533,5 +649,121 @@ export class RightsPageComponent {
 	isAllRolesSelected(): boolean {
 		if (this.roleIds.length === 0) return false;
 		return this.roleIds.controls.every(control => control.value === true);
+	}
+
+	openAddComponentRow() {
+		this.addComponentForm.reset({ name: '', title: '' });
+		this.editingComponentId.set(null);
+		this.addingNewRow.set(true);
+	}
+
+	cancelAddRow() {
+		this.addingNewRow.set(false);
+	}
+
+	saveNewRow() {
+		if (this.addComponentForm.invalid) {
+			this.addComponentForm.markAllAsTouched();
+			return;
+		}
+		const raw = this.addComponentForm.getRawValue();
+		const name = raw.name != null ? String(raw.name).trim() : '';
+		const title = raw.title != null ? String(raw.title).trim() : '';
+		if (!name || !title) return;
+		this.addComponentSaving.set(true);
+		this.apollo
+			.mutate({
+				mutation: CREATE_COMPONENT_FOR_MODULE5,
+				variables: {
+					input: {
+						name,
+						title: title || undefined,
+					},
+				},
+			})
+			.subscribe({
+				next: result => {
+					const created = (result.data as any)?.createComponentForModule5;
+					if (created) {
+						this.components.set([...this.components(), created]);
+						if (this.editMode() === 'user' && this.selectedUserId())
+							this.loadUserRights(this.selectedUserId()!);
+						else if (this.editMode() === 'role' && this.selectedRoleId())
+							this.loadRoleRights(this.selectedRoleId()!);
+						else this.buildComponentRightsForm(this.components(), this.loadedComponentIds());
+						this.notificationToastService.addToast('Правило добавлено', 'ok');
+						this.addingNewRow.set(false);
+					}
+					this.addComponentSaving.set(false);
+				},
+				error: error => {
+					this.logger.error('[RightsPage] Ошибка создания компонента:', error);
+					this.notificationToastService.addToast(
+						'Ошибка создания компонента: ' + error.message,
+						'error',
+					);
+					this.addComponentSaving.set(false);
+				},
+			});
+	}
+
+	startEditRow(componentId: number) {
+		const component = this.components().find(c => c.id === componentId);
+		if (!component) return;
+		this.addingNewRow.set(false);
+		this.editComponentForm.patchValue({
+			componentId,
+			name: component.name,
+			title: component.title || component.name,
+		});
+		this.editingComponentId.set(componentId);
+	}
+
+	cancelEditRow() {
+		this.editingComponentId.set(null);
+	}
+
+	saveEditRow() {
+		if (this.editComponentForm.invalid) {
+			this.editComponentForm.markAllAsTouched();
+			return;
+		}
+		const { componentId, name, title } = this.editComponentForm.getRawValue();
+		if (!componentId || !name?.trim() || !title?.trim()) return;
+		this.editComponentSaving.set(true);
+		this.apollo
+			.mutate({
+				mutation: UPDATE_COMPONENT,
+				variables: {
+					input: {
+						id: componentId,
+						name: name.trim(),
+						title: title.trim(),
+					},
+				},
+			})
+			.subscribe({
+				next: result => {
+					const updated = (result.data as any)?.updateComponent;
+					if (updated) {
+						this.components.set(
+							this.components().map(c =>
+								c.id === updated.id ? updated : c,
+							),
+						);
+						this.notificationToastService.addToast('Правило сохранено', 'ok');
+						this.editingComponentId.set(null);
+					}
+					this.editComponentSaving.set(false);
+				},
+				error: error => {
+					this.logger.error('[RightsPage] Ошибка обновления компонента:', error);
+					this.notificationToastService.addToast(
+						'Ошибка обновления: ' + error.message,
+						'error',
+					);
+					this.editComponentSaving.set(false);
+				},
+			});
 	}
 }

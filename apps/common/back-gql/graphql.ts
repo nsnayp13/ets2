@@ -950,6 +950,15 @@ export type ComplexReplaceProducts = {
   productsTo: Array<ComplexProduct>;
 };
 
+export type ComponentCreateInput = {
+  /** Описание */
+  desc?: InputMaybe<Scalars['String']['input']>;
+  /** Ключ компонента (name) */
+  name: Scalars['String']['input'];
+  /** Название (лейбл) для отображения */
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ComponentFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   moduleId?: InputMaybe<Scalars['Int']['input']>;
@@ -971,21 +980,31 @@ export type ComponentRightModel = {
   name?: Maybe<Scalars['String']['output']>;
 };
 
-export type ComponentUserRightInput = {
-  componentId: Scalars['Int']['input'];
-  read: Scalars['Boolean']['input'];
-  write: Scalars['Boolean']['input'];
+export type ComponentRoleRightsSaveInput = {
+  /** ID компонентов, для которых должна быть связь (наличие записи = право) */
+  componentIds: Array<Scalars['Int']['input']>;
+  roleId: Scalars['Int']['input'];
+};
+
+export type ComponentUpdateInput = {
+  /** Описание */
+  desc?: InputMaybe<Scalars['String']['input']>;
+  /** ID компонента для обновления */
+  id: Scalars['Int']['input'];
+  /** Ключ компонента (name) */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Название (лейбл) для отображения */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ComponentUserRightOutput = {
   __typename?: 'ComponentUserRightOutput';
   componentId: Scalars['Int']['output'];
-  read: Scalars['Boolean']['output'];
-  write: Scalars['Boolean']['output'];
 };
 
 export type ComponentUserRightsSaveInput = {
-  componentRights: Array<ComponentUserRightInput>;
+  /** ID компонентов, для которых должна быть связь (наличие записи = право) */
+  componentIds: Array<Scalars['Int']['input']>;
   userId: Scalars['Int']['input'];
 };
 
@@ -1726,6 +1745,7 @@ export type Mutation = {
   createBasket: BasketModel;
   createClientAnalys: ClientAnalysOutput;
   createClientPotentialQuery: ClientPotentialQueryOutput;
+  createComponentForModule5: ComponentOutput;
   createContact: ContactOutput;
   createContractor: ContractorOutput;
   createDepartmentWithResponsible: Scalars['Boolean']['output'];
@@ -1772,12 +1792,14 @@ export type Mutation = {
   removeOfferRequestItem: Scalars['Boolean']['output'];
   saveDepartmentMapDirections: Array<DepartmentMapOutput>;
   savePartnerPeriodMapDirections: Array<PartnerPeriodMapOutput>;
+  saveRoleComponentRights: Array<ComponentUserRightOutput>;
   saveTableState: UserTableFilterOutput;
   saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
   sendRefundRequestChatMessage: RefundRequestChatMessageOutput;
   updateAddress: AddressOutput;
   updateClientPotentialQuery: ClientPotentialQueryOutput;
+  updateComponent: ComponentOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
   updateLoyalty: LoyaltyOutput;
   /** Обновление продукта лояльности. Без работы с изображениями. */
@@ -1875,6 +1897,11 @@ export type MutationCreateClientAnalysArgs = {
 
 export type MutationCreateClientPotentialQueryArgs = {
   input: ClientPotentialQueryCreateInput;
+};
+
+
+export type MutationCreateComponentForModule5Args = {
+  input: ComponentCreateInput;
 };
 
 
@@ -2091,6 +2118,11 @@ export type MutationSavePartnerPeriodMapDirectionsArgs = {
 };
 
 
+export type MutationSaveRoleComponentRightsArgs = {
+  input: ComponentRoleRightsSaveInput;
+};
+
+
 export type MutationSaveTableStateArgs = {
   input: UserTableFilterCreateInput;
 };
@@ -2118,6 +2150,11 @@ export type MutationUpdateAddressArgs = {
 
 export type MutationUpdateClientPotentialQueryArgs = {
   input: ClientPotentialQueryUpdateInput;
+};
+
+
+export type MutationUpdateComponentArgs = {
+  input: ComponentUpdateInput;
 };
 
 
@@ -2967,6 +3004,7 @@ export type Query = {
   refundRequestProducts: Array<RefundRequestProductLineOutput>;
   refundRequestsAccountCtx: Array<ClientRefundRequestSummary>;
   role?: Maybe<RoleOutput>;
+  roleComponentRights: Array<ComponentUserRightOutput>;
   roles: Array<RoleOutput>;
   /** Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта. */
   searchContractors: Array<ContractorOutput>;
@@ -3344,6 +3382,11 @@ export type QueryRefundRequestProductsArgs = {
 
 export type QueryRoleArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type QueryRoleComponentRightsArgs = {
+  roleId: Scalars['Int']['input'];
 };
 
 

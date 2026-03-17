@@ -1,5 +1,5 @@
 import { Resolver, Query, Mutation, Args, Int, ResolveField, Parent } from '@nestjs/graphql';
-import { AccountCtx } from '../../decorators/context.decorator';
+import { AccountCtx, ComponentRightsCtx } from '../../decorators/context.decorator';
 import {
 	AccountEntity,
 	PriceListService,
@@ -53,8 +53,14 @@ export class PricelistResolver {
 		@Args('filter', { type: () => PriceListFilterInput, nullable: true })
 		filter?: PriceListFilterInput,
 		@AccountCtx() _account?: AccountEntity,
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
 	): Promise<PriceListOutput[]> {
-		const entities = await this.priceListRepository.filter(filter || {});
+		const hasPricelistViewAll = componentRightsKeys.includes('pricelist_view_all');
+		const effectiveFilter = { ...(filter ?? {}) };
+		if (!hasPricelistViewAll && effectiveFilter.typeId == null) {
+			effectiveFilter.typeId = 1;
+		}
+		const entities = await this.priceListRepository.filter(effectiveFilter);
 		return entities.map(entity => this.priceListOutputMapper.entityToOutput(entity));
 	}
 

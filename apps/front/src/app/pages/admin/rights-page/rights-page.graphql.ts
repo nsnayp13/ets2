@@ -16,8 +16,6 @@ export const GET_USER_COMPONENT_RIGHTS = gql`
 	query GetUserComponentRights($userId: Int!) {
 		userComponentRights(userId: $userId) {
 			componentId
-			read
-			write
 		}
 	}
 `;
@@ -26,8 +24,22 @@ export const SAVE_USER_COMPONENT_RIGHTS = gql`
 	mutation SaveUserComponentRights($input: ComponentUserRightsSaveInput!) {
 		saveUserComponentRights(input: $input) {
 			componentId
-			read
-			write
+		}
+	}
+`;
+
+export const GET_ROLE_COMPONENT_RIGHTS = gql`
+	query GetRoleComponentRights($roleId: Int!) {
+		roleComponentRights(roleId: $roleId) {
+			componentId
+		}
+	}
+`;
+
+export const SAVE_ROLE_COMPONENT_RIGHTS = gql`
+	mutation SaveRoleComponentRights($input: ComponentRoleRightsSaveInput!) {
+		saveRoleComponentRights(input: $input) {
+			componentId
 		}
 	}
 `;

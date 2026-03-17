@@ -15,6 +15,13 @@ export const UserCtx = createParamDecorator((data: unknown, context: ExecutionCo
 	return request.user as UserEntity;
 });
 
+/** Ключи компонентов (string[]), к которым у пользователя есть право. Заполняется в AuthGuard только при наличии User. */
+export const ComponentRightsCtx = createParamDecorator((data: unknown, context: ExecutionContext) => {
+	const ctx = GqlExecutionContext.create(context);
+	const request = ctx.getContext().req;
+	return (request?.componentRightsKeys as string[]) ?? [];
+});
+
 export const RoleCtx = createParamDecorator((data: unknown, context: ExecutionContext) => {
 	const ctx = GqlExecutionContext.create(context);
 	const request = ctx.getContext().req;

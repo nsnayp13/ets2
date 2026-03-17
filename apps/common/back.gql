@@ -923,6 +923,17 @@ type ComplexReplaceProducts {
   productsTo: [ComplexProduct!]!
 }
 
+input ComponentCreateInput {
+  """Описание"""
+  desc: String
+
+  """Ключ компонента (name)"""
+  name: String!
+
+  """Название (лейбл) для отображения"""
+  title: String
+}
+
 input ComponentFilterInput {
   ids: [Int!]
   moduleId: Int
@@ -942,20 +953,33 @@ type ComponentRightModel {
   name: String
 }
 
-input ComponentUserRightInput {
-  componentId: Int!
-  read: Boolean!
-  write: Boolean!
+input ComponentRoleRightsSaveInput {
+  """ID компонентов, для которых должна быть связь (наличие записи = право)"""
+  componentIds: [Int!]!
+  roleId: Int!
+}
+
+input ComponentUpdateInput {
+  """Описание"""
+  desc: String
+
+  """ID компонента для обновления"""
+  id: Int!
+
+  """Ключ компонента (name)"""
+  name: String
+
+  """Название (лейбл) для отображения"""
+  title: String
 }
 
 type ComponentUserRightOutput {
   componentId: Int!
-  read: Boolean!
-  write: Boolean!
 }
 
 input ComponentUserRightsSaveInput {
-  componentRights: [ComponentUserRightInput!]!
+  """ID компонентов, для которых должна быть связь (наличие записи = право)"""
+  componentIds: [Int!]!
   userId: Int!
 }
 
@@ -1713,6 +1737,7 @@ type Mutation {
   createBasket(title: String!, visible: Boolean!): BasketModel!
   createClientAnalys(input: ClientAnalysCreateInput!): ClientAnalysOutput!
   createClientPotentialQuery(input: ClientPotentialQueryCreateInput!): ClientPotentialQueryOutput!
+  createComponentForModule5(input: ComponentCreateInput!): ComponentOutput!
   createContact(input: ContactCreateInput!): ContactOutput!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
   createDepartmentWithResponsible(input: DepartmentResponsibleCreateInput!): Boolean!
@@ -1768,12 +1793,14 @@ type Mutation {
   removeOfferRequestItem(id: Int!): Boolean!
   saveDepartmentMapDirections(input: DepartmentMapSaveDirectionsInput!): [DepartmentMapOutput!]!
   savePartnerPeriodMapDirections(input: PartnerPeriodMapSaveDirectionsInput!): [PartnerPeriodMapOutput!]!
+  saveRoleComponentRights(input: ComponentRoleRightsSaveInput!): [ComponentUserRightOutput!]!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   sendRefundRequestChatMessage(input: SendRefundRequestChatMessageInput!): RefundRequestChatMessageOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
+  updateComponent(input: ComponentUpdateInput!): ComponentOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
   updateLoyalty(input: LoyaltyUpdateInput!): LoyaltyOutput!
 
@@ -2580,6 +2607,7 @@ type Query {
   refundRequestProducts(refundRequestId: Float!): [RefundRequestProductLineOutput!]!
   refundRequestsAccountCtx: [ClientRefundRequestSummary!]!
   role(id: Int!): RoleOutput
+  roleComponentRights(roleId: Int!): [ComponentUserRightOutput!]!
   roles(moduleId: Int): [RoleOutput!]!
 
   """

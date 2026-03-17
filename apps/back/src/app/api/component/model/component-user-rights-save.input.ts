@@ -1,7 +1,6 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { ComponentUserRightsSaveType } from '@ets/service';
-import { IsInt, IsBoolean, IsArray, ValidateNested, ArrayMinSize } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsInt, IsArray } from 'class-validator';
 
 @InputType()
 export class ComponentUserRightsSaveInput implements ComponentUserRightsSaveType {
@@ -9,25 +8,8 @@ export class ComponentUserRightsSaveInput implements ComponentUserRightsSaveType
 	@IsInt()
 	userId!: number;
 
-	@Field(() => [ComponentUserRightInput])
+	@Field(() => [Int], { description: 'ID компонентов, для которых должна быть связь (наличие записи = право)' })
 	@IsArray()
-	@ArrayMinSize(0)
-	@ValidateNested({ each: true })
-	@Type(() => ComponentUserRightInput)
-	componentRights!: ComponentUserRightInput[];
-}
-
-@InputType()
-export class ComponentUserRightInput {
-	@Field(() => Int)
-	@IsInt()
-	componentId!: number;
-
-	@Field(() => Boolean)
-	@IsBoolean()
-	read!: boolean;
-
-	@Field(() => Boolean)
-	@IsBoolean()
-	write!: boolean;
+	@IsInt({ each: true })
+	componentIds!: number[];
 }

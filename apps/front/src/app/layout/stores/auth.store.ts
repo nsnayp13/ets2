@@ -59,6 +59,15 @@ export class AuthStore {
 	/** Роль из профиля. */
 	readonly role = computed(() => this._profile()?.role ?? null);
 
+	/**
+	 * Есть ли у пользователя право на компонент с указанным ключом (name).
+	 * Данные из profile.componentRights (загружаются в init / после логина).
+	 */
+	hasComponentRight(key: string): boolean {
+		const rights = this._profile()?.componentRights;
+		return !!rights?.some((c: { name?: string | null }) => c?.name === key);
+	}
+
 	// ── Actions ────────────────────────────────────────────
 
 	/**

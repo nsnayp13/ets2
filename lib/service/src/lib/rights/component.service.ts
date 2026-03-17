@@ -5,7 +5,13 @@ import { ComponentUserEntity } from './component-user.entity';
 import { ComponentRoleEntity } from './component-role.entity';
 import { ComponentEntity } from './component.entity';
 import { UserEntity } from '../user/user.entity';
-import { ComponentUserRightsSaveType } from './component.types';
+import {
+	ComponentUserRightsSaveType,
+	ComponentRoleRightsSaveType,
+	ComponentUpdateType,
+} from './component.types';
+import { ModuleEntity } from './module.entity';
+import { RoleEntity } from './role.entity';
 
 /** В бд есть другие модули (Апп, и другие софты, сайт - 5) */
 const MODULE_ID = 5;
@@ -28,6 +34,73 @@ export class ComponentService {
 			const nameB = (b.title || b.name || '').toLowerCase();
 			return nameA.localeCompare(nameB, 'ru');
 		});
+	}
+
+	/**
+	 * Создать новый компонент в модуле сайта (MODULE_ID)
+	 */
+	async createComponentForModule5(params: {
+		name: string;
+		title?: string | null;
+		desc?: string | null;
+	}): Promise<ComponentEntity> {
+		const module = await this.em.getRepository(ModuleEntity).findOne(MODULE_ID);
+		if (!module) {
+			throw new Error(`Module with id ${MODULE_ID} not found`);
+		}
+
+		const component = new ComponentEntity();
+		component.name = params.name;
+		component.title = params.title ?? null;
+		component.desc = params.desc ?? null;
+		component.module = module;
+
+		this.em.persist(component);
+		await this.em.flush();
+
+		return component;
+	}
+
+	/**
+	 * Обновить компонент (модуль 5)
+	 */
+	async updateComponent(input: ComponentUpdateType): Promise<ComponentEntity> {
+		const id = input.id;
+		if (id == null || (typeof id === 'number' && Number.isNaN(id))) {
+			throw new Error('Component id is required and must be a valid number');
+		}
+		const component = await this.em.findOne(
+			ComponentEntity,
+			{ id },
+			{ populate: ['module'] },
+		);
+		if (!component) {
+			throw new Error(`Component with id ${id} not found`);
+		}
+		if (component.module.id !== MODULE_ID) {
+			throw new Error(`Component ${id} does not belong to module ${MODULE_ID}`);
+		}
+		if (input.name !== undefined) component.name = input.name;
+		if (input.title !== undefined) component.title = input.title;
+		if (input.desc !== undefined) component.desc = input.desc;
+		this.em.persist(component);
+		await this.em.flush();
+		return component;
+	}
+
+	/**
+	 * Получить права роли на компоненты (component_role, модуль 5)
+	 */
+	async getRoleComponentRights(roleId: number): Promise<ComponentRoleEntity[]> {
+		const rights = await this.em.find(
+			ComponentRoleEntity,
+			{
+				role: roleId,
+				component: { module: { id: MODULE_ID } },
+			},
+			{ populate: ['component'] },
+		);
+		return rights;
 	}
 
 	/**
@@ -162,44 +235,78 @@ export class ComponentService {
 			existingRightsMap.set(right.component.id, right);
 		}
 
-		// Создаем или обновляем права
+		// Право = наличие записи. componentIds = у кого должна быть связь.
 		const savedRights: ComponentUserEntity[] = [];
-		for (const right of input.componentRights) {
-			const component = await this.em
-				.getRepository(ComponentEntity)
-				.findOne(right.componentId);
-			if (!component) {
-				continue;
-			}
+		const idSet = new Set(input.componentIds);
 
-			// Проверяем, существует ли уже право для этого компонента
-			const existingRight = existingRightsMap.get(right.componentId);
+		for (const componentId of input.componentIds) {
+			const component = await this.em.getRepository(ComponentEntity).findOne(componentId);
+			if (!component) continue;
+			const existingRight = existingRightsMap.get(componentId);
 			if (existingRight) {
-				// Обновляем существующее право
-				existingRight.read = right.read;
-				existingRight.write = right.write;
-				this.em.persist(existingRight);
 				savedRights.push(existingRight);
 			} else {
-				// Создаем новое право
 				const componentUser = new ComponentUserEntity();
 				componentUser.user = user;
 				componentUser.component = component;
-				componentUser.read = right.read;
-				componentUser.write = right.write;
 				this.em.persist(componentUser);
 				savedRights.push(componentUser);
 			}
 		}
 
-		// Удаляем права, которые больше не нужны (если они были удалены из списка)
 		for (const existingRight of existingRights) {
-			const stillExists = input.componentRights.some(
-				r => r.componentId === existingRight.component.id,
-			);
-			if (!stillExists) {
-				this.em.remove(existingRight);
+			if (!idSet.has(existingRight.component.id)) this.em.remove(existingRight);
+		}
+
+		await this.em.flush();
+		return savedRights;
+	}
+
+	/**
+	 * Сохранить права роли на компоненты (component_role).
+	 * При read=false и write=false запись component_role удаляется.
+	 */
+	async saveRoleComponentRights(
+		input: ComponentRoleRightsSaveType,
+	): Promise<ComponentRoleEntity[]> {
+		const role = await this.em.getRepository(RoleEntity).findOne(
+			{ id: input.roleId },
+			{ populate: ['module'] },
+		);
+		if (!role) {
+			throw new Error(`Role with id ${input.roleId} not found`);
+		}
+		if (role.module.id !== MODULE_ID) {
+			throw new Error(`Role ${input.roleId} does not belong to module ${MODULE_ID}`);
+		}
+
+		const existingRights = await this.getRoleComponentRights(input.roleId);
+		const existingRightsMap = new Map<number, ComponentRoleEntity>();
+		for (const right of existingRights) {
+			existingRightsMap.set(right.component.id, right);
+		}
+
+		// Право = наличие записи. componentIds = у кого должна быть связь.
+		const savedRights: ComponentRoleEntity[] = [];
+		const idSet = new Set(input.componentIds);
+
+		for (const componentId of input.componentIds) {
+			const component = await this.em.getRepository(ComponentEntity).findOne({ id: componentId });
+			if (!component) continue;
+			const existingRight = existingRightsMap.get(componentId);
+			if (existingRight) {
+				savedRights.push(existingRight);
+			} else {
+				const componentRole = new ComponentRoleEntity();
+				componentRole.role = role;
+				componentRole.component = component;
+				this.em.persist(componentRole);
+				savedRights.push(componentRole);
 			}
+		}
+
+		for (const existingRight of existingRights) {
+			if (!idSet.has(existingRight.component.id)) this.em.remove(existingRight);
 		}
 
 		await this.em.flush();

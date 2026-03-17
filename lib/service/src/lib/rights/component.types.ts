@@ -13,13 +13,22 @@ export type ComponentFilterType = {
 };
 
 /**
- * Тип для сохранения прав пользователя на компоненты
+ * Сохранение прав: список componentId, для которых должна быть связь (запись).
+ * Наличие записи = право. Нет в списке = запись удаляем.
  */
 export type ComponentUserRightsSaveType = {
 	userId: number;
-	componentRights: Array<{
-		componentId: number;
-		read: boolean;
-		write: boolean;
-	}>;
+	componentIds: number[];
+};
+
+export type ComponentRoleRightsSaveType = {
+	roleId: number;
+	componentIds: number[];
+};
+
+export type ComponentUpdateType = {
+	id: number;
+	name?: string;
+	title?: string | null;
+	desc?: string | null;
 };

@@ -68,6 +68,18 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 				>
 					Возвраты
 				</a>
+				@if (isManager()) {
+					<a
+						routerLink="/layout/admin"
+						pButton
+						type="button"
+						icon="pi pi-cog"
+						class="p-button-text p-button-sm"
+						(click)="closePopover.emit()"
+					>
+						Админ панель
+					</a>
+				}
 
 				<button
 					pButton

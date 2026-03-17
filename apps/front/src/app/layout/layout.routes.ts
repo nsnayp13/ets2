@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { SiteLayoutComponent } from './site-layout';
 import { AdminLayoutComponent } from './admin-layout';
-import { optionalAuthGuard, requiredAuthGuard } from './guards';
+import { componentRightGuard, optionalAuthGuard, requiredAuthGuard } from './guards';
 import { ProductPageResolver } from './site-layout/pages/product-page/product.resolver';
 
 /**
@@ -154,6 +154,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'kpi',
+				canActivate: [componentRightGuard('statMonitorAccess')],
 				loadComponent: () =>
 					import('./admin-layout/pages/kpi-page/kpi-page.component').then(
 						m => m.KpiPageComponent,
@@ -161,6 +162,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'clients-tables',
+				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import(
 						'./admin-layout/pages/clients-tables-page/clients-tables-page.component'
@@ -182,6 +184,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'loyalty/stat',
+				canActivate: [componentRightGuard('souvenirReportAccess')],
 				loadComponent: () =>
 					import(
 						'./admin-layout/pages/loyalty-stat-page/loyalty-stat-page.component'
@@ -190,6 +193,7 @@ export const layoutRoutes: Routes = [
 			// ── Роуты перенесённые из pages/admin/admin.routes.ts ──
 			{
 				path: 'clients',
+				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import('../pages/admin/clients/clients.component').then(
 						m => m.ClientsComponent,
@@ -197,6 +201,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'clients/:id',
+				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import('../pages/admin/client-form-page/client-form-page.component').then(
 						m => m.ClientFormPageComponent,
@@ -204,6 +209,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'clients2',
+				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import('../pages/admin/client-layout/client-layout.component').then(
 						m => m.ClientLayoutComponent,
@@ -218,6 +224,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'pricelists',
+				canActivate: [componentRightGuard('pricelist_table_view')],
 				loadComponent: () =>
 					import('../pages/admin/pricelist-layout/pricelist-layout.component').then(
 						m => m.PricelistLayoutComponent,
@@ -233,6 +240,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'price-downloads-list',
+				canActivate: [componentRightGuard('pricelist_upload_table')],
 				loadComponent: () =>
 					import(
 						'../pages/admin/price-downloads-list-page/price-downloads-list-page.component'
@@ -261,6 +269,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'users',
+				canActivate: [componentRightGuard('admin_users')],
 				loadComponent: () =>
 					import('../pages/admin/user-layout/user-layout.component').then(
 						m => m.UserLayoutComponent,
@@ -289,6 +298,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'delivery-timeframes',
+				canActivate: [componentRightGuard('partner_map')],
 				loadComponent: () =>
 					import(
 						'../pages/admin/delivery-timeframes/delivery-timeframes.component'
@@ -296,6 +306,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'partner-period-map',
+				canActivate: [componentRightGuard('partner_map')],
 				loadComponent: () =>
 					import(
 						'../pages/admin/partner-period-map/partner-period-map.component'
@@ -303,6 +314,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'offer-stock',
+				canActivate: [componentRightGuard('offer-stock')],
 				loadComponent: () =>
 					import('../pages/admin/offer-stock-page/offer-stock-page.component').then(
 						m => m.OfferStockPageComponent,
@@ -310,6 +322,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'rights',
+				canActivate: [componentRightGuard('rightsAccess')],
 				loadComponent: () =>
 					import('../pages/admin/rights-page/rights-page.component').then(
 						m => m.RightsPageComponent,
@@ -317,6 +330,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'refund-brand-responsibles',
+				canActivate: [componentRightGuard('refundResponsibleAccess')],
 				loadComponent: () =>
 					import(
 						'../pages/admin/refund-brand-responsibles-page/refund-brand-responsibles-page.component'
@@ -324,6 +338,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'calls',
+				canActivate: [componentRightGuard('manager_calls')],
 				loadComponent: () =>
 					import('./admin-layout/pages/calls-page/calls-page.component').then(
 						m => m.CallsPageComponent,
@@ -331,6 +346,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'realizations',
+				canActivate: [componentRightGuard('admin_realizations')],
 				loadComponent: () =>
 					import('./admin-layout/pages/realizations-page/realizations-page.component').then(
 						m => m.RealizationsPageComponent,

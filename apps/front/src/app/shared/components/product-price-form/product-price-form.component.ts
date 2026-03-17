@@ -5,6 +5,7 @@ import {
 	effect,
 	EventEmitter,
 	inject,
+	Input,
 	input,
 	OnDestroy,
 	OnInit,
@@ -111,7 +112,12 @@ export class ProductPriceFormComponent implements OnInit, OnDestroy {
 	readonly isEditMode = input<boolean>(false);
 	readonly loading = input<boolean>(false);
 	readonly initialData = input<ProductPriceFormData | null>(null);
-	readonly componentProps = input<{ id: number }>();
+
+	/** Поддержка и биндинга [componentProps], и присвоения из popup (instance.componentProps = { id }) */
+	private readonly _componentProps = signal<{ id: number } | undefined>(undefined);
+	@Input() set componentProps(v: { id: number } | undefined) {
+		this._componentProps.set(v ?? undefined);
+	}
 
 	@Output() formSubmit = new EventEmitter<{
 		values: ProductPriceFormData;
@@ -183,7 +189,7 @@ export class ProductPriceFormComponent implements OnInit, OnDestroy {
 	constructor() {
 		effect(() => {
 			const ready = this.formReady();
-			const props = this.componentProps();
+			const props = this._componentProps();
 			const id = props?.id;
 			if (!ready) {
 				if (id != null) this.pendingLoadId.set(id);

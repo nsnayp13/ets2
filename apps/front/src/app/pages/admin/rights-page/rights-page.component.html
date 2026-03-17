@@ -8,26 +8,59 @@
 	} @else {
 		<p-card>
 			<form [formGroup]="form" (ngSubmit)="onSave()">
-				<!-- Выбор пользователя -->
+				<!-- Режим: Пользователь / Роль -->
 				<div class="mb-6">
-					<label class="block text-sm font-medium mb-2">
-						Пользователь
-						<span class="text-red-500">*</span>
-					</label>
-
-					<ets-uni-select-lookup
-						entityType="user"
-						[config]="userLookupConfig"
-						[getItemQuery]="getUserQuery"
-						[getItemsQuery]="getUsersQuery"
-						[(ngModel)]="selectedUserId"
-						(ngModelChange)="onUserChange($event)"
+					<label class="block text-sm font-medium mb-2">Редактировать по</label>
+					<p-selectButton
+						[options]="editModeOptions"
+						optionLabel="label"
+						optionValue="value"
+						[ngModel]="editMode()"
+						(ngModelChange)="setEditMode($event)"
 						[ngModelOptions]="{ standalone: true }"
-					></ets-uni-select-lookup>
+					></p-selectButton>
 				</div>
 
-				<!-- Форма выбора ролей -->
-				@if (selectedUserId() && roles().length > 0) {
+				@if (editMode() === 'user') {
+					<!-- Выбор пользователя -->
+					<div class="mb-6">
+						<label class="block text-sm font-medium mb-2">
+							Пользователь
+							<span class="text-red-500">*</span>
+						</label>
+						<ets-uni-select-lookup
+							entityType="user"
+							[config]="userLookupConfig"
+							[getItemQuery]="getUserQuery"
+							[getItemsQuery]="getUsersQuery"
+							[(ngModel)]="selectedUserId"
+							(ngModelChange)="onUserChange($event)"
+							[ngModelOptions]="{ standalone: true }"
+						></ets-uni-select-lookup>
+					</div>
+				} @else {
+					<!-- Выбор роли (модуль 5) -->
+					<div class="mb-6">
+						<label class="block text-sm font-medium mb-2">
+							Роль
+							<span class="text-red-500">*</span>
+						</label>
+						<p-select
+							[options]="roleSelectOptions()"
+							[ngModel]="selectedRoleId()"
+							(ngModelChange)="onRoleChange($event)"
+							[ngModelOptions]="{ standalone: true }"
+							placeholder="Выберите роль"
+							optionLabel="label"
+							optionValue="value"
+							styleClass="w-full max-w-md"
+							[showClear]="true"
+						></p-select>
+					</div>
+				}
+
+				<!-- Форма выбора ролей пользователя (только в режиме "Пользователь") -->
+				@if (editMode() === 'user' && selectedUserId() && roles().length > 0) {
 					<div class="mb-6">
 						<h2 class="text-xl font-semibold mb-4">Роли</h2>
 						<div class="border border-gray-300 rounded p-4 bg-gray-50">
@@ -76,8 +109,8 @@
 					</div>
 				}
 
-				<!-- Форма прав на компоненты -->
-				@if (selectedUserId() && componentRights.length > 0) {
+				<!-- Форма прав на компоненты (таблица правил) -->
+				@if (componentRights.length > 0) {
 					<div class="mb-6">
 						<div class="flex items-center justify-between mb-4">
 							<div class="flex items-center gap-3">
@@ -86,6 +119,13 @@
 									(Показано: {{ filteredComponentRights().length }} из
 									{{ componentRights.length }})
 								</span>
+								<p-button
+									label="Добавить правило"
+									icon="pi pi-plus"
+									severity="secondary"
+									size="small"
+									(click)="openAddComponentRow()"
+								></p-button>
 							</div>
 							<!-- Поиск и фильтр по правам -->
 							<div class="flex items-center gap-4 flex-wrap">
@@ -109,7 +149,8 @@
 									</label>
 									<p-select
 										[options]="rightsFilterOptions"
-										[(ngModel)]="rightsFilter"
+										[ngModel]="rightsFilter()"
+										(ngModelChange)="rightsFilter.set($event)"
 										optionLabel="label"
 										optionValue="value"
 										[ngModelOptions]="{ standalone: true }"
@@ -120,48 +161,122 @@
 							</div>
 						</div>
 
-						@if (filteredComponentRights().length > 0) {
+						@if (sortedComponentRights().length > 0 || addingNewRow()) {
 							<div class="space-y-3">
+								<!-- Строка добавления нового правила (вверху) -->
+								@if (addingNewRow()) {
+									<div
+										class="flex items-center gap-4 p-3 rounded border border-gray-300 bg-gray-50"
+										[formGroup]="addComponentForm"
+									>
+										<div class="flex-1 min-w-[300px] flex flex-row items-center gap-3">
+											<input
+												type="text"
+												pInputText
+												formControlName="title"
+												class="flex-1 text-sm"
+												placeholder="Лейбл"
+											/>
+											<input
+												type="text"
+												pInputText
+												formControlName="name"
+												class="flex-1 text-sm"
+												placeholder="Ключ"
+											/>
+										</div>
+										<div class="flex items-center gap-2">
+											<p-button
+												label="Отмена"
+												severity="secondary"
+												size="small"
+												(click)="cancelAddRow()"
+											></p-button>
+											<p-button
+												label="Сохранить"
+												icon="pi pi-check"
+												size="small"
+												[loading]="addComponentSaving()"
+												[disabled]="addComponentForm.invalid || addComponentSaving()"
+												(click)="saveNewRow()"
+											></p-button>
+										</div>
+									</div>
+								}
+
 								@for (
-									right of filteredComponentRights();
+									right of sortedComponentRights();
 									track right.value.componentId
 								) {
 									<div
 										class="flex items-center gap-4 p-3 rounded border border-gray-300"
+										[formGroup]="$any(right)"
 									>
-										<!-- Название компонента -->
-										<div class="flex-1 min-w-[300px]">
-											<span class="text-sm font-medium text-gray-700">
-												{{ getComponentName(right.value.componentId) }}
-											</span>
-										</div>
-
-										<!-- Переключатели прав -->
-										<div class="flex items-center gap-4">
-											<!-- Право на чтение -->
-											<div class="flex items-center gap-2">
-												<label
-													class="text-xs text-gray-600 whitespace-nowrap"
-												>
-													Чтение:
-												</label>
-												<p-toggleSwitch
-													[formControl]="getFormControl(right, 'read')"
-												></p-toggleSwitch>
+										@if (editingComponentId() === right.value.componentId) {
+											<!-- Режим редактирования строки -->
+											<div
+												class="flex-1 min-w-[300px] flex flex-row items-center gap-3"
+												[formGroup]="editComponentForm"
+											>
+												<input
+													type="text"
+													pInputText
+													formControlName="title"
+													class="flex-1 text-sm"
+													placeholder="Лейбл"
+												/>
+												<input
+													type="text"
+													pInputText
+													formControlName="name"
+													class="flex-1 text-sm"
+													placeholder="Ключ"
+												/>
 											</div>
-
-											<!-- Право на запись -->
 											<div class="flex items-center gap-2">
-												<label
-													class="text-xs text-gray-600 whitespace-nowrap"
-												>
-													Запись:
-												</label>
-												<p-toggleSwitch
-													[formControl]="getFormControl(right, 'write')"
-												></p-toggleSwitch>
+												<p-button
+													label="Отмена"
+													severity="secondary"
+													size="small"
+													(click)="cancelEditRow()"
+												></p-button>
+												<p-button
+													label="Сохранить"
+													icon="pi pi-check"
+													size="small"
+													[loading]="editComponentSaving()"
+													[disabled]="editComponentForm.invalid || editComponentSaving()"
+													(click)="saveEditRow()"
+												></p-button>
 											</div>
-										</div>
+										} @else {
+											<!-- Обычный вид: лейбл и ключ в одну строку -->
+											<div class="flex-1 min-w-[300px] flex flex-row items-center gap-3">
+												<span class="text-sm font-medium text-gray-700">
+													{{ getComponentName(right.value.componentId) }}
+												</span>
+												<span class="text-xs text-gray-500">
+													{{ getComponentKey(right.value.componentId) }}
+												</span>
+											</div>
+											<div class="flex items-center gap-4">
+												@if (showAccessToggles()) {
+													<div class="flex items-center gap-2">
+														<label class="text-xs text-gray-600 whitespace-nowrap">Доступ</label>
+														<p-toggleSwitch
+															formControlName="hasAccess"
+														></p-toggleSwitch>
+													</div>
+												}
+												<p-button
+													label="Редактировать"
+													icon="pi pi-pencil"
+													severity="secondary"
+													size="small"
+													(click)="startEditRow(right.value.componentId)"
+												></p-button>
+											</div>
+										}
 									</div>
 								}
 							</div>
@@ -173,16 +288,18 @@
 							</div>
 						}
 
-						<!-- Кнопка сохранения внизу слева -->
-						<div class="mt-6 flex justify-start">
-							<p-button
-								type="submit"
-								label="Сохранить"
-								icon="pi pi-save"
-								[loading]="saving()"
-								[disabled]="form.invalid || saving() || !hasChanges()"
-							></p-button>
-						</div>
+						<!-- Кнопка сохранения — только когда выбран пользователь или роль -->
+						@if (showAccessToggles()) {
+							<div class="mt-6 flex justify-start">
+								<p-button
+									type="submit"
+									label="Сохранить"
+									icon="pi pi-save"
+									[loading]="saving()"
+									[disabled]="saving() || !hasChanges()"
+								></p-button>
+							</div>
+						}
 					</div>
 				} @else if (selectedUserId()) {
 					<div class="text-center py-8 text-gray-500">

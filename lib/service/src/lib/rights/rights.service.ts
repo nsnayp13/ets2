@@ -13,15 +13,10 @@ export class RightsService {
 	constructor(private readonly em: EntityManager) {}
 
 	/**
-	 * Получить компоненты, к которым у пользователя есть доступ
-	 *
-	 * Логика:
-	 * 1. Получаем компоненты через роли пользователя (component_role) где read=true или write=true
-	 * 2. Получаем компоненты напрямую назначенные пользователю (component_user) где read=true или write=true
-	 * 3. Объединяем результаты, исключая дубликаты
+	 * Получить компоненты, к которым у пользователя есть доступ.
+	 * Право = факт наличия связи (запись в component_role или component_user). read/write не учитываем.
 	 */
 	async getComponentsByUser(user: UserEntity): Promise<ComponentEntity[]> {
-		// Получаем роли пользователя для модуля
 		const userWithRoles = await this.em
 			.getRepository(UserEntity)
 			.findOne(user.id, { populate: ['roles.module'] });
@@ -32,8 +27,8 @@ export class RightsService {
 				.filter(role => role.module?.id === MODULE_ID)
 				.map(role => role.id) || [];
 
-		// 1. Получаем компоненты через роли (component_role) где read=true или write=true
-		const allRoleComponents =
+		// Компоненты через роли — любая запись в component_role
+		const roleComponents =
 			roleIds.length > 0
 				? await this.em.getRepository(ComponentRoleEntity).find(
 						{
@@ -44,16 +39,10 @@ export class RightsService {
 					)
 				: [];
 
-		// Фильтруем только те, где read=true или write=true
-		const roleComponents = allRoleComponents.filter(
-			rc => rc.read === true || rc.write === true,
-		);
-
 		const roleComponentIds = roleComponents.map(rc => rc.component.id);
 
-		// 2. Получаем компоненты напрямую назначенные пользователю (component_user)
-		// где read=true или write=true, исключаем те, которые уже получены через роли
-		const allUserComponents = await this.em.getRepository(ComponentUserEntity).find(
+		// Компоненты напрямую пользователю — любая запись в component_user
+		const userComponents = await this.em.getRepository(ComponentUserEntity).find(
 			{
 				user: user.id,
 				component: {
@@ -64,12 +53,6 @@ export class RightsService {
 			{ populate: ['component'] },
 		);
 
-		// Фильтруем только те, где read=true или write=true
-		const userComponents = allUserComponents.filter(
-			uc => uc.read === true || uc.write === true,
-		);
-
-		// 3. Объединяем компоненты из ролей и пользователя
 		const allComponentIds = new Set<number>();
 		roleComponents.forEach(rc => allComponentIds.add(rc.component.id));
 		userComponents.forEach(uc => allComponentIds.add(uc.component.id));
@@ -80,5 +63,14 @@ export class RightsService {
 		});
 
 		return components;
+	}
+
+	/**
+	 * Ключи (name) компонентов, к которым у пользователя есть доступ.
+	 * Та же логика, что и getComponentsByUser — используется в гварде для ComponentRightsCtx.
+	 */
+	async getComponentKeysByUser(user: UserEntity): Promise<string[]> {
+		const components = await this.getComponentsByUser(user);
+		return components.map(c => c.name);
 	}
 }

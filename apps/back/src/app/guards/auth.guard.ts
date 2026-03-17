@@ -10,7 +10,7 @@ import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import { UserEntity } from '@ets/service';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { AccountRepository } from 'lib/service/src/lib/account/account.repository';
-import { TokenEntity } from '@ets/service';
+import { TokenEntity, RightsService } from '@ets/service';
 import { Role } from '../enums/role.enum';
 import { Reflector } from '@nestjs/core';
 import { JwtConfig } from '../jwt/jwt.config';
@@ -32,6 +32,7 @@ export class AuthGuard implements CanActivate {
 		private readonly accountRepo: AccountRepository,
 		private readonly reflector: Reflector,
 		private readonly jwtConfig: JwtConfig,
+		private readonly rightsService: RightsService,
 	) {}
 
 	@CreateRequestContext()
@@ -136,6 +137,7 @@ export class AuthGuard implements CanActivate {
 		if (token === this.ka1cToken) {
 			req['1c'] = true;
 			req['role'] = Role.ALFAAUTO;
+			req['componentRightsKeys'] = [];
 			this.checkRoles(req, requiredRoles);
 			console.log('[AuthGuard] Final state:', {
 				accountId: req['account']?.id || null,
@@ -148,6 +150,7 @@ export class AuthGuard implements CanActivate {
 		if (token === this.evgenToken) {
 			req['evgen'] = true;
 			req['role'] = Role.EVGEN;
+			req['componentRightsKeys'] = [];
 			this.checkRoles(req, requiredRoles);
 			console.log('[AuthGuard] Final state:', {
 				accountId: req['account']?.id || null,
@@ -179,6 +182,9 @@ export class AuthGuard implements CanActivate {
 			if (user) {
 				req['user'] = user;
 			}
+			req['componentRightsKeys'] = user
+				? await this.rightsService.getComponentKeysByUser(user)
+				: [];
 			// Для n8nToken роль N8N уже установлена выше, для nodeToken - NODE. Без user — CLIENT.
 
 			if (accountId && user) {
@@ -236,6 +242,9 @@ export class AuthGuard implements CanActivate {
 			} else {
 				req['role'] = Role.CLIENT;
 			}
+			req['componentRightsKeys'] = user
+				? await this.rightsService.getComponentKeysByUser(user)
+				: [];
 			this.checkRoles(req, requiredRoles);
 			console.log('[AuthGuard] Final state:', {
 				accountId: req['account']?.id || null,
@@ -267,6 +276,9 @@ export class AuthGuard implements CanActivate {
 			// Акт без User — роль CLIENT, componentRights будет пустым в profile
 			req['role'] = Role.CLIENT;
 		}
+		req['componentRightsKeys'] = user
+			? await this.rightsService.getComponentKeysByUser(user)
+			: [];
 
 		if (accountId && user) {
 			if (!user.active) {
@@ -416,6 +428,7 @@ export class AuthGuard implements CanActivate {
 					return null;
 				}
 				req['user'] = user;
+				req['componentRightsKeys'] = await this.rightsService.getComponentKeysByUser(user);
 
 				if (accountId) {
 					if (!user.active) {
@@ -466,6 +479,9 @@ export class AuthGuard implements CanActivate {
 				} else {
 					req['role'] = Role.CLIENT;
 				}
+				req['componentRightsKeys'] = user
+					? await this.rightsService.getComponentKeysByUser(user)
+					: [];
 				return { req };
 			}
 
@@ -489,6 +505,9 @@ export class AuthGuard implements CanActivate {
 			} else {
 				req['role'] = Role.CLIENT;
 			}
+			req['componentRightsKeys'] = user
+				? await this.rightsService.getComponentKeysByUser(user)
+				: [];
 
 			if (accountId && user) {
 				if (!user.active) {

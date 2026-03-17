@@ -1,0 +1,811 @@
+<div>
+	<p-splitter
+		[panelSizes]="[50, 50]"
+		[style]="{ height: '100%', border: 0, width: '100%' }"
+		class="mb-8"
+	>
+		<ng-template #panel> 
+			<p-scrollpanel
+				styleClass="custom-scrollpanel"
+				[style]="{ width: '100%', height: '100%' }"
+			>
+				<!-- Блок 1С над формой -->
+				<div
+					*ngIf="
+						pricelistDetail() &&
+						(pricelistDetail()!.priceCode1c || pricelistDetail()!.onecId)
+					" 
+					class="mb-4 px-4"
+				>
+					<div
+						class="flex align-items-center justify-content-between gap-3 bg-gray-100 p-2 rounded-md"
+					>
+						<div class="flex align-items-center gap-1 flex-col">
+							<div>
+								Альфа-Авто: {{ pricelistDetail()?.priceCode1c ?? 'Не указан' }}
+							</div>
+							<div>
+								КА:
+								<a
+									*ngIf="pricelistDetail()?.onecId"
+									[href]="
+										'http://10.0.20.167/ka_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
+										(convertGuidFormat(pricelistDetail()?.onecId) ||
+											pricelistDetail()?.onecId)
+									"
+									target="_blank"
+									class="text-info underline"
+								>
+									открыть в КА
+								</a>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<form [formGroup]="pricelistForm" class="flex-col mb-4 p-3">
+					<p-accordion value="0">
+						<p-accordion-panel value="0">
+							<p-accordion-header>
+								<span class="font-bold">Основные настройки</span>
+							</p-accordion-header>
+							<p-accordion-content>
+								<div class="flex flex-col space-y-2">
+									<lib-control-wrap
+										label="Название"
+										[required]="true"
+										[errors]="getFieldErrors('name')"
+										[editMode]="isFieldInEditMode('name')"
+										(editModeChange)="onFieldEditModeChange('name', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('name') || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<input
+													pInputText
+													type="text"
+													[formControl]="$any(pricelistForm.controls['name'])"
+													placeholder="Введите название прайс-листа"
+													class="w-full"
+													[class.p-invalid]="isFieldInvalid('name')"
+												/>
+												<button
+													*ngIf="isFieldInEditMode('name')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('name')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Статус"
+										[required]="true"
+										[errors]="getFieldErrors('status')"
+										[editMode]="isFieldInEditMode('status')"
+										(editModeChange)="onFieldEditModeChange('status', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getStatusDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="status"
+													[options]="statusOptions"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите статус"
+													styleClass="w-full"
+													[appendTo]="'body'"
+													[invalid]="isFieldInvalid('status')"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('status')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('status')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Партнер"
+										[required]="true"
+										[errors]="getFieldErrors('department_id')"
+										[editMode]="isFieldInEditMode('department_id')"
+										(editModeChange)="
+											onFieldEditModeChange('department_id', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDepartmentDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="department_id"
+													[options]="departmentOptions()"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите партнера"
+													styleClass="w-full"
+													[appendTo]="'body'"
+													[invalid]="isFieldInvalid('department_id')"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('department_id')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('department_id')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Тип"
+										[required]="true"
+										[errors]="getFieldErrors('type_id')"
+										[editMode]="isFieldInEditMode('type_id')"
+										(editModeChange)="onFieldEditModeChange('type_id', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getTypeDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="type_id"
+													[options]="priceTypeOptions()"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите тип"
+													styleClass="w-full"
+													[appendTo]="'body'"
+													[invalid]="isFieldInvalid('type_id')"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('type_id')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('type_id')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<ets-uni-select-lookup
+									entityType="contractor"
+									label="Контрагент"
+									[config]="contractorLookupConfig"
+									[getItemQuery]="getContractorQuery"
+									[getItemsQuery]="getContractorsQuery"
+									formControlName="contractor_id"
+									[errors]="getFieldErrors('contractor_id')"
+									[editMode]="isFieldInEditMode('contractor_id')"
+									(editModeChange)="onFieldEditModeChange('contractor_id', $event)"
+									(canceled)="onFieldCancel('contractor_id')"
+									[showPhoto]="false"
+								></ets-uni-select-lookup>
+									<lib-control-wrap
+										label="Дни доставки"
+										[required]="true"
+										[errors]="getFieldErrors('delivery_days')"
+										[editMode]="isFieldInEditMode('delivery_days')"
+										(editModeChange)="
+											onFieldEditModeChange('delivery_days', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('delivery_days') ?? 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-inputNumber
+													formControlName="delivery_days"
+													placeholder="0"
+													styleClass="w-full"
+													[invalid]="isFieldInvalid('delivery_days')"
+													[min]="0"
+													[max]="365"
+												></p-inputNumber>
+												<button
+													*ngIf="isFieldInEditMode('delivery_days')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('delivery_days')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Дни обновления"
+										[required]="true"
+										[errors]="getFieldErrors('update_days')"
+										[editMode]="isFieldInEditMode('update_days')"
+										(editModeChange)="onFieldEditModeChange('update_days', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('update_days') ?? 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-inputNumber
+													formControlName="update_days"
+													placeholder="0"
+													styleClass="w-full"
+													[invalid]="isFieldInvalid('update_days')"
+													[min]="0"
+													[max]="999"
+												></p-inputNumber>
+												<button
+													*ngIf="isFieldInEditMode('update_days')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('update_days')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+								<lib-control-wrap
+										label="Валюта"
+										[required]="true"
+										[errors]="getFieldErrors('currency_id')"
+										[editMode]="isFieldInEditMode('currency_id')"
+										(editModeChange)="onFieldEditModeChange('currency_id', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getCurrencyDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="currency_id"
+													[options]="currencyOptions()"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите валюту"
+													styleClass="w-full"
+													[appendTo]="'body'"
+													[invalid]="isFieldInvalid('currency_id')"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('currency_id')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('currency_id')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Значение валюты"
+										[required]="true"
+										[errors]="getFieldErrors('currency_value')"
+										[editMode]="isFieldInEditMode('currency_value')"
+										(editModeChange)="
+											onFieldEditModeChange('currency_value', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('currency_value') ?? 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-inputNumber
+													formControlName="currency_value"
+													placeholder="0.00"
+													styleClass="w-full"
+													[invalid]="isFieldInvalid('currency_value')"
+													[min]="0"
+													[minFractionDigits]="2"
+													[maxFractionDigits]="2"
+												></p-inputNumber>
+												<button
+													*ngIf="isFieldInEditMode('currency_value')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('currency_value')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+								<lib-control-wrap
+										label="Наценка (коэффициент)"
+										[required]="true"
+										[errors]="getFieldErrors('coef')"
+										[editMode]="isFieldInEditMode('coef')"
+										(editModeChange)="onFieldEditModeChange('coef', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getCoefDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-inputNumber
+													formControlName="coef"
+													placeholder="1.00"
+													styleClass="w-full"
+													[invalid]="isFieldInvalid('coef')"
+													[minFractionDigits]="2"
+													[maxFractionDigits]="2"
+													[useGrouping]="false"
+												></p-inputNumber>
+												<button
+													*ngIf="isFieldInEditMode('coef')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('coef')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+								<lib-control-wrap
+										label="Минимальная сумма"
+										[errors]="getFieldErrors('min_sum')"
+										[editMode]="isFieldInEditMode('min_sum')"
+										(editModeChange)="onFieldEditModeChange('min_sum', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('min_sum') || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<input
+													pInputText
+													type="text"
+													[formControl]="$any(pricelistForm.controls['min_sum'])"
+													placeholder="1.00"
+													class="w-full"
+													[class.p-invalid]="isFieldInvalid('min_sum')"
+												/>
+												<button
+													*ngIf="isFieldInEditMode('min_sum')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('min_sum')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+								</div>
+							</p-accordion-content>
+						</p-accordion-panel>
+
+						<p-accordion-panel value="2">
+							<p-accordion-header>
+								<span class="font-bold">Автозагрузка</span>
+							</p-accordion-header>
+							<p-accordion-content>
+								<div class="flex flex-col space-y-2">
+									<lib-control-wrap
+										label="Включить автозагрузку"
+										[errors]="getFieldErrors('auto_loading_enabled')"
+										[editMode]="isFieldInEditMode('auto_loading_enabled')"
+										(editModeChange)="
+											onFieldEditModeChange('auto_loading_enabled', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getBooleanDisplayValue('auto_loading_enabled') }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-toggleSwitch
+													formControlName="auto_loading_enabled"
+												></p-toggleSwitch>
+												<button
+													*ngIf="isFieldInEditMode('auto_loading_enabled')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('auto_loading_enabled')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Email автозагрузки"
+										[errors]="getFieldErrors('auto_loading_email')"
+										[editMode]="isFieldInEditMode('auto_loading_email')"
+										(editModeChange)="
+											onFieldEditModeChange('auto_loading_email', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDisplayValue('auto_loading_email') || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<input
+													pInputText
+													type="email"
+													[formControl]="$any(pricelistForm.controls['auto_loading_email'])"
+													placeholder="example@domain.com"
+													class="w-full"
+													[class.p-invalid]="isFieldInvalid('auto_loading_email')"
+												/>
+												<button
+													*ngIf="isFieldInEditMode('auto_loading_email')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('auto_loading_email')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Формулы автозагрузки"
+									[errors]="getFieldErrors('auto_loading_formulas')"
+									[editMode]="isFieldInEditMode('auto_loading_formulas')"
+									(editModeChange)="
+										onFieldEditModeChange('auto_loading_formulas', $event)
+									"
+								>
+									<lib-control-view>
+										<div #clickToEdit>
+											{{ getStringArrayDisplayValue('auto_loading_formulas') || 'Не указано' }}
+										</div>
+									</lib-control-view>
+									<lib-control>
+										<div class="flex flex-col space-y-2">
+											<div
+												*ngFor="let formula of getAutoLoadingFormulasArray(); let i = index"
+												class="flex items-center gap-2"
+											>
+												<input
+													pInputText
+													type="text"
+													[value]="formula"
+													placeholder="Введите формулу"
+													class="flex-1"
+													(input)="onAutoLoadingFormulaChange(i, $event)"
+												/>
+												<button
+													pButton
+													type="button"
+													icon="pi pi-trash"
+													class="p-button-text p-button-sm p-button-danger"
+													(click)="onAutoLoadingFormulaRemove(i)"
+													title="Удалить"
+												></button>
+											</div>
+											<button
+												pButton
+												type="button"
+												icon="pi pi-plus"
+												label="Добавить формулу"
+												class="p-button-text p-button-sm"
+												(click)="onAutoLoadingFormulaAdd()"
+											></button>
+											<button
+												*ngIf="isFieldInEditMode('auto_loading_formulas')"
+												pButton
+												type="button"
+												icon="pi pi-times"
+												class="p-button-text p-button-sm"
+												(click)="onFieldCancel('auto_loading_formulas')"
+												title="Отмена"
+											>											</button>
+										</div>
+										</lib-control>
+									</lib-control-wrap>
+									<div class="font-semibold mt-2 mb-1">Маппинг колонок при загрузке прайса</div>
+									<div class="flex flex-col space-y-2">
+										<lib-control-wrap
+											label="Артикул (№ колонки)"
+										[errors]="getFieldErrors('upload_mapping_art')"
+										[editMode]="isFieldInEditMode('upload_mapping_art')"
+										(editModeChange)="
+											onFieldEditModeChange('upload_mapping_art', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getDisplayValue('upload_mapping_art') }}</div>
+										</lib-control-view>
+										<lib-control>
+											<p-inputNumber formControlName="upload_mapping_art" [min]="0"></p-inputNumber>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Бренд (№ колонки)"
+										[errors]="getFieldErrors('upload_mapping_brand')"
+										[editMode]="isFieldInEditMode('upload_mapping_brand')"
+										(editModeChange)="
+											onFieldEditModeChange('upload_mapping_brand', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getDisplayValue('upload_mapping_brand') }}</div>
+										</lib-control-view>
+										<lib-control>
+											<p-inputNumber formControlName="upload_mapping_brand" [min]="0"></p-inputNumber>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Наименование (№ колонки)"
+										[errors]="getFieldErrors('upload_mapping_name')"
+										[editMode]="isFieldInEditMode('upload_mapping_name')"
+										(editModeChange)="
+											onFieldEditModeChange('upload_mapping_name', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getDisplayValue('upload_mapping_name') }}</div>
+										</lib-control-view>
+										<lib-control>
+											<p-inputNumber formControlName="upload_mapping_name" [min]="0"></p-inputNumber>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Цена (№ колонки)"
+										[errors]="getFieldErrors('upload_mapping_price')"
+										[editMode]="isFieldInEditMode('upload_mapping_price')"
+										(editModeChange)="
+											onFieldEditModeChange('upload_mapping_price', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getDisplayValue('upload_mapping_price') }}</div>
+										</lib-control-view>
+										<lib-control>
+											<p-inputNumber formControlName="upload_mapping_price" [min]="0"></p-inputNumber>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Количество (№ колонки)"
+										[errors]="getFieldErrors('upload_mapping_qty')"
+										[editMode]="isFieldInEditMode('upload_mapping_qty')"
+										(editModeChange)="
+											onFieldEditModeChange('upload_mapping_qty', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getDisplayValue('upload_mapping_qty') }}</div>
+										</lib-control-view>
+										<lib-control>
+											<p-inputNumber formControlName="upload_mapping_qty" [min]="0"></p-inputNumber>
+										</lib-control>
+									</lib-control-wrap>
+								</div>
+							</div>
+							</p-accordion-content>
+						</p-accordion-panel>
+
+						<p-accordion-panel value="1">
+							<p-accordion-header>
+								<span class="font-bold">Прочие настройки</span>
+							</p-accordion-header>
+							<p-accordion-content>
+								<div class="flex flex-col space-y-2">
+									<lib-control-wrap
+										label="Доверенный"
+										[errors]="getFieldErrors('trusted')"
+										[editMode]="isFieldInEditMode('trusted')"
+										(editModeChange)="onFieldEditModeChange('trusted', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>{{ getTrustedDisplayValue() }}</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-toggleSwitch formControlName="trusted" inputId="trusted-switch"></p-toggleSwitch>
+												<button
+													*ngIf="isFieldInEditMode('trusted')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('trusted')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Вероятность доставки (%)"
+										[errors]="getFieldErrors('delivery_prob')"
+										[editMode]="isFieldInEditMode('delivery_prob')"
+										(editModeChange)="onFieldEditModeChange('delivery_prob', $event)"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDeliveryProbDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="delivery_prob"
+													[options]="deliveryProbOptions"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите"
+													styleClass="w-full"
+													[appendTo]="'body'"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('delivery_prob')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('delivery_prob')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+									<lib-control-wrap
+										label="Вероятность доставки"
+										[errors]="getFieldErrors('delivery_prob_id')"
+										[editMode]="isFieldInEditMode('delivery_prob_id')"
+										(editModeChange)="
+											onFieldEditModeChange('delivery_prob_id', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{ getDeliveryProbIdDisplayValue() || 'Не указано' }}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex items-center gap-2">
+												<p-select
+													formControlName="delivery_prob_id"
+													[options]="deliveryProbIdOptions"
+													optionLabel="label"
+													optionValue="value"
+													placeholder="Выберите"
+													styleClass="w-full"
+													[appendTo]="'body'"
+												></p-select>
+												<button
+													*ngIf="isFieldInEditMode('delivery_prob_id')"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm"
+													(click)="onFieldCancel('delivery_prob_id')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
+								</div>
+							</p-accordion-content>
+						</p-accordion-panel>
+					</p-accordion>
+
+					<div class="form-actions flex flex-col gap-2 pb-4 pt-2">
+						<div
+							*ngIf="pricelistForm.invalid && getInvalidControlNames().length"
+							class="text-sm text-amber-600"
+						>
+							Заполните обязательные поля: {{ getInvalidControlNames().join(', ') }}
+						</div>
+						<button
+							type="button"
+							class="form-actions-save-btn"
+							(click)="onSave()"
+							[disabled]="isSaving() || saveSuccessShown() || pricelistForm.invalid"
+						>
+							<i *ngIf="isSaving()" class="pi pi-spin pi-spinner"></i>
+							<i *ngIf="saveSuccessShown() && !isSaving()" class="pi pi-check"></i>
+							<span>{{ pricelistForm.get('id')?.value ? 'Сохранить изменения' : 'Создать прайс-лист' }}</span>
+						</button>
+					</div>
+				</form>
+			</p-scrollpanel>
+		</ng-template>
+		<ng-template #panel>
+			<p-tabs
+				lazy
+				value="0"
+				class="h-full"
+				[style.--p-tabs-tab-padding]="'8px 12px'"
+				style="display: flex; flex-direction: column; height: 100%"
+			>
+				<p-tablist style="overflow: visible !important; flex: 0 0 auto">
+					<p-tab value="0">Загрузка прайслиста</p-tab>
+					<p-tab value="1">Предложения</p-tab>
+				</p-tablist>
+				<p-tabpanels
+					class="h-full"
+					style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 !important;"
+				>
+					<p-tabpanel value="0">
+						<ets-price-list-upload-table
+							*ngIf="pricelistForm.get('id')?.value"
+							[priceListId]="pricelistForm.get('id')?.value"
+						></ets-price-list-upload-table>
+						<div
+							*ngIf="!pricelistForm.get('id')?.value"
+							class="flex align-items-center justify-content-center p-4"
+						>
+							<div class="text-center">
+								<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
+								<p class="text-500 m-0">
+									Сохраните прайс-лист для просмотра истории загрузок
+								</p>
+							</div>
+						</div>
+					</p-tabpanel>
+					<p-tabpanel value="1">
+						<div
+							*ngIf="!pricelistForm.get('id')?.value"
+							class="flex align-items-center justify-content-center p-4"
+						>
+							<div class="text-center">
+								<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
+								<p class="text-500 m-0">
+									Сохраните прайс-лист для просмотра предложений
+								</p>
+							</div>
+						</div>
+					</p-tabpanel>
+				</p-tabpanels>
+			</p-tabs>
+		</ng-template>
+	</p-splitter>
+</div>

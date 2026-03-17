@@ -1,8 +1,9 @@
 <div class="controlWrap slideInDown">
 	<div class="controlWrapBody" [ngClass]="{ error: errors ? false : false }">
-		<div *ngIf="label" class="headerControl">
+		<div *ngIf="label" class="text-sm text-gray-500">
 			<label [attr.title]="description">
 				<span [innerHTML]="label | safeHtml"></span>
+				<span *ngIf="required" class="text-red-500 ml-0.5" aria-hidden="true">*</span>
 
 				<span
 					*ngIf="infoText"

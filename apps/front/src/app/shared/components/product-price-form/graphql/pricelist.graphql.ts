@@ -15,7 +15,15 @@ export const GET_PRICELIST = gql`
 			updateDays
 			trusted
 			departmentId
+			department {
+				id
+				title
+			}
 			typeId
+			type {
+				id
+				name
+			}
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -102,7 +110,15 @@ export const CREATE_PRICELIST = gql`
 			updateDays
 			trusted
 			departmentId
+			department {
+				id
+				title
+			}
 			typeId
+			type {
+				id
+				name
+			}
 			deliveryProb
 			deliveryProbId
 			minSum
@@ -138,7 +154,15 @@ export const UPDATE_PRICELIST = gql`
 			updateDays
 			trusted
 			departmentId
+			department {
+				id
+				title
+			}
 			typeId
+			type {
+				id
+				name
+			}
 			deliveryProb
 			deliveryProbId
 			minSum

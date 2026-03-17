@@ -58,6 +58,7 @@
 }
 .dx-overlay-wrapper.dx-popup-wrapper {
 	background: #4b4b4b1a;
+	font-family: "Open Sans", sans-serif !important;
 }
 .dx-popup-wrapper .dx-state-focused.dx-overlay-content {
 	border: 1px solid #e7e7e7 !important;

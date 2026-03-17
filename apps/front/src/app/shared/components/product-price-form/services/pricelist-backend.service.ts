@@ -24,15 +24,24 @@ export class PricelistBackendService {
 
 	/**
 	 * Получение одного прайс-листа по ID
+	 * Возвращает formData для patchValue и raw для view-режима (contractor, department, type)
 	 */
-	getPricelist(id: number): Observable<ProductPriceFormData> {
+	getPricelist(id: number): Observable<{ formData: ProductPriceFormData; raw: PriceListOutput }> {
 		return this.apollo
 			.query<{ pricelist: PriceListOutput }>({
 				query: GET_PRICELIST,
 				variables: { id },
 				fetchPolicy: 'network-only',
 			})
-			.pipe(map(result => this.transformBackendToForm(result.data.pricelist)));
+			.pipe(
+				map(result => {
+					const raw = result.data.pricelist;
+					return {
+						formData: this.transformBackendToForm(raw),
+						raw,
+					};
+				}),
+			);
 	}
 
 	/**
@@ -53,8 +62,11 @@ export class PricelistBackendService {
 
 	/**
 	 * Создание нового прайс-листа
+	 * Возвращает formData и raw для обновления pricelistDetail после сохранения
 	 */
-	createPricelist(data: ProductPriceFormData): Observable<ProductPriceFormData> {
+	createPricelist(
+		data: ProductPriceFormData,
+	): Observable<{ formData: ProductPriceFormData; raw: PriceListOutput }> {
 		const input = this.transformFormToCreateDto(data);
 
 		return this.apollo
@@ -67,15 +79,22 @@ export class PricelistBackendService {
 					if (!result.data?.createPricelist) {
 						throw new Error('Ошибка создания прайс-листа');
 					}
-					return this.transformBackendToForm(result.data.createPricelist);
+					const raw = result.data.createPricelist;
+					return {
+						formData: this.transformBackendToForm(raw),
+						raw,
+					};
 				}),
 			);
 	}
 
 	/**
 	 * Обновление существующего прайс-листа
+	 * Возвращает formData и raw для обновления pricelistDetail после сохранения
 	 */
-	updatePricelist(data: ProductPriceFormData): Observable<ProductPriceFormData> {
+	updatePricelist(
+		data: ProductPriceFormData,
+	): Observable<{ formData: ProductPriceFormData; raw: PriceListOutput }> {
 		const input = this.transformFormToUpdateDto(data);
 
 		return this.apollo
@@ -88,7 +107,11 @@ export class PricelistBackendService {
 					if (!result.data?.updatePricelist) {
 						throw new Error('Ошибка обновления прайс-листа');
 					}
-					return this.transformBackendToForm(result.data.updatePricelist);
+					const raw = result.data.updatePricelist;
+					return {
+						formData: this.transformBackendToForm(raw),
+						raw,
+					};
 				}),
 			);
 	}
@@ -113,6 +136,19 @@ export class PricelistBackendService {
 	}
 
 	/**
+	 * Нормализация auto_loading_formulas: гарантированно string[] | null
+	 */
+	private ensureStringArray(value: unknown): string[] | null {
+		if (value == null) return null;
+		if (Array.isArray(value)) {
+			const arr = value.filter((x): x is string => typeof x === 'string');
+			return arr.length > 0 ? arr : null;
+		}
+		if (typeof value === 'string') return value.trim() ? [value.trim()] : null;
+		return null;
+	}
+
+	/**
 	 * Преобразование данных из Backend в формат формы
 	 */
 	private transformBackendToForm(backend: PriceListOutput): ProductPriceFormData {
@@ -129,11 +165,11 @@ export class PricelistBackendService {
 			currency_id: backend.currencyId,
 			type_id: backend.typeId || 0, // Оставляем как number, соответствует типу в ProductPriceFormData
 			coef: backend.coef,
-			trusted: backend.trusted || null,
+			trusted: backend.trusted ?? false,
 			delivery_prob: backend.deliveryProb || null,
 			delivery_prob_id: backend.deliveryProbId || null,
 			min_sum: backend.minSum || null,
-			auto_loading_formulas: backend.autoLoadingFormulas || null,
+			auto_loading_formulas: this.ensureStringArray(backend.autoLoadingFormulas),
 			auto_loading_email: backend.autoLoadingEmail || null,
 			auto_loading_enabled: backend.autoLoadingEnabled || null,
 			upload_mapping_art: backend.uploadMapping?.[0] ?? 1,

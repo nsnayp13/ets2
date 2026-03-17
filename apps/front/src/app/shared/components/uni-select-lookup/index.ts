@@ -28,3 +28,11 @@ export {
 	type GetUserLookupVariables,
 	type GetUsersLookupVariables,
 } from './users-select-lookup.graphql';
+
+// Примеры для contractors
+export {
+	createContractorLookupConfig,
+	createGetContractorQuery,
+	createGetContractorsQuery,
+} from './contractor-select-lookup.example';
+export { GET_CONTRACTOR_LOOKUP, GET_CONTRACTORS_LOOKUP } from './contractors-select-lookup.graphql';

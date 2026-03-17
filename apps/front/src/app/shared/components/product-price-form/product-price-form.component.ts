@@ -1,57 +1,101 @@
 import {
-	Component,
-	EventEmitter,
-	Input,
-	Output,
-	TemplateRef,
-	OnInit,
-	OnDestroy,
-	ViewChild,
+	ChangeDetectionStrategy,
 	ChangeDetectorRef,
+	Component,
+	effect,
+	EventEmitter,
 	inject,
+	input,
+	OnDestroy,
+	OnInit,
+	Output,
+	signal,
+	untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
-	FormBaseComponent,
-	FormBaseConfig,
-	FormSubmitData,
-} from '../form-base/form-base.component';
-import { ProductPriceFormData } from './product-price-form.interface';
-import { ProductPriceFormConfig, setApolloClient } from './product-price-form.config';
-import { PricelistBackendService } from './services/pricelist-backend.service';
-import { ApolloClient } from '@apollo/client';
-import { HASURA_APOLLO_CLIENT } from '../../../app.config';
+	FormBuilder,
+	FormGroup,
+	ReactiveFormsModule,
+	Validators,
+} from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { CardModule } from 'primeng/card';
-import { DividerModule } from 'primeng/divider';
+import { gql } from 'apollo-angular';
+import { Subject, takeUntil, finalize } from 'rxjs';
+import { map } from 'rxjs';
+
+import { ProductPriceFormData } from './product-price-form.interface';
+import { PricelistBackendService } from './services/pricelist-backend.service';
+import { convertGuidFormat as convertGuidFromShared } from '@ets/shared';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
+import { CustomValidators } from '../form-base/validators/custom-validators';
+
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+
 import { SplitterModule } from 'primeng/splitter';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TabsModule } from 'primeng/tabs';
 import { AccordionModule } from 'primeng/accordion';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { ButtonModule } from 'primeng/button';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { FormsModule } from '@angular/forms';
+
 import { PriceListUploadTableComponent } from '../price-list-upload-table/price-list-upload-table.component';
-import { DxDataGridExtendedComponent } from '../dx-datagrid-extended/dx-data-grid-extended.component';
-import { convertGuidFormat } from '@ets/shared';
-import { gql } from 'apollo-angular';
-import { Subject, takeUntil } from 'rxjs';
-import { OfferOutput } from '@common/back-gql/graphql';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
+import {
+	UniSelectLookupComponent,
+	createContractorLookupConfig,
+	createGetContractorQuery,
+	createGetContractorsQuery,
+} from '../uni-select-lookup';
+
+import { PriceListOutput, OfferOutput } from '@common/back-gql/graphql';
+import {
+	GET_CURRENCIES_CONSTRAINT_QUERY,
+	CurrenciesConstraintResponse,
+} from '../../graphql/currencies/currencies-constraint.query';
+import {
+	GET_PRICE_TYPES_CONSTRAINT_QUERY,
+	PriceTypesConstraintResponse,
+} from '../../graphql/price-types/price-types-constraint.query';
+import {
+	GET_DEPARTMENTS_QUERY,
+	DepartmentsResponse,
+} from '../../graphql/departments/departments.query';
+
+interface SelectOption {
+	label: string;
+	value: number | string | boolean;
+}
 
 @Component({
 	selector: 'ets-product-price-form',
 	standalone: true,
 	imports: [
 		CommonModule,
-		FormBaseComponent,
-		CardModule,
-		DividerModule,
+		ReactiveFormsModule,
+		FormsModule,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
 		SplitterModule,
 		ScrollPanelModule,
 		TabsModule,
 		AccordionModule,
+		InputTextModule,
+		InputNumberModule,
+		SelectModule,
+		ButtonModule,
+		ToggleSwitchModule,
+		UniSelectLookupComponent,
 		PriceListUploadTableComponent,
-		DxDataGridExtendedComponent,
 	],
+	templateUrl: './product-price-form.component.html',
+	styleUrl: './product-price-form.component.css',
 	styles: [
 		`
 			:host ::ng-deep .custom-scrollpanel .p-scrollpanel-content {
@@ -61,398 +105,107 @@ type Any = any;
 			}
 		`,
 	],
-	template: `
-		<div *ngIf="isFormReady; else loadingTemplate" class="wh-full">
-			<!-- Блок 1С над формой -->
-
-			<p-splitter
-				[panelSizes]="[50, 50]"
-				[style]="{ height: '100%', border: 0, width: '100%' }"
-				class="mb-8"
-			>
-				<ng-template #panel>
-					<p-scrollpanel
-						styleClass="custom-scrollpanel"
-						[style]="{ width: '100%', height: '100%' }"
-					>
-						<div
-							*ngIf="
-								(formBase &&
-									formBase.form &&
-									(formBase.form.get('price_code1c')?.value ||
-										formBase.form.get('onecId')?.value)) ||
-								(formData && (formData.price_code1c || formData.onecId))
-							"
-							class="mb-4 px-4"
-						>
-							<div
-								class="flex align-items-center justify-content-between gap-3 bg-gray-100 p-2 rounded-md"
-							>
-								<div class="flex align-items-center gap-1 flex-col">
-									<div>
-										Альфа-Авто: {{ formData?.price_code1c ?? 'Не указан' }}
-									</div>
-									<div>
-										КА:
-										<a
-											*ngIf="formData?.onecId"
-											[href]="
-												'http://10.0.20.167/ka_www/#e1cib/data/Справочник.ВидыЦен?ref=' +
-												(convertGuidFormat(
-													(formBase &&
-														formBase.form.get('onecId')?.value) ||
-														formData?.onecId
-												) ||
-													(formBase &&
-														formBase.form.get('onecId')?.value) ||
-													formData?.onecId)
-											"
-											target="_blank"
-											class="text-info underline"
-										>
-											открыть в КА
-										</a>
-									</div>
-								</div>
-							</div>
-						</div>
-
-						<ets-form-base
-							[autoRenderFields]="autoRenderFields"
-							class="wh-full flex-col"
-							[config]="formConfig"
-							[isEditMode]="isEditMode"
-							[loading]="loading"
-							[apolloClient]="apolloClient"
-							(formSubmit)="onFormSubmit($event)"
-							(formCancel)="onFormCancel()"
-							(formReset)="onFormReset()"
-							(templateInit)="onTemplateInit($event)"
-						>
-							<div *ngIf="!autoRenderFields" class="flex-col mb-4">
-								<p-accordion value="0">
-									<p-accordion-panel value="0">
-										<p-accordion-header>
-											<span class="font-bold">Основные настройки</span>
-										</p-accordion-header>
-										<p-accordion-content>
-											<div class="flex flex-row gap-2">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'name' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'status' }
-													"
-												></ng-container>
-											</div>
-											<div class="flex flex-row gap-2">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'department_id' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'type_id' }
-													"
-												></ng-container>
-											</div>
-											<ng-container
-												*ngTemplateOutlet="
-													template;
-													context: { $implicit: 'contractor_id' }
-												"
-											></ng-container>
-											<div class="flex flex-row gap-2">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'delivery_days' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'update_days' }
-													"
-												></ng-container>
-											</div>
-											<div class="flex flex-row gap-2">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'currency_id' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'currency_value' }
-													"
-												></ng-container>
-											</div>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'coef' }
-													"
-												></ng-container>
-											</div>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'min_sum' }
-													"
-												></ng-container>
-											</div>
-										</p-accordion-content>
-									</p-accordion-panel>
-
-									<p-accordion-panel value="2">
-										<p-accordion-header>
-											<span class="font-bold">Автозагрузка</span>
-										</p-accordion-header>
-										<p-accordion-content>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: {
-															$implicit: 'auto_loading_enabled',
-														}
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'auto_loading_email' }
-													"
-												></ng-container>
-											</div>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: {
-															$implicit: 'auto_loading_formulas',
-														}
-													"
-												></ng-container>
-											</div>
-											<div class="font-semibold mt-2 mb-1">Маппинг колонок при загрузке прайса</div>
-											<div class="flex flex-wrap gap-2">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'upload_mapping_art' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'upload_mapping_brand' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'upload_mapping_name' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'upload_mapping_price' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'upload_mapping_qty' }
-													"
-												></ng-container>
-											</div>
-										</p-accordion-content>
-									</p-accordion-panel>
-
-									<p-accordion-panel value="1">
-										<p-accordion-header>
-											<span class="font-bold">Прочие настройки</span>
-										</p-accordion-header>
-										<p-accordion-content>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'trusted' }
-													"
-												></ng-container>
-											</div>
-											<div class="form-row">
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'delivery_prob' }
-													"
-												></ng-container>
-												<ng-container
-													*ngTemplateOutlet="
-														template;
-														context: { $implicit: 'delivery_prob_id' }
-													"
-												></ng-container>
-											</div>
-										</p-accordion-content>
-									</p-accordion-panel>
-								</p-accordion>
-							</div>
-						</ets-form-base>
-					</p-scrollpanel>
-				</ng-template>
-				<ng-template #panel>
-					<p-tabs
-						lazy
-						value="0"
-						class="h-full"
-						[style.--p-tabs-tab-padding]="'8px 12px'"
-						style="display: flex; flex-direction: column; height: 100%"
-					>
-						<p-tablist style="overflow: visible !important; flex: 0 0 auto">
-							<p-tab value="0">Загрузка прайслиста</p-tab>
-							<p-tab value="1">Предложения</p-tab>
-						</p-tablist>
-						<p-tabpanels
-							class="h-full"
-							style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 !important;"
-						>
-							<p-tabpanel value="0">
-								<ets-price-list-upload-table
-									*ngIf="formData?.id"
-									[priceListId]="formData!.id!"
-								></ets-price-list-upload-table>
-								<div
-									*ngIf="!formData?.id"
-									class="flex  align-items-center justify-content-center p-4"
-								>
-									<div class="text-center">
-										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
-										<p class="text-500 m-0">
-											Сохраните прайс-лист для просмотра истории загрузок
-										</p>
-									</div>
-								</div>
-							</p-tabpanel>
-							<p-tabpanel value="1">
-								<!-- Таблица предложений закомментирована
-								<ets-dx-data-grid-extended
-									*ngIf="formData?.id"
-									[showCalendar]="false"
-									[showStateManager]="true"
-									[tableName]="'pricelist-offers-table'"
-									[keyExpr]="'id'"
-									[loading]="offersLoading"
-									(dgInstance)="onOffersTableReady($event)"
-								></ets-dx-data-grid-extended>
-								<div
-									*ngIf="!formData?.id"
-									class="flex align-items-center justify-content-center p-4"
-								>
-									<div class="text-center">
-										<i class="pi pi-info-circle text-4xl text-400 mb-3"></i>
-										<p class="text-500 m-0">
-											Сохраните прайс-лист для просмотра предложений
-										</p>
-									</div>
-								</div>
-								-->
-							</p-tabpanel>
-							<p-tabpanel value="2">
-								<ng-template #content>3</ng-template>
-							</p-tabpanel>
-						</p-tabpanels>
-					</p-tabs>
-				</ng-template>
-			</p-splitter>
-		</div>
-
-		<ng-template #loadingTemplate>
-			<div class="flex align-items-center justify-content-center p-4">
-				<i class="pi pi-spin pi-spinner mr-2"></i>
-				<span>Загрузка данных формы...</span>
-			</div>
-		</ng-template>
-	`,
+	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductPriceFormComponent implements OnInit, OnDestroy {
-	@Input() isEditMode = false;
-	@Input() loading = false;
-	@Input() initialData: ProductPriceFormData | null = null;
-	@Input() componentProps!: { id: number };
+	readonly isEditMode = input<boolean>(false);
+	readonly loading = input<boolean>(false);
+	readonly initialData = input<ProductPriceFormData | null>(null);
+	readonly componentProps = input<{ id: number }>();
 
-	@Output() formSubmit = new EventEmitter<FormSubmitData<ProductPriceFormData>>();
+	@Output() formSubmit = new EventEmitter<{
+		values: ProductPriceFormData;
+		valuesChanges?: Partial<ProductPriceFormData>;
+	}>();
 	@Output() formCancel = new EventEmitter<void>();
 	@Output() formReset = new EventEmitter<void>();
 
-	public template: TemplateRef<Any> | null = null;
-	public isLoading = false;
-	public formData: ProductPriceFormData | null = null;
-	public isFormReady = false; // Добавляем флаг готовности формы
-	public autoRenderFields = false; // Флаг для отслеживания autoRenderFields
+	pricelistForm!: FormGroup;
+	readonly pricelistDetail = signal<PriceListOutput | null>(null);
+	readonly formData = signal<ProductPriceFormData | null>(null);
+	readonly isSaving = signal(false);
+	readonly saveSuccessShown = signal(false);
+	private saveSuccessTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
-	// Конфигурация формы - теперь это геттер
-	public get formConfig(): FormBaseConfig<ProductPriceFormData> {
-		return {
-			formConfig: ProductPriceFormConfig,
-			initialData: this.formData,
-			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать прайс-лист',
-			cancelButtonText: 'Отмена',
-			resetButtonText: 'Сбросить',
-			showResetButton: true,
-			apolloClient: this.apolloClient,
-			// Конфигурация toast уведомлений
-			toastConfig: {
-				successMessage: this.formData?.id
-					? 'Прайс-лист успешно обновлен!'
-					: 'Прайс-лист успешно создан!',
-				errorMessage: this.formData?.id
-					? 'Ошибка при обновлении прайс-листа'
-					: 'Ошибка при создании прайс-листа',
-				showAutoToast: true,
-			},
-		};
-	}
+	readonly showForm = signal(false);
+	readonly fieldEditModes = signal<Record<string, boolean>>({});
+	readonly originalValues = signal<Record<string, unknown>>({});
 
-	// Добавляем ViewChild для доступа к FormBase
-	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<ProductPriceFormData>;
+	readonly departmentOptions = signal<SelectOption[]>([]);
+	readonly priceTypeOptions = signal<SelectOption[]>([]);
+	readonly currencyOptions = signal<SelectOption[]>([]);
+	readonly formReady = signal(false);
+	readonly pendingLoadId = signal<number | null>(null);
 
-	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
-	private readonly backApollo = inject(Apollo);
+	readonly statusOptions: SelectOption[] = [
+		{ label: 'Включен', value: 'Wk' },
+		{ label: 'Выключен', value: 'CH' },
+	];
+
+	readonly coefOptions: SelectOption[] = [
+		{ value: 1.0, label: '0%' },
+		{ value: 1.01, label: '1%' },
+		{ value: 1.05, label: '5%' },
+		{ value: 1.1, label: '10%' },
+		{ value: 1.15, label: '15%' },
+		{ value: 1.2, label: '20%' },
+		{ value: 1.25, label: '25%' },
+		{ value: 1.3, label: '30%' },
+	];
+
+	readonly deliveryProbOptions: SelectOption[] = [
+		{ value: 20, label: '20%' },
+		{ value: 40, label: '40%' },
+		{ value: 60, label: '60%' },
+		{ value: 80, label: '80%' },
+		{ value: 100, label: '100%' },
+	];
+
+	readonly deliveryProbIdOptions: SelectOption[] = [
+		{ value: 1, label: 'низкая' },
+		{ value: 2, label: 'ниже среднего' },
+		{ value: 3, label: 'средняя' },
+		{ value: 4, label: 'выше среднего' },
+		{ value: 5, label: 'высокая' },
+	];
+
+	readonly contractorLookupConfig = createContractorLookupConfig();
+	readonly getContractorQuery = createGetContractorQuery();
+	readonly getContractorsQuery = createGetContractorsQuery();
+
+	private readonly fb = inject(FormBuilder);
+	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly pricelistBackendService = inject(PricelistBackendService);
+	private readonly notificationService = inject(NotificationToastService);
 	private readonly destroy$ = new Subject<void>();
 
-	get apolloClient(): ApolloClient {
-		return this.hasuraApollo;
+	constructor() {
+		effect(() => {
+			const ready = this.formReady();
+			const props = this.componentProps();
+			const id = props?.id;
+			if (!ready) {
+				if (id != null) this.pendingLoadId.set(id);
+				return;
+			}
+			const pending = untracked(() => this.pendingLoadId());
+			const toLoad = pending ?? id;
+			if (toLoad != null) {
+				this.pendingLoadId.set(null);
+				this.loadProductPriceDataFromBackend(toLoad);
+				return;
+			}
+			this.showForm.set(true);
+			const init = this.initialData();
+			if (init) {
+				this.formData.set(init);
+				this.pricelistForm.patchValue(init);
+			}
+			this.cdr.detectChanges();
+		});
 	}
 
-	/**
-	 * Универсальная функция преобразования GUID ↔ refKey
-	 * Автоматически определяет формат и преобразует
-	 */
-	convertGuidFormat(value: string | null | undefined): string | null {
-		return convertGuidFormat(value);
-	}
-
-	// GraphQL запрос для получения offers по прайс-листу
 	private readonly GET_OFFERS_BY_PRICELIST = gql`
 		query GetOffersByPricelist($filter: OfferFilterInput) {
 			offers(filter: $filter) {
@@ -472,243 +225,523 @@ export class ProductPriceFormComponent implements OnInit, OnDestroy {
 		}
 	`;
 
-	// Данные для таблицы offers
-	public offersData: Any[] = [];
-	public offersLoading = false;
-	private offersDxInstance: Any = null;
-
-	// Конфигурация колонок для таблицы offers
-	public offersColumns: Any[] = [
-		{
-			caption: 'ID товара',
-			dataType: 'number',
-			dataField: 'product.id',
-			visible: true,
-		},
-		{
-			caption: 'Название товара',
-			dataType: 'string',
-			dataField: 'product.name',
-			visible: true,
-		},
-		{
-			caption: 'OEM',
-			dataType: 'string',
-			dataField: 'product.oem',
-			visible: true,
-		},
-		{
-			caption: 'Код бренда',
-			dataType: 'string',
-			dataField: 'product.brand.code',
-			visible: true,
-		},
-		{
-			caption: 'Цена (ОПТ 0)',
-			dataType: 'number',
-			dataField: 'price',
-			format: '#,##0.00',
-			visible: true,
-		},
-		{
-			caption: 'Количество',
-			dataType: 'number',
-			dataField: 'rest',
-			visible: true,
-		},
-	];
-
-	// Обработчик готовности таблицы
-	onOffersTableReady(event: CustomEvent): void {
-		this.offersDxInstance = event.detail.component;
-		if (this.offersDxInstance && this.formData?.id) {
-			this.offersDxInstance.option('columns', this.offersColumns);
-			this.loadOffersData();
-		}
-	}
-
-	// Загрузка данных offers
-	private loadOffersData(): void {
-		if (!this.formData?.id || !this.offersDxInstance) {
-			return;
-		}
-
-		this.offersLoading = true;
-		this.cdr.detectChanges();
-
-		this.backApollo
-			.watchQuery<{ offers: OfferOutput[] }>({
-				query: this.GET_OFFERS_BY_PRICELIST,
-				variables: {
-					filter: {
-						priceListIds: [this.formData.id],
-						active: true,
-					},
-				},
-				errorPolicy: 'all',
-				fetchPolicy: 'cache-and-network',
-			})
-			.valueChanges.pipe(takeUntil(this.destroy$))
-			.subscribe({
-				next: result => {
-					const offers = result.data?.offers || [];
-					// Преобразуем данные для удобного отображения
-					this.offersData = offers.map(offer => ({
-						...offer,
-						'product.id': offer.product?.id,
-						'product.name': offer.product?.name,
-						'product.oem': offer.product?.oem,
-						'product.brand.code': offer.product?.brand?.code,
-					}));
-					if (this.offersDxInstance) {
-						this.offersDxInstance.option('dataSource', this.offersData);
-					}
-					this.offersLoading = false;
-					this.cdr.detectChanges();
-				},
-				error: () => {
-					this.offersLoading = false;
-					this.cdr.detectChanges();
-				},
-			});
+	convertGuidFormat(value: string | null | undefined): string | null {
+		return convertGuidFromShared(value);
 	}
 
 	ngOnInit(): void {
-		// Инициализируем Apollo Client в конфигурации
-		// Hasura клиент для формы, основной Apollo для поиска контрагентов
-		setApolloClient(this.hasuraApollo, this.backApollo);
-		// alert(this.componentProps.id);
-		// Если есть ID, загружаем данные из Backend
-		if (this.componentProps.id) {
-			this.loadProductPriceDataFromBackend(this.componentProps.id);
-		} else if (this.initialData) {
-			// Если переданы начальные данные, используем их
-			this.formData = this.initialData;
-			this.isFormReady = true;
-		} else {
-			// Если нет данных, создаем пустую форму
-			this.isFormReady = true;
-		}
-		this.cdr.detectChanges();
+		this.initForm();
+		this.loadReferenceData();
+		this.setupValueChanges();
+		this.formReady.set(true);
 	}
 
-	/**
-	 * Загружает данные прайс-листа из Backend через PricelistResolver
-	 */
-	private loadProductPriceDataFromBackend(id: number): void {
-		this.isLoading = true;
-		this.cdr.detectChanges();
+	private initForm(): void {
+		this.pricelistForm = this.fb.group({
+			id: [null],
+			name: [
+				'',
+				[
+					Validators.required,
+					Validators.minLength(2),
+					Validators.maxLength(255),
+				],
+			],
+			department_id: [null, Validators.required],
+			status: ['Wk', Validators.required],
+			type_id: [null, Validators.required],
+			contractor_id: [null],
+			delivery_days: [0, [Validators.required, Validators.min(0), Validators.max(999)]],
+			update_days: [0, [Validators.required, Validators.min(0), Validators.max(999)]],
+			currency_id: [null, Validators.required],
+			currency_value: [null, [Validators.required, Validators.min(0)]],
+			coef: [1.0, Validators.required],
+			min_sum: [null, [CustomValidators.minSum()]],
+			trusted: [false],
+			delivery_prob: [null],
+			delivery_prob_id: [5],
+			auto_loading_enabled: [null],
+			auto_loading_email: [
+				'',
+				Validators.pattern(/^$|^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/),
+			],
+			auto_loading_formulas: [null as string[] | null],
+			upload_mapping_art: [1],
+			upload_mapping_brand: [2],
+			upload_mapping_name: [3],
+			upload_mapping_price: [4],
+			upload_mapping_qty: [5],
+			price_code1c: [''],
+			onecId: [null],
+			multiplicity_sale_template_id: [0],
+		});
+	}
 
+	private loadReferenceData(): void {
+		this.apollo
+			.query<DepartmentsResponse>({
+				query: GET_DEPARTMENTS_QUERY,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(r => r.data?.departments ?? []),
+				takeUntil(this.destroy$),
+			)
+			.subscribe({
+				next: deps => {
+					this.departmentOptions.set(
+						deps.map(d => ({ label: d.title ?? `ID: ${d.id}`, value: d.id })),
+					);
+					this.cdr.detectChanges();
+				},
+				error: () => this.cdr.detectChanges(),
+			});
+
+		this.apollo
+			.query<PriceTypesConstraintResponse>({
+				query: GET_PRICE_TYPES_CONSTRAINT_QUERY,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(r => r.data?.priceTypes ?? []),
+				takeUntil(this.destroy$),
+			)
+			.subscribe({
+				next: types => {
+					this.priceTypeOptions.set(
+						types.map(t => ({ label: t.name ?? `ID: ${t.id}`, value: t.id })),
+					);
+					this.cdr.detectChanges();
+				},
+				error: () => this.cdr.detectChanges(),
+			});
+
+		this.apollo
+			.query<CurrenciesConstraintResponse>({
+				query: GET_CURRENCIES_CONSTRAINT_QUERY,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				map(r => r.data?.currencies ?? []),
+				takeUntil(this.destroy$),
+			)
+			.subscribe({
+				next: currs => {
+					this.currencyOptions.set(
+						currs.map(c => ({
+							label: c.name || c.code,
+							value: c.code,
+							rate: c.rate,
+						})),
+					);
+					this.cdr.detectChanges();
+				},
+				error: () => this.cdr.detectChanges(),
+			});
+	}
+
+	private setupValueChanges(): void {
+		const applyDeptLogic = (value: number | null) => {
+			const partnerDeliveryDays: Record<number, number> = {
+				100: 5,
+				200: 3,
+				300: 7,
+			};
+			const deliveryCtrl = this.pricelistForm.get('delivery_days');
+			if (value && partnerDeliveryDays[value]) {
+				deliveryCtrl?.disable();
+				deliveryCtrl?.setValue(partnerDeliveryDays[value], { emitEvent: false });
+			} else {
+				deliveryCtrl?.enable();
+			}
+		};
+		const deptCtrl = this.pricelistForm.get('department_id');
+		if (deptCtrl) {
+			deptCtrl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(applyDeptLogic);
+			applyDeptLogic(deptCtrl.value);
+		}
+
+		const currencyCtrl = this.pricelistForm.get('currency_id');
+		if (currencyCtrl) {
+			const applyCurrencyLogic = (value: string | null) => {
+				const currencyValueCtrl = this.pricelistForm.get('currency_value');
+				if (!value) {
+					currencyValueCtrl?.disable();
+					return;
+				}
+				if (value === 'EUC') {
+					currencyValueCtrl?.enable();
+					return;
+				}
+				const curr = this.currencyOptions().find(o => o.value === value);
+				const rate = curr && 'rate' in curr ? (curr as { value: string; label: string; rate: number }).rate : undefined;
+				currencyValueCtrl?.disable();
+				currencyValueCtrl?.setValue(rate ?? 1, { emitEvent: false });
+			};
+			currencyCtrl.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(applyCurrencyLogic);
+			// Применить начальное состояние (valueChanges не срабатывает при инициализации)
+			applyCurrencyLogic(currencyCtrl.value);
+		}
+		this.pricelistForm.updateValueAndValidity();
+	}
+
+	/** Применить состояние зависимых полей (currency_value, delivery_days) после patchValue */
+	private applyDependentFieldsState(): void {
+		const deptCtrl = this.pricelistForm.get('department_id');
+		const deliveryCtrl = this.pricelistForm.get('delivery_days');
+		if (deptCtrl && deliveryCtrl) {
+			const partnerDeliveryDays: Record<number, number> = { 100: 5, 200: 3, 300: 7 };
+			const val = deptCtrl.value;
+			if (val && partnerDeliveryDays[val]) {
+				deliveryCtrl.disable();
+				deliveryCtrl.setValue(partnerDeliveryDays[val], { emitEvent: false });
+			} else {
+				deliveryCtrl.enable();
+			}
+		}
+		const currencyCtrl = this.pricelistForm.get('currency_id');
+		const currencyValueCtrl = this.pricelistForm.get('currency_value');
+		if (currencyCtrl && currencyValueCtrl) {
+			const val = currencyCtrl.value;
+			if (!val) currencyValueCtrl.disable();
+			else if (val === 'EUC') currencyValueCtrl.enable();
+			else {
+				const curr = this.currencyOptions().find(o => o.value === val);
+				const rate = curr && 'rate' in curr ? (curr as { rate: number }).rate : undefined;
+				currencyValueCtrl.disable();
+				currencyValueCtrl.setValue(rate ?? 1, { emitEvent: false });
+			}
+		}
+		this.pricelistForm.updateValueAndValidity();
+	}
+
+	private loadProductPriceDataFromBackend(id: number): void {
 		this.pricelistBackendService.getPricelist(id).subscribe({
-			next: priceData => {
-				this.formData = priceData;
-				this.isFormReady = true;
-				this.isLoading = false;
+			next: ({ formData, raw }) => {
+				this.formData.set(formData);
+				this.pricelistDetail.set(raw);
+				this.pricelistForm.patchValue(formData);
+				this.applyDependentFieldsState();
+				this.showForm.set(true);
 				this.cdr.detectChanges();
-				// Если таблица уже инициализирована, загружаем offers
-				if (this.offersDxInstance) {
-					this.loadOffersData();
-				}
 			},
-			error: _error => {
-				this.isFormReady = true;
-				this.isLoading = false;
+			error: () => {
+				this.notificationService.addToast(
+					'Ошибка при загрузке данных прайс-листа',
+					'error',
+				);
+				this.showForm.set(true);
 				this.cdr.detectChanges();
-				// Показываем toast уведомление об ошибке загрузки
-				if (this.formBase) {
-					this.formBase.showErrorToast('Ошибка при загрузке данных прайс-листа');
-				}
 			},
 		});
 	}
 
-	// Убираем метод updateFormConfig, так как теперь используется геттер
-
-	// Обработчики событий
-	public onTemplateInit(template: TemplateRef<Any>): void {
-		this.template = template;
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes()[fieldName];
 	}
 
-	public onFormSubmit(data: FormSubmitData<ProductPriceFormData>): void {
-		// Определяем, создание это или обновление
-		if (data.values.id) {
-			// Для обновления используем только измененные поля + ID
-			const updateData = {
-				...data.valuesChanges,
-				id: data.values.id,
-			} as ProductPriceFormData;
+	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (isEdit) {
+			const control = this.pricelistForm.get(fieldName);
+			if (control) {
+				this.originalValues.set({ ...this.originalValues(), [fieldName]: control.value });
+				control.enable();
+			}
+		}
+		this.fieldEditModes.set({ ...this.fieldEditModes(), [fieldName]: isEdit });
+		this.cdr.detectChanges();
+	}
 
-			// Обновление существующего прайс-листа
-			this.pricelistBackendService.updatePricelist(updateData).subscribe({
-				next: updatedData => {
-					this.formData = updatedData;
-					this.formSubmit.emit(data);
-					// Обрабатываем успешное сохранение с toast уведомлением
-					this.formBase.handleSubmitSuccess(data);
-				},
-				error: error => {
-					// Обрабатываем ошибку с toast уведомлением
-					this.formBase.handleSubmitError(error, data);
-				},
-			});
+	onFieldCancel(fieldName: string): void {
+		const saved = this.originalValues()[fieldName];
+		const control = this.pricelistForm.get(fieldName);
+		if (control && saved !== undefined) {
+			control.setValue(saved, { emitEvent: false });
+			control.markAsPristine();
+			control.markAsUntouched();
+		}
+		const modes = { ...this.fieldEditModes(), [fieldName]: false };
+		delete modes[fieldName];
+		this.fieldEditModes.set(modes);
+		const orig = { ...this.originalValues() };
+		delete orig[fieldName];
+		this.originalValues.set(orig);
+		this.cdr.detectChanges();
+	}
+
+	// Validation & display helpers
+	getFieldErrors(fieldName: string): { message: string } | null {
+		const control = this.pricelistForm?.get(fieldName);
+		if (!control || !control.errors || (!control.touched && !control.dirty))
+			return null;
+		if (control.hasError('required')) return { message: 'Обязательное поле' };
+		if (control.hasError('min')) {
+			const min = control.errors['min'].min;
+			return { message: `Минимальное значение: ${min}` };
+		}
+		if (control.hasError('minlength')) {
+			const len = control.errors['minlength'].requiredLength;
+			return { message: `Минимальная длина: ${len} символов` };
+		}
+		if (control.hasError('minSum')) {
+			return { message: 'Введите корректную сумму (например: 100.50)' };
+		}
+		if (control.hasError('pattern')) return { message: 'Некорректный формат' };
+		return { message: 'Неверное значение' };
+	}
+
+	isFieldInvalid(fieldName: string): boolean {
+		const c = this.pricelistForm?.get(fieldName);
+		return !!(c && c.invalid && (c.touched || c.dirty));
+	}
+
+	/** Список невалидных полей (для диагностики) */
+	getInvalidControlNames(): string[] {
+		if (!this.pricelistForm) return [];
+		return Object.keys(this.pricelistForm.controls).filter(
+			key => this.pricelistForm.get(key)?.invalid && this.pricelistForm.get(key)?.enabled,
+		);
+	}
+
+	getDisplayValue(fieldName: string): string {
+		const v = this.pricelistForm?.get(fieldName)?.value;
+		if (v == null || v === '') return '';
+		return String(v);
+	}
+
+	getStatusDisplayValue(): string {
+		const v = this.pricelistForm?.get('status')?.value;
+		if (v == null) return '';
+		const opt = this.statusOptions.find(o => o.value === v);
+		return opt?.label ?? String(v);
+	}
+
+	getDepartmentDisplayValue(): string {
+		const detail = this.pricelistDetail();
+		if (detail?.department?.title) return detail.department.title;
+		const v = this.pricelistForm?.get('department_id')?.value;
+		if (v == null) return '';
+		const opt = this.departmentOptions().find(o => o.value === v);
+		return opt?.label ?? `ID: ${v}`;
+	}
+
+	getTypeDisplayValue(): string {
+		const detail = this.pricelistDetail();
+		if (detail?.type?.name) return detail.type.name;
+		const v = this.pricelistForm?.get('type_id')?.value;
+		if (v == null) return '';
+		const opt = this.priceTypeOptions().find(o => o.value === v);
+		return opt?.label ?? `ID: ${v}`;
+	}
+
+	getCurrencyDisplayValue(): string {
+		const v = this.pricelistForm?.get('currency_id')?.value;
+		if (v == null) return '';
+		const opt = this.currencyOptions().find(o => o.value === v);
+		return opt?.label ?? String(v);
+	}
+
+	getCoefDisplayValue(): string {
+		const v = this.pricelistForm?.get('coef')?.value;
+		if (v == null) return '';
+		const num = typeof v === 'number' ? v : parseFloat(v);
+		if (Number.isNaN(num)) return String(v);
+		return num.toLocaleString('ru-RU', {
+			minimumFractionDigits: 2,
+			maximumFractionDigits: 2,
+		});
+	}
+
+	getDeliveryProbDisplayValue(): string {
+		const v = this.pricelistForm?.get('delivery_prob')?.value;
+		if (v == null) return '';
+		const opt = this.deliveryProbOptions.find(o => o.value === v);
+		return opt?.label ?? String(v);
+	}
+
+	getDeliveryProbIdDisplayValue(): string {
+		const v = this.pricelistForm?.get('delivery_prob_id')?.value;
+		if (v == null) return '';
+		const opt = this.deliveryProbIdOptions.find(o => o.value === v);
+		return opt?.label ?? String(v);
+	}
+
+	getBooleanDisplayValue(fieldName: string): string {
+		const v = this.pricelistForm?.get(fieldName)?.value;
+		if (v === true || v === 'true' || v === 1) return 'Да';
+		return 'Нет';
+	}
+
+	getTrustedDisplayValue(): string {
+		return this.getBooleanDisplayValue('trusted');
+	}
+
+	getStringArrayDisplayValue(fieldName: string): string {
+		const v = this.pricelistForm?.get(fieldName)?.value;
+		if (!v || !Array.isArray(v)) return '';
+		return v.join(', ');
+	}
+
+	getAutoLoadingFormulasArray(): string[] {
+		const v = this.pricelistForm?.get('auto_loading_formulas')?.value;
+		if (!v || !Array.isArray(v)) return [];
+		return [...v];
+	}
+
+	onAutoLoadingFormulaChange(index: number, event: Event): void {
+		const target = event.target as HTMLInputElement;
+		if (!target) return;
+		const arr = this.getAutoLoadingFormulasArray();
+		arr[index] = target.value;
+		this.pricelistForm.patchValue({ auto_loading_formulas: arr });
+		this.cdr.detectChanges();
+	}
+
+	onAutoLoadingFormulaRemove(index: number): void {
+		const arr = this.getAutoLoadingFormulasArray();
+		arr.splice(index, 1);
+		this.pricelistForm.patchValue({ auto_loading_formulas: arr });
+		this.cdr.detectChanges();
+	}
+
+	onAutoLoadingFormulaAdd(): void {
+		const arr = this.getAutoLoadingFormulasArray();
+		arr.push('');
+		this.pricelistForm.patchValue({ auto_loading_formulas: arr });
+		this.cdr.detectChanges();
+	}
+
+	onSave(): void {
+		this.pricelistForm.markAllAsTouched();
+		if (this.pricelistForm.invalid) return;
+
+		// getRawValue() включает disabled-контролы (currency_value при RUB, delivery_days при партнёре)
+		const formValue = this.pricelistForm.getRawValue();
+		const payload: ProductPriceFormData = {
+			...formValue,
+			min_sum:
+				formValue.min_sum != null ? String(formValue.min_sum) : null,
+		};
+
+		this.isSaving.set(true);
+
+		if (payload.id) {
+			this.pricelistBackendService
+				.updatePricelist(payload)
+				.pipe(
+					finalize(() => {
+						this.isSaving.set(false);
+						this.cdr.detectChanges();
+					}),
+				)
+				.subscribe({
+					next: ({ formData, raw }) => {
+						this.formData.set(formData);
+						this.pricelistDetail.set(raw);
+						this.pricelistForm.patchValue(formData);
+						this.applyDependentFieldsState();
+						this.pricelistForm.markAsPristine();
+						this.pricelistForm.markAsUntouched();
+						this.fieldEditModes.set({});
+						this.originalValues.set({});
+						this.showSaveSuccessIcon();
+						this.notificationService.addToast(
+							'Прайс-лист успешно обновлен!',
+							'ok',
+						);
+						this.formSubmit.emit({ values: formData });
+						this.cdr.detectChanges();
+					},
+					error: err => {
+						this.notificationService.addToast(
+							err?.graphQLErrors?.[0]?.message ?? 'Ошибка при обновлении прайс-листа',
+							'error',
+						);
+						this.cdr.detectChanges();
+					},
+				});
 		} else {
-			// Для создания используем все данные формы
-			const formData = data.values;
-
-			// Создание нового прайс-листа
-			this.pricelistBackendService.createPricelist(formData).subscribe({
-				next: createdData => {
-					this.formData = createdData;
-					this.formSubmit.emit(data);
-					// Обрабатываем успешное создание с toast уведомлением
-					this.formBase.handleSubmitSuccess(data);
-				},
-				error: error => {
-					// Обрабатываем ошибку с toast уведомлением
-					this.formBase.handleSubmitError(error, data);
-				},
-			});
+			this.pricelistBackendService
+				.createPricelist(payload)
+				.pipe(
+					finalize(() => {
+						this.isSaving.set(false);
+						this.cdr.detectChanges();
+					}),
+				)
+				.subscribe({
+					next: ({ formData, raw }) => {
+						this.formData.set(formData);
+						this.pricelistDetail.set(raw);
+						this.pricelistForm.patchValue({ id: formData.id });
+						this.fieldEditModes.set({});
+						this.originalValues.set({});
+						this.showSaveSuccessIcon();
+						this.notificationService.addToast(
+							'Прайс-лист успешно создан!',
+							'ok',
+						);
+						this.formSubmit.emit({ values: formData });
+						this.cdr.detectChanges();
+					},
+					error: err => {
+						this.notificationService.addToast(
+							err?.graphQLErrors?.[0]?.message ?? 'Ошибка при создании прайс-листа',
+							'error',
+						);
+						this.cdr.detectChanges();
+					},
+				});
 		}
 	}
 
-	// private sendChangedDataToServer(changedData: Partial<ProductPriceFormData>): void {
-	// 	// Здесь можно отправить только измененные данные на сервер
-	// 	// Например, через GraphQL mutation или REST API
-	// }
-
-	public onFormCancel(): void {
-		this.formCancel.emit();
-	}
-
-	public onFormReset(): void {
-		this.formReset.emit();
-	}
-
-	/**
-	 * Создание прайс-листа в 1С
-	 */
-	public createPricelistIn1C(): void {
-		if (!this.formData?.id) {
-			this.formBase.showWarningToast(
+	createPricelistIn1C(): void {
+		const id = this.pricelistForm.get('id')?.value;
+		if (!id) {
+			this.notificationService.addToast(
 				'Сначала сохраните прайс-лист, а затем создайте его в 1С',
+				'warning',
 			);
 			return;
 		}
 
-		this.pricelistBackendService.createPricelistIn1C(this.formData.id).subscribe({
-			next: updatedData => {
-				this.formData = updatedData;
-				this.formBase.showSuccessToast('Прайс-лист успешно создан в 1С!');
+		this.pricelistBackendService.createPricelistIn1C(id).subscribe({
+			next: formData => {
+				this.formData.set(formData);
+				this.pricelistForm.patchValue(formData);
+				this.loadProductPriceDataFromBackend(id);
+				this.notificationService.addToast(
+					'Прайс-лист успешно создан в 1С!',
+					'ok',
+				);
 				this.cdr.detectChanges();
 			},
-			error: _error => {
-				this.formBase.showErrorToast('Ошибка при создании прайс-листа в 1С');
-				//console.error('1C creation error:', error);
+			error: () => {
+				this.notificationService.addToast(
+					'Ошибка при создании прайс-листа в 1С',
+					'error',
+				);
 			},
 		});
 	}
 
+	private showSaveSuccessIcon(): void {
+		if (this.saveSuccessTimeoutId != null) {
+			clearTimeout(this.saveSuccessTimeoutId);
+		}
+		this.saveSuccessShown.set(true);
+		this.cdr.detectChanges();
+		this.saveSuccessTimeoutId = setTimeout(() => {
+			this.saveSuccessShown.set(false);
+			this.saveSuccessTimeoutId = null;
+			this.cdr.detectChanges();
+		}, 3000);
+	}
+
 	ngOnDestroy(): void {
+		if (this.saveSuccessTimeoutId != null) {
+			clearTimeout(this.saveSuccessTimeoutId);
+		}
 		this.destroy$.next();
 		this.destroy$.complete();
 	}

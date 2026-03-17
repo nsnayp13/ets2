@@ -184,6 +184,33 @@
 	border-top: 1px solid var(--color-border);
 }
 
+.form-actions-save-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-width: 120px;
+	padding: 0.5rem 1rem;
+	font-size: 1rem;
+	font-weight: 500;
+	color: white;
+	background-color: var(--p-primary-color, var(--color-primary, #3b82f6));
+	border: 1px solid var(--p-primary-color, var(--color-primary, #3b82f6));
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 0.2s, border-color 0.2s;
+}
+
+.form-actions-save-btn:hover:not(:disabled) {
+	background-color: var(--p-primary-hover-color, var(--color-primary-dark, #2563eb));
+	border-color: var(--p-primary-hover-color, var(--color-primary-dark, #2563eb));
+}
+
+.form-actions-save-btn:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
 @media (max-width: 768px) {
 	.product-price-form .form .form-actions {
 		flex-direction: column;

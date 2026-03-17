@@ -37,6 +37,8 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 	@Input() rulesMessageVisible = true;
 	@Input() label!: string;
 	@Input() description!: string;
+	/** Пометить поле как обязательное (звёздочка у label) */
+	@Input() required = false;
 	@Output() editModeChange = new EventEmitter<boolean>();
 	@Input() infoText!: string;
 	@Input() labelTooltip?: string;

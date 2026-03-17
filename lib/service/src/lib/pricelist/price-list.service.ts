@@ -173,6 +173,17 @@ export class PriceListService {
 			throw new Error(`Прайс-лист с id ${dto.id} не найден`);
 		}
 
+		// Снимок полей, которые уходят в 1С КА/Альфа — обновлять 1С только при их изменении
+		const before1C = {
+			name: priceList.name,
+			deliveryDays: priceList.deliveryDays,
+			priceCode1c: priceList.priceCode1c,
+			status: priceList.status,
+			typeId: priceList.type?.id,
+			contractorId: priceList.contractor?.id ?? null,
+			departmentId: priceList.department?.id,
+		};
+
 		// Обновляем только переданные поля
 		if (dto.name !== undefined) {
 			priceList.name = dto.name;
@@ -273,43 +284,36 @@ export class PriceListService {
 		this.em.persist(priceList);
 		await this.em.flush();
 
-		// Обновляем или создаем в 1С, если мы в production окружении (но это не должно влиять на БД)
-		if (this.coreConfig.env === Environments.PRODUCTION) {
-			try {
-				await this.em.populate(priceList, ['department.warehouse', 'contractor', 'type']);
-				const warehouse = priceList.department.warehouse;
+		// Обновляем в 1С КА только при изменении полей, которые туда уходят (при обновлении — только patch, не создаём)
+		if (this.coreConfig.env === Environments.PRODUCTION && priceList.onecId) {
+			const after1C = {
+				name: priceList.name,
+				deliveryDays: priceList.deliveryDays,
+				priceCode1c: priceList.priceCode1c,
+				status: priceList.status,
+				typeId: priceList.type?.id,
+				contractorId: priceList.contractor?.id ?? null,
+				departmentId: priceList.department?.id,
+			};
+			const changed =
+				before1C.name !== after1C.name ||
+				before1C.deliveryDays !== after1C.deliveryDays ||
+				before1C.priceCode1c !== after1C.priceCode1c ||
+				before1C.status !== after1C.status ||
+				before1C.typeId !== after1C.typeId ||
+				before1C.contractorId !== after1C.contractorId ||
+				before1C.departmentId !== after1C.departmentId;
 
-				if (priceList.onecId) {
-					// Прайслист уже существует в КА - обновляем
-
-					try {
-						await this.pricelistOdataService.createPricelistInKA(
-							priceList,
-							priceList.department,
-							warehouse,
-							priceList.onecId,
-						);
-					} catch {
+			if (changed) {
+				try {
+					await this.em.populate(priceList, ['department.warehouse', 'contractor', 'type']);
+					const warehouse = priceList.department.warehouse;
+					if (warehouse) {
 						await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);
 					}
-				} else {
-					// Пока убрал - не можем без гуида - нужно его из альфы брать
-					// Прайслиста нет в КА - создаем
-					// const kaRefKey = await this.pricelistOdataService.createPricelistInKA(
-					// 	priceList,
-					// 	priceList.department,
-					// 	warehouse,
-					// 	priceList.onecId,
-					// );
-					// // Сохраняем Ref_Key в onecId, если создание прошло успешно
-					// if (kaRefKey) {
-					// 	priceList.onecId = kaRefKey;
-					// 	await this.em.persistAndFlush(priceList);
-					// }
+				} catch (error) {
+					console.error('Error updating pricelist in 1C:', error);
 				}
-			} catch (error) {
-				// Не бросаем ошибку, т.к. БД уже обновлена
-				console.error('Error updating/creating in 1C:', error);
 			}
 		}
 

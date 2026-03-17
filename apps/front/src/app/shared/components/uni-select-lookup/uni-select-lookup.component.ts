@@ -97,6 +97,9 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 	/** Метка поля (опциональный, для использования с lib-control-wrap) */
 	@Input() label?: string;
 
+	/** Обязательное поле (звёздочка у label) */
+	@Input() required = false;
+
 	/** Максимальная длина отображаемого текста (если не указано, строка не обрезается) */
 	@Input() maxLabelLength: number | string | undefined;
 

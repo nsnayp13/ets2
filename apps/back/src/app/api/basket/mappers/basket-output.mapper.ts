@@ -3,6 +3,11 @@ import type { OfferCalculatedInterface } from '@ets/service';
 import type { OfferCalculatedType } from '../../offer-calculated/offer-calculated.type';
 import type { ItemModel } from '../model/item.model';
 
+function toDate(value: Date | string | null | undefined): Date | undefined {
+	if (value == null) return undefined;
+	return value instanceof Date ? value : new Date(value);
+}
+
 /**
  * Маппер сущностей корзины в выходной формат для GraphQL (резолвер + подписки).
  * Один источник правды для формы BasketItemAddedOutput / BasketItemUpdatedOutput и для полей offers в BasketModel.
@@ -19,7 +24,7 @@ export function mapItemToItemModel(item: ItemInterface): ItemModel {
 		name: item.name,
 		price: item.price,
 		sum: item.sum,
-		dateCreate: item.dateCreate,
+		dateCreate: toDate(item.dateCreate),
 		isActual: item.isActual,
 		avia: item.avia,
 		hitId: item.hitId,

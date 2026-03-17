@@ -27,7 +27,6 @@ import { CatalogFacade } from '../../../../shared/facades/catalog.facade';
 import { CatalogProductsStore } from '../../../../shared/signal-store/catalog-products.signal-store';
 import { OfferPageFilterStorageService } from './offer-page-filter-storage.service';
 import { Fancybox } from '@fancyapps/ui';
-import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 /**
  * Offer Page — страница товара с офферами.

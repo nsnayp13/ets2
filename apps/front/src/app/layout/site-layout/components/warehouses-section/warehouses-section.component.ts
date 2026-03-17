@@ -24,10 +24,10 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 		<section
 			class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-12"
 		>
-			<h3 class="text-xl font-black text-[#22262d] md:text-2xl">
+			<h3 class="text-xl font-black text-ets-heading md:text-2xl">
 				Склады по всей России
 			</h3>
-			<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+			<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 			<p class="mt-3 text-sm text-[#3d4451]">
 				Склады и офисы в крупных регионах России. Работаем с клиентами по всей
 				стране.
@@ -39,13 +39,13 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 						type="button"
 						(click)="selectedDepartmentId = dept.id"
 						class="rounded-xl border px-4 py-2.5 text-sm font-semibold transition"
-						[class.border-[#e30613]]="selectedDepartmentId === dept.id"
-						[class.bg-[#e30613]]="selectedDepartmentId === dept.id"
+						[class.border-ets-accent]="selectedDepartmentId === dept.id"
+						[class.bg-ets-accent]="selectedDepartmentId === dept.id"
 						[class.text-white]="selectedDepartmentId === dept.id"
 						[class.border-gray-200]="selectedDepartmentId !== dept.id"
 						[class.bg-white]="selectedDepartmentId !== dept.id"
-						[class.text-[#22262d]]="selectedDepartmentId !== dept.id"
-						[class.hover:border-[#e30613]/80]="selectedDepartmentId !== dept.id"
+						[class.text-ets-heading]="selectedDepartmentId !== dept.id"
+						[class.hover:border-ets-accent/80]="selectedDepartmentId !== dept.id"
 					>
 						{{ dept.title }}
 					</button>
@@ -56,14 +56,14 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 				<div class="mt-8 space-y-6">
 					<div class="flex flex-wrap items-center gap-8">
 						<div class="w-1/2 flex flex-col space-y-1">
-							<h3 class="font-bold text-xl text-[#22262d]">{{ dept.title }}</h3>
+							<h3 class="font-bold text-xl text-ets-heading">{{ dept.title }}</h3>
 							@if (dept.address) {
 								<p class="text-sm text-[#3d4451]" [innerHTML]="sanitizedHtml(dept.address)"></p>
 							}
 							@if (dept.telephone) {
 								<a
 									[href]="toTelHref(dept.telephone)"
-									class="block text-xl font-bold text-[#e30613] hover:text-[#c80511]"
+									class="block text-xl font-bold text-ets-accent hover:text-ets-accent-hover"
 								>
 									{{ dept.telephone }}
 								</a>
@@ -71,7 +71,7 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 							@if (dept.email) {
 								<a
 									[href]="'mailto:' + dept.email"
-									class="block text-sm text-[#3d4451] hover:text-[#e30613]"
+									class="block text-sm text-[#3d4451] hover:text-ets-accent"
 								>
 									{{ dept.email }}
 								</a>
@@ -85,7 +85,7 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 								[href]="dept.linkYaNavi || dept.linkYaMap || '#'"
 								target="_blank"
 								rel="noopener noreferrer"
-								class="group inline-flex items-center gap-2 rounded-xl border-2 border-[#1a1e24] bg-transparent px-5 py-2.5 text-sm font-semibold text-[#1a1e24] transition hover:bg-[#1a1e24] hover:text-white"
+								class="group inline-flex items-center gap-2 rounded-xl border-2 border-ets-dark bg-transparent px-5 py-2.5 text-sm font-semibold text-ets-dark transition hover:bg-ets-dark hover:text-white"
 							>
 								<svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
 									<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -109,11 +109,11 @@ export type DepartmentGeo = DepartmentsGeoResponse['departmentsPublic'][number];
 										class="h-20 w-20 shrink-0 rounded-full object-cover bg-gray-100 grayscale"
 									/>
 									<div class="min-w-0 flex-1">
-										<p class="font-semibold text-[#22262d]">{{ userDisplayName(user) }}</p>
+										<p class="font-semibold text-ets-heading">{{ userDisplayName(user) }}</p>
 										@if (user.email) {
 											<a
 												[href]="'mailto:' + user.email"
-												class="mt-1 block text-sm text-[#3d4451] hover:text-[#e30613]"
+												class="mt-1 block text-sm text-[#3d4451] hover:text-ets-accent"
 											>
 												{{ user.email }}
 											</a>

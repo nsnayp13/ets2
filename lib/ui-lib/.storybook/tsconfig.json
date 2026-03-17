@@ -1,15 +1,25 @@
 {
 	"extends": "../tsconfig.json",
 	"compilerOptions": {
-		"emitDecoratorMetadata": true
+		"emitDecoratorMetadata": true,
+		"baseUrl": "../../..",
+		"paths": {
+			"@ets/shared": ["lib/shared/src/index.ts"],
+			"@ui/*": ["lib/ui-lib/src/lib/*"],
+			"@shared/*": ["lib/shared/src/lib/*"]
+		}
 	},
-	"exclude": ["../**/*.spec.ts"],
+	"exclude": [
+		"../**/*.spec.ts",
+		"../src/lib/components/inputs/search-input-history/**"
+	],
 	"include": [
-		"../src/**/*.stories.ts",
+		"../src/**/*.ts",
 		"../src/**/*.stories.js",
 		"../src/**/*.stories.jsx",
 		"../src/**/*.stories.tsx",
 		"../src/**/*.stories.mdx",
+		"../../../lib/shared/src/**/*.ts",
 		"*.js",
 		"*.ts"
 	]

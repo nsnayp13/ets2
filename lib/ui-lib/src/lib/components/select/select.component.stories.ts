@@ -12,13 +12,13 @@ type Story = StoryObj<SelectComponent>;
 
 export const Primary: Story = {
 	args: {
-		size: 'medium',
+		size: 'md',
 	},
 };
 
 export const Heading: Story = {
 	args: {
-		size: 'medium',
+		size: 'md',
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { WarehousesSectionComponent } from '../../components/warehouses-section/warehouses-section.component';
 import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
+import { ButtonComponent } from "@ui/components/buttons/button/button.component";
 
 @Component({
 	selector: 'ets-main-page',
 	standalone: true,
-	imports: [CommonModule, RouterLink, WarehousesSectionComponent, SiteNavComponent],
+	imports: [CommonModule, RouterLink, WarehousesSectionComponent, SiteNavComponent, ButtonComponent],
 	styles: [
 		`
 			:host h1,
@@ -25,24 +26,24 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				<div class="flex flex-wrap items-center gap-2 md:gap-4">
 					<a
 						routerLink="/layout/delivery"
-						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
-						routerLinkActive="text-[#e30613]"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-ets-heading transition hover:text-ets-accent"
+						routerLinkActive="text-ets-accent"
 						[routerLinkActiveOptions]="{ exact: false }"
 					>
 						Доставка
 					</a>
 					<a
 						routerLink="/layout/remont"
-						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
-						routerLinkActive="text-[#e30613]"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-ets-heading transition hover:text-ets-accent"
+						routerLinkActive="text-ets-accent"
 						[routerLinkActiveOptions]="{ exact: false }"
 					>
 						Ремонт КПП
 					</a>
 					<a
 						routerLink="/layout/brands"
-						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-[#22262d] transition hover:text-[#e30613]"
-						routerLinkActive="text-[#e30613]"
+						class="rounded-lg px-4 py-2.5 text-sm font-semibold text-ets-heading transition hover:text-ets-accent"
+						routerLinkActive="text-ets-accent"
 						[routerLinkActiveOptions]="{ exact: false }"
 					>
 						Производители
@@ -68,8 +69,8 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				<!-- <div class="flex w-full items-center justify-center gap-4 text-left md:gap-6">   
 					<svg style='width:140px;' xmlns="http://www.w3.org/2000/svg" version="1.0" viewBox="0 0 326 261"><path fill="#e30613" fill-opacity=".2" d="M123.3 2.7c3.7.2 9.6.2 13 0s.4-.3-6.8-.3c-7.1 0-9.9.1-6.2.3m-13.8 97.8c0 22 .1 30.9.2 19.7.2-11.2.2-29.2 0-40-.1-10.8-.2-1.7-.2 20.3m37.5-8.8 17.9.3.4 7.8.3 7.7v-8l-.1-8h-18.3l-18.2-.1zm-112.7 127c7.1.2 18.3.2 25 0 6.7-.1 1-.3-12.8-.3-13.7 0-19.2.2-12.2.3m24 13c3.2.2 8.1.2 11 0s.3-.3-5.8-.3c-6 0-8.4.1-5.2.3m101 2c3.2.2 8.1.2 11 0s.3-.3-5.8-.3c-6 0-8.4.1-5.2.3m-16.2 22c-.1 2.2-.4 2.3-13.3 2.6l-13.3.3 13.3.2c10.9.2 13.4-.1 13.8-1.3.3-.8.4-2 .1-2.7s-.6-.3-.6.9"/><path fill="#e30613" d="M117 4.4c0 .8.9 4.3 2 7.9 2.5 8 6.3 11.7 11.9 11.7 4.5 0 5.4-.9 10.9-10.7 3.8-6.7 3.9-7.2 2.3-8.7-2.4-2.2-27.1-2.4-27.1-.2m-64 13V29h10.6c16.1 0 20.5 1.7 27.6 10.8 2.3 2.9 7.6 2.9 11.2.1 4.5-3.5 6.6-9 6.5-16.6-.1-10.2-.7-11.5-6.4-14.3-4.8-2.3-6-2.5-27.2-2.8L53 5.8zm100.6 11.2c-1.2 3.1 8.4 9.2 12.6 8 3.8-1 8.9-6.1 8.2-7.9-.9-2.4-19.9-2.5-20.8-.1M25.8 50.1c2.9 5.6 3.7 8.5 4 13.9.5 8-.7 12.2-5.3 19l-3.4 5 22.2-.1c31.8-.1 35.4-.9 40.2-9 1.6-2.7 2-5.2 2-12.4 0-11.2-2.7-17.7-9.1-21.2-3.7-2.2-4.9-2.3-29.1-2.3H22.2zm84.2 50.4V141h62v-16h-43v-17h36V92h-36V76h31.8l4.9-6.8c2.7-3.7 5.3-7.3 5.7-8 .6-.9-5.8-1.2-30.3-1.2H110zM178.7 68l-5.6 8H203v65h19l.2-32.3.3-32.2 9.2-.3 9.2-.3 4.5-6.4C253 59 255.8 60 217.8 60h-33.5zm90.6-7C257.8 63.3 252 71.2 252 84.4c0 10.9 4.1 18.4 11.9 21.9 3.6 1.6 7.3 2.1 18.6 2.4 7.7.2 15 .6 16.2.9 3 .6 4.9 6.5 3.3 10.3-1.9 4.6-4.4 5.1-26 5.1h-20v16h22c12 0 24.2-.5 26.9-1.1 6.7-1.4 11.1-4.5 14.1-9.9 2.1-3.8 2.5-5.8 2.5-13 0-19.6-7.5-24.9-35.6-25-12.3 0-13.9-.9-13.9-7.7 0-7 1.8-7.7 18.6-8.1l14.3-.3 4.6-6.4c7.3-10.3 8.7-9.5-15.1-9.4-11.5.1-22.8.5-25.1.9M6 104.5c0 .2 2 3.3 4.5 6.8 11.3 16.2 11.1 23.4-.8 39.2l-4.6 6 24.7.3c28.6.3 30.7-.1 37.1-7.4 7.1-8 8.9-18.4 5.1-29-2.3-6.6-6-11.8-10.4-14.5-2.8-1.7-5.3-1.9-29.3-1.9-14.5 0-26.3.2-26.3.5m16 68.8c0 .2 1.6 3.1 3.5 6.2 6 10.1 6.2 19.8.4 31.4l-3.5 7.1H48c25 0 25.8-.1 29.1-2.3 4.3-2.8 6.8-7.9 8.1-16.5 1.9-12.3-.7-19.7-8.6-24-2.6-1.4-6.9-1.7-28.8-2-14.2-.2-25.8-.2-25.8.1m66.4 50.2c-6.3 7.3-9.7 8.5-23.9 8.5H53v23.2l22.3-.4c24.9-.3 28-1.1 32.4-7.7 4.3-6.3 2-18.1-4.8-25.3-5.4-5.7-8.5-5.3-14.5 1.7m69.6 4.2-4.2 4.8 5.1.3c2.7.2 7.6.2 10.8 0l5.8-.3-4.6-4.8c-2.6-2.6-5.6-4.7-6.7-4.7-1.2 0-3.8 2-6.2 4.7m-29.4 9.3c-5.6 1.7-9.6 7.7-11.1 16.7l-.7 4.3h26.5l-.5-6.8c-.7-10.1-2.7-13.2-9.8-14.7-.8-.2-2.8.1-4.4.5"/><path fill="#e30613" fill-opacity=".5" d="M32.8 42.7c6.1.2 16.3.2 22.5 0 6.1-.1 1.1-.3-11.3-.3s-17.4.2-11.2.3M145 76l-16.5.6 16.2.2c9.9.1 16.4-.2 16.8-.8.3-.6.5-.9.3-.8s-7.7.5-16.8.8m35.3.7c4.2.2 11.2.2 15.5 0 4.2-.1.7-.3-7.8-.3s-12 .2-7.7.3m42.2.6c-.3.7-.4 15.2-.2 32.2l.2 31 .3-31.7.2-31.7 8.8-.4 8.7-.3-8.8-.2c-6.3-.1-8.9.2-9.2 1.1m61.8-.6c3.7.2 9.7.2 13.5 0 3.7-.2.6-.3-6.8-.3s-10.5.1-6.7.3m-145.1 48c5.9.2 15.8.2 22 0 6.2-.1 1.4-.3-10.7-.3s-17.2.2-11.3.3m126.6 0c5.6.2 14.8.2 20.5 0 5.6-.1 1-.3-10.3-.3s-15.9.2-10.2.3m-244 33c4.6.2 11.8.2 16 0 4.2-.1.5-.3-8.3-.3s-12.3.2-7.7.3M52.4 243c0 6.3.1 8.9.3 5.7.2-3.1.2-8.3 0-11.5-.2-3.1-.3-.5-.3 5.8"/><path fill="#FFF" d="M116.4 159c-1.2.4-3.1 2.1-4.3 3.6-1.9 2.4-2.1 3.9-2.1 14 0 11.1.1 11.4 2.9 14.6 2.7 3.1 3.4 3.3 9.3 3.3 3.5 0 8.2-.4 10.6-.8 3.5-.7 4.2-.6 4.2.7 0 .9-.9 2.5-2 3.6-1.7 1.7-3.3 2-12 2h-10v9h12.5c22.1 0 22.5-.6 22.5-30.4V158l-14.7.1c-8.2 0-15.8.4-16.9.9m18.6 17v8h-13v-16h13zm20.2 1.2.3 19.3h12l.3-13.3c.3-15-.2-14.3 9.5-15.7l4.7-.7v-9.1l-4.1.7c-2.3.4-5.4 1.3-7 2.2-2.7 1.4-2.9 1.3-2.9-.6 0-1.8-.6-2-6.5-2H155zm38.1-17.3c-4.3 2.7-5.6 7.9-5.1 20.4.4 9.4.5 9.8 3.6 13 3.2 3.1 3.4 3.2 14 3.5 19 .7 21.6-1.8 21-20.9-.3-11.4-.4-12-3.1-14.6-2.7-2.7-3.1-2.8-15-3.1-10.8-.2-12.6 0-15.4 1.7M215 178v10h-14v-20h14zm20-4.1c0 14.4.2 16.1 2 18.4 3.9 4.9 14.6 6 21.9 2.2 2.9-1.4 3.1-1.4 4.3.5 1 1.5 2.4 2 6 2h4.8v-39h-12v26.8l-3.2 1c-1.8.6-5.2 1.3-7.5 1.6l-4.3.6v-30h-12zm48 9.6V209h12v-12h8.5c16.4 0 18.8-2.9 18.3-21.1-.3-11.4-.4-12-3.1-14.6-2.5-2.5-3.4-2.8-10-2.8-5.3 0-8 .5-10 1.7-3.3 2.3-3.7 2.2-3.7-.2 0-1.8-.7-2-6-2h-6zm26.8-6.3-.3 10.3h-14l-.3-8.1c-.3-9.1.1-9.8 6.4-11.3 8.8-2.1 8.5-2.4 8.2 9.1"/><path fill-opacity=".5" d="M148.4 176.5c0 10.4.2 14.6.3 9.2.2-5.4.2-13.9 0-19-.1-5.1-.3-.7-.3 9.8m160.8.7-.2 9.8h-12.9l-.4-7.8-.3-7.7v8l.1 8 6.8.3c5 .2 6.9-.1 7.3-1.1.2-.7.3-5.4.1-10.3l-.3-8.9zm-14 25.5-.2 6.2-6.2.4-6.3.3 6.3.2c7.2.2 7.5 0 6.9-7.9l-.3-5.4zm-176.9 7c3.2.2 8.1.2 11 0s.3-.3-5.8-.3c-6 0-8.4.1-5.2.3"/><path fill-opacity=".2" d="M234.4 173c0 8.5.2 12 .3 7.7.2-4.2.2-11.2 0-15.5-.1-4.2-.3-.7-.3 7.8m13-.5c0 8.2.2 11.5.3 7.2.2-4.3.2-11 0-15-.1-4-.3-.5-.3 7.8m14-1.5c0 7.4.1 10.5.3 6.7.2-3.7.2-9.7 0-13.5-.2-3.7-.3-.6-.3 6.8m13 6c0 10.7.2 15.1.3 9.7.2-5.3.2-14.1 0-19.5-.1-5.3-.3-.9-.3 9.8"/></svg>
 					<h1 class="min-w-0  text-2xl font-black leading-tight text-white md:text-3xl">
-						<span class="text-[#e30613]">Надежность</span> в каждой детали.<br />
-						<span class="inline-block "><span class="text-[#e30613]">Уверенность</span> в каждом километре.</span>
+						<span class="text-ets-accent">Надежность</span> в каждой детали.<br />
+						<span class="inline-block "><span class="text-ets-accent">Уверенность</span> в каждом километре.</span>
 					</h1>
 				</div> -->
 
@@ -84,14 +85,14 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 					<input
 						type="search"
 						placeholder="Поиск по артикулу, названию, VIN…"
-						class="w-full rounded-2xl border border-gray-200 bg-white px-5 py-3.5 text-[#22262d] shadow-sm placeholder:text-gray-400 focus:border-[#e30613] focus:outline-none focus:ring-2 focus:ring-[#e30613]/30"
+						class="w-full rounded-2xl border border-gray-200 bg-white px-5 py-3.5 text-ets-heading shadow-sm placeholder:text-gray-400 focus:border-ets-accent focus:outline-none focus:ring-2 focus:ring-ets-accent/30"
 					/>
 				</div> -->
 
 				<!-- <div class="flex flex-wrap justify-center gap-3">
 					<a
 						href="tel:+74997531418"
-						class="rounded-xl border-2 border-white bg-transparent px-6 py-3 text-sm font-semibold text-white transition hover:bg-white hover:text-[#22262d]"
+						class="rounded-xl border-2 border-white bg-transparent px-6 py-3 text-sm font-semibold text-white transition hover:bg-white hover:text-ets-heading"
 					>
 						+7 (499) 753-14-18
 					</a>
@@ -113,11 +114,11 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				<div class="flex flex-col gap-8 md:flex-row md:items-start md:gap-12">
 					<div class="min-w-0 flex-1">
 						<h2
-							class="mt-4 text-2xl font-black tracking-tight text-[#22262d] md:text-4xl"
+							class="mt-4 text-2xl font-black tracking-tight text-ets-heading md:text-4xl"
 						>
 							ETS GROUP
 						</h2>
-						<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+						<div class="mt-3 h-1 w-14 rounded-full bg-ets-accent"></div>
 						<p
 							class="mt-6 max-w-2xl text-base leading-relaxed text-[#3d4451] md:text-lg"
 						>
@@ -132,7 +133,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 							alt=""
 							class="h-20 w-auto object-contain md:h-24"
 						/>
-						<p class="text-center text-sm font-semibold leading-snug text-[#e30613]">
+						<p class="text-center text-sm font-semibold leading-snug text-ets-accent">
 							Эксперт грузовой<br />трансмиссии
 						</p>
 					</aside>
@@ -167,15 +168,15 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 								/>
 							</div>
 							<div class="relative flex-1 px-6 py-10 ">
-								<h2 class="text-2xl font-black text-[#22262d] md:text-2xl">
+								<h2 class="text-2xl font-black text-ets-heading md:text-2xl">
 									{{ block.title }}
 								</h2>
-								<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+								<div class="mt-3 h-1 w-14 rounded-full bg-ets-accent"></div>
 								<nav class="mt-5 flex flex-col gap-2">
 									@for (link of block.links; track link.route) {
 										<a
 											[routerLink]="link.route"
-											class="inline-flex items-center gap-1 text-[#e30613] transition hover:text-[#c80511]"
+											class="inline-flex items-center gap-1 text-ets-accent transition hover:text-ets-accent-hover"
 										>
 											{{ link.label }}
 											<span>→</span>
@@ -193,17 +194,17 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				class="flex overflow-hidden rounded-2xl bg-white border border-gray-200/80  md:flex-row md:items-center md:px-10 md:py-10"
 			>
 				<div class="relative flex-1 py-10">
-					<h2 class="text-2xl font-black text-[#22262d] md:text-3xl">
+					<h2 class="text-2xl font-black text-ets-heading md:text-3xl">
 						Ремонт КПП
 					</h2>
-					<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+					<div class="mt-3 h-1 w-14 rounded-full bg-ets-accent"></div>
 					<p class="mt-4 max-w-xl text-base leading-relaxed text-[#3d4451]">
 						Профессиональный ремонт коробок передач и агрегатов для грузовой и спецтехники.
 						MAN, VOLVO, IVECO, MERCEDES, DAF, SCANIA — диагностика, ремонт, гарантия.
 					</p>
 					<a
 						routerLink="/layout/remont"
-						class="group mt-6 inline-flex items-center gap-1 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						class="group mt-6 inline-flex items-center gap-1 rounded-xl bg-ets-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-ets-accent-hover"
 					>
 						Подробнее
 						<span class="transition group-hover:translate-x-0.5">→</span>
@@ -226,19 +227,19 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 					@for (service of services; track service.title) {
 						<a
 							[routerLink]="service.route"
-							class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 p-6 shadow-xl transition hover:shadow-2xl md:p-8"
-							[class.bg-[#22262d]]="!service.inverted"
+							class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-ets-heading/15 p-6 shadow-xl transition hover:shadow-2xl md:p-8"
+							[class.bg-ets-heading]="!service.inverted"
 							[class.bg-white]="service.inverted"
 						>
 							<div class="relative z-10">
 								<h3
 									class="text-xl font-black md:text-2xl"
 									[class.text-white]="!service.inverted"
-									[class.text-[#22262d]]="service.inverted"
+									[class.text-ets-heading]="service.inverted"
 								>
 									{{ service.title }}
 								</h3>
-								<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+								<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 								<p
 									class="mt-5 text-sm leading-relaxed"
 									[class.text-gray-300]="!service.inverted"
@@ -248,14 +249,14 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 								</p>
 							</div>
 							<span
-								class="relative z-10 mt-6 inline-flex w-fit items-center gap-1 rounded-xl px-5 py-3 text-sm font-semibold transition group-hover:bg-[#c80511]"
-								[class.bg-[#e30613]]="!service.inverted"
+								class="relative z-10 mt-6 inline-flex w-fit items-center gap-1 rounded-xl px-5 py-3 text-sm font-semibold transition group-hover:bg-ets-accent-hover"
+								[class.bg-ets-accent]="!service.inverted"
 								[class.text-white]="!service.inverted"
 								[class.border]="service.inverted"
-								[class.border-[#e30613]]="service.inverted"
+								[class.border-ets-accent]="service.inverted"
 								[class.bg-transparent]="service.inverted"
-								[class.text-[#e30613]]="service.inverted"
-								[class.group-hover:bg-[#e30613]]="service.inverted"
+								[class.text-ets-accent]="service.inverted"
+								[class.group-hover:bg-ets-accent]="service.inverted"
 								[class.group-hover:text-white]="service.inverted"
 							>
 								Подробнее
@@ -283,7 +284,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 								class="absolute inset-x-0 bottom-0 flex items-center justify-center p-4"
 							>
 								<span
-									class="rounded-xl bg-[#22262d] px-5 py-2.5 text-sm font-semibold text-white transition group-hover:bg-[#1a1e24]"
+									class="rounded-xl bg-ets-heading px-5 py-2.5 text-sm font-semibold text-white transition group-hover:bg-ets-dark"
 								>
 									{{ group.title }}
 								</span>
@@ -292,11 +293,11 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 					}
 					<a
 						routerLink="/layout/auth/sign-in"
-						class="relative flex aspect-square min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 shadow-xl md:p-8"
+						class="relative flex aspect-square min-h-[200px] items-center justify-center overflow-hidden rounded-2xl border border-ets-heading/15 bg-ets-heading p-6 shadow-xl md:p-8"
 						style="background-image: linear-gradient(45deg, rgb(32 35 41), rgb(34 38 45 / 81%)), url('assets/images/main/4.png'); background-size: cover; background-position: center;"
 					>
 						<span
-							class="relative z-10 inline-flex rounded-xl border-2 border-[#22262d] bg-[#e30613] px-6 py-3 text-lg font-semibold text-white transition hover:bg-[#c80511]"
+							class="relative z-10 inline-flex rounded-xl border-2 border-ets-heading bg-ets-accent px-6 py-3 text-lg font-semibold text-white transition hover:bg-ets-accent-hover"
 						>
 							Получить доступ
 						</span>
@@ -312,7 +313,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				<div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
 					@for (benefit of benefits; track benefit.title) {
 						<article class="rounded-xl border border-white/10 bg-white/5 p-5">
-							<div class="mb-3 h-1.5 w-10 rounded-full bg-[#e30613]"></div>
+							<div class="mb-3 h-1.5 w-10 rounded-full bg-ets-accent"></div>
 							<p class="text-base font-semibold text-white">{{ benefit.title }}</p>
 							<p class="mt-2 text-sm leading-relaxed text-gray-300">
 								{{ benefit.description }}
@@ -329,7 +330,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				<div class="grid grid-cols-1 gap-6 md:grid-cols-3 bg-white  rounded-2xl">
 					<!-- Вариант 3: Вертикальный — изображение сверху, текст снизу -->
 					<section
-						class="relative col-span-1 flex min-w-0 flex-col overflow-hidden rounded-2xl bg-[#22262d] shadow-xl md:col-span-1"
+						class="relative col-span-1 flex min-w-0 flex-col overflow-hidden rounded-2xl bg-ets-heading shadow-xl md:col-span-1"
 					>
 					<div class="relative h-56 w-full shrink-0 md:h-72">
 						<img
@@ -339,14 +340,14 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 						/>
 						<div
 							class="pointer-events-none absolute inset-0"
-							style="background: linear-gradient(to bottom, transparent 76%, #22262d 100%);"
+							style="background: linear-gradient(to bottom, transparent 76%, var(--color-ets-heading) 100%);"
 						></div>
 					</div>
 					<div class="flex flex-1 flex-col p-6 md:p-8">
 						<h2 class="text-2xl font-black text-white md:text-3xl">
 							Программы сувениров WIRKSAM
 						</h2>
-						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 						<p class="mt-5 max-w-xl text-base leading-relaxed text-gray-300">
 							Брендированная одежда и аксессуары для корпоративных программ.
 							Куртки, поло, рюкзаки и мерч с логотипами Wirksam и ETS group.
@@ -369,13 +370,13 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 								class="h-20 w-auto"
 							/>
 						</a>
-						<h2 class="text-2xl font-black text-[#22262d] md:text-3xl">
+						<h2 class="text-2xl font-black text-ets-heading md:text-3xl">
 							WIRKSAM — закажи и получи больше
 						</h2>
-						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 						<div class="mt-6 max-w-2xl space-y-4 text-base leading-relaxed text-[#3d4451]">
 							<p>
-								Партнёр ETS Group <strong class="text-[#22262d]">WIRKSAM</strong> дарит подарки за разовый заказ: фирменный мерч с вашим логотипом — куртки, поло, жилеты, рюкзаки. Плюс розыгрыши айфонов и другой техники. Заказываешь как обычно — получаешь бонусами.
+								Партнёр ETS Group <strong class="text-ets-heading">WIRKSAM</strong> дарит подарки за разовый заказ: фирменный мерч с вашим логотипом — куртки, поло, жилеты, рюкзаки. Плюс розыгрыши айфонов и другой техники. Заказываешь как обычно — получаешь бонусами.
 							</p>
 							<p>
 								Корпоративы, подарки партнёрам, мотивация команды — без лишних трат. Один заказ, одна программа, много приятного.
@@ -385,7 +386,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 							href="https://etsgroup.ru/articles/wirksam"
 							target="_blank"
 							rel="noopener"
-							class="group mt-6 inline-flex w-fit items-center gap-1 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+							class="group mt-6 inline-flex w-fit items-center gap-1 rounded-xl bg-ets-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-ets-accent-hover"
 						>
 							Подробнее о программе
 							<span class="transition group-hover:translate-x-0.5">→</span>
@@ -402,14 +403,14 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 				>
 					<div class="flex items-center justify-between gap-4">
 						<div>
-							<h2 class="text-xl font-black text-[#22262d] md:text-2xl">
+							<h2 class="text-xl font-black text-ets-heading md:text-2xl">
 								Бренды и поставщики
 							</h2>
-							<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+							<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 						</div>
 						<a
 							routerLink="/layout/brands"
-							class="group shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-[#e30613] transition hover:text-[#c80511]"
+							class="group shrink-0 inline-flex items-center gap-1 text-sm font-semibold text-ets-accent transition hover:text-ets-accent-hover"
 						>
 							Все бренды
 							<span class="transition group-hover:translate-x-0.5">→</span>
@@ -421,7 +422,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 								[href]="brand.link"
 								target="_blank"
 								rel="noopener"
-								class="flex h-20 items-center justify-center rounded-xl border border-gray-100 bg-[#fafbfc] p-3 transition hover:border-[#e30613]/30 hover:bg-white"
+								class="flex h-20 items-center justify-center rounded-xl border border-gray-100 bg-[#fafbfc] p-3 transition hover:border-ets-accent/30 hover:bg-white"
 							>
 								<img
 									[src]="brand.src"
@@ -435,14 +436,14 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 
 				<!-- Нужна помощь: CTA-карточка -->
 				<section
-					class="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#22262d]/15 bg-[#22262d] p-6 md:p-8"
+					class="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-ets-heading/15 bg-ets-heading p-6 md:p-8"
 					style="background-image: linear-gradient(45deg, rgb(32 35 41), rgb(34 38 45 / 81%)), url('assets/images/main/4.png'); background-size: cover; background-position: center;"
 				>
 					<div class="relative z-10">
 						<h2 class="text-xl font-black text-white md:text-2xl">
 							Нужна помощь с подбором?
 						</h2>
-						<div class="mt-2 h-1 w-10 rounded-full bg-[#e30613]"></div>
+						<div class="mt-2 h-1 w-10 rounded-full bg-ets-accent"></div>
 						<p class="mt-5 max-w-sm text-sm leading-relaxed text-gray-300">
 							Оставьте запрос или позвоните — подготовим КП с учётом сроков и
 							аналогов.
@@ -451,7 +452,7 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 					<div class="relative z-10 mt-8 flex flex-wrap gap-3">
 						<a
 							routerLink="/layout/warehouse"
-							class="group inline-flex items-center gap-1 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+							class="group inline-flex items-center gap-1 rounded-xl bg-ets-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-ets-accent-hover"
 						>
 							Каталог
 							<span class="transition group-hover:translate-x-0.5">→</span>
@@ -470,17 +471,17 @@ import { SiteNavComponent } from '../../components/site-nav/site-nav.component';
 			<section
 				class="rounded-2xl border border-gray-200/80 bg-white px-6 py-8 shadow-xl md:px-10 md:py-10"
 			>
-				<h2 class="text-2xl font-black text-[#22262d] md:text-3xl">
+				<h2 class="text-2xl font-black text-ets-heading md:text-3xl">
 					Специальные условия для СТО
 				</h2>
-				<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613]"></div>
+				<div class="mt-3 h-1 w-14 rounded-full bg-ets-accent"></div>
 				<p class="mt-4 max-w-2xl text-base leading-relaxed text-[#3d4451]">
 					Выгодные цены, отложенный платёж и приоритетная отгрузка для станций
 					технического обслуживания. Работаем с партнёрами на договорной основе.
 				</p>
 				<a
 					routerLink="/layout/warehouse"
-					class="group mt-6 inline-flex items-center gap-1 rounded-xl bg-[#e30613] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+					class="group mt-6 inline-flex items-center gap-1 rounded-xl bg-ets-accent px-5 py-3 text-sm font-semibold text-white transition hover:bg-ets-accent-hover"
 				>
 					Узнать условия
 					<span class="transition group-hover:translate-x-0.5">→</span>

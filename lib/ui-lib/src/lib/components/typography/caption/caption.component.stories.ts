@@ -12,17 +12,19 @@ type Story = StoryObj<CaptionComponent>;
 
 export const Primary: Story = {
 	args: {
-		size: '1',
-		weight: 'medium',
-		color: 'black',
+		textSize: 'text-base',
+		fontWeight: 'font-normal',
+		align: 'text-left',
+		color: 'text-black',
 	},
 };
 
 export const Heading: Story = {
 	args: {
-		size: '1',
-		weight: 'medium',
-		color: 'black',
+		textSize: 'text-base',
+		fontWeight: 'font-normal',
+		align: 'text-left',
+		color: 'text-black',
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

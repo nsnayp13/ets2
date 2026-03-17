@@ -10,8 +10,22 @@ import { CommonModule } from '@angular/common';
 })
 export class ButtonComponent {
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';
-	@Input() type: 'primary' | 'secondary' | 'danger' = 'primary';
+	@Input() type:
+		| 'primary'
+		| 'secondary'
+		| 'outline'
+		| 'outline-danger'
+		| 'danger'
+		| 'success'
+		| 'warning'
+		| 'info' = 'primary';
 	@Input() disabled = false;
+	@Input() active = false;
+	@Input() label?: string;
+	@Input() icon?: string;
+	@Input() iconPosition: 'left' | 'right' = 'left';
+	@Input() iconLeft?: string;
+	@Input() iconRight?: string;
 
 	@Output() buttonClicked = new EventEmitter<string>();
 

@@ -36,6 +36,60 @@ export const WIRKSAM_SLOWMOVER_FEB2026_PRODUCT_IDS: number[] = [
 export function getPromotionsConfig(): Promotion[] {
 	return [
 		{
+			id: 8,
+			name: 'Сцепление для новых клиентов',
+			dateFrom: new Date('2026-03-01'),
+			dateTo: new Date('2026-03-31 23:59:59'),
+			type: 'single_prizes',
+			places: [
+				{ place: 1, label: '1 место', reward: 'iPad Air 7 / Xiaomi Pad 7 Pro' },
+				{ place: 2, label: '2 место', reward: 'Apple Watch 9 / Galaxy Watch 8' },
+				{ place: 3, label: '3 место', reward: 'AirPods 4 / Galaxy Buds 3 Pro' },
+			],
+			description: `Участвуют: все менеджеры кроме руководителей подразделений.<br><br>
+<strong>Основные условия:</strong> продажа на большую сумму выручки сцеплений WIRKSAM новым клиентам.<br><br>
+<strong>Порог входа:</strong><br>
+• Минимальное количество новых клиентов, кому было продано сцепление WIRKSAM — 5.<br>
+• Минимальная сумма выручки со сцеплений WIRKSAM — 300 тыс. ₽.<br><br>
+<strong>Сроки:</strong> март 2026.`,
+			settings: {
+				tableColumns: [
+					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
+					{ field: 'clientCount', header: 'Новых клиентов', type: 'number', visible: true },
+					{ field: 'clientList', header: 'Клиенты', type: 'clientLinks', visible: true },
+					{ field: 'sum', header: 'Сумма', type: 'number', visible: true },
+				],
+				data: {
+					type: 'client',
+					clientSummaryFilters: {
+						includeSummaryFilters: [
+							{
+								period: [new Date('2026-03-01'), new Date('2026-03-31')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+						excludeSummaryFilters: [
+							{
+								period: [new Date('2020-01-01'), new Date('2026-02-29')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+					},
+					filter: {
+						groupBy: [GroupBy.Author, GroupBy.Client],
+						brandIds: [WIRKSAM_BRAND_ID],
+						groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+						user: { isHead: false },
+					},
+				},
+				mapper: 'wirksamClutchNewClients',
+			},
+		},
+		{
 			id: 1,
 			name: 'Максимум Сцепления',
 			dateFrom: new Date('2025-11-01'),
@@ -261,60 +315,6 @@ export function getPromotionsConfig(): Promotion[] {
 					excludeCompanyIds: SLOWMOVER_68_EXCLUDE_COMPANY_IDS,
 				},
 				mapper: 'wirksamSlowmover68',
-			},
-		},
-		{
-			id: 8,
-			name: 'Сцепление для новых клиентов',
-			dateFrom: new Date('2026-03-01'),
-			dateTo: new Date('2026-03-31 23:59:59'),
-			type: 'single_prizes',
-			places: [
-				{ place: 1, label: '1 место', reward: 'iPad Air 7 / Xiaomi Pad 7 Pro' },
-				{ place: 2, label: '2 место', reward: 'Apple Watch 9 / Galaxy Watch 8' },
-				{ place: 3, label: '3 место', reward: 'AirPods 4 / Galaxy Buds 3 Pro' },
-			],
-			description: `Участвуют: все менеджеры кроме руководителей подразделений.<br><br>
-<strong>Основные условия:</strong> продажа на большую сумму выручки сцеплений WIRKSAM новым клиентам.<br><br>
-<strong>Порог входа:</strong><br>
-• Минимальное количество новых клиентов, кому было продано сцепление WIRKSAM — 5.<br>
-• Минимальная сумма выручки со сцеплений WIRKSAM — 300 тыс. ₽.<br><br>
-<strong>Сроки:</strong> март 2026.`,
-			settings: {
-				tableColumns: [
-					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
-					{ field: 'clientCount', header: 'Новых клиентов', type: 'number', visible: true },
-					{ field: 'clientList', header: 'Клиенты', type: 'clientLinks', visible: true },
-					{ field: 'sum', header: 'Сумма', type: 'number', visible: true },
-				],
-				data: {
-					type: 'client',
-					clientSummaryFilters: {
-						includeSummaryFilters: [
-							{
-								period: [new Date('2026-03-01'), new Date('2026-03-31')],
-								minSum: 1,
-								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
-								brandIds: [WIRKSAM_BRAND_ID],
-							},
-						],
-						excludeSummaryFilters: [
-							{
-								period: [new Date('2020-01-01'), new Date('2026-02-29')],
-								minSum: 1,
-								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
-								brandIds: [WIRKSAM_BRAND_ID],
-							},
-						],
-					},
-					filter: {
-						groupBy: [GroupBy.Author, GroupBy.Client],
-						brandIds: [WIRKSAM_BRAND_ID],
-						groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
-						user: { isHead: false },
-					},
-				},
-				mapper: 'wirksamClutchNewClients',
 			},
 		},
 	];

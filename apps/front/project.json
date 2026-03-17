@@ -18,12 +18,7 @@
 				"assets": [
 					"apps/front/src/favicon.ico",
 					"apps/front/src/assets",
-					"apps/front/src/manifest.webmanifest",
-					{
-						"glob": "**/*",
-						"input": "nas/uploads",
-						"output": "/uploads"
-					}
+					"apps/front/src/manifest.webmanifest"
 				],
 				"styles": [
 					"apps/front/src/styles/primeng-tailwind-theme.css",
@@ -75,6 +70,16 @@
 				]
 			},
 				"development": {
+					"assets": [
+						"apps/front/src/favicon.ico",
+						"apps/front/src/assets",
+						"apps/front/src/manifest.webmanifest",
+						{
+							"glob": "**/*",
+							"input": "nas/uploads",
+							"output": "/uploads"
+						}
+					],
 					"optimization": {
 						"scripts": false,
 						"styles": {

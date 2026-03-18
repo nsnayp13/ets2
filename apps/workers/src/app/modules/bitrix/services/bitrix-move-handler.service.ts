@@ -9,11 +9,11 @@ import { BitrixDealCategory, BITRIX_ASSIGNED_BY_FALLBACK_ID } from '@ets/config'
 /** Размер батча для Bitrix24 (ограничение API) — по аналогии с воронками 12/16 */
 const BATCH_LIMIT = 50;
 
-/** Форматирует дату для Bitrix: 'YYYY-MM-DD' */
+/** Форматирует дату для Bitrix: 'YYYY-MM-DD' (с добавлением 3 часов для корректного отображения в Bitrix) */
 function formatDateForBitrix(value: Date | string | null | undefined): string | undefined {
 	if (value == null) return undefined;
-	const d = typeof value === 'string' ? new Date(value) : value;
-	// d.setHours(d.getHours() + 3);
+	const d = typeof value === 'string' ? new Date(value) : new Date(value.getTime());
+	d.setHours(d.getHours() + 3);
 	if (Number.isNaN(d.getTime())) return undefined;
 	return d.toISOString().split('T')[0];
 }
@@ -88,7 +88,9 @@ export class BitrixMoveHandlerService {
 
 			await job.log(`[БД] К обработке: ${moves.length} записей (макс. 50)`);
 
-			const movesWithInfo = moves.filter((m): m is typeof m & { info: NonNullable<typeof m.info> } => !!m.info);
+			const movesWithInfo = moves.filter(
+				(m): m is typeof m & { info: NonNullable<typeof m.info> } => !!m.info,
+			);
 			const skipped = moves.length - movesWithInfo.length;
 			if (skipped > 0) {
 				await job.log(`[ПРОПУСК] Записей без info: ${skipped}`);
@@ -114,20 +116,31 @@ export class BitrixMoveHandlerService {
 			for (let i = 0; i < toUpdate.length; i += BATCH_LIMIT) {
 				const batch = toUpdate.slice(i, i + BATCH_LIMIT);
 				const dealsToUpdate = batch.map(move => {
+					const dealId = move.bitrix?.dealId;
+					if (dealId == null) {
+						throw new Error(
+							'toUpdate batch must only contain moves with bitrix.dealId',
+						);
+					}
 					const assignedById =
 						assignedByIdMap.get(move.info.responsibleId) ?? this.DEFAULT_ASSIGNED_BY_ID;
 					return {
-						id: move.bitrix!.dealId,
+						id: dealId,
 						fields: this.buildUpdateFields(move, assignedById),
 					};
 				});
 
 				for (let k = 0; k < dealsToUpdate.length; k++) {
-					await job.log(`[ОТПРАВКА ОБНОВЛЕНИЕ] dealId=${dealsToUpdate[k].id} document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToUpdate[k].fields)}`);
+					await job.log(
+						`[ОТПРАВКА ОБНОВЛЕНИЕ] dealId=${dealsToUpdate[k].id} document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToUpdate[k].fields)}`,
+					);
 				}
 				const batchResult = await this.bitrixService.updateDealsBatch(dealsToUpdate);
 				const errorsForLog = Object.fromEntries(
-					[...batchResult.errors.entries()].map(([id, err]) => [id, err?.message ?? String(err)]),
+					[...batchResult.errors.entries()].map(([id, err]) => [
+						id,
+						err?.message ?? String(err),
+					]),
 				);
 				await job.log(
 					`[ОТВЕТ БИТРИКС ОБНОВЛЕНИЕ] results=${JSON.stringify(batchResult.results)} errors=${JSON.stringify(errorsForLog)}`,
@@ -136,19 +149,21 @@ export class BitrixMoveHandlerService {
 				const toPersist: DashOraProductMoveEntity[] = [];
 				for (let j = 0; j < batch.length; j++) {
 					const move = batch[j];
+					const dealId = move.bitrix?.dealId;
+					if (dealId == null) continue;
 					const success = batchResult.results[j];
 					if (success === true) {
-						move.bitrix = { dealId: move.bitrix!.dealId, dm: move.dm.toISOString() };
+						move.bitrix = { dealId, dm: move.dm.toISOString() };
 						toPersist.push(move);
 						totalUpdated++;
 					} else {
-						const err = batchResult.errors.get(move.bitrix!.dealId);
+						const err = batchResult.errors.get(dealId);
 						this.logger.error(
-							`Ошибка обновления сделки ${move.bitrix!.dealId} (document_id=${move.documentId}):`,
+							`Ошибка обновления сделки ${dealId} (document_id=${move.documentId}):`,
 							err,
 						);
 						await job.log(
-							`[ОШИБКА] document_id=${move.documentId}, сделка ${move.bitrix!.dealId}: ${err?.message ?? 'unknown'}`,
+							`[ОШИБКА] document_id=${move.documentId}, сделка ${dealId}: ${err?.message ?? 'unknown'}`,
 						);
 					}
 				}
@@ -170,7 +185,9 @@ export class BitrixMoveHandlerService {
 				});
 
 				for (let k = 0; k < dealsToCreate.length; k++) {
-					await job.log(`[ОТПРАВКА СОЗДАНИЕ] document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToCreate[k].fields)}`);
+					await job.log(
+						`[ОТПРАВКА СОЗДАНИЕ] document_id=${batch[k].documentId} fields=${JSON.stringify(dealsToCreate[k].fields)}`,
+					);
 				}
 				const createResults = await this.bitrixService.createDealsBatch(dealsToCreate);
 				await job.log(`[ОТВЕТ БИТРИКС СОЗДАНИЕ] result=${JSON.stringify(createResults)}`);
@@ -279,7 +296,8 @@ export class BitrixMoveHandlerService {
 				move.days_overdue != null && move.days_overdue !== 0 ? move.days_overdue : null,
 			),
 			...(closedate && { CLOSEDATE: closedate }),
-			...(move.description != null && move.description !== '' && { COMMENTS: move.description }),
+			...(move.description != null &&
+				move.description !== '' && { COMMENTS: move.description }),
 			...(datePlan && { UF_CRM_1773139902857: datePlan }),
 			...(dateFact && { UF_CRM_1773139933680: dateFact }),
 			UF_CRM_1773139957912: bitrixOptionalNumber(move.deviant_days_request),

@@ -8,6 +8,8 @@ import {
 	DepartmentMapEntity,
 	DepartmentEntity,
 	FileEntity,
+	CompanyEntity,
+	UserEntity,
 } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { LoyaltyOutput } from './model/loyalty.output';
@@ -21,14 +23,23 @@ import { LoyaltyBrandRateDataLoader } from './loaders/loyalty-brand-rate.loader'
 import { LoyaltyProductOutput } from './model/loyalty-product.output';
 import { LoyaltyProductOutputMapper } from './mappers/loyalty-product-output.mapper';
 import { LoyaltyAccountCtxOutput } from './model/loyalty-account-ctx.output';
-import { AccountCtx } from '../../decorators/context.decorator';
-import { NotFoundException, UseGuards } from '@nestjs/common';
+import { AccountCtx, ComponentRightsCtx, RoleCtx } from '../../decorators/context.decorator';
+import { ForbiddenException, NotFoundException, UseGuards } from '@nestjs/common';
+import { Role } from '../../enums/role.enum';
 import { AuthGuard } from '../../guards/auth.guard';
 import { CompanyLoyaltyScopeDataLoader } from '../company/loaders/company-loyalty-scope.loader';
 import { CompanyOzonScopeDataLoader } from '../company/loaders/company-ozon-scope.loader';
 import { CompanyHasLoyaltyDataLoader } from '../company/loaders/company-has-loyalty.loader';
 import { LoyaltyReportStatDto } from './dto/loyalty-report-stat.dto';
-import { LoyaltyOrderStatDto } from './dto/loyalty-order-stat.dto';
+import { LoyaltyOrderStatOutput } from './model/loyalty-order-stat.output';
+import { CompanyOutput } from '../company/model/company.output';
+import { CompanyOutputMapper } from '../company/mappers/company-output.mapper';
+import { UserOutput } from '../users/model/user.output';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
+import { DepartmentOutput } from '../department/department.output';
+import { DepartmentOutputMapper } from '../department/department-output.mapper';
+import { LoyaltyProductParamDto } from './dto/loyalty-product-param.dto';
+import { LoyaltyProductParamOrderStatLoader } from './loaders/loyalty-product-param-order-stat.loader';
 import { LoyaltyProductCreateInput } from './model/loyalty-product-create.input';
 import { LoyaltyProductUpdateInput } from './model/loyalty-product-update.input';
 import { FKDataLoader } from '../loaders/universal.loader';
@@ -179,22 +190,41 @@ export class LoyaltyResolver {
 	@Query(() => [LoyaltyReportStatDto])
 	async loyaltyReportStat(
 		@AccountCtx() _account: AccountEntity,
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
+		@RoleCtx() role?: Role,
 	): Promise<LoyaltyReportStatDto[]> {
+		if (!componentRightsKeys.includes('souvenirReportAccess')) {
+			throw new ForbiddenException('Нет доступа к отчёту по наличию сувенирки');
+		}
+		if (role !== Role.MANAGER && role !== Role.ADMIN) {
+			throw new ForbiddenException('Доступ только для роли менеджера');
+		}
 		return await this.loyaltyService.getReportStat();
 	}
 
-	@Query(() => [LoyaltyOrderStatDto])
+	@Query(() => [LoyaltyOrderStatOutput])
 	async loyaltyReportOrderStat(
 		@AccountCtx() _account: AccountEntity,
 		@Args('period', { type: () => [String], nullable: true }) period?: [string, string],
-	): Promise<LoyaltyOrderStatDto[]> {
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
+		@RoleCtx() role?: Role,
+	): Promise<LoyaltyOrderStatOutput[]> {
+		if (!componentRightsKeys.includes('souvenirReportAccess')) {
+			throw new ForbiddenException('Нет доступа к отчёту заказов сувенирки');
+		}
+		if (role !== Role.MANAGER && role !== Role.ADMIN) {
+			throw new ForbiddenException('Доступ только для роли менеджера');
+		}
 		if (!period || !Array.isArray(period) || period.length !== 2 || !period[0] || !period[1]) {
 			throw new Error('Период должен быть массивом из двух дат!');
 		}
-		const periodFilter = {
-			period: [new Date(period[0]), new Date(period[1])] as [Date, Date],
-		};
-		return await this.loyaltyService.loyaltyReportOrderStat(periodFilter);
+		const start = new Date(period[0]);
+		start.setUTCHours(0, 0, 0, 0);
+		const end = new Date(period[1]);
+		end.setUTCHours(23, 59, 59, 999);
+		const periodFilter = { period: [start, end] as [Date, Date] };
+		const rows = await this.loyaltyService.loyaltyReportOrderStat(periodFilter);
+		return rows as LoyaltyOrderStatOutput[];
 	}
 
 	@Mutation(() => LoyaltyOutput)
@@ -318,5 +348,53 @@ export class LoyaltyProductOutputResolver {
 		return fileEntities
 			.filter((entity): entity is FileEntity => entity !== null)
 			.map(entity => this.fileOutputMapper.entityToOutput(entity));
+	}
+}
+
+/**
+ * Резолвер для строки отчёта заказов лояльности.
+ * company, responsible, department, loyaltyProductParam разрешаются через DataLoaders.
+ */
+@Resolver(() => LoyaltyOrderStatOutput)
+@UseGuards(AuthGuard)
+export class LoyaltyOrderStatResolver {
+	constructor(
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly companyOutputMapper: CompanyOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly departmentOutputMapper: DepartmentOutputMapper,
+		private readonly loyaltyProductParamOrderStatLoader: LoyaltyProductParamOrderStatLoader,
+	) {}
+
+	@ResolveField(() => CompanyOutput, { nullable: true })
+	async company(@Parent() row: LoyaltyOrderStatOutput): Promise<CompanyOutput | null> {
+		if (row.companyId == null) return null;
+		const entity = await this.fkDataLoader.create(CompanyEntity).load(row.companyId);
+		return entity ? this.companyOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => UserOutput, { nullable: true })
+	async responsible(@Parent() row: LoyaltyOrderStatOutput): Promise<UserOutput | null> {
+		if (row.responsibleId == null) return null;
+		const entity = await this.fkDataLoader.create(UserEntity).load(row.responsibleId);
+		return entity ? this.userOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => DepartmentOutput, { nullable: true })
+	async department(@Parent() row: LoyaltyOrderStatOutput): Promise<DepartmentOutput | null> {
+		if (row.departmentId == null) return null;
+		const entity = await this.fkDataLoader.create(DepartmentEntity).load(row.departmentId);
+		return entity ? this.departmentOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => LoyaltyProductParamDto, { nullable: true })
+	async loyaltyProductParam(
+		@Parent() row: LoyaltyOrderStatOutput,
+	): Promise<LoyaltyProductParamDto | null> {
+		const item = await this.loyaltyProductParamOrderStatLoader
+			.getLoad()
+			.load(row.loyaltyProductParamId);
+		if (!item) return null;
+		return { id: item.id, name: item.name, param: item.param ?? undefined };
 	}
 }

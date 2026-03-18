@@ -854,14 +854,6 @@ export type ClientStatFilterInput = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
-export type CompanyDto = {
-  __typename?: 'CompanyDto';
-  departmentId?: Maybe<Scalars['Int']['output']>;
-  id?: Maybe<Scalars['Int']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
-  responsibleId?: Maybe<Scalars['Int']['output']>;
-};
-
 export type CompanyFilterInput = {
   /** Filter by client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -1495,14 +1487,22 @@ export type LoyaltyFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
-export type LoyaltyOrderStatDto = {
-  __typename?: 'LoyaltyOrderStatDto';
-  company: CompanyDto;
+export type LoyaltyOrderStatOutput = {
+  __typename?: 'LoyaltyOrderStatOutput';
+  company?: Maybe<CompanyOutput>;
+  companyId?: Maybe<Scalars['Int']['output']>;
+  department?: Maybe<DepartmentOutput>;
+  departmentId?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
-  loyaltyProductParam: LoyaltyProductParamDto;
-  order: OrderDto;
+  loyaltyProductParam?: Maybe<LoyaltyProductParamDto>;
+  loyaltyProductParamId: Scalars['String']['output'];
+  orderDateCreate: Scalars['DateTime']['output'];
+  orderId: Scalars['Int']['output'];
+  orderSumWirksam: Scalars['Float']['output'];
   price: Scalars['Float']['output'];
   qty: Scalars['Int']['output'];
+  responsible?: Maybe<UserOutput>;
+  responsibleId?: Maybe<Scalars['Int']['output']>;
   type: Scalars['Int']['output'];
 };
 
@@ -2431,13 +2431,6 @@ export type Order = {
   sum?: Maybe<Scalars['Float']['output']>;
 };
 
-export type OrderDto = {
-  __typename?: 'OrderDto';
-  dateCreate: Scalars['DateTime']['output'];
-  id: Scalars['Int']['output'];
-  sumWirksam: Scalars['Float']['output'];
-};
-
 export type OrderFilterInput = {
   /** Filter by Account IDs */
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -2961,7 +2954,7 @@ export type Query = {
   loyaltyProduct?: Maybe<LoyaltyProductOutput>;
   /** Получение продуктов лояльности для аккаунта */
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
-  loyaltyReportOrderStat: Array<LoyaltyOrderStatDto>;
+  loyaltyReportOrderStat: Array<LoyaltyOrderStatOutput>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;

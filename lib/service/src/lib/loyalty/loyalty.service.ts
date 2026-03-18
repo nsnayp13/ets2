@@ -14,7 +14,7 @@ import { BonusPersonEntity } from '../bonus/bonus-person.entity';
 import { LoyaltyProductOrderEntity } from './product/loyalty-product-order.entity';
 import { LoyaltyProductEntity } from './product/loyalty-product.entity';
 import { DepartmentMapEntity } from '../department/department-map/department-map.entity';
-import { LoyaltyOrderStatInterface } from './loyalty.interface';
+import { LoyaltyOrderStatFlatInterface } from './loyalty.interface';
 import { ItemEntity } from '../item/item.entity';
 import { CompanyEntity } from '../entity/company.entity';
 import { LoyaltyCreateType, LoyaltyUpdateType, LoyaltyID } from './loyalty.types';
@@ -177,7 +177,7 @@ export class LoyaltyService {
 	 */
 	async loyaltyReportOrderStat(periodFilter: {
 		period: [Date, Date];
-	}): Promise<LoyaltyOrderStatInterface[]> {
+	}): Promise<LoyaltyOrderStatFlatInterface[]> {
 		type LoyaltyOrderRow = {
 			lpo_id: number;
 			lpo_price: number;
@@ -252,28 +252,18 @@ export class LoyaltyService {
 
 		return loyaltyOrders.map(lo => {
 			const sumWirksam = wirksamByOrderId.get(lo.o_id?.toString()) || 0;
-
 			return {
 				id: lo.lpo_id,
 				price: lo.lpo_price,
 				qty: lo.lpo_qty ?? 0,
-				loyaltyProductParam: {
-					id: lo.lpp_id,
-					name: lo.lp_name,
-					param: lo.lpp_param_value,
-				},
-				company: {
-					id: lo.company_id,
-					name: lo.company_name,
-					responsibleId: lo.responsible_id,
-					departmentId: lo.department_id,
-				},
-				order: {
-					dateCreate: new Date(lo.o_date_create),
-					id: lo.o_id,
-					sumWirksam,
-				},
 				type: lo.lpo_price > 0 ? 1 : 2,
+				companyId: lo.company_id ?? null,
+				responsibleId: lo.responsible_id ?? null,
+				departmentId: lo.department_id ?? null,
+				orderId: lo.o_id,
+				orderDateCreate: new Date(lo.o_date_create),
+				orderSumWirksam: sumWirksam,
+				loyaltyProductParamId: lo.lpp_id,
 			};
 		});
 	}

@@ -832,13 +832,6 @@ input ClientStatFilterInput {
   period: [String!]
 }
 
-type CompanyDto {
-  departmentId: Int
-  id: Int
-  name: String
-  responsibleId: Int
-}
-
 input CompanyFilterInput {
   """Filter by client IDs"""
   clientIds: [Int!]
@@ -1489,13 +1482,21 @@ input LoyaltyFilterInput {
   ids: [Int!]
 }
 
-type LoyaltyOrderStatDto {
-  company: CompanyDto!
+type LoyaltyOrderStatOutput {
+  company: CompanyOutput
+  companyId: Int
+  department: DepartmentOutput
+  departmentId: Int
   id: Int!
-  loyaltyProductParam: LoyaltyProductParamDto!
-  order: OrderDto!
+  loyaltyProductParam: LoyaltyProductParamDto
+  loyaltyProductParamId: String!
+  orderDateCreate: DateTime!
+  orderId: Int!
+  orderSumWirksam: Float!
   price: Float!
   qty: Int!
+  responsible: UserOutput
+  responsibleId: Int
   type: Int!
 }
 
@@ -2034,12 +2035,6 @@ type Order {
   sum: Float
 }
 
-type OrderDto {
-  dateCreate: DateTime!
-  id: Int!
-  sumWirksam: Float!
-}
-
 input OrderFilterInput {
   """Filter by Account IDs"""
   accountIds: [Int!]
@@ -2557,7 +2552,7 @@ type Query {
 
   """Получение продуктов лояльности для аккаунта"""
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
-  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatDto!]!
+  loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatOutput!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
   meeting(id: Float!): MeetingOutput
   meetings(filter: MeetingFilterInput): [MeetingOutput!]!

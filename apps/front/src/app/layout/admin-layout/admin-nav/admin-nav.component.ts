@@ -1,4 +1,12 @@
-import { Component, computed, DestroyRef, ElementRef, HostListener, inject, signal } from '@angular/core';
+import {
+	Component,
+	computed,
+	DestroyRef,
+	ElementRef,
+	HostListener,
+	inject,
+	signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -37,23 +45,39 @@ const NAV_GROUPS: NavGroup[] = [
 			{ label: 'Акции менеджеров', path: '/layout/admin/promotions' },
 		],
 	},
-	
+
 	{
 		title: 'Клиенты',
 		icon: 'pi pi-users',
 		items: [
-			{ label: 'Таблица клиентов', path: '/layout/admin/clients-tables', componentRight: 'clients' },
+			{
+				label: 'Таблица клиентов',
+				path: '/layout/admin/clients-tables',
+				componentRight: 'clients',
+			},
 			{ label: 'Клиенты', path: '/layout/admin/clients', componentRight: 'clients' },
 			{ label: 'Клиенты 2', path: '/layout/admin/clients2', componentRight: 'clients' },
-			{ label: 'Реализации', path: '/layout/admin/realizations', componentRight: 'admin_realizations' },
+			{
+				label: 'Реализации',
+				path: '/layout/admin/realizations',
+				componentRight: 'admin_realizations',
+			},
 		],
 	},
 	{
 		title: 'Прайслисты',
 		icon: 'pi pi-list',
 		items: [
-			{ label: 'Прайслисты', path: '/layout/admin/pricelists', componentRight: 'pricelist_table_view' },
-			{ label: 'Загрузки прайслистов', path: '/layout/admin/price-downloads-list', componentRight: 'pricelist_upload_table' },
+			{
+				label: 'Прайслисты',
+				path: '/layout/admin/pricelists',
+				componentRight: 'pricelist_table_view',
+			},
+			{
+				label: 'Загрузки прайслистов',
+				path: '/layout/admin/price-downloads-list',
+				componentRight: 'pricelist_upload_table',
+			},
 		],
 	},
 	{
@@ -68,23 +92,43 @@ const NAV_GROUPS: NavGroup[] = [
 		icon: 'pi pi-truck',
 		items: [
 			// { label: 'Проценки', path: '/layout/admin/procenki' },
-			{ label: 'Сроки между подразделениями клиентские', path: '/layout/admin/delivery-timeframes', componentRight: 'partner_map' },
-			{ label: 'Сроки между подразделениями по типам периода', path: '/layout/admin/partner-period-map', componentRight: 'partner_map' },
+			{
+				label: 'Сроки между подразделениями клиентские',
+				path: '/layout/admin/delivery-timeframes',
+				componentRight: 'partner_map',
+			},
+			{
+				label: 'Сроки между подразделениями по типам периода',
+				path: '/layout/admin/partner-period-map',
+				componentRight: 'partner_map',
+			},
 		],
 	},
 	{
 		title: 'Возвраты',
 		icon: 'pi pi-replay',
 		items: [
-			{ label: 'Настройки документов на возврат по брендам', path: '/layout/admin/refund-brand-responsibles', componentRight: 'refundResponsibleAccess' },
+			{
+				label: 'Настройки документов на возврат по брендам',
+				path: '/layout/admin/refund-brand-responsibles',
+				componentRight: 'refundResponsibleAccess',
+			},
 		],
 	},
 	{
 		title: 'Маркетинг',
 		icon: 'pi pi-gift',
 		items: [
-			{ label: 'Отчет по наличию сувенирки', path: '/layout/admin/loyalty/stat', componentRight: 'souvenirReportAccess' },
-			
+			{
+				label: 'Отчет по наличию сувенирки',
+				path: '/layout/admin/loyalty/stat',
+				componentRight: 'souvenirReportAccess',
+			},
+			{
+				label: 'Заказы сувенирки',
+				path: '/layout/admin/loyalty/order',
+				componentRight: 'souvenirReportAccess',
+			},
 		],
 	},
 	{
@@ -129,7 +173,9 @@ export class AdminNavComponent {
 	isGroupActive(group: { items: NavItem[] }): boolean {
 		const url = this.currentUrl();
 		return group.items.some(
-			item => url === item.path || (item.path !== '/layout/admin' && url.startsWith(item.path + '/')),
+			item =>
+				url === item.path ||
+				(item.path !== '/layout/admin' && url.startsWith(item.path + '/')),
 		);
 	}
 
@@ -155,9 +201,7 @@ export class AdminNavComponent {
 	}
 
 	/** Верхнеуровневые пункты с учётом прав. */
-	readonly topLevelItems = computed(() =>
-		TOP_LEVEL_ITEMS.filter(item => this.itemVisible(item)),
-	);
+	readonly topLevelItems = computed(() => TOP_LEVEL_ITEMS.filter(item => this.itemVisible(item)));
 
 	/** Группы: только видимые по правам пункты; раздел скрыт, если ни одной ссылки недоступно. */
 	readonly navGroups = computed(() =>

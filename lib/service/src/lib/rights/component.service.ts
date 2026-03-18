@@ -69,11 +69,7 @@ export class ComponentService {
 		if (id == null || (typeof id === 'number' && Number.isNaN(id))) {
 			throw new Error('Component id is required and must be a valid number');
 		}
-		const component = await this.em.findOne(
-			ComponentEntity,
-			{ id },
-			{ populate: ['module'] },
-		);
+		const component = await this.em.findOne(ComponentEntity, { id }, { populate: ['module'] });
 		if (!component) {
 			throw new Error(`Component with id ${id} not found`);
 		}
@@ -204,17 +200,10 @@ export class ComponentService {
 		});
 
 		// Преобразуем в массив
-		const result = Array.from(allRightsMap.entries()).map(([componentId, rights]) => ({
+		return Array.from(allRightsMap.entries()).map(([componentId, rights]) => ({
 			componentId,
 			...rights,
 		}));
-		console.log('getAllUserComponentRights для userId:', userId, {
-			userRightsCount: userRights.length,
-			roleRightsCount: roleRights.length,
-			resultCount: result.length,
-			result: result,
-		});
-		return result;
 	}
 
 	/**
@@ -269,10 +258,9 @@ export class ComponentService {
 	async saveRoleComponentRights(
 		input: ComponentRoleRightsSaveType,
 	): Promise<ComponentRoleEntity[]> {
-		const role = await this.em.getRepository(RoleEntity).findOne(
-			{ id: input.roleId },
-			{ populate: ['module'] },
-		);
+		const role = await this.em
+			.getRepository(RoleEntity)
+			.findOne({ id: input.roleId }, { populate: ['module'] });
 		if (!role) {
 			throw new Error(`Role with id ${input.roleId} not found`);
 		}
@@ -291,7 +279,9 @@ export class ComponentService {
 		const idSet = new Set(input.componentIds);
 
 		for (const componentId of input.componentIds) {
-			const component = await this.em.getRepository(ComponentEntity).findOne({ id: componentId });
+			const component = await this.em
+				.getRepository(ComponentEntity)
+				.findOne({ id: componentId });
 			if (!component) continue;
 			const existingRight = existingRightsMap.get(componentId);
 			if (existingRight) {

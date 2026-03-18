@@ -62,11 +62,16 @@ import { AccountResolver } from './api/accounts/account.resolver';
 import { LegacyAccountResolver } from './api/accounts/legacy-account.resolver';
 import { AlternativeResolver } from './api/alternative/alternative.resolver';
 import { BasketResolver } from './api/basket/basket.resolver';
-import { LoyaltyResolver, LoyaltyProductOutputResolver } from './api/loyalty/loyalty.resolver';
+import {
+	LoyaltyResolver,
+	LoyaltyProductOutputResolver,
+	LoyaltyOrderStatResolver,
+} from './api/loyalty/loyalty.resolver';
 import { LoyaltyProductOutputMapper } from './api/loyalty/mappers/loyalty-product-output.mapper';
 import { LoyaltyOutputMapper } from './api/loyalty/mappers/loyalty-output.mapper';
 import { LoyaltyBrandRateOutputMapper } from './api/loyalty/mappers/loyalty-brand-rate-output.mapper';
 import { LoyaltyBrandRateDataLoader } from './api/loyalty/loaders/loyalty-brand-rate.loader';
+import { LoyaltyProductParamOrderStatLoader } from './api/loyalty/loaders/loyalty-product-param-order-stat.loader';
 import { OzonResolver } from './api/ozon/ozon.resolver';
 import { OzonOutputMapper } from './api/ozon/mappers/ozon-output.mapper';
 import { OzonBrandRateOutputMapper } from './api/ozon/mappers/ozon-brand-rate-output.mapper';
@@ -75,7 +80,10 @@ import { OzonBrandRateDataLoader } from './api/ozon/loaders/ozon-brand-rate.load
 import { OzonDepartmentDataLoader } from './api/ozon/loaders/ozon-department.loader';
 import { WarehouseOrderResolver } from './api/warehouse/warehouse-order.resolver';
 import { RefundRequestResolver } from './api/refund-request/refund-request.resolver';
-import { RefundRequestChatResolver, RefundRequestChatMessageOutputResolver } from './api/refund-request/refund-request-chat.resolver';
+import {
+	RefundRequestChatResolver,
+	RefundRequestChatMessageOutputResolver,
+} from './api/refund-request/refund-request-chat.resolver';
 import { Upd1cService } from './api/refund-request/upd-1c.service';
 import { RefundDocumentGenerateService } from './api/refund-request/refund-document-generate.service';
 import { RefundRequestCreateService } from './api/refund-request/refund-request-create.service';
@@ -491,10 +499,12 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RealizationOutputMapper,
 		LoyaltyResolver,
 		LoyaltyProductOutputResolver,
+		LoyaltyOrderStatResolver,
 		LoyaltyProductOutputMapper,
 		LoyaltyOutputMapper,
 		LoyaltyBrandRateOutputMapper,
 		LoyaltyBrandRateDataLoader,
+		LoyaltyProductParamOrderStatLoader,
 		OzonResolver,
 		OzonOutputMapper,
 		OzonBrandRateOutputMapper,

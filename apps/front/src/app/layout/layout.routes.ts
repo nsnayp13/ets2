@@ -42,9 +42,9 @@ export const layoutRoutes: Routes = [
 				path: 'warehouse',
 				canActivate: [requiredAuthGuard()],
 				loadComponent: () =>
-					import(
-						'./site-layout/pages/warehouse-page/warehouse-page.component'
-					).then(m => m.WarehousePageComponent),
+					import('./site-layout/pages/warehouse-page/warehouse-page.component').then(
+						m => m.WarehousePageComponent,
+					),
 			},
 			{
 				path: 'brands',
@@ -84,9 +84,9 @@ export const layoutRoutes: Routes = [
 			{
 				path: 'search',
 				loadComponent: () =>
-					import('./site-layout/pages/search-result-page/search-result-page.component').then(
-						m => m.SearchResultPageComponent,
-					),
+					import(
+						'./site-layout/pages/search-result-page/search-result-page.component'
+					).then(m => m.SearchResultPageComponent),
 			},
 			{
 				path: 'profile',
@@ -171,16 +171,16 @@ export const layoutRoutes: Routes = [
 			{
 				path: 'task/new',
 				loadComponent: () =>
-					import(
-						'./admin-layout/pages/task-new-page/task-new-page.component'
-					).then(m => m.TaskNewPageComponent),
+					import('./admin-layout/pages/task-new-page/task-new-page.component').then(
+						m => m.TaskNewPageComponent,
+					),
 			},
 			{
 				path: 'task/:id',
 				loadComponent: () =>
-					import(
-						'../components/admin/tasks/task-detail/task-detail.component'
-					).then(m => m.TaskDetailComponent),
+					import('../components/admin/tasks/task-detail/task-detail.component').then(
+						m => m.TaskDetailComponent,
+					),
 			},
 			{
 				path: 'loyalty/stat',
@@ -189,6 +189,14 @@ export const layoutRoutes: Routes = [
 					import(
 						'./admin-layout/pages/loyalty-stat-page/loyalty-stat-page.component'
 					).then(m => m.LoyaltyStatPageComponent),
+			},
+			{
+				path: 'loyalty/order',
+				canActivate: [componentRightGuard('souvenirReportAccess')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/loyalty-order-page/loyalty-order-page.component'
+					).then(m => m.LoyaltyOrderPageComponent),
 			},
 			// ── Роуты перенесённые из pages/admin/admin.routes.ts ──
 			{
@@ -256,9 +264,9 @@ export const layoutRoutes: Routes = [
 			{
 				path: 'business-activity',
 				loadComponent: () =>
-					import(
-						'../pages/admin/business-activity/business-activity.component'
-					).then(m => m.BusinessActivityComponent),
+					import('../pages/admin/business-activity/business-activity.component').then(
+						m => m.BusinessActivityComponent,
+					),
 			},
 			{
 				path: 'user-ext',
@@ -300,17 +308,17 @@ export const layoutRoutes: Routes = [
 				path: 'delivery-timeframes',
 				canActivate: [componentRightGuard('partner_map')],
 				loadComponent: () =>
-					import(
-						'../pages/admin/delivery-timeframes/delivery-timeframes.component'
-					).then(m => m.DeliveryTimeframesComponent),
+					import('../pages/admin/delivery-timeframes/delivery-timeframes.component').then(
+						m => m.DeliveryTimeframesComponent,
+					),
 			},
 			{
 				path: 'partner-period-map',
 				canActivate: [componentRightGuard('partner_map')],
 				loadComponent: () =>
-					import(
-						'../pages/admin/partner-period-map/partner-period-map.component'
-					).then(m => m.PartnerPeriodMapComponent),
+					import('../pages/admin/partner-period-map/partner-period-map.component').then(
+						m => m.PartnerPeriodMapComponent,
+					),
 			},
 			{
 				path: 'offer-stock',
@@ -348,9 +356,9 @@ export const layoutRoutes: Routes = [
 				path: 'realizations',
 				canActivate: [componentRightGuard('admin_realizations')],
 				loadComponent: () =>
-					import('./admin-layout/pages/realizations-page/realizations-page.component').then(
-						m => m.RealizationsPageComponent,
-					),
+					import(
+						'./admin-layout/pages/realizations-page/realizations-page.component'
+					).then(m => m.RealizationsPageComponent),
 			},
 			{
 				path: 'promotions',

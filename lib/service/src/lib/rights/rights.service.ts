@@ -41,17 +41,17 @@ export class RightsService {
 
 		const roleComponentIds = roleComponents.map(rc => rc.component.id);
 
-		// Компоненты напрямую пользователю — любая запись в component_user
-		const userComponents = await this.em.getRepository(ComponentUserEntity).find(
-			{
-				user: user.id,
-				component: {
-					module: { id: MODULE_ID },
-					id: roleComponentIds.length > 0 ? { $nin: roleComponentIds } : undefined,
-				},
-			},
-			{ populate: ['component'] },
-		);
+		// Компоненты напрямую пользователю — любая запись в component_user.
+		// Условие по id добавляем только при наличии ролей, иначе не передаём id (чтобы не получить id IS NULL и пустой результат).
+		const componentFilter: { module: { id: number }; id?: { $nin: number[] } } = {
+			module: { id: MODULE_ID },
+		};
+		if (roleComponentIds.length > 0) {
+			componentFilter.id = { $nin: roleComponentIds };
+		}
+		const userComponents = await this.em
+			.getRepository(ComponentUserEntity)
+			.find({ user: user.id, component: componentFilter }, { populate: ['component'] });
 
 		const allComponentIds = new Set<number>();
 		roleComponents.forEach(rc => allComponentIds.add(rc.component.id));

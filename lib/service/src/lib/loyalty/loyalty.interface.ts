@@ -64,3 +64,18 @@ export interface LoyaltyOrderStatInterface {
 	order: OrderInterface;
 	type: number;
 }
+
+/** Плоская строка отчёта заказов лояльности для GraphQL Output + ResolveField. */
+export interface LoyaltyOrderStatFlatInterface {
+	id: number;
+	price: number;
+	qty: number;
+	type: number;
+	companyId: number | null;
+	responsibleId: number | null;
+	departmentId: number | null;
+	orderId: number;
+	orderDateCreate: Date;
+	orderSumWirksam: number;
+	loyaltyProductParamId: string;
+}

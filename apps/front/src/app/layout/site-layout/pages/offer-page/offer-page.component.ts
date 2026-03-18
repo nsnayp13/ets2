@@ -11,6 +11,7 @@ import {
 import { DrawerModule } from 'primeng/drawer';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
+import { SkeletonModule } from 'primeng/skeleton';
 import { ProductOfferStore } from './stores/product-offer.store';
 import { AccountStore, BasketStore } from '../..';
 import {
@@ -46,6 +47,7 @@ import { Fancybox } from '@fancyapps/ui';
 		DrawerModule,
 		DialogModule,
 		ButtonModule,
+		SkeletonModule,
 		OfferOffersPanelComponent,
 		OfferKitsPanelComponent,
 		OfferAssociatedPanelComponent,
@@ -67,7 +69,123 @@ import { Fancybox } from '@fancyapps/ui';
 	template: `
 		<div class="max-w-7xl mx-auto py-10">
 			@if (store.loading()) {
-				<p class="text-gray-500 py-8">Загрузка...</p>
+				<!-- Скелетон всей страницы оффера -->
+				<div class="flex flex-col md:flex-row md:items-stretch gap-6">
+					<!-- Левая колонка: заголовок, фото, кнопка, блоки -->
+					<div class="hidden md:flex w-64 shrink-0 flex-col gap-4">
+						<div class="min-w-0">
+							<p-skeleton width="85%" height="1.5rem" class="mb-2" />
+							<p-skeleton
+								width="3.5rem"
+								height="0.25rem"
+								borderRadius="9999px"
+								class="mb-4"
+							/>
+						</div>
+						<div class="w-full aspect-square rounded-xl overflow-hidden bg-gray-100">
+							<p-skeleton width="100%" height="100%" borderRadius="0" />
+						</div>
+						<div class="flex gap-1.5">
+							@for (t of [1, 2, 3, 4]; track $index) {
+								<p-skeleton
+									shape="square"
+									width="2.75rem"
+									height="2.75rem"
+									borderRadius="0.5rem"
+								/>
+							}
+						</div>
+						<p-skeleton width="100%" height="2.25rem" borderRadius="0.5rem" />
+						@for (block of [1, 2, 3]; track $index) {
+							<div class="rounded-xl border border-gray-200 p-4 space-y-2">
+								<p-skeleton width="60%" height="1rem" />
+								<p-skeleton width="100%" height="0.875rem" />
+								<p-skeleton width="90%" height="0.875rem" />
+							</div>
+						}
+					</div>
+					<!-- Правая панель: заголовок + таблица офферов -->
+					<div
+						class="flex min-h-0 min-w-0 flex-1 flex-col bg-white rounded-2xl px-0 py-4 md:p-4 shadow-xl"
+					>
+						<div
+							class="flex flex-col md:flex-row md:items-center gap-3 mb-3 px-2 md:px-0"
+						>
+							<div class="flex items-center gap-3 min-w-0">
+								<p-skeleton width="5rem" height="2rem" borderRadius="0.375rem" />
+								<div class="flex flex-col gap-1">
+									<p-skeleton width="10rem" height="1.125rem" />
+									<p-skeleton width="8rem" height="0.875rem" />
+								</div>
+							</div>
+							<div class="flex flex-wrap items-center gap-3">
+								<p-skeleton shape="circle" size="2.25rem" />
+								<p-skeleton width="6rem" height="1.25rem" borderRadius="0.375rem" />
+							</div>
+						</div>
+						<div class="flex flex-col gap-0">
+							@for (g of [1, 2, 3]; track g) {
+								<div
+									class="relative border-b border-gray-200 bg-white overflow-visible px-2 md:px-0 pb-4"
+								>
+									<div
+										class="flex items-center gap-2 md:gap-4 px-0 py-4 md:px-4 text-sm rounded-t-lg"
+										style="background: linear-gradient(180deg, #f8fafdd1, transparent);"
+									>
+										<p-skeleton shape="circle" size="1.75rem" />
+										<div class="min-w-0 shrink flex-1 flex flex-col gap-1">
+											<p-skeleton width="100%" height="0.875rem" />
+											<p-skeleton width="100%" height="0.75rem" />
+										</div>
+										<p-skeleton shape="circle" size="1.75rem" />
+										<p-skeleton shape="circle" size="1.75rem" />
+									</div>
+									@for (r of [1, 2]; track r) {
+										<div
+											class="flex items-center w-full gap-2 px-0 py-1 md:gap-4 md:px-4"
+										>
+											<div class="hidden md:block w-10 shrink-0"></div>
+											<div
+												class="flex flex-col gap-0.5 flex-1 min-w-0 md:contents md:flex-initial"
+											>
+												<p-skeleton
+													width="100%"
+													height="0.875rem"
+													class="md:flex-[0_0_14%]"
+												/>
+												<p-skeleton
+													width="100%"
+													height="0.75rem"
+													class="max-md:hidden"
+												/>
+												<div
+													class="flex justify-start md:justify-end shrink-0 w-full md:w-[6rem]"
+												>
+													<p-skeleton
+														width="100%"
+														height="1.5rem"
+														borderRadius="0.5rem"
+													/>
+												</div>
+											</div>
+											<p-skeleton
+												width="5.5rem"
+												height="0.875rem"
+												class="shrink-0"
+											/>
+											<p-skeleton
+												width="8rem"
+												height="2rem"
+												borderRadius="0.375rem"
+												class="shrink-0"
+											/>
+										</div>
+									}
+								</div>
+							}
+						</div>
+					</div>
+				</div>
 			} @else if (store.error()) {
 				<div class="px-4 py-3 bg-red-50 rounded-lg text-red-800 mb-4">
 					{{ store.error() }}
@@ -80,13 +198,13 @@ import { Fancybox } from '@fancyapps/ui';
 						<!-- Заголовок товара в стиле «Комплекты» -->
 						<div class="min-w-0">
 							<h3 class="text-xl font-black tracking-tight text-[#22262d] ">
-								{{ store.product()?.brand }} {{ store.product()?.oem }} {{store.product()?.name}}
+								{{ store.product()?.brand }} {{ store.product()?.oem }}
+								{{ store.product()?.name }}
 							</h3>
 							<div class="mt-3 h-1 w-14 rounded-full bg-[#e30613] mb-4"></div>
-							
 						</div>
 						@if (store.images().length > 0) {
-							<div class="flex flex-col gap-2"> 
+							<div class="flex flex-col gap-2">
 								<!-- Главное фото (клик — открыть галерею в Fancybox), снизу оверлей с брендом и артикулом -->
 								<button
 									type="button"
@@ -104,16 +222,22 @@ import { Fancybox } from '@fancyapps/ui';
 									/>
 									<div
 										class="absolute inset-x-0 bottom-0 pt-8 pb-2 px-3 text-left"
-									style="background: linear-gradient(to top,#fff 0%, transparent 100%);"
+										style="background: linear-gradient(to top,#fff 0%, transparent 100%);"
 									>
-										<span class="text-sm text-black drop-shadow-sm truncate block">
+										<span
+											class="text-sm text-black drop-shadow-sm truncate block"
+										>
 											Фото {{ selectedImageBrandOem() }}
 										</span>
 									</div>
 								</button>
 								<!-- Миниатюры: максимум 4, остальные — через Fancybox -->
 								<div class="flex justify-between flex-wrap gap-1.5 items-center">
-									@for (img of visibleThumbnails(); track img.id; let i = $index) {
+									@for (
+										img of visibleThumbnails();
+										track img.id;
+										let i = $index
+									) {
 										<button
 											type="button"
 											class="shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
@@ -149,9 +273,7 @@ import { Fancybox } from '@fancyapps/ui';
 								icon="pi pi-book"
 								class="p-button-outlined p-button-sm border-[#e30613]! text-[#e30613]! hover:bg-[#e30613]/10! w-full"
 								(click)="openCatalogModal()"
-							>
-								
-							</button>
+							></button>
 						}
 
 						@if (store.kits().length > 0) {
@@ -230,26 +352,24 @@ import { Fancybox } from '@fancyapps/ui';
 
 					<!-- Правая панель: offers — тянется по высоте до левой колонки -->
 					<div class="flex min-h-0 min-w-0 flex-1 flex-col">
-					
-							<ets-offer-offers-panel
-								[offers]="store.offers()"
-								[offersLoading]="store.offersLoading()"
-								[headerTitle]="offersPanelTitle()"
-								[showBackButton]="!store.isMainProduct()"
-								[filterOnlyInStock]="onlyInStock()"
-								[filterSelectedBrands]="selectedBrands()"
-								[productImages]="store.offersPanelImages()"
-								[kitBadgeByProductId]="kitBadgeByProductId()"
-								(back)="store.resetToMainProduct()"
-								(onlyInStockChange)="onOnlyInStockChange($event)"
-								(selectedBrandsChange)="onSelectedBrandsChange($event)"
-								(badgeClick)="openKitBadgeModal($event)"
-								(openCatalog)="openCatalogModalForProduct($event)"
-								(addToBasket)="onAddToBasket($event)"
-								(removeFromBasket)="onRemoveFromBasket($event)"
-							/>
-						</div>
-					
+						<ets-offer-offers-panel
+							[offers]="store.offers()"
+							[offersLoading]="store.offersLoading()"
+							[headerTitle]="offersPanelTitle()"
+							[showBackButton]="!store.isMainProduct()"
+							[filterOnlyInStock]="onlyInStock()"
+							[filterSelectedBrands]="selectedBrands()"
+							[productImages]="store.offersPanelImages()"
+							[kitBadgeByProductId]="kitBadgeByProductId()"
+							(back)="store.resetToMainProduct()"
+							(onlyInStockChange)="onOnlyInStockChange($event)"
+							(selectedBrandsChange)="onSelectedBrandsChange($event)"
+							(badgeClick)="openKitBadgeModal($event)"
+							(openCatalog)="openCatalogModalForProduct($event)"
+							(addToBasket)="onAddToBasket($event)"
+							(removeFromBasket)="onRemoveFromBasket($event)"
+						/>
+					</div>
 				</div>
 
 				<!-- Drawer: тот же компонент комплектов, что и в левой панели; по клику — запрос и обновление офферов -->

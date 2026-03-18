@@ -11,11 +11,11 @@ import { BonusPersonBrandRateEntity } from '@ets/service';
  */
 @Injectable({ scope: Scope.REQUEST })
 export class OzonBrandRateDataLoader {
-	private brandRatesLoader: DataLoader<string, BonusPersonBrandRateEntity[]>;
+	private brandRatesLoader: DataLoader<number, BonusPersonBrandRateEntity[]>;
 
 	constructor(private readonly em: EntityManager) {
-		this.brandRatesLoader = new DataLoader<string, BonusPersonBrandRateEntity[]>(
-			async (bonusPersonIds: readonly string[]) => {
+		this.brandRatesLoader = new DataLoader<number, BonusPersonBrandRateEntity[]>(
+			async (bonusPersonIds: readonly number[]) => {
 				// Загружаем все ставки для всех бонусных лиц одним запросом
 				const brandRates = await this.em.find(BonusPersonBrandRateEntity, {
 					bonusPerson: { id: { $in: [...bonusPersonIds] } },
@@ -27,7 +27,7 @@ export class OzonBrandRateDataLoader {
 				}
 
 				// Группируем ставки по бонусным лицам
-				const brandRatesByBonusPerson = new Map<string, BonusPersonBrandRateEntity[]>();
+				const brandRatesByBonusPerson = new Map<number, BonusPersonBrandRateEntity[]>();
 
 				// Инициализируем пустые массивы для всех бонусных лиц
 				bonusPersonIds.forEach(bonusPersonId => {
@@ -55,9 +55,9 @@ export class OzonBrandRateDataLoader {
 	/**
 	 * Возвращает DataLoader для загрузки ставок вознаграждения по брендам
 	 *
-	 * @returns DataLoader<string, BonusPersonBrandRateEntity[]>
+	 * @returns DataLoader<number, BonusPersonBrandRateEntity[]>
 	 */
-	brandRatesByBonusPerson(): DataLoader<string, BonusPersonBrandRateEntity[]> {
+	brandRatesByBonusPerson(): DataLoader<number, BonusPersonBrandRateEntity[]> {
 		return this.brandRatesLoader;
 	}
 }

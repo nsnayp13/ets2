@@ -228,6 +228,7 @@ export class LoyaltyOrderPageComponent {
 			.query<LoyaltyReportOrderStatQueryResult>({
 				query: LOYALTY_REPORT_ORDER_STAT,
 				variables: { period: periodStr },
+				fetchPolicy: 'network-only',
 			})
 			.subscribe({
 				next: res => {
@@ -242,8 +243,10 @@ export class LoyaltyOrderPageComponent {
 			});
 	}
 
-	/** Callback для кнопки «Обновить»: period приходит из расширенного грида (календарь). */
-	refreshCallback = (period: [Date, Date] | null): void => this.loadData(period);
+	/** Callback для кнопки «Обновить»: при отсутствии периода берём период по умолчанию. */
+	refreshCallback = (period: [Date, Date] | null): void => {
+		this.loadData(period ?? this.getDefaultPeriod());
+	};
 
 	/** При смене периода в календаре — сразу запрашиваем данные (без нажатия «Обновить»). */
 	onPeriodChange(dates: [Date, Date] | null): void {

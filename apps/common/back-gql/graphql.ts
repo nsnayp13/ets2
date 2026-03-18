@@ -637,8 +637,37 @@ export type ClientFilterInput = {
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by infoFillPercent range [from, to] */
   infoFillPercent?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Фильтр по лояльности компании: loyalty.enabled = true → только клиенты с включённой лояльностью */
+  loyalty?: InputMaybe<ClientLoyaltyFilterInput>;
+  /** Фильтр по Ozon: ozon.enabled = true → только клиенты с контактом-участником Ozon (BonusPerson) */
+  ozon?: InputMaybe<ClientOzonFilterInput>;
   /** Filter by responsible user IDs */
   responsibleIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type ClientLoyaltyFilterInput = {
+  /** Только клиенты, у чьей компании лояльность включена (LoyaltyEntity.enabled) */
+  enabled: Scalars['Boolean']['input'];
+};
+
+export type ClientLoyaltySummaryFilterInput = {
+  /** Только при включённой лояльности у компании (LoyaltyEntity.enabled) */
+  loyaltyEnabled?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Период явными датами [от, до] для расчёта начислений/списаний за период */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period */
+  periodType?: InputMaybe<Period>;
+};
+
+export type ClientLoyaltySummaryOutput = {
+  __typename?: 'ClientLoyaltySummaryOutput';
+  accruedForPeriod: Scalars['Float']['output'];
+  allAccrued: Scalars['Float']['output'];
+  allSpent: Scalars['Float']['output'];
+  freeRemainder: Scalars['Float']['output'];
+  freeRemainderAfterBurn: Scalars['Float']['output'];
+  pointsToBurn: Scalars['Float']['output'];
+  spentForPeriod: Scalars['Float']['output'];
 };
 
 export type ClientModel = {
@@ -680,10 +709,12 @@ export type ClientOutput = {
   info?: Maybe<Scalars['JSON']['output']>;
   infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
+  loyaltySummary?: Maybe<ClientLoyaltySummaryOutput>;
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
   monthsSinceCreation?: Maybe<Scalars['Int']['output']>;
   monthsWithoutPurchase?: Maybe<Scalars['Int']['output']>;
   orders?: Maybe<Array<OrderOutput>>;
+  ozonSummary?: Maybe<ClientOzonSummaryOutput>;
   pontentialLabel?: Maybe<Scalars['String']['output']>;
   potential?: Maybe<Scalars['Int']['output']>;
   purchaseFrequency?: Maybe<Scalars['Int']['output']>;
@@ -719,6 +750,16 @@ export type ClientOutputHitsSumArgs = {
 };
 
 
+export type ClientOutputLoyaltySummaryArgs = {
+  filter?: InputMaybe<ClientLoyaltySummaryFilterInput>;
+};
+
+
+export type ClientOutputOzonSummaryArgs = {
+  filter?: InputMaybe<ClientOzonSummaryFilterInput>;
+};
+
+
 export type ClientOutputRealizationsArgs = {
   filter?: InputMaybe<RealizationFilterInputClientCtx>;
 };
@@ -726,6 +767,27 @@ export type ClientOutputRealizationsArgs = {
 
 export type ClientOutputSummaryArgs = {
   filter?: InputMaybe<RealizationSummaryFilterInputClientCtx>;
+};
+
+export type ClientOzonFilterInput = {
+  /** Только клиенты, у которых есть контакт с участником Ozon (Contact -> BonusPerson) */
+  enabled: Scalars['Boolean']['input'];
+};
+
+export type ClientOzonSummaryFilterInput = {
+  /** Период [от, до] для расчёта начислений/списаний за период */
+  period?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  /** Период по enum (THIS_MONTH, PREV_WEEK и т.д.) */
+  periodType?: InputMaybe<Period>;
+};
+
+export type ClientOzonSummaryOutput = {
+  __typename?: 'ClientOzonSummaryOutput';
+  accruedForPeriod: Scalars['Float']['output'];
+  allAccrued: Scalars['Float']['output'];
+  allSpent: Scalars['Float']['output'];
+  freeRemainder: Scalars['Float']['output'];
+  spentForPeriod: Scalars['Float']['output'];
 };
 
 export type ClientPatchInput = {
@@ -1076,6 +1138,9 @@ export type ContractorOutput = {
   lastName?: Maybe<Scalars['String']['output']>;
   linkedClients?: Maybe<Array<ContractorLinkedClientOutput>>;
   secondName?: Maybe<Scalars['String']['output']>;
+  statusDebt?: Maybe<StatusDebtOutput>;
+  /** ID статуса долга (для ResolveField statusDebt) */
+  statusDebtId?: Maybe<Scalars['Int']['output']>;
   title?: Maybe<Scalars['String']['output']>;
   type?: Maybe<ContractorTypeOutput>;
   typeId?: Maybe<Scalars['Int']['output']>;
@@ -1953,7 +2018,7 @@ export type MutationCreateOzonArgs = {
 
 
 export type MutationCreateOzonBonusArgs = {
-  bonusPersonId: Scalars['ID']['input'];
+  bonusPersonId: Scalars['Int']['input'];
   notifyBySms?: InputMaybe<Scalars['Boolean']['input']>;
   points: Scalars['Int']['input'];
   reason: Scalars['String']['input'];
@@ -2022,7 +2087,7 @@ export type MutationDeleteOfferRequestArgs = {
 
 
 export type MutationDeleteOzonArgs = {
-  id: Scalars['ID']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -2470,7 +2535,7 @@ export type OrderOutput = {
 export type OzonBonusHistory = {
   __typename?: 'OzonBonusHistory';
   date: Scalars['DateTime']['output'];
-  id: Scalars['ID']['output'];
+  id: Scalars['Int']['output'];
   points: Scalars['Int']['output'];
   subtype?: Maybe<Scalars['String']['output']>;
   title: Scalars['String']['output'];
@@ -2486,7 +2551,7 @@ export type OzonBrandRateCreateNestedInput = {
 
 export type OzonBrandRateOutput = {
   __typename?: 'OzonBrandRateOutput';
-  bonusPersonId: Scalars['ID']['output'];
+  bonusPersonId: Scalars['Int']['output'];
   brandId: Scalars['Int']['output'];
   id: Scalars['ID']['output'];
   rate: Scalars['Float']['output'];
@@ -2507,7 +2572,7 @@ export type OzonCreateInput = {
 
 export type OzonDepartmentOutput = {
   __typename?: 'OzonDepartmentOutput';
-  bonusPersonId: Scalars['ID']['output'];
+  bonusPersonId: Scalars['Int']['output'];
   departmentId: Scalars['Int']['output'];
   id: Scalars['ID']['output'];
 };
@@ -2520,7 +2585,7 @@ export type OzonDepartmentUpdateInput = {
 export type OzonFilterInput = {
   approved?: InputMaybe<Scalars['Boolean']['input']>;
   contactPersonIds?: InputMaybe<Array<Scalars['Float']['input']>>;
-  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   phoneIds?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
 
@@ -2534,7 +2599,7 @@ export type OzonOutput = {
   contactPersonId: Scalars['Int']['output'];
   dateCreate: Scalars['DateTime']['output'];
   departments?: Maybe<Array<OzonDepartmentOutput>>;
-  id: Scalars['ID']['output'];
+  id: Scalars['Int']['output'];
   phone?: Maybe<ContactPhoneOutput>;
   phoneId: Scalars['Int']['output'];
 };
@@ -2544,7 +2609,7 @@ export type OzonUpdateInput = {
   brandRates?: InputMaybe<Array<OzonBrandRateCreateNestedInput>>;
   contactPersonId?: InputMaybe<Scalars['Int']['input']>;
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  id: Scalars['ID']['input'];
+  id: Scalars['Int']['input'];
   phoneId?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -3279,7 +3344,7 @@ export type QueryOrdersArgs = {
 
 
 export type QueryOzonArgs = {
-  id: Scalars['ID']['input'];
+  id: Scalars['Int']['input'];
 };
 
 
@@ -3824,6 +3889,17 @@ export type StatRealIdsObjectDto = {
   month4: Array<Scalars['Int']['output']>;
   month5: Array<Scalars['Int']['output']>;
   month6: Array<Scalars['Int']['output']>;
+};
+
+export type StatusDebtOutput = {
+  __typename?: 'StatusDebtOutput';
+  /** Описание */
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  /** Название */
+  name?: Maybe<Scalars['String']['output']>;
+  /** Приоритет */
+  priority?: Maybe<Scalars['Int']['output']>;
 };
 
 /** Тип наличия товара */

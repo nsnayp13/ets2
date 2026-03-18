@@ -5,7 +5,7 @@ import {
 	OzonCreateInput,
 	OzonUpdateInput,
 	DepartmentOutput,
-} from '@common/back-gql/graphql';
+} from '../../../../../../../../common/back-gql/graphql';
 
 export const GET_OZONS = gql`
 	query GetOzons($filter: OzonFilterInput) {
@@ -131,7 +131,7 @@ export interface UpdateOzonVariables {
 }
 
 export const DELETE_OZON = gql`
-	mutation DeleteOzon($id: ID!) {
+	mutation DeleteOzon($id: Int!) {
 		deleteOzon(id: $id)
 	}
 `;
@@ -141,7 +141,7 @@ export interface DeleteOzonResponse {
 }
 
 export interface DeleteOzonVariables {
-	id: string;
+	id: number;
 }
 
 export const GET_CLIENT_CONTACTS = gql`

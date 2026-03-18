@@ -18,7 +18,7 @@ export class BonusPersonEntity {
 	[OptionalProps]?: 'approved' | 'dateCreate';
 
 	@PrimaryKey({ columnType: 'int8' })
-	id!: string;
+	id!: number;
 
 	@OneToOne({ entity: () => ContactEntity, fieldName: 'contact_person_id' })
 	contactPerson!: ContactEntity;

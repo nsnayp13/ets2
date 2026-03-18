@@ -1,5 +1,6 @@
 import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { ContractorTypeOutput } from './contractor-type.output';
+import { StatusDebtOutput } from './status-debt.output';
 
 /**
  * Краткая информация о клиенте, с которым связан контрагент (для поиска контрагентов).
@@ -72,4 +73,14 @@ export class ContractorOutput {
 	/** Связи контрагента с клиентами (только для контрагентов из БД; у dadata — пусто) */
 	@Field(() => [ContractorLinkedClientOutput], { nullable: true })
 	linkedClients?: ContractorLinkedClientOutput[] | null;
+
+	@Field(() => Int, {
+		nullable: true,
+		description: 'ID статуса долга (для ResolveField statusDebt)',
+	})
+	statusDebtId?: number | null;
+
+	/** Статус долга (cstmr.status_debt), разрешается через ResolveField */
+	@Field(() => StatusDebtOutput, { nullable: true })
+	statusDebt?: StatusDebtOutput | null;
 }

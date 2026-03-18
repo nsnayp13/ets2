@@ -6,7 +6,7 @@ import { OzonDepartmentOutput } from '../model/ozon-department.output';
 export class OzonDepartmentOutputMapper {
 	entityToOutput(
 		entity: BonusPersonDepartmentEntity,
-		bonusPersonId?: string,
+		bonusPersonId?: number,
 	): OzonDepartmentOutput {
 		const output = new OzonDepartmentOutput();
 		output.id = entity.id;

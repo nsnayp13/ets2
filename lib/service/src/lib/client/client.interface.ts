@@ -24,6 +24,16 @@ export interface ClientFilterWithSaleInterface extends ClientWithSaleFilterInter
  * @description Используется в ClientRepository.filter() для построения where условий.
  * Все поля опциональны и могут комбинироваться.
  */
+/** Фильтр по лояльности компании (LoyaltyEntity) */
+export interface ClientLoyaltyFilterInterface {
+	enabled?: boolean;
+}
+
+/** Фильтр по Ozon: только клиенты, у которых есть контакт с BonusPerson */
+export interface ClientOzonFilterInterface {
+	enabled?: boolean;
+}
+
 export interface ClientFilterInterface {
 	ids?: ClientID[];
 	companyIds?: number[];
@@ -34,6 +44,10 @@ export interface ClientFilterInterface {
 	accountIds?: number[];
 	createdAt?: [Date, Date];
 	infoFillPercent?: [number, number];
+	/** Только клиенты, у чьей компании лояльность включена (company.loyalty.enabled) */
+	loyalty?: ClientLoyaltyFilterInterface;
+	/** Только клиенты с контактом-участником Ozon (Contact -> BonusPerson) */
+	ozon?: ClientOzonFilterInterface;
 }
 
 /**

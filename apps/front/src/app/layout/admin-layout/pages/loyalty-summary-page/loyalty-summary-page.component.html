@@ -1,0 +1,26 @@
+<ng-template #companyNameTpl let-data>
+	@if (data != null) {
+		<a
+			href="javascript:void(0)"
+			class="dxTemplateCell text-primary cursor-pointer hover:underline"
+			(click)="openCompanyPopup(data)"
+		>
+			{{ data.company?.name ?? data['company.name'] ?? '' }}
+		</a>
+	}
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			tableName="loyalty-summary"
+			[showCalendar]="true"
+			[showStateManager]="true"
+			[period]="periodHint"
+			[loading]="(loading$ | async) ?? false"
+			[refreshButtonConfig]="{ callback: refreshCallback }"
+			(dgInstance)="onDgInstance($event)"
+			(periodChange)="onPeriodChange($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+</div>

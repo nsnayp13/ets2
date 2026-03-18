@@ -129,6 +129,16 @@ const NAV_GROUPS: NavGroup[] = [
 				path: '/layout/admin/loyalty/order',
 				componentRight: 'souvenirReportAccess',
 			},
+			{
+				label: 'Отчёт по бонусной программе',
+				path: '/layout/admin/loyalty/summary',
+				componentRight: 'bonus_loyalty_ozon_table',
+			},
+			{
+				label: 'Отчёт по программе Ozon',
+				path: '/layout/admin/loyalty/ozon-summary',
+				componentRight: 'bonus_loyalty_ozon_table',
+			},
 		],
 	},
 	{

@@ -120,7 +120,7 @@ export class LoyaltyService {
 		const { realizationId, id } = filter;
 
 		if (id) {
-			return this.em.findOne(BonusPersonEntity, { id: id.toString() });
+			return this.em.findOne(BonusPersonEntity, { id });
 		}
 
 		if (realizationId) {

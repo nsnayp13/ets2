@@ -5,8 +5,8 @@ export class OzonDepartmentOutput {
 	@Field(() => ID)
 	id: string;
 
-	@Field(() => ID)
-	bonusPersonId: string;
+	@Field(() => Int)
+	bonusPersonId: number;
 
 	@Field(() => Int)
 	departmentId: number;

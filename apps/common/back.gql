@@ -642,8 +642,50 @@ input ClientFilterInput {
   """Filter by infoFillPercent range [from, to]"""
   infoFillPercent: [Int!]
 
+  """
+  Фильтр по лояльности компании: loyalty.enabled = true → только клиенты с включённой лояльностью
+  """
+  loyalty: ClientLoyaltyFilterInput
+
+  """
+  Фильтр по Ozon: ozon.enabled = true → только клиенты с контактом-участником Ozon (BonusPerson)
+  """
+  ozon: ClientOzonFilterInput
+
   """Filter by responsible user IDs"""
   responsibleIds: [Int!]
+}
+
+input ClientLoyaltyFilterInput {
+  """
+  Только клиенты, у чьей компании лояльность включена (LoyaltyEntity.enabled)
+  """
+  enabled: Boolean!
+}
+
+input ClientLoyaltySummaryFilterInput {
+  """Только при включённой лояльности у компании (LoyaltyEntity.enabled)"""
+  loyaltyEnabled: Boolean
+
+  """
+  Период явными датами [от, до] для расчёта начислений/списаний за период
+  """
+  period: [DateTime!]
+
+  """
+  Период по enum (THIS_MONTH, PREV_WEEK и т.д.); при задании имеет приоритет над period
+  """
+  periodType: Period
+}
+
+type ClientLoyaltySummaryOutput {
+  accruedForPeriod: Float!
+  allAccrued: Float!
+  allSpent: Float!
+  freeRemainder: Float!
+  freeRemainderAfterBurn: Float!
+  pointsToBurn: Float!
+  spentForPeriod: Float!
 }
 
 type ClientModel {
@@ -683,10 +725,12 @@ type ClientOutput {
   info: JSON
   infoFillPercent: Int
   isHasAccountEnabled: Boolean!
+  loyaltySummary(filter: ClientLoyaltySummaryFilterInput): ClientLoyaltySummaryOutput
   meetingLastDateCreate: DateTime
   monthsSinceCreation: Int
   monthsWithoutPurchase: Int
   orders: [OrderOutput!]
+  ozonSummary(filter: ClientOzonSummaryFilterInput): ClientOzonSummaryOutput
   pontentialLabel: String
   potential: Int
   purchaseFrequency: Int
@@ -699,6 +743,29 @@ type ClientOutput {
   statusId: Int
   summary(filter: RealizationSummaryFilterInputClientCtx): [SaleSummary!]
   typeService: [TypeServiceOutput!]
+}
+
+input ClientOzonFilterInput {
+  """
+  Только клиенты, у которых есть контакт с участником Ozon (Contact -> BonusPerson)
+  """
+  enabled: Boolean!
+}
+
+input ClientOzonSummaryFilterInput {
+  """Период [от, до] для расчёта начислений/списаний за период"""
+  period: [DateTime!]
+
+  """Период по enum (THIS_MONTH, PREV_WEEK и т.д.)"""
+  periodType: Period
+}
+
+type ClientOzonSummaryOutput {
+  accruedForPeriod: Float!
+  allAccrued: Float!
+  allSpent: Float!
+  freeRemainder: Float!
+  spentForPeriod: Float!
 }
 
 input ClientPatchInput {
@@ -1050,6 +1117,10 @@ type ContractorOutput {
   lastName: String
   linkedClients: [ContractorLinkedClientOutput!]
   secondName: String
+  statusDebt: StatusDebtOutput
+
+  """ID статуса долга (для ResolveField statusDebt)"""
+  statusDebtId: Int
   title: String
   type: ContractorTypeOutput
   typeId: Int
@@ -1752,7 +1823,7 @@ type Mutation {
   createOzon(input: OzonCreateInput!): OzonOutput!
 
   """Создать ручную бонусную операцию для участника (bonus_person_reward)"""
-  createOzonBonus(bonusPersonId: ID!, notifyBySms: Boolean, points: Int!, reason: String!): OzonBonusHistory!
+  createOzonBonus(bonusPersonId: Int!, notifyBySms: Boolean, points: Int!, reason: String!): OzonBonusHistory!
   createPricelist(input: PricelistCreateInput!): PriceListOutput!
   createPricelistIn1C(id: Int!): PriceListOutput!
   createRefundBrandResponsible(input: RefundBrandResponsibleCreateInput!): RefundBrandResponsibleOutput!
@@ -1769,7 +1840,7 @@ type Mutation {
   deleteLoyalty(id: Int!): Boolean!
   deleteMeeting(id: Float!): Boolean!
   deleteOfferRequest(id: Int!): Boolean!
-  deleteOzon(id: ID!): Boolean!
+  deleteOzon(id: Int!): Boolean!
   deleteOzonBrandRate(id: ID!): Boolean!
   deleteOzonDepartment(id: ID!): Boolean!
   deleteRefundBrandResponsible(id: Int!): Boolean!
@@ -2074,7 +2145,7 @@ type OrderOutput {
 
 type OzonBonusHistory {
   date: DateTime!
-  id: ID!
+  id: Int!
   points: Int!
   subtype: String
   title: String!
@@ -2089,7 +2160,7 @@ input OzonBrandRateCreateNestedInput {
 }
 
 type OzonBrandRateOutput {
-  bonusPersonId: ID!
+  bonusPersonId: Int!
   brandId: Int!
   id: ID!
   rate: Float!
@@ -2109,7 +2180,7 @@ input OzonCreateInput {
 }
 
 type OzonDepartmentOutput {
-  bonusPersonId: ID!
+  bonusPersonId: Int!
   departmentId: Int!
   id: ID!
 }
@@ -2122,7 +2193,7 @@ input OzonDepartmentUpdateInput {
 input OzonFilterInput {
   approved: Boolean
   contactPersonIds: [Float!]
-  ids: [ID!]
+  ids: [Int!]
   phoneIds: [Float!]
 }
 
@@ -2136,7 +2207,7 @@ type OzonOutput {
   contactPersonId: Int!
   dateCreate: DateTime!
   departments: [OzonDepartmentOutput!]
-  id: ID!
+  id: Int!
   phone: ContactPhoneOutput
   phoneId: Int!
 }
@@ -2146,7 +2217,7 @@ input OzonUpdateInput {
   brandRates: [OzonBrandRateCreateNestedInput!]
   contactPersonId: Int
   departmentIds: [Int!]
-  id: ID!
+  id: Int!
   phoneId: Int
 }
 
@@ -2564,7 +2635,7 @@ type Query {
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
   orders(filter: OrderFilterInput): [OrderOutput!]!
   ordersAccountCtx: [Order!]!
-  ozon(id: ID!): OzonOutput
+  ozon(id: Int!): OzonOutput
 
   """Получение списка бонусных лиц (Ozon) с фильтрацией"""
   ozons(filter: OzonFilterInput): [OzonOutput!]!
@@ -3052,6 +3123,18 @@ type StatRealIdsObjectDto {
   month4: [Int!]!
   month5: [Int!]!
   month6: [Int!]!
+}
+
+type StatusDebtOutput {
+  """Описание"""
+  description: String
+  id: Int!
+
+  """Название"""
+  name: String
+
+  """Приоритет"""
+  priority: Int
 }
 
 """Тип наличия товара"""

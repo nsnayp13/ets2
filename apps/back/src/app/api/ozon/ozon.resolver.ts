@@ -63,7 +63,7 @@ export class OzonResolver {
 		@Args('filter', { type: () => OzonFilterInput, nullable: true })
 		filter?: OzonFilterInput,
 	): Promise<OzonOutput[]> {
-		const entities = await this.bonusPersonRepository.filter(filter || {});
+		const entities = await this.bonusPersonRepository.filter(filter ?? {});
 		// Популируем связи для mapper'а (contactPerson и phone нужны для ID)
 		if (entities.length > 0) {
 			await this.em.populate(entities, ['contactPerson', 'phone']);
@@ -72,7 +72,7 @@ export class OzonResolver {
 	}
 
 	@Query(() => OzonOutput, { nullable: true })
-	async ozon(@Args('id', { type: () => ID }) id: string): Promise<OzonOutput | null> {
+	async ozon(@Args('id', { type: () => Int }) id: number): Promise<OzonOutput | null> {
 		return (await this.ozons({ ids: [id] }))[0] || null;
 	}
 
@@ -124,7 +124,7 @@ export class OzonResolver {
 	}
 
 	@Mutation(() => Boolean)
-	async deleteOzon(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
+	async deleteOzon(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
 		return this.bonusPersonService.delete(id);
 	}
 
@@ -217,7 +217,7 @@ export class OzonResolver {
 		description: 'Создать ручную бонусную операцию для участника (bonus_person_reward)',
 	})
 	async createOzonBonus(
-		@Args('bonusPersonId', { type: () => ID }) bonusPersonId: string,
+		@Args('bonusPersonId', { type: () => Int }) bonusPersonId: number,
 		@Args('points', { type: () => Int }) points: number,
 		@Args('reason') reason: string,
 		@Args('notifyBySms', { type: () => Boolean, nullable: true }) _notifyBySms?: boolean,

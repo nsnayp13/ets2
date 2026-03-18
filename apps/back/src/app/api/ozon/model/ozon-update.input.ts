@@ -1,12 +1,12 @@
-import { Field, ID, Int, InputType } from '@nestjs/graphql';
+import { Field, Int, InputType } from '@nestjs/graphql';
 import { BonusPersonUpdateType, BonusPersonID } from '@ets/service';
-import { IsString, IsInt, IsOptional, IsBoolean, IsArray } from 'class-validator';
+import { IsInt, IsOptional, IsBoolean, IsArray } from 'class-validator';
 import { OzonBrandRateCreateNestedInput } from './ozon-brand-rate-create-nested.input';
 
 @InputType()
 export class OzonUpdateInput implements BonusPersonUpdateType {
-	@Field(() => ID)
-	@IsString()
+	@Field(() => Int)
+	@IsInt()
 	id: BonusPersonID;
 
 	@Field(() => Int, { nullable: true })

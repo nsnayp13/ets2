@@ -1,14 +1,14 @@
-import { InputType, Field, ID } from '@nestjs/graphql';
+import { InputType, Field, Int } from '@nestjs/graphql';
 import { BonusPersonFilterType } from '@ets/service';
-import { IsOptional, IsArray, IsNumber, IsBoolean, IsString } from 'class-validator';
+import { IsOptional, IsArray, IsNumber, IsBoolean, IsInt } from 'class-validator';
 
 @InputType()
 export class OzonFilterInput implements BonusPersonFilterType {
-	@Field(() => [ID], { nullable: true })
+	@Field(() => [Int], { nullable: true })
 	@IsOptional()
 	@IsArray()
-	@IsString({ each: true })
-	ids?: string[];
+	@IsInt({ each: true })
+	ids?: number[];
 
 	@Field(() => [Number], { nullable: true })
 	@IsOptional()

@@ -1,9 +1,9 @@
-import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType('OzonBonusHistory')
 export class OzonBonusHistoryOutput {
-	@Field(() => ID)
-	id!: string;
+	@Field(() => Int)
+	id!: number;
 
 	@Field()
 	title!: string;

@@ -48,7 +48,11 @@ import {
 	GetOzonsResponse,
 	GetOzonsVariables,
 } from '../bonus-program.graphql';
-import { DepartmentOutput, OzonCreateInput, OzonOutput } from '@common/back-gql/graphql';
+import {
+	DepartmentOutput,
+	OzonCreateInput,
+	OzonOutput,
+} from '../../../../../../../../../common/back-gql/graphql';
 import { catchError, forkJoin, map, Observable, of, Subscription, switchMap } from 'rxjs';
 import {
 	CREATE_OZON_BONUS,
@@ -62,19 +66,18 @@ import {
 } from './ozon-bonus-history.graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../core/services/logger.service';
-import {
-	DEFAULT_BRAND_RATES,
-	DEFAULT_RATE,
-} from '../bonus-program-defaults';
+import { DEFAULT_BRAND_RATES, DEFAULT_RATE } from '../bonus-program-defaults';
 
 interface BrandRewardForm {
-	id: number | null;
+	/** ID из OzonBrandRateOutput (GraphQL ID); при создании может быть null */
+	id: string | null;
 	brandId: number | null;
 	percent: number | null;
 }
 
 interface ParticipantForm {
-	ozonId: string | null;
+	/** ID участника Ozon (BonusPerson), в API — Int */
+	ozonId: number | null;
 	contactPersonId: number | null;
 	phoneId: number | null;
 	points: number | null;
@@ -162,7 +165,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		return participants.controls.some(control => {
 			const group = control as FormGroup;
 			const ozonId = group.get('ozonId')?.value;
-			return ozonId !== null && ozonId !== undefined && ozonId !== '';
+			return ozonId !== null && ozonId !== undefined;
 		});
 	});
 
@@ -215,7 +218,7 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 
 		this.selectedHistoryParticipantIndex.set(participantIndex);
 
-		if (!ozonId) {
+		if (ozonId == null || ozonId === undefined) {
 			// Если участник еще не сохранен, истории нет
 			this.bonusHistory.set([]);
 			this.viewMode.set('history');
@@ -294,8 +297,8 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 		}
 
 		const group = this.participantsArray.at(participantIndex) as FormGroup | null;
-		const ozonId = (group?.get('ozonId')?.value as string | null) ?? null;
-		if (!ozonId) {
+		const ozonId = (group?.get('ozonId')?.value as number | null) ?? null;
+		if (ozonId == null || ozonId === undefined) {
 			// участник ещё не сохранён, нет bonusPersonId
 			return;
 		}
@@ -826,7 +829,10 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 									this.fb.group({
 										id: [brandRate.id ?? null],
 										brandId: [brandRate.brandId ?? null, Validators.required],
-										percent: [brandRate.rate ?? DEFAULT_RATE, Validators.required],
+										percent: [
+											brandRate.rate ?? DEFAULT_RATE,
+											Validators.required,
+										],
 									}),
 								);
 							}
@@ -840,11 +846,11 @@ export class BonusProgramOzonComponent implements OnInit, OnChanges {
 							participantGroup.patchValue(
 								{
 									ozonId: ozon.id,
-									contactPersonId: contactPersonId, // Используем напрямую из OzonOutput
-									phoneId: phoneId, // Используем напрямую из OzonOutput
+									contactPersonId: contactPersonId,
+									phoneId: phoneId,
 									contactName: contactName,
 									phone: phoneValue,
-									approved: ozon.approved ?? true, // Загружаем approved из OzonOutput
+									approved: ozon.approved ?? true,
 									departments: departmentIds,
 								},
 								{ emitEvent: false },

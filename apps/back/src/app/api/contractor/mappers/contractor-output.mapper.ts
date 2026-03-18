@@ -3,6 +3,7 @@ import { ContractorEntity, ContractorTypeEntity } from '@ets/service';
 import { ContractorOutput, ContractorLinkedClientOutput } from '../model/contractor.output';
 import { ContractorTypeOutput } from '../model/contractor-type.output';
 import { DadataContractorData } from '@ets/service';
+import { StatusDebtOutput } from '../model/status-debt.output';
 
 @Injectable()
 export class ContractorOutputMapper {
@@ -22,6 +23,10 @@ export class ContractorOutputMapper {
 		output.address = entity.address ?? undefined;
 		output.typeId = entity.type.id;
 		output.type = this.typeEntityToOutput(entity.type);
+		output.statusDebtId =
+			entity.statusDebt != null
+				? ((entity.statusDebt as { id?: number }).id ?? undefined)
+				: undefined;
 
 		// Связи с клиентами (только для контрагентов из БД при поиске)
 		if (entity.clientContractors?.isInitialized?.()) {
@@ -58,8 +63,23 @@ export class ContractorOutputMapper {
 		output.type = this.typeIdToOutput(data.typeId);
 		// У контрагентов из dadata связей с клиентами нет
 		output.linkedClients = null;
+		output.statusDebtId = null;
 
 		return output;
+	}
+
+	statusDebtEntityToOutput(entity: {
+		id: number;
+		name?: string | null;
+		description?: string | null;
+		priority?: number | null;
+	}): StatusDebtOutput {
+		const out = new StatusDebtOutput();
+		out.id = entity.id;
+		out.name = entity.name ?? null;
+		out.description = entity.description ?? null;
+		out.priority = entity.priority ?? null;
+		return out;
 	}
 
 	typeEntityToOutput(entity: ContractorTypeEntity): ContractorTypeOutput {

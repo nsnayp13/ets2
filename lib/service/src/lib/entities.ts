@@ -107,6 +107,7 @@ import { UserTableFilterEntity } from './user-table-filter/user-table-filter.ent
 import { ClientHistoryEntity } from './client/client-history.entity';
 import { ClientInfoEntity } from './client/client-info.entity';
 import { TypeServiceEntity } from './client/type-service.entity';
+import { StatusDebtEntity } from './entity/status-debt.entity';
 import { ClientTypeServiceEntity } from './client/client-type-service.entity';
 import { Bitrix24TokenEntity } from './entity/bitrix-token.entyty';
 import { HitOfferEntity } from './hit-offer';
@@ -250,4 +251,5 @@ export const ALL_ENTITIES = [
 	DashPdzStatusEntity,
 	DashPdzEntity,
 	UserAccessDivisionEntity,
+	StatusDebtEntity,
 ];

@@ -6,7 +6,7 @@ export class BonusPromocodeEntity {
 	[OptionalProps]?: 'dateCreate' | 'recieved';
 
 	@PrimaryKey({ columnType: 'int8' })
-	id!: string;
+	id!: number;
 
 	@Property()
 	price!: number;
@@ -25,7 +25,7 @@ export class BonusPromocodeEntity {
 
 	@ManyToOne({
 		entity: () => BonusPersonEntity,
-		fieldName: 'bonus_person_id',
+		fieldName: 'bonus_person',
 	})
 	bonusPerson!: BonusPersonEntity;
 }

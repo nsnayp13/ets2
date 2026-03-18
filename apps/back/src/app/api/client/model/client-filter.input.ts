@@ -1,10 +1,20 @@
 import { InputType, Field, Int, OmitType } from '@nestjs/graphql';
-import { ClientFilterType, ClientID } from '@ets/service';
-import { IsOptional, IsArray, IsNumber, IsDate, IsString, MinLength } from 'class-validator';
+import { ClientID } from '@ets/service';
+import {
+	IsOptional,
+	IsArray,
+	IsNumber,
+	IsDate,
+	IsString,
+	MinLength,
+	ValidateNested,
+} from 'class-validator';
 import { Type } from 'class-transformer';
+import { ClientLoyaltyFilterInput } from './loyalty-filter.input';
+import { ClientOzonFilterInput } from './ozon-filter.input';
 
 @InputType()
-export class ClientFilterInput implements ClientFilterType {
+export class ClientFilterInput {
 	@Field(() => [Int], { nullable: true, description: 'Filter by client IDs' })
 	@IsOptional()
 	@IsArray()
@@ -59,6 +69,26 @@ export class ClientFilterInput implements ClientFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	infoFillPercent?: [number, number];
+
+	@Field(() => ClientLoyaltyFilterInput, {
+		nullable: true,
+		description:
+			'Фильтр по лояльности компании: loyalty.enabled = true → только клиенты с включённой лояльностью',
+	})
+	@IsOptional()
+	@ValidateNested()
+	@Type(() => ClientLoyaltyFilterInput)
+	loyalty?: ClientLoyaltyFilterInput;
+
+	@Field(() => ClientOzonFilterInput, {
+		nullable: true,
+		description:
+			'Фильтр по Ozon: ozon.enabled = true → только клиенты с контактом-участником Ozon (BonusPerson)',
+	})
+	@IsOptional()
+	@ValidateNested()
+	@Type(() => ClientOzonFilterInput)
+	ozon?: ClientOzonFilterInput;
 }
 
 /**

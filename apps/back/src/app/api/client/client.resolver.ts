@@ -66,6 +66,12 @@ import { ClientPatchInput } from './model/client-patch.input';
 import { SaleSummary } from '../realization/model/realization-filter.output';
 import { RealizationSummaryFilterInputClientCtx } from '../realization/model/realization-summary-filter.input';
 import { RealizationSummaryByClientDataLoader } from '../realization/loaders/realization-summary-by-client.loader';
+import { ClientLoyaltySummaryFilterInput } from './model/client-loyalty-summary-filter.input';
+import { ClientLoyaltySummaryOutput } from './model/client-loyalty-summary.output';
+import { ClientLoyaltySummaryByClientDataLoader } from './loaders/client-loyalty-summary.loader';
+import { ClientOzonSummaryFilterInput } from './model/client-ozon-summary-filter.input';
+import { ClientOzonSummaryOutput } from './model/client-ozon-summary.output';
+import { ClientOzonSummaryByClientDataLoader } from './loaders/client-ozon-summary.loader';
 import { RealizationByClientDataLoader } from '../realization/loaders/realization-by-client.loader';
 import { RealizationOutput } from '../realization/model/realization.output';
 import { RealizationOutputMapper } from '../realization/mappers/realization-output.mapper';
@@ -139,6 +145,8 @@ export class ClientResolver {
 		private readonly clientResponsibleAssignedDateDataLoader: ClientResponsibleAssignedDateDataLoader,
 		private readonly clientPurchaseFrequencyDataLoader: ClientPurchaseFrequencyDataLoader,
 		private readonly clientHitManagerPercentDataLoader: ClientHitManagerPercentDataLoader,
+		private readonly clientLoyaltySummaryByClientDataLoader: ClientLoyaltySummaryByClientDataLoader,
+		private readonly clientOzonSummaryByClientDataLoader: ClientOzonSummaryByClientDataLoader,
 	) {}
 
 	/**
@@ -201,12 +209,18 @@ export class ClientResolver {
 				const { user, ...rest } = f;
 				const groupBy = f.groupBy?.length > 0 ? f.groupBy : [GroupBy.CLIENT];
 				const summaryArg = { ...rest, groupBy, userFilter: user };
-				this.logger.debug(`clients includeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`);
+				this.logger.debug(
+					`clients includeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`,
+				);
 				const summaries = await this.realizationService.summary(summaryArg);
 				const ids = [
-					...new Set(summaries.map(s => s.clientId).filter((id): id is number => id != null)),
+					...new Set(
+						summaries.map(s => s.clientId).filter((id): id is number => id != null),
+					),
 				];
-				this.logger.debug(`clients includeSummaryFilters[${i}] summaries count=${summaries.length}, clientIds count=${ids.length}, sample ids=[${ids.slice(0, 5).join(', ')}]`);
+				this.logger.debug(
+					`clients includeSummaryFilters[${i}] summaries count=${summaries.length}, clientIds count=${ids.length}, sample ids=[${ids.slice(0, 5).join(', ')}]`,
+				);
 				if (ids.length === 0) {
 					candidateIds = [];
 					break;
@@ -221,16 +235,20 @@ export class ClientResolver {
 			}
 
 			if (candidateIds === null || candidateIds.length === 0) {
-				this.logger.debug('clients includeSummaryFilters: candidateIds empty, returning []');
+				this.logger.debug(
+					'clients includeSummaryFilters: candidateIds empty, returning []',
+				);
 				return [];
 			}
-			this.logger.debug(`clients includeSummaryFilters: candidateIds count=${candidateIds.length}, sample=[${candidateIds.slice(0, 5).join(', ')}]`);
+			this.logger.debug(
+				`clients includeSummaryFilters: candidateIds count=${candidateIds.length}, sample=[${candidateIds.slice(0, 5).join(', ')}]`,
+			);
 			const existingIds = effectiveFilter.ids;
 			effectiveFilter = {
 				...effectiveFilter,
 				ids:
 					existingIds?.length > 0
-						? existingIds.filter(id => candidateIds!.includes(id))
+						? existingIds.filter(id => (candidateIds ?? []).includes(id))
 						: candidateIds,
 			};
 		}
@@ -241,19 +259,26 @@ export class ClientResolver {
 
 			for (let i = 0; i < excludeSummaryFilters.length; i++) {
 				const f = excludeSummaryFilters[i];
+				if (f == null) continue;
 				const { user, ...rest } = f;
 				const groupBy = f.groupBy?.length > 0 ? f.groupBy : [GroupBy.CLIENT];
 				const summaryArg = { ...rest, groupBy, userFilter: user };
-				this.logger.debug(`clients excludeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`);
+				this.logger.debug(
+					`clients excludeSummaryFilters[${i}] summary arg: ${JSON.stringify(summaryArg)}`,
+				);
 				const summaries = await this.realizationService.summary(summaryArg);
 				for (const s of summaries) {
 					if (s.clientId != null) excludeSet.add(s.clientId);
 				}
-				this.logger.debug(`clients excludeSummaryFilters[${i}] summaries count=${summaries.length}, excludeSet size after=${excludeSet.size}`);
+				this.logger.debug(
+					`clients excludeSummaryFilters[${i}] summaries count=${summaries.length}, excludeSet size after=${excludeSet.size}`,
+				);
 			}
 
 			const existingIds = effectiveFilter.ids;
-			this.logger.debug(`clients excludeSummaryFilters: existingIds length=${existingIds?.length ?? 0}, excludeSet size=${excludeSet.size}, sample excludeIds=[${[...excludeSet].slice(0, 10).join(', ')}]`);
+			this.logger.debug(
+				`clients excludeSummaryFilters: existingIds length=${existingIds?.length ?? 0}, excludeSet size=${excludeSet.size}, sample excludeIds=[${[...excludeSet].slice(0, 10).join(', ')}]`,
+			);
 
 			if (existingIds != null && existingIds.length > 0) {
 				const before = existingIds.length;
@@ -261,7 +286,9 @@ export class ClientResolver {
 					...effectiveFilter,
 					ids: existingIds.filter(id => !excludeSet.has(id)),
 				};
-				this.logger.debug(`clients excludeSummaryFilters: after subtract ids length ${before} -> ${effectiveFilter.ids!.length}`);
+				this.logger.debug(
+					`clients excludeSummaryFilters: after subtract ids length ${before} -> ${effectiveFilter.ids?.length ?? 0}`,
+				);
 			} else if (existingIds === undefined && excludeSet.size > 0) {
 				// Базового множества не было (не было include и filter.ids) — получаем всех клиентов и вычитаем exclude
 				const allEntities = await this.clientRepository.filter({});
@@ -270,7 +297,9 @@ export class ClientResolver {
 					...effectiveFilter,
 					ids: allIds.filter(id => !excludeSet.has(id)),
 				};
-				this.logger.debug(`clients excludeSummaryFilters: no base ids, loaded all ${allIds.length}, after subtract=${effectiveFilter.ids!.length}`);
+				this.logger.debug(
+					`clients excludeSummaryFilters: no base ids, loaded all ${allIds.length}, after subtract=${effectiveFilter.ids?.length ?? 0}`,
+				);
 			}
 			// иначе existingIds === [] (пустое множество после include) — ничего не делаем, результат остаётся пустым
 		}
@@ -1041,6 +1070,39 @@ export class ClientResolver {
 			.load({ clientId: client.id, filter });
 
 		return summaries;
+	}
+
+	/**
+	 * Сводка по бонусной программе лояльности для клиента (компании).
+	 * Начислено за период, списано за период, текущий остаток.
+	 * Работает через DataLoader. Фильтр: период (period/periodType), loyaltyEnabled.
+	 */
+	@ResolveField(() => ClientLoyaltySummaryOutput, { nullable: true })
+	async loyaltySummary(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => ClientLoyaltySummaryFilterInput, nullable: true })
+		filter?: ClientLoyaltySummaryFilterInput,
+	): Promise<ClientLoyaltySummaryOutput | null> {
+		return this.clientLoyaltySummaryByClientDataLoader.loyaltySummaryByClient().load({
+			clientId: client.id,
+			companyId: client.companyId,
+			filter,
+		});
+	}
+
+	/**
+	 * Сводка по бонусной программе Ozon для клиента (bonus_person_reward по контактам клиента).
+	 * Работает через DataLoader. Фильтр: период (period/periodType).
+	 */
+	@ResolveField(() => ClientOzonSummaryOutput, { nullable: true })
+	async ozonSummary(
+		@Parent() client: ClientOutput,
+		@Args('filter', { type: () => ClientOzonSummaryFilterInput, nullable: true })
+		filter?: ClientOzonSummaryFilterInput,
+	): Promise<ClientOzonSummaryOutput | null> {
+		return this.clientOzonSummaryByClientDataLoader
+			.ozonSummaryByClient()
+			.load({ clientId: client.id, filter });
 	}
 
 	/**

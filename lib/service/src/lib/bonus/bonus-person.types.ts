@@ -1,4 +1,4 @@
-export type BonusPersonID = string;
+export type BonusPersonID = number;
 
 export type BonusPersonFilterType = {
 	ids?: BonusPersonID[];

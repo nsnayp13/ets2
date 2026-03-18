@@ -6,7 +6,7 @@ import { OzonBrandRateOutput } from '../model/ozon-brand-rate.output';
 export class OzonBrandRateOutputMapper {
 	entityToOutput(
 		entity: BonusPersonBrandRateEntity,
-		bonusPersonId?: string,
+		bonusPersonId?: number,
 	): OzonBrandRateOutput {
 		const output = new OzonBrandRateOutput();
 		output.id = entity.id;

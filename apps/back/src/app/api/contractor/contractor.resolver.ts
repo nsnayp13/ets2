@@ -1,10 +1,12 @@
-import { Query, Resolver, Args, Mutation, Int } from '@nestjs/graphql';
+import { Query, Resolver, Args, Mutation, Int, ResolveField, Parent } from '@nestjs/graphql';
 import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
-import { ContractorService } from '@ets/service';
+import { ContractorService, StatusDebtEntity } from '@ets/service';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { ContractorOutput } from './model/contractor.output';
 import { ContractorSearchFilterInput } from './model/contractor-search-filter.input';
 import { ContractorOutputMapper } from './mappers/contractor-output.mapper';
 import { ContractorCreateInput } from './model/contractor-create.input';
+import { StatusDebtOutput } from './model/status-debt.output';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ClientDataLoader } from '../client/loaders/client.loader';
@@ -27,6 +29,7 @@ export class ContractorResolver {
 		private readonly contractorOutputMapper: ContractorOutputMapper,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
+		private readonly em: EntityManager,
 	) {}
 
 	/**
@@ -85,7 +88,8 @@ export class ContractorResolver {
 	 */
 	@Query(() => [ContractorOutput], {
 		name: 'searchContractors',
-		description: 'Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта.',
+		description:
+			'Поиск контрагентов в БД и/или через dadata API. При accountId — только контрагенты клиента этого аккаунта.',
 	})
 	async searchContractors(
 		@Args('filter', { type: () => ContractorSearchFilterInput })
@@ -97,8 +101,12 @@ export class ContractorResolver {
 			if (!client?.id) {
 				return [];
 			}
-			const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
-			let list = contractors.map(entity => this.contractorOutputMapper.entityToOutput(entity));
+			const contractors = await this.contractorDataLoader
+				.contractorsByClient()
+				.load(client.id);
+			let list = contractors.map(entity =>
+				this.contractorOutputMapper.entityToOutput(entity),
+			);
 			// Опциональная фильтрация по поисковому запросу (название/ИНН)
 			if (filter.searchQuery?.trim()) {
 				const q = filter.searchQuery.trim().toLowerCase();
@@ -157,6 +165,14 @@ export class ContractorResolver {
 	 * }
 	 * ```
 	 */
+	@ResolveField(() => StatusDebtOutput, { nullable: true })
+	async statusDebt(@Parent() contractor: ContractorOutput): Promise<StatusDebtOutput | null> {
+		const id = contractor.statusDebtId;
+		if (id == null) return null;
+		const entity = await this.em.findOne(StatusDebtEntity, id);
+		return entity ? this.contractorOutputMapper.statusDebtEntityToOutput(entity) : null;
+	}
+
 	@Mutation(() => ContractorOutput)
 	async createContractor(@Args('input') input: ContractorCreateInput): Promise<ContractorOutput> {
 		try {

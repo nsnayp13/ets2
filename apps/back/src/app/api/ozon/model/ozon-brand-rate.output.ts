@@ -5,8 +5,8 @@ export class OzonBrandRateOutput {
 	@Field(() => ID)
 	id: string;
 
-	@Field(() => ID)
-	bonusPersonId: string;
+	@Field(() => Int)
+	bonusPersonId: number;
 
 	@Field(() => Int)
 	brandId: number;

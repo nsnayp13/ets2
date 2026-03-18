@@ -68,6 +68,22 @@ export class ClientRepository extends EntityRepository<ClientEntity> {
 			}
 		}
 
+		// Фильтр по лояльности: только клиенты, у чьей компании loyalty.enabled = true
+		if (filter.loyalty?.enabled === true) {
+			qb.andWhere({ company: { loyalty: { enabled: true } } });
+		}
+
+		// Фильтр по Ozon: только клиенты, у которых есть контакт с утверждённым BonusPerson (approved = true)
+		if (filter.ozon?.enabled === true) {
+			qb.andWhere({
+				clientContacts: {
+					contact: {
+						bonusPerson: { approved: true },
+					},
+				},
+			});
+		}
+
 		// ✅ Возвращаем Entity БЕЗ populate
 		return qb.getResultList();
 	}

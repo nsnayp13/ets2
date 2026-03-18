@@ -1,7 +1,7 @@
 import { gql } from 'apollo-angular';
 
 export const GET_OZON_HISTORY = gql`
-	query GetOzonHistory($id: ID!) {
+	query GetOzonHistory($id: Int!) {
 		ozon(id: $id) {
 			id
 			bonusHistory {
@@ -18,7 +18,7 @@ export const GET_OZON_HISTORY = gql`
 `;
 
 export interface OzonBonusHistory {
-	id: string;
+	id: number;
 	title: string;
 	userName?: string | null;
 	type?: string | null;
@@ -29,18 +29,18 @@ export interface OzonBonusHistory {
 
 export interface GetOzonHistoryResponse {
 	ozon: {
-		id: string;
+		id: number;
 		bonusHistory: OzonBonusHistory[];
 	} | null;
 }
 
 export interface GetOzonHistoryVariables {
-	id: string;
+	id: number;
 }
 
 export const CREATE_OZON_BONUS = gql`
 	mutation CreateOzonBonus(
-		$bonusPersonId: ID!
+		$bonusPersonId: Int!
 		$points: Int!
 		$reason: String!
 		$notifyBySms: Boolean
@@ -67,7 +67,7 @@ export interface CreateOzonBonusResponse {
 }
 
 export interface CreateOzonBonusVariables {
-	bonusPersonId: string;
+	bonusPersonId: number;
 	points: number;
 	reason: string;
 	notifyBySms?: boolean;

@@ -5,6 +5,7 @@ import { AccountEntity } from '../account/account.entity';
 import { ContractorRepository } from '../client/contractor/contractor.repository';
 import { ContractorTypeEntity } from './contractor-type.entity';
 import { PriceListEntity } from '../pricelist/price-list.entity';
+import { StatusDebtEntity } from './status-debt.entity';
 
 @Entity({ schema: 'cstmr', tableName: 'requisite', repository: () => ContractorRepository })
 export class ContractorEntity {
@@ -97,6 +98,14 @@ export class ContractorEntity {
 	/**@deprecated */
 	@Property({ nullable: true, fieldName: 'company_id' })
 	companyId?: number | null;
+
+	/** Статус долга (связь с cstmr.status_debt) */
+	@ManyToOne({
+		entity: () => StatusDebtEntity,
+		nullable: true,
+		fieldName: 'status_debt_id',
+	})
+	statusDebt?: StatusDebtEntity | null;
 	//
 	// @Property({length: 10, nullable: true})
 	// okpo ?: string;

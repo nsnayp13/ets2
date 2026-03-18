@@ -144,6 +144,8 @@ import { ClientSalesDynamicsDataLoader } from './api/client/loaders/client-sales
 import { ClientResponsibleAssignedDateDataLoader } from './api/client/loaders/client-responsible-assigned-date.loader';
 import { ClientPurchaseFrequencyDataLoader } from './api/client/loaders/client-purchase-frequency.loader';
 import { ClientHitManagerPercentDataLoader } from './api/client/loaders/client-hit-manager-percent.loader';
+import { ClientLoyaltySummaryByClientDataLoader } from './api/client/loaders/client-loyalty-summary.loader';
+import { ClientOzonSummaryByClientDataLoader } from './api/client/loaders/client-ozon-summary.loader';
 import { ClientCompanyHasRealizationDataLoader } from './api/client/loaders/client-company-has-realization.loader';
 import { ClientMeetingLastDateDataLoader } from './api/client/loaders/client-meeting-last-date.loader';
 import { ClientHasAccountEnabledDataLoader } from './api/client/loaders/client-has-account-enabled.loader';
@@ -561,6 +563,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ClientResponsibleAssignedDateDataLoader,
 		ClientPurchaseFrequencyDataLoader,
 		ClientHitManagerPercentDataLoader,
+		ClientLoyaltySummaryByClientDataLoader,
+		ClientOzonSummaryByClientDataLoader,
 		ClientCompanyHasRealizationDataLoader,
 		ClientMeetingLastDateDataLoader,
 		ClientHasAccountEnabledDataLoader,

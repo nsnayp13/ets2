@@ -134,6 +134,7 @@ export * from './entity/discount-brand.repository';
 export * from './entity/client.entity';
 export * from './entity/contractor.entity';
 export * from './entity/contractor-type.entity';
+export * from './entity/status-debt.entity';
 export * from './section/section.entity';
 export * from './department/department.interface';
 export * from './entity/client-contractor.entity';

@@ -31,7 +31,7 @@ export class ContractorDataLoader {
 						id: { $in: [...contractorIds] },
 					},
 					{
-						populate: ['type'],
+						populate: ['type', 'statusDebt'],
 					},
 				);
 
@@ -52,7 +52,12 @@ export class ContractorDataLoader {
 						clientContractors: { client: { id: { $in: [...clientIds] } } },
 					},
 					{
-						populate: ['type', 'clientContractors', 'clientContractors.client'],
+						populate: [
+							'type',
+							'statusDebt',
+							'clientContractors',
+							'clientContractors.client',
+						],
 					},
 				);
 

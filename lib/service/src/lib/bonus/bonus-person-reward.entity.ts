@@ -9,7 +9,7 @@ export class BonusPersonRewardEntity {
 	[OptionalProps]?: 'dateCreate';
 
 	@PrimaryKey({ columnType: 'int8' })
-	id!: string;
+	id!: number;
 
 	@ManyToOne({ entity: () => BonusPersonEntity, fieldName: 'bonus_person_id' })
 	bonusPerson!: BonusPersonEntity;

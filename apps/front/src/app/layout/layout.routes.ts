@@ -198,6 +198,22 @@ export const layoutRoutes: Routes = [
 						'./admin-layout/pages/loyalty-order-page/loyalty-order-page.component'
 					).then(m => m.LoyaltyOrderPageComponent),
 			},
+			{
+				path: 'loyalty/summary',
+				canActivate: [componentRightGuard('bonus_loyalty_ozon_table')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/loyalty-summary-page/loyalty-summary-page.component'
+					).then(m => m.LoyaltySummaryPageComponent),
+			},
+			{
+				path: 'loyalty/ozon-summary',
+				canActivate: [componentRightGuard('bonus_loyalty_ozon_table')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/ozon-summary-page/ozon-summary-page.component'
+					).then(m => m.OzonSummaryPageComponent),
+			},
 			// ── Роуты перенесённые из pages/admin/admin.routes.ts ──
 			{
 				path: 'clients',

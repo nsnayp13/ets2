@@ -11,11 +11,11 @@ import { BonusPersonDepartmentEntity } from '@ets/service';
  */
 @Injectable({ scope: Scope.REQUEST })
 export class OzonDepartmentDataLoader {
-	private departmentsLoader: DataLoader<string, BonusPersonDepartmentEntity[]>;
+	private departmentsLoader: DataLoader<number, BonusPersonDepartmentEntity[]>;
 
 	constructor(private readonly em: EntityManager) {
-		this.departmentsLoader = new DataLoader<string, BonusPersonDepartmentEntity[]>(
-			async (bonusPersonIds: readonly string[]) => {
+		this.departmentsLoader = new DataLoader<number, BonusPersonDepartmentEntity[]>(
+			async (bonusPersonIds: readonly number[]) => {
 				// Загружаем все подразделения для всех бонусных лиц одним запросом
 				const departments = await this.em.find(BonusPersonDepartmentEntity, {
 					bonusPerson: { id: { $in: [...bonusPersonIds] } },
@@ -27,7 +27,7 @@ export class OzonDepartmentDataLoader {
 				}
 
 				// Группируем подразделения по бонусным лицам
-				const departmentsByBonusPerson = new Map<string, BonusPersonDepartmentEntity[]>();
+				const departmentsByBonusPerson = new Map<number, BonusPersonDepartmentEntity[]>();
 
 				// Инициализируем пустые массивы для всех бонусных лиц
 				bonusPersonIds.forEach(bonusPersonId => {
@@ -55,9 +55,9 @@ export class OzonDepartmentDataLoader {
 	/**
 	 * Возвращает DataLoader для загрузки подразделений
 	 *
-	 * @returns DataLoader<string, BonusPersonDepartmentEntity[]>
+	 * @returns DataLoader<number, BonusPersonDepartmentEntity[]>
 	 */
-	departmentsByBonusPerson(): DataLoader<string, BonusPersonDepartmentEntity[]> {
+	departmentsByBonusPerson(): DataLoader<number, BonusPersonDepartmentEntity[]> {
 		return this.departmentsLoader;
 	}
 }

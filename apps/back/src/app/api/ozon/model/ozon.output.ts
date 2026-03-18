@@ -1,11 +1,11 @@
-import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { OzonBrandRateOutput } from './ozon-brand-rate.output';
 import { OzonDepartmentOutput } from './ozon-department.output';
 
 @ObjectType()
 export class OzonOutput {
-	@Field(() => ID)
-	id: string;
+	@Field(() => Int)
+	id: number;
 
 	@Field(() => Int)
 	contactPersonId: number;

@@ -251,3 +251,12 @@ dx-data-grid {
   overflow: hidden; /* Что бы скролл не выходил за грани и скруглялся */
 }
 
+/* Fancybox: подпись под фото по центру (Фото бренд и артикул) */
+.fancybox__slide .f-caption {
+  margin: 0 !important;
+  padding: 12px 16px !important;
+  text-align: center !important;
+  color: var(--f-caption-color) !important;
+  font-size: 14px;
+}
+

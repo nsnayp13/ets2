@@ -251,7 +251,7 @@ export interface ProductImageThumb {
 											type="button"
 											icon="pi pi-image"
 											pTooltip="Фото товара"
-											(click)="openProductGallery(getImagesForGroup(item.group.productId))"
+											(click)="openProductGallery(getImagesForGroup(item.group.productId), item.group)"
 											class="p-button-rounded p-button-secondary p-button-outlined p-button-sm shrink-0"
 										>
 										</button>
@@ -781,18 +781,25 @@ export class OfferOffersPanelComponent {
 		return path ? this.productImagesBase + path : '';
 	}
 
-	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
-	openProductGallery(images: ProductImageThumb[] | string): void {
+	openProductGallery(
+		images: ProductImageThumb[] | string,
+		group?: { brand?: string | null; oem?: string | null }
+	): void {
 		if (!images || (Array.isArray(images) && images.length === 0)) return;
+		const brandStr = group ? String(group.brand ?? '').trim() : '';
+		const oemStr = group ? String(group.oem ?? '').trim() : '';
+		const parts = [brandStr, oemStr].filter(Boolean);
+		const captionText = parts.length > 0 ? `Фото ${parts.join(' ')}` : 'Фото';
 
 		if (typeof images === 'string') {
-			const slides = [{ src: this.getProductImageUrl(images) }];
-			Fancybox.show(slides, { startIndex: 0 });
+			const src = this.getProductImageUrl(images);
+			Fancybox.show([{ src, caption: captionText }], { startIndex: 0 });
 			return;
 		}
 
 		const slides = images.map(img => ({
 			src: this.getProductImageUrl(img.path || (img as unknown as string)),
+			caption: captionText,
 		}));
 		Fancybox.show(slides, { startIndex: 0 });
 	}

@@ -16,11 +16,12 @@ export class PriceListFilterInput {
 	@Min(1, { message: 'DepartmentId must be a positive number' })
 	departmentId?: number;
 
-	@Field(() => Int, { nullable: true })
+	@Field(() => [Int], { nullable: true })
 	@IsOptional()
-	@IsNumber()
-	@Min(1, { message: 'TypeId must be a positive number' })
-	typeId?: number;
+	@IsArray()
+	@IsNumber({}, { each: true })
+	@Min(1, { each: true, message: 'Each typeId must be a positive number' })
+	typeIds?: number[];
 
 	@Field({ nullable: true })
 	@IsOptional()

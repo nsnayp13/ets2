@@ -2228,7 +2228,7 @@ input PriceListFilterInput {
   departmentId: Int
   ids: [Int!]
   status: String
-  typeId: Int
+  typeIds: [Int!]
 }
 
 type PriceListOutput {

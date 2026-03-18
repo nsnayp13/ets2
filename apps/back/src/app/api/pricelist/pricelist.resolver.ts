@@ -57,8 +57,8 @@ export class PricelistResolver {
 	): Promise<PriceListOutput[]> {
 		const hasPricelistViewAll = componentRightsKeys.includes('pricelist_view_all');
 		const effectiveFilter = { ...(filter ?? {}) };
-		if (!hasPricelistViewAll && effectiveFilter.typeId == null) {
-			effectiveFilter.typeId = 1;
+		if (!hasPricelistViewAll && (effectiveFilter.typeIds == null || effectiveFilter.typeIds.length === 0)) {
+			effectiveFilter.typeIds = [1,4];
 		}
 		const entities = await this.priceListRepository.filter(effectiveFilter);
 		return entities.map(entity => this.priceListOutputMapper.entityToOutput(entity));

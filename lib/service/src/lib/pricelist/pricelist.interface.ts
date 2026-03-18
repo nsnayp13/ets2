@@ -42,6 +42,6 @@ export type PriceListUpdateType = UpdateType<PriceListFields>;
 export type PriceListFilterType = {
 	ids?: number[];
 	departmentId?: number;
-	typeId?: number;
+	typeIds?: number[];
 	status?: string;
 };

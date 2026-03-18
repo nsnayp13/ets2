@@ -14,8 +14,8 @@ export class PriceListRepository extends EntityRepository<PriceListEntity> {
 			where.department = filter.departmentId;
 		}
 
-		if (filter.typeId) {
-			where.type = filter.typeId;
+		if (filter.typeIds?.length) {
+			where.type = { $in: filter.typeIds };
 		}
 
 		if (filter.status) {

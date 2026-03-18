@@ -2621,7 +2621,7 @@ export type PriceListFilterInput = {
   departmentId?: InputMaybe<Scalars['Int']['input']>;
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
   status?: InputMaybe<Scalars['String']['input']>;
-  typeId?: InputMaybe<Scalars['Int']['input']>;
+  typeIds?: InputMaybe<Array<Scalars['Int']['input']>>;
 };
 
 export type PriceListOutput = {

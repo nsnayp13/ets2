@@ -477,11 +477,14 @@ export class OfferPageComponent implements OnInit {
 		return path ? this.productImagesBase + path : '';
 	}
 
-	/** Открыть галерею фото товара в Fancybox с указанного индекса. */
+	/** Открыть галерею фото товара в Fancybox с указанного индекса. Подпись в Fancybox: «Фото {brand} {oem}». */
 	openProductGallery(startIndex: number): void {
 		const images = this.store.images();
 		if (images.length === 0) return;
-		const slides = images.map(img => ({ src: this.getProductImageUrl(img.path) }));
+		const slides = images.map(img => ({
+			src: this.getProductImageUrl(img.path),
+			caption: `Фото ${(img.brand ?? '').trim()} ${(img.oem ?? '').trim()}`.trim() || undefined,
+		}));
 		Fancybox.show(slides, { startIndex: Math.min(startIndex, images.length - 1) });
 	}
 

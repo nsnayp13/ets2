@@ -1,12 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { Component, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
+import { CommonModule, DatePipe, DOCUMENT } from '@angular/common';
 import { Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, fromEvent } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { ProductHitHistory } from '@common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
 import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /**
  * Кнопка "История поиска" в header.
@@ -29,6 +30,7 @@ import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
 
     @if (open()) {
       <div
+        #historyPanel
         class="absolute top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg z-100 max-h-80 overflow-y-auto"
       >
         <div class="flex items-center gap-2 px-3 py-2.5 text-sm border-b border-gray-100 font-medium text-gray-700 bg-gray-50/80">
@@ -64,10 +66,37 @@ import { GET_PRODUCT_HIT_HISTORY } from '../../graphql';
 export class HeaderSearchHistoryComponent {
   private readonly apollo = inject(Apollo);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild('historyPanel', { static: false })
+  historyPanel?: ElementRef<HTMLDivElement>;
 
   readonly history = signal<ProductHitHistory[]>([]);
   readonly loading = signal(false);
   readonly open = signal(false);
+
+  constructor() {
+    fromEvent(this.document, 'click')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event: Event) => {
+        if (!this.open()) return;
+
+        const target = event.target as Node | null;
+        if (!target) return;
+
+        const targetElement = target as HTMLElement;
+        // клик по кнопке истории не должен мгновенно закрывать панель
+        if (targetElement.closest('button[aria-label="История поиска"]')) {
+          return;
+        }
+
+        const panelEl = this.historyPanel?.nativeElement;
+        if (panelEl && !panelEl.contains(target)) {
+          this.open.set(false);
+        }
+      });
+  }
 
   toggle(): void {
     const next = !this.open();

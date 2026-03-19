@@ -7,7 +7,7 @@ import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { Subject, takeUntil } from 'rxjs';
-import { PriceListUploadOutput } from '@common/back-gql/graphql';
+import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
 import { gql } from 'apollo-angular';
 import { FileUploadModule } from 'primeng/fileupload';
 import { MessageService } from 'primeng/api';
@@ -62,7 +62,7 @@ const GET_PRICELIST_UPLOADS = gql`
 	template: `
 		<p-toast />
 		<div class="wh-full upload-table-container flex flex-col">
-			<div class="h-self justify-content-between align-items-center mb-3">
+			<div class="h-self justify-content-between align-items-center mb-3 p-3">
 				<div class="flex gap-2">
 					<p-fileupload
 						mode="basic"

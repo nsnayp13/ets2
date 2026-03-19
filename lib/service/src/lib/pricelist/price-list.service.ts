@@ -306,7 +306,11 @@ export class PriceListService {
 
 			if (changed) {
 				try {
-					await this.em.populate(priceList, ['department.warehouse', 'contractor', 'type']);
+					await this.em.populate(priceList, [
+						'department.warehouse',
+						'contractor',
+						'type',
+					]);
 					const warehouse = priceList.department.warehouse;
 					if (warehouse) {
 						await this.pricelistOdataService.patchPriceList1c(priceList, warehouse);

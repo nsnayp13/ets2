@@ -14,7 +14,7 @@ import {
 	PriceListOutput,
 	PricelistCreateInput,
 	PriceListUpdateInput,
-} from '@common/back-gql/graphql';
+} from '../../../../../../../common/back-gql/graphql';
 
 @Injectable({
 	providedIn: 'root',
@@ -149,6 +149,35 @@ export class PricelistBackendService {
 	}
 
 	/**
+	 * Опциональные строки, nullable в БД: пусто в форме → явный null в variables,
+	 * иначе Apollo уберёт ключ (undefined) и на бэке поле не обновится.
+	 */
+	private optionalNullableString(value: string | null | undefined): string | null {
+		if (value == null) return null;
+		const t = String(value).trim();
+		return t === '' ? null : t;
+	}
+
+	/** Массив формул: null / пустой → null, чтобы сбросить в БД */
+	private optionalNullableStringArray(value: string[] | null | undefined): string[] | null {
+		if (value == null) return null;
+		const arr = value.map(s => String(s).trim()).filter(Boolean);
+		return arr.length === 0 ? null : arr;
+	}
+
+	private optionalNullableInt(value: number | string | null | undefined): number | null {
+		if (value === null || value === undefined || value === '') return null;
+		const num = typeof value === 'string' ? parseInt(value, 10) : value;
+		return Number.isNaN(num) ? null : num;
+	}
+
+	private optionalNullableFloat(value: number | string | null | undefined): number | null {
+		if (value === null || value === undefined || value === '') return null;
+		const num = typeof value === 'string' ? parseFloat(value) : value;
+		return Number.isNaN(num) ? null : num;
+	}
+
+	/**
 	 * Преобразование данных из Backend в формат формы
 	 */
 	private transformBackendToForm(backend: PriceListOutput): ProductPriceFormData {
@@ -171,7 +200,7 @@ export class PricelistBackendService {
 			min_sum: backend.minSum || null,
 			auto_loading_formulas: this.ensureStringArray(backend.autoLoadingFormulas),
 			auto_loading_email: backend.autoLoadingEmail || null,
-			auto_loading_enabled: backend.autoLoadingEnabled || null,
+			auto_loading_enabled: backend.autoLoadingEnabled || false,
 			upload_mapping_art: backend.uploadMapping?.[0] ?? 1,
 			upload_mapping_brand: backend.uploadMapping?.[1] ?? 2,
 			upload_mapping_name: backend.uploadMapping?.[2] ?? 3,
@@ -189,7 +218,7 @@ export class PricelistBackendService {
 	 * Преобразование данных формы в PricelistCreateInput
 	 */
 	private transformFormToCreateDto(form: ProductPriceFormData): PricelistCreateInput {
-		// Вспомогательная функция для преобразования в число
+		// Вспомогательная функция для преобразования в число (обязательные числовые поля)
 		const toInt = (value: number | string | null | undefined): number | undefined => {
 			if (value === null || value === undefined) return undefined;
 			const num = typeof value === 'string' ? parseInt(value, 10) : value;
@@ -199,28 +228,23 @@ export class PricelistBackendService {
 		return {
 			name: form.name,
 			departmentId: toInt(form.department_id) || 0,
-			priceCode1c: form.price_code1c || undefined,
+			priceCode1c: this.optionalNullableString(form.price_code1c),
 			status: form.status,
 			updateDays: toInt(form.update_days),
 			deliveryDays: toInt(form.delivery_days) || 0,
 			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id) || 0,
-			currencyId: form.currency_id || 'RUB',
-			currencyValue:
-				form.currency_value !== null && form.currency_value !== undefined
-					? typeof form.currency_value === 'string'
-						? parseFloat(form.currency_value)
-						: form.currency_value
-					: undefined,
+			currencyId: this.optionalNullableString(form.currency_id) ?? 'RUB',
+			currencyValue: this.optionalNullableFloat(form.currency_value),
 			typeId: toInt(form.type_id) || 0,
 			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
-			trusted: form.trusted || undefined,
-			deliveryProb: toInt(form.delivery_prob),
-			deliveryProbId: toInt(form.delivery_prob_id),
-			minSum: form.min_sum || undefined,
-			autoLoadingFormulas: form.auto_loading_formulas || undefined,
-			autoLoadingEmail: form.auto_loading_email || undefined,
+			trusted: form.trusted === null ? null : form.trusted,
+			deliveryProb: this.optionalNullableInt(form.delivery_prob),
+			deliveryProbId: this.optionalNullableInt(form.delivery_prob_id),
+			minSum: this.optionalNullableString(form.min_sum),
+			autoLoadingFormulas: this.optionalNullableStringArray(form.auto_loading_formulas),
+			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:
-				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
 			uploadMapping: [
 				form.upload_mapping_art ?? 1,
 				form.upload_mapping_brand ?? 2,
@@ -228,8 +252,8 @@ export class PricelistBackendService {
 				form.upload_mapping_price ?? 4,
 				form.upload_mapping_qty ?? 5,
 			],
-			onecId: form.onecId || undefined,
-			contractorId: toInt(form.contractor_id),
+			onecId: this.optionalNullableString(form.onecId),
+			contractorId: this.optionalNullableInt(form.contractor_id),
 		} as PricelistCreateInput;
 	}
 
@@ -237,7 +261,7 @@ export class PricelistBackendService {
 	 * Преобразование данных формы в PriceListUpdateInput
 	 */
 	private transformFormToUpdateDto(form: ProductPriceFormData): PriceListUpdateInput {
-		// Вспомогательная функция для преобразования в число
+		// Числа обязательных полей (без смысла «очистить в null» через пустую строку)
 		const toInt = (value: number | string | null | undefined): number | undefined => {
 			if (value === null || value === undefined) return undefined;
 			const num = typeof value === 'string' ? parseInt(value, 10) : value;
@@ -248,28 +272,23 @@ export class PricelistBackendService {
 			id: toInt(form.id) || 0,
 			name: form.name,
 			departmentId: toInt(form.department_id),
-			priceCode1c: form.price_code1c || undefined,
+			priceCode1c: this.optionalNullableString(form.price_code1c),
 			status: form.status,
 			updateDays: toInt(form.update_days),
 			deliveryDays: toInt(form.delivery_days),
 			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id),
-			currencyId: form.currency_id || undefined,
-			currencyValue:
-				form.currency_value !== null && form.currency_value !== undefined
-					? typeof form.currency_value === 'string'
-						? parseFloat(form.currency_value)
-						: form.currency_value
-					: undefined,
+			currencyId: this.optionalNullableString(form.currency_id),
+			currencyValue: this.optionalNullableFloat(form.currency_value),
 			typeId: toInt(form.type_id),
 			coef: typeof form.coef === 'string' ? parseFloat(form.coef) : form.coef,
-			trusted: form.trusted || undefined,
-			deliveryProb: toInt(form.delivery_prob),
-			deliveryProbId: toInt(form.delivery_prob_id),
-			minSum: form.min_sum || undefined,
-			autoLoadingFormulas: form.auto_loading_formulas || undefined,
-			autoLoadingEmail: form.auto_loading_email || undefined,
+			trusted: form.trusted === null ? null : form.trusted,
+			deliveryProb: this.optionalNullableInt(form.delivery_prob),
+			deliveryProbId: this.optionalNullableInt(form.delivery_prob_id),
+			minSum: this.optionalNullableString(form.min_sum),
+			autoLoadingFormulas: this.optionalNullableStringArray(form.auto_loading_formulas),
+			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:
-				form.auto_loading_enabled !== null ? form.auto_loading_enabled : undefined,
+				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
 			uploadMapping: [
 				form.upload_mapping_art ?? 1,
 				form.upload_mapping_brand ?? 2,
@@ -277,8 +296,8 @@ export class PricelistBackendService {
 				form.upload_mapping_price ?? 4,
 				form.upload_mapping_qty ?? 5,
 			],
-			onecId: form.onecId || undefined,
-			contractorId: toInt(form.contractor_id),
+			onecId: this.optionalNullableString(form.onecId),
+			contractorId: this.optionalNullableInt(form.contractor_id),
 		} as PriceListUpdateInput;
 	}
 }

@@ -24,7 +24,7 @@ import { FormsModule } from '@angular/forms';
 import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { Splitter } from 'primeng/splitter';
 import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
-import { PriceListOutput } from '@common/back-gql/graphql';
+import { PriceListOutput } from '../../../../../../common/back-gql/graphql';
 import { PriceDownloadsListPageComponent } from '../price-downloads-list-page/price-downloads-list-page.component';
 import { PricelistOffersGridComponent } from '../../../shared/components/pricelist-offers-grid/pricelist-offers-grid.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -148,7 +148,7 @@ export class PricelistLayoutComponent implements OnInit {
 				hideOnOutsideClick: false,
 				resizeEnabled: true,
 				shading: false,
-				width: '900px',
+				width: '1000px',
 				height: '800px',
 			},
 			{ id: productId, isEditMode: false },

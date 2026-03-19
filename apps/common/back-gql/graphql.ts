@@ -787,6 +787,8 @@ export type ClientOzonSummaryOutput = {
   allAccrued: Scalars['Float']['output'];
   allSpent: Scalars['Float']['output'];
   freeRemainder: Scalars['Float']['output'];
+  freeRemainderAfterBurn: Scalars['Float']['output'];
+  pointsToBurn: Scalars['Float']['output'];
   spentForPeriod: Scalars['Float']['output'];
 };
 

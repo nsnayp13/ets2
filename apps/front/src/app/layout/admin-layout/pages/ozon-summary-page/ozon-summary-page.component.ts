@@ -81,6 +81,20 @@ const OZON_SUMMARY_COLUMNS: Any[] = [
 		format: { type: 'fixedPoint', precision: 0 },
 		visible: true,
 	},
+	{
+		dataField: 'ozonSummary.pointsToBurn',
+		caption: 'Сумма сгорания',
+		dataType: 'number',
+		format: { type: 'fixedPoint', precision: 0 },
+		visible: true,
+	},
+	{
+		dataField: 'ozonSummary.freeRemainderAfterBurn',
+		caption: 'Свободный остаток после сгорания',
+		dataType: 'number',
+		format: { type: 'fixedPoint', precision: 0 },
+		visible: true,
+	},
 	{ dataField: 'id', caption: 'id', dataType: 'number', visible: false },
 ];
 
@@ -127,6 +141,20 @@ function getOzonSummaryGridSummary(): Any {
 				column: 'ozonSummary.freeRemainder',
 				summaryType: 'sum',
 				showInColumn: 'ozonSummary.freeRemainder',
+				displayFormat: '{0}',
+				valueFormat: '#,##0',
+			},
+			{
+				column: 'ozonSummary.pointsToBurn',
+				summaryType: 'sum',
+				showInColumn: 'ozonSummary.pointsToBurn',
+				displayFormat: '{0}',
+				valueFormat: '#,##0',
+			},
+			{
+				column: 'ozonSummary.freeRemainderAfterBurn',
+				summaryType: 'sum',
+				showInColumn: 'ozonSummary.freeRemainderAfterBurn',
 				displayFormat: '{0}',
 				valueFormat: '#,##0',
 			},
@@ -180,6 +208,8 @@ export class OzonSummaryPageComponent implements OnInit {
 				accruedForPeriod: 0,
 				spentForPeriod: 0,
 				freeRemainder: 0,
+				pointsToBurn: 0,
+				freeRemainderAfterBurn: 0,
 			},
 			_raw: row,
 		}));

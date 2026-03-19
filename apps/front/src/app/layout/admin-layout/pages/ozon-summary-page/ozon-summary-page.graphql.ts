@@ -31,6 +31,8 @@ export const CLIENTS_OZON_SUMMARY = gql`
 				accruedForPeriod
 				spentForPeriod
 				freeRemainder
+				pointsToBurn
+				freeRemainderAfterBurn
 			}
 		}
 	}
@@ -52,6 +54,8 @@ export interface ClientOzonSummaryRow {
 		accruedForPeriod: number;
 		spentForPeriod: number;
 		freeRemainder: number;
+		pointsToBurn: number;
+		freeRemainderAfterBurn: number;
 	} | null;
 }
 

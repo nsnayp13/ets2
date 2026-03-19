@@ -27,6 +27,7 @@ function resolvePeriod(filter?: ClientOzonSummaryFilterInput | null): [Date, Dat
  * Начислено: SUM(bonus_person_reward.value). Списано: SUM(bonus_promocode.price).
  * Связь по клиенту: client -> clientContacts -> contact -> bonusPerson (как в фильтре ozon.enabled).
  * Считаем суммы по bonus_person_id, затем разносим по клиентам по этой связке.
+ * Сгорание: сумма начислений с dateCreate старше 1 года, ограничена свободным остатком (как loyaltySummary).
  */
 @Injectable({ scope: Scope.REQUEST })
 export class ClientOzonSummaryByClientDataLoader {
@@ -60,6 +61,15 @@ export class ClientOzonSummaryByClientDataLoader {
 						clientIds,
 						clientToBp,
 					);
+
+					const allBpIds = [...new Set(Array.from(clientToBp.values()).flat())];
+					const burnCutoff = new Date();
+					burnCutoff.setFullYear(burnCutoff.getFullYear() - 1);
+					const pointsToBurnByBp =
+						allBpIds.length > 0
+							? await this.loadAccruedBeforeCutoff(allBpIds, burnCutoff)
+							: new Map<number, number>();
+
 					let accruedPeriod = new Map<number, number>();
 					let spentPeriod = new Map<number, number>();
 					if (period && clientIds.length > 0) {
@@ -73,13 +83,22 @@ export class ClientOzonSummaryByClientDataLoader {
 					for (const clientId of clientIds) {
 						const totalAccrued = accruedByClient.get(clientId) ?? 0;
 						const totalSpent = spentByClient.get(clientId) ?? 0;
-						const freeRemainder = totalAccrued - totalSpent;
+						const freeRemainder = Math.max(0, totalAccrued - totalSpent);
+						const bpIds = clientToBp.get(clientId) ?? [];
+						const pointsToBurnRaw = bpIds.reduce(
+							(s, bid) => s + (pointsToBurnByBp.get(bid) ?? 0),
+							0,
+						);
+						const pointsToBurn = Math.min(pointsToBurnRaw, freeRemainder);
+						const freeRemainderAfterBurn = Math.max(0, freeRemainder - pointsToBurn);
 						summaryByClient.set(clientId, {
 							allAccrued: totalAccrued,
 							allSpent: totalSpent,
 							accruedForPeriod: period ? (accruedPeriod.get(clientId) ?? 0) : 0,
 							spentForPeriod: period ? (spentPeriod.get(clientId) ?? 0) : 0,
 							freeRemainder,
+							pointsToBurn,
+							freeRemainderAfterBurn,
 						});
 					}
 					resultMap.set(JSON.stringify(filter ?? {}), summaryByClient);
@@ -182,6 +201,38 @@ export class ClientOzonSummaryByClientDataLoader {
 			);
 		}
 		return { accruedByClient, spentByClient };
+	}
+
+	/**
+	 * Начисления по bonus_person с датой строго до cutoff (для сгорания: старше 1 года).
+	 */
+	private async loadAccruedBeforeCutoff(
+		bonusPersonIds: number[],
+		cutoffDate: Date,
+	): Promise<Map<number, number>> {
+		if (!bonusPersonIds.length) return new Map();
+
+		const results = await this.em
+			.createQueryBuilder(BonusPersonRewardEntity, 'bpr')
+			.select([
+				raw('bpr.bonus_person_id as ref'),
+				raw('COALESCE(SUM(bpr.value), 0) as total'),
+			])
+			.where({
+				bonusPerson: { id: { $in: bonusPersonIds } },
+				dateCreate: { $lt: cutoffDate },
+			})
+			.groupBy([raw('bpr.bonus_person_id')])
+			.execute<{ ref: number; total: string }[]>();
+
+		const map = new Map<number, number>();
+		for (const r of results) {
+			map.set(Number(r.ref), Number(r.total));
+		}
+		for (const id of bonusPersonIds) {
+			if (!map.has(id)) map.set(id, 0);
+		}
+		return map;
 	}
 
 	/** Начислено за период: SUM(bonus_person_reward.value) по date_create. */

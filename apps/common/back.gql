@@ -765,6 +765,8 @@ type ClientOzonSummaryOutput {
   allAccrued: Float!
   allSpent: Float!
   freeRemainder: Float!
+  freeRemainderAfterBurn: Float!
+  pointsToBurn: Float!
   spentForPeriod: Float!
 }
 

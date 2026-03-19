@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, ViewChild, ElementRef } from '@angular/core';
+import { Component, computed, HostListener, inject, signal, ViewChild, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -61,7 +61,7 @@ import { Popover } from 'primeng/popover';
 				</div>
 
 				<!-- Поиск: всегда по центру контейнера, не зависит от лого и кнопок -->
-				<div class="relative flex min-w-0 items-center justify-center gap-1.5 md:gap-2">
+				<div #searchContainer class="relative flex min-w-0 items-center justify-center gap-1.5 md:gap-2">
 					<div class="relative flex w-full min-w-0 max-w-full md:max-w-none md:flex-1 md:justify-center">
 						<div
 							class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-gray-300 focus-within:border-[#e30613] focus-within:ring-2 focus-within:ring-[#e30613]/30"
@@ -181,6 +181,18 @@ export class HeaderComponent {
 	@ViewChild('userPopover', { static: false }) userPopover!: Popover;
 	@ViewChild('userPopoverTrigger', { static: false })
 	userPopoverTrigger!: ElementRef<HTMLButtonElement>;
+	@ViewChild('searchContainer', { static: false }) searchContainerRef!: ElementRef<HTMLElement>;
+
+	@HostListener('document:click', ['$event'])
+	onDocumentClick(event: MouseEvent): void {
+		if (
+			this.searchResults().length > 0 &&
+			this.searchContainerRef?.nativeElement &&
+			!this.searchContainerRef.nativeElement.contains(event.target as Node)
+		) {
+			this.searchResults.set([]);
+		}
+	}
 
 	toggleUserPopover(event: Event): void {
 		if (!this.userPopover) return;

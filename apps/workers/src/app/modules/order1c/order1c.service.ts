@@ -282,6 +282,10 @@ export class Order1cService {
 		log(`Department ${department.id}`);
 		log(`Подразделение_Key: ${department?.uid1c}, Склад_Key: ${orderOdata.Склад_Key}`);
 
+		log(
+			`Полный объект Document_ЗаказКлиента в 1С (JSON):\n${JSON.stringify(orderOdata, null, 2)}`,
+		);
+
 		const send = await this.ka
 			.getRepository<OdataKA.Document_ЗаказКлиента>(ODATA_REPO_KA.Document_ЗаказКлиента)
 			.create(orderOdata);

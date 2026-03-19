@@ -250,6 +250,7 @@ export class Order1cService {
 		const orderOdata: Partial<OdataKA.Document_ЗаказКлиента> = {
 			Number: order.id.toString(),
 			Date: this.formatDateFor1C(order.dateCreate),
+			Статус: 'КОбеспечению',
 			Валюта_Key: this.ka.guidConst.rub,
 			Контрагент_Key: contractorData.Ref_Key,
 			Комментарий: order.comment,

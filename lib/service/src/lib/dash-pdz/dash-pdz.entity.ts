@@ -1,5 +1,6 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ClientEntity } from '../entity/client.entity';
+import { ContractorEntity } from '../entity/contractor.entity';
 import { DashPdzStatusEntity } from './dash-pdz-status.entity';
 
 @Entity({ schema: 'public', tableName: 'dash_pdz' })
@@ -12,6 +13,14 @@ export class DashPdzEntity {
 		fieldName: 'company_department_id',
 	})
 	companyDepartment!: ClientEntity;
+
+	/** Контрагент (cstmr.requisite), по названию формируется TITLE сделки в Bitrix */
+	@ManyToOne({
+		entity: () => ContractorEntity,
+		fieldName: 'contractor_id',
+		nullable: true,
+	})
+	contractor?: ContractorEntity | null;
 
 	@Property({
 		columnType: 'jsonb',

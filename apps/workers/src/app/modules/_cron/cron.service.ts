@@ -141,14 +141,12 @@ export class CronService implements OnApplicationBootstrap {
 			);
 			this.logger.log('Задача обработки перемещений добавлена в очередь');
 		} catch (error) {
-			this.logger.error(
-				'Ошибка при добавлении задачи обработки перемещений:',
-				error,
-			);
+			this.logger.error('Ошибка при добавлении задачи обработки перемещений:', error);
 		}
 	}
 
-	@Cron(CronExpression.EVERY_5_MINUTES)
+	/** ПДЗ в Bitrix: каждые 2 минуты (батч до 50 записей за запуск, см. BitrixPdzHandlerService) */
+	@Cron('*/2 * * * *')
 	async processPdz() {
 		try {
 			this.logger.log('Добавление задачи обработки ПДЗ (воронка 28) в очередь');
@@ -171,7 +169,9 @@ export class CronService implements OnApplicationBootstrap {
 	async refreshOfferStockMv3() {
 		try {
 			this.logger.log('Refreshing materialized view offer_stock_mv_3...');
-			await this.em.getConnection().execute('REFRESH MATERIALIZED VIEW public.offer_stock_mv_3');
+			await this.em
+				.getConnection()
+				.execute('REFRESH MATERIALIZED VIEW public.offer_stock_mv_3');
 			this.logger.log('offer_stock_mv_3 refreshed');
 		} catch (error) {
 			this.logger.error('Error refreshing offer_stock_mv_3:', error);

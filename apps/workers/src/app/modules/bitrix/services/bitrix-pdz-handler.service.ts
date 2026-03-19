@@ -8,6 +8,9 @@ import { BitrixDealCategory } from '@ets/config';
 /** ID ответственного в Bitrix, если у client.responsible нет bitrixId */
 const PDZ_ASSIGNED_BY_FALLBACK_ID = 992;
 
+/** Размер батча для Bitrix24 (ограничение API) — как в dash_ora_product_move */
+const BATCH_LIMIT = 50;
+
 /** Маппинг dash_pdz_status.id → стадия Bitrix воронки ПДЗ (28) */
 const STATUS_ID_TO_STAGE_MAP: Record<number, string> = {
 	1: 'C28:NEW', // 1 - 7 дней просрочено
@@ -30,9 +33,18 @@ function pdzToNumber(value: string | number | undefined): number {
 	return Number.isFinite(n) ? n : 0;
 }
 
+function pdzRowNeedsBitrixUpdate(row: DashPdzEntity): boolean {
+	const dealId = row.bitrix?.dealId;
+	if (!dealId) return false;
+	const statusChanged = row.bitrix?.statusId !== row.status.id;
+	const pdzChanged = pdzToNumber(row.bitrix?.pdz) !== pdzToNumber(row.pdz);
+	return statusChanged || pdzChanged;
+}
+
 /**
  * Сервис для обработки записей dash_pdz и создания/обновления сделок в Bitrix24 воронке 28.
- * Обрабатываются только записи, у которых bitrix пусто или изменились dash_pdz_status_id или pdz.
+ * Выборка: bitrix пусто или изменились dash_pdz_status_id / pdz (как раньше).
+ * Отправка в Bitrix батчами по 50 — по аналогии с dash_ora_product_move.
  */
 @Injectable()
 export class BitrixPdzHandlerService {
@@ -54,9 +66,10 @@ export class BitrixPdzHandlerService {
 		await job.log('[НАЧАЛО] Обработка ПДЗ из dash_pdz');
 
 		try {
-			const rows = await this.em
+			const qb = this.em
 				.createQueryBuilder(DashPdzEntity, 'p')
 				.leftJoinAndSelect('p.status', 's')
+				.leftJoinAndSelect('p.contractor', 'ctr')
 				.leftJoinAndSelect('p.companyDepartment', 'cd')
 				.leftJoinAndSelect('cd.responsible', 'resp')
 				.leftJoinAndSelect('cd.company', 'comp')
@@ -69,26 +82,145 @@ export class BitrixPdzHandlerService {
 					),
 				)
 				.orderBy({ id: 'ASC' })
-				.limit(100)
-				.getResultList();
+				.limit(50);
 
-			await job.log(`[БД] К обработке: ${rows.length} записей (макс. 100)`);
+			const sql = qb.getFormattedQuery();
+			this.logger.debug(`[dash_pdz] SQL: ${sql}`);
+			await job.log(`[SQL] ${sql}`);
 
-			let totalProcessed = 0;
+			const rows = await qb.getResultList();
+
+			await job.log(`[БД] К обработке: ${rows.length} записей (макс. 50)`);
+
+			const toUpdate = rows.filter(r => pdzRowNeedsBitrixUpdate(r));
+			const toCreate = rows.filter(r => !r.bitrix?.dealId);
+			const skippedWithDeal = rows.filter(
+				r => r.bitrix?.dealId && !pdzRowNeedsBitrixUpdate(r),
+			);
+			if (skippedWithDeal.length > 0) {
+				await job.log(
+					`[ПРОПУСК] Записей со сделкой без изменений по полям (проверьте данные): ${skippedWithDeal.length}`,
+				);
+			}
+
+			await job.log(
+				`[БАТЧ] К обновлению: ${toUpdate.length}, к созданию: ${toCreate.length}`,
+			);
+
 			let totalCreated = 0;
 			let totalUpdated = 0;
 
-			for (const row of rows) {
-				try {
-					const result = await this.processPdzRow(row, job);
-					totalProcessed++;
-					if (result.created) totalCreated++;
-					else if (result.updated) totalUpdated++;
-				} catch (error) {
-					this.logger.error(`Ошибка обработки ПДЗ id=${row.id}:`, error);
-					await job.log(`[ОШИБКА] id=${row.id}: ${(error as Error).message}`);
+			// Обновление сделок батчами по 50 (как dash_ora_product_move)
+			for (let i = 0; i < toUpdate.length; i += BATCH_LIMIT) {
+				const batch = toUpdate.slice(i, i + BATCH_LIMIT);
+				const dealsToUpdate = batch.map(row => {
+					const dealId = row.bitrix?.dealId;
+					if (dealId == null) {
+						throw new Error('toUpdate batch must only contain rows with bitrix.dealId');
+					}
+					return {
+						id: dealId,
+						fields: this.buildPdzUpdateFields(row),
+					};
+				});
+
+				for (let k = 0; k < dealsToUpdate.length; k++) {
+					await job.log(
+						`[ОТПРАВКА ОБНОВЛЕНИЕ] dealId=${dealsToUpdate[k].id} pdz_id=${batch[k].id} fields=${JSON.stringify(dealsToUpdate[k].fields)}`,
+					);
+				}
+
+				const batchResult = await this.bitrixService.updateDealsBatch(dealsToUpdate);
+				const errorsForLog = Object.fromEntries(
+					[...batchResult.errors.entries()].map(([id, err]) => [
+						id,
+						err?.message ?? String(err),
+					]),
+				);
+				await job.log(
+					`[ОТВЕТ БИТРИКС ОБНОВЛЕНИЕ] results=${JSON.stringify(batchResult.results)} errors=${JSON.stringify(errorsForLog)}`,
+				);
+
+				const toPersist: DashPdzEntity[] = [];
+				for (let j = 0; j < batch.length; j++) {
+					const row = batch[j];
+					const dealId = row.bitrix?.dealId;
+					if (dealId == null) continue;
+					const success = batchResult.results[j];
+					if (success === true) {
+						const opportunity = pdzToNumber(row.pdz);
+						if (!row.bitrix) row.bitrix = { dealId };
+						row.bitrix.dealId = dealId;
+						row.bitrix.statusId = row.status.id;
+						row.bitrix.pdz = opportunity;
+						toPersist.push(row);
+						totalUpdated++;
+					} else {
+						const err = batchResult.errors.get(dealId);
+						this.logger.error(
+							`Ошибка обновления сделки ${dealId} (pdz id=${row.id}):`,
+							err,
+						);
+						await job.log(
+							`[ОШИБКА] pdz id=${row.id}, сделка ${dealId}: ${err?.message ?? 'unknown'}`,
+						);
+					}
+				}
+				if (toPersist.length > 0) {
+					await this.em.persistAndFlush(toPersist);
+					await job.log(
+						`[ОБНОВЛЕНО] Пакет ${Math.floor(i / BATCH_LIMIT) + 1}: ${toPersist.length} сделок`,
+					);
 				}
 			}
+
+			// Создание сделок батчами по 50
+			for (let i = 0; i < toCreate.length; i += BATCH_LIMIT) {
+				const batch = toCreate.slice(i, i + BATCH_LIMIT);
+				const dealsToCreate = batch.map(row => ({
+					fields: this.buildPdzCreateFields(row),
+				}));
+
+				for (let k = 0; k < dealsToCreate.length; k++) {
+					await job.log(
+						`[ОТПРАВКА СОЗДАНИЕ] pdz_id=${batch[k].id} fields=${JSON.stringify(dealsToCreate[k].fields)}`,
+					);
+				}
+
+				const createResults = await this.bitrixService.createDealsBatch(dealsToCreate);
+				await job.log(`[ОТВЕТ БИТРИКС СОЗДАНИЕ] result=${JSON.stringify(createResults)}`);
+
+				const toPersist: DashPdzEntity[] = [];
+				for (let j = 0; j < batch.length; j++) {
+					const row = batch[j];
+					const dealId = createResults[j];
+					if (dealId != null && dealId !== 0 && !Number.isNaN(Number(dealId))) {
+						const opportunity = pdzToNumber(row.pdz);
+						row.bitrix = {
+							dealId: String(dealId),
+							statusId: row.status.id,
+							pdz: opportunity,
+						};
+						toPersist.push(row);
+						totalCreated++;
+					} else {
+						this.logger.error(
+							`Не удалось создать сделку для pdz id=${row.id}, результат: ${dealId}`,
+						);
+						await job.log(
+							`[ОШИБКА] Создание сделки pdz id=${row.id}: результат ${dealId}`,
+						);
+					}
+				}
+				if (toPersist.length > 0) {
+					await this.em.persistAndFlush(toPersist);
+					await job.log(
+						`[СОЗДАНО] Пакет ${Math.floor(i / BATCH_LIMIT) + 1}: ${toPersist.length} сделок`,
+					);
+				}
+			}
+
+			const totalProcessed = totalCreated + totalUpdated;
 
 			await job.log(
 				`[ЗАВЕРШЕНО] Обработано: ${totalProcessed}, создано: ${totalCreated}, обновлено: ${totalUpdated}`,
@@ -109,73 +241,35 @@ export class BitrixPdzHandlerService {
 		}
 	}
 
-	private async processPdzRow(
-		row: DashPdzEntity,
-		job: Job,
-	): Promise<{ created: boolean; updated: boolean }> {
-		const existingDealId = row.bitrix?.dealId;
-		const existingStatusId = row.bitrix?.statusId;
-		const newStageId = STATUS_ID_TO_STAGE_MAP[row.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
+	private buildPdzDealTitle(row: DashPdzEntity): string {
+		const contractorTitle = row.contractor?.title ?? '';
+		return contractorTitle;
+		// const departmentTitle = row.companyDepartment?.department?.title ?? '';
+		// return (
+		// 	[contractorTitle, departmentTitle].filter(Boolean).join(' ') || `ПДЗ #${row.id}`
+		// );
+	}
 
+	private buildPdzUpdateFields(row: DashPdzEntity): Record<string, unknown> {
+		const newStageId = STATUS_ID_TO_STAGE_MAP[row.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
 		const opportunity = pdzToNumber(row.pdz);
 		const assignedById =
 			row.companyDepartment?.responsible?.bitrixId ?? PDZ_ASSIGNED_BY_FALLBACK_ID;
-		const companyName = row.companyDepartment?.company?.name ?? '';
-		const departmentTitle = row.companyDepartment?.department?.title ?? '';
-		const dealTitle = [companyName, departmentTitle].filter(Boolean).join(' ') || `ПДЗ #${row.id}`;
+		return {
+			STAGE_ID: newStageId,
+			OPPORTUNITY: opportunity,
+			ASSIGNED_BY_ID: assignedById,
+			TITLE: this.buildPdzDealTitle(row),
+		};
+	}
 
-		if (existingDealId) {
-			const statusChanged = existingStatusId !== row.status.id;
-			const pdzStored = row.bitrix?.pdz;
-			const pdzChanged = pdzToNumber(pdzStored) !== opportunity;
-
-			if (!statusChanged && !pdzChanged) {
-				await job.log(
-					`[ПРОПУСК] id=${row.id}, сделка: ${existingDealId}, данные не изменились`,
-				);
-				return { created: false, updated: false };
-			}
-
-			const changeParts: string[] = [];
-			if (statusChanged) changeParts.push(`статус ${existingStatusId}→${row.status.id}`);
-			if (pdzChanged) changeParts.push(`pdz ${pdzToNumber(pdzStored)}→${opportunity}`);
-			await job.log(
-				`[ОБНОВЛЕНИЕ] id=${row.id}, сделка: ${existingDealId}, ${changeParts.join(', ')}`,
-			);
-
-			const updateFields: Record<string, unknown> = {
-				STAGE_ID: newStageId,
-				OPPORTUNITY: opportunity,
-				ASSIGNED_BY_ID: assignedById,
-				TITLE: dealTitle,
-			};
-
-			try {
-				await this.bitrixService.updateDeal(existingDealId, updateFields);
-
-				if (!row.bitrix) row.bitrix = { dealId: existingDealId };
-				row.bitrix.dealId = existingDealId;
-				row.bitrix.statusId = row.status.id;
-				row.bitrix.pdz = opportunity;
-				await this.em.persistAndFlush(row);
-
-				await job.log(`[ОБНОВЛЕНО] ✓ Сделка ${existingDealId}`);
-				return { created: false, updated: true };
-			} catch (error) {
-				this.logger.error(`Ошибка обновления сделки ${existingDealId}:`, error);
-				await job.log(
-					`[ОШИБКА] Не удалось обновить сделку ${existingDealId}: ${(error as Error).message}`,
-				);
-				throw error;
-			}
-		}
-
-		await job.log(
-			`[СОЗДАНИЕ] id=${row.id}, стадия: ${newStageId}, ответственный: ${assignedById}, pdz: ${opportunity}`,
-		);
-
-		const createFields: Record<string, unknown> = {
-			TITLE: dealTitle,
+	private buildPdzCreateFields(row: DashPdzEntity): Record<string, unknown> {
+		const newStageId = STATUS_ID_TO_STAGE_MAP[row.status.id] ?? STATUS_ID_TO_STAGE_MAP[1];
+		const opportunity = pdzToNumber(row.pdz);
+		const assignedById =
+			row.companyDepartment?.responsible?.bitrixId ?? PDZ_ASSIGNED_BY_FALLBACK_ID;
+		return {
+			TITLE: this.buildPdzDealTitle(row),
 			CATEGORY_ID: this.FUNNEL_ID,
 			STAGE_ID: newStageId,
 			OPPORTUNITY: opportunity,
@@ -183,31 +277,5 @@ export class BitrixPdzHandlerService {
 			BEGINDATE: new Date().toISOString().split('T')[0],
 			COMMENTS: `ПДЗ. company_department_id: ${row.companyDepartment?.id ?? '-'}, дней просрочки: ${row.daysPastDue}, ОДЗ: ${row.odz}`,
 		};
-
-		try {
-			const createResult = await this.bitrixService.createDeal({
-				fields: createFields,
-			});
-
-			if (!createResult?.result) {
-				throw new Error('Не удалось создать сделку: результат пустой');
-			}
-
-			const dealId = String(createResult.result);
-			row.bitrix = {
-				dealId,
-				statusId: row.status.id,
-				pdz: opportunity,
-			};
-			await this.em.persistAndFlush(row);
-
-			await job.log(`[СОЗДАНО] ✓ Сделка ${dealId} для ПДЗ id=${row.id}`);
-			this.logger.log(`Создана сделка ${dealId} для ПДЗ id=${row.id}`);
-			return { created: true, updated: false };
-		} catch (error) {
-			this.logger.error(`Ошибка создания сделки для ПДЗ id=${row.id}:`, error);
-			await job.log(`[ОШИБКА] Не удалось создать сделку: ${(error as Error).message}`);
-			throw error;
-		}
 	}
 }

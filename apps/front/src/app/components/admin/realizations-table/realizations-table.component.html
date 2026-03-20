@@ -1,0 +1,29 @@
+<ng-template #companyTpl let-data>
+	@if (data?.clientId != null && data?.clientCompanyName && companyClickable) {
+		<a
+			class="font-bold text-blue-600 hover:underline cursor-pointer"
+			href="javascript:void(0)"
+			(click)="openClient(data.clientId); $event.stopPropagation()"
+		>
+			{{ data.clientCompanyName }}
+		</a>
+	} @else {
+		{{ data?.clientCompanyName ?? '—' }}
+	}
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			[tableName]="tableName"
+			[showCalendar]="showCalendar"
+			[showStateManager]="showStateManager"
+			[period]="period"
+			[loading]="loading"
+			keyExpr="id"
+			[refreshButtonConfig]="{ callback: refreshRealizations }"
+			(periodChange)="onPeriodChange($event)"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+</div>

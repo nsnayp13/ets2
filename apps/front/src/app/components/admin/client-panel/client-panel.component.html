@@ -221,6 +221,7 @@
 						<p-tab [value]="panelNames.TAB_CLIENT_MEETS">Встречи</p-tab>
 						<p-tab [value]="panelNames.TAB_CLIENT_HISTORY">История</p-tab>
 						<p-tab [value]="panelNames.TAB_CLIENT_BONUSES">Бонусы</p-tab>
+						<p-tab [value]="panelNames.TAB_CLIENT_REALIZATIONS">Реализации</p-tab>
 					</p-tablist>
 					<p-tabpanels
 						class="h-full"
@@ -303,6 +304,22 @@
 										></ets-bonus-program>
 									</div>
 								</p-scrollpanel>
+							</ng-container>
+						</p-tabpanel>
+						<p-tabpanel [value]="panelNames.TAB_CLIENT_REALIZATIONS" [lazy]="true">
+							<ng-container
+								*ngIf="activeComponent() === panelNames.TAB_CLIENT_REALIZATIONS"
+							>
+								<div class="h-full w-full p-2">
+									<ets-realizations-table
+										[tableName]="'client-realizations'"
+										[showCalendar]="true"
+										[showStateManager]="true"
+										[showCompanyColumn]="false"
+										[companyClickable]="false"
+										[filter]="realizationFilter()"
+									></ets-realizations-table>
+								</div>
 							</ng-container>
 						</p-tabpanel>
 					</p-tabpanels>

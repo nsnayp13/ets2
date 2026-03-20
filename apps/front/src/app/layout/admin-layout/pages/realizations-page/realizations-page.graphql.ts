@@ -40,6 +40,7 @@ export interface GetRealizationsQueryVariables {
 	filter?: {
 		period?: [string, string];
 		periodType?: string;
+		clientIds?: number[];
 	};
 }
 

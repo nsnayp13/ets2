@@ -22,6 +22,7 @@ export enum PANEL_COMPONENT_NAME {
 	TAB_CLIENT_MEETS = 'tabClientMeets',
 	TAB_CLIENT_HISTORY = 'tabClientHistory',
 	TAB_CLIENT_BONUSES = 'tabClientBonuses',
+	TAB_CLIENT_REALIZATIONS = 'tabClientRealizations',
 	/** @deprecated Вкладка «Оценка» удалена; оставлено для обратной совместиости (редирект на TAB_CLIENT_INFO) */
 	TAB_CLIENT_RATING = 'tabClientRating',
 	/** Создание контакта для выбранного клиента (clientId в props, id нет) */

@@ -69,12 +69,23 @@ export class ChatGptColumnDetectorService {
 				prompt: fullPrompt,
 			};
 		} catch (e) {
-			const errorMsg = `ChatGPT detect failed: ${(e as Error).message}`;
-			this.logger.error(errorMsg);
-			// Возвращаем дефолты, чтобы пайплайн не падал
+			const err = e as Error & { response?: { status?: number; data?: unknown } };
+			let errorMsg = (e as Error).message;
+			if (err.response) {
+				const status = err.response.status ?? '?';
+				const dataStr =
+					err.response.data != null
+						? typeof err.response.data === 'object'
+							? JSON.stringify(err.response.data).slice(0, 300)
+							: String(err.response.data).slice(0, 300)
+						: '';
+				errorMsg = `HTTP ${status}${dataStr ? `: ${dataStr}` : ''}`;
+			}
+			const fullMsg = `ChatGPT detect failed: ${errorMsg}`;
+			this.logger.error(fullMsg);
 			return {
 				indexes: { article: 0, brand: 1, name: 2, qty: 3, price: 4 },
-				error: errorMsg,
+				error: fullMsg,
 				prompt: fullPrompt,
 			};
 		}

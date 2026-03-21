@@ -371,6 +371,12 @@ export class FileProcessingService {
 								await this.chatGptColumnDetectorService.detectIndexes(
 									sampledCsvForGpt,
 								);
+							if (result.error) {
+								await this.log(
+									options,
+									`[ОШИБКА] ChatGPT API: ${result.error} (используются индексы по умолчанию)`,
+								);
+							}
 							return result.indexes;
 						} catch (e) {
 							const msg = PriceUploadErrors.chatGptFailed((e as Error).message);
@@ -442,6 +448,22 @@ export class FileProcessingService {
 					options,
 					`[ЭТАП 2] Метод "${method.name}": индексы колонок — article=${idxs.article}, brand=${idxs.brand}, name=${idxs.name}, price=${idxs.price}, qty=${idxs.qty}`,
 				);
+				if (method.name === 'ChatGPT') {
+					const colNames: (keyof ColumnIndexes)[] = [
+						'article',
+						'brand',
+						'name',
+						'qty',
+						'price',
+					];
+					const headersAtIdx = colNames.map(
+						k => `[${k}] idx=${idxs[k]} заголовок="${headerCells[idxs[k]] ?? ''}"`,
+					);
+					await this.log(
+						options,
+						`[ЭТАП 2] ChatGPT вернул колонки по индексам: ${headersAtIdx.join(', ')}`,
+					);
+				}
 				const maxColIndex = Math.max(
 					idxs.article,
 					idxs.brand,
@@ -493,15 +515,125 @@ export class FileProcessingService {
 							`есть ${nonEmptyRows.length} непустых строк, но ни одна не прошла qty>0 и price>0: ` +
 							`строк с qty>0 — ${withQtyGt0}, строк с price>0 — ${withPriceGt0}`;
 					}
-					const sampleRow = dataRows[0];
+					const sampleRow = nonEmptyRows.length > 0 ? nonEmptyRows[0] : dataRows[0];
 					const sampleCells =
 						sampleRow && sampleRow.length > 0
-							? ` | образец первой строки: колонок=${sampleRow.length}, [article]=${JSON.stringify(sampleRow[idxs.article] ?? '')}, [price]=${JSON.stringify(sampleRow[idxs.price] ?? '')}, [qty]=${JSON.stringify(sampleRow[idxs.qty] ?? '')}`
+							? ` | образец строки: колонок=${sampleRow.length}, [article]=${JSON.stringify(sampleRow[idxs.article] ?? '')}, [price]=${JSON.stringify(sampleRow[idxs.price] ?? '')}, [qty]=${JSON.stringify(sampleRow[idxs.qty] ?? '')}`
 							: '';
 					await this.log(
 						options,
 						`[ЭТАП 3] Метод "${method.name}": нет валидных строк (qty>0, price>0). Причина: ${failReason}.${sampleCells}`,
 					);
+					// Первые 5 строк (article, brand, name, qty, price) — даже при 0 валидных, чтобы видеть что получилось
+					const rowsForPreview =
+						nonEmptyRows.length > 0 ? nonEmptyRows : rowsWithEnoughCols;
+					const first5Preview = rowsForPreview.slice(0, 5).map(r => ({
+						article: String(r[idxs.article] ?? '').trim(),
+						brand: String(r[idxs.brand] ?? '').trim(),
+						name: String(r[idxs.name] ?? '').trim(),
+						qty: parseQuantity(String(r[idxs.qty])),
+						price: this.toNumber(r[idxs.price]),
+					}));
+					await this.log(
+						options,
+						`[ЭТАП 3] Метод "${method.name}": первые 5 строк по индексам (article, brand, name, qty, price): ${JSON.stringify(first5Preview)}`,
+					);
+					// ChatGPT: повтор при 0 валидных строк — попробовать другой маппинг
+					if (
+						method.name === 'ChatGPT' &&
+						rowsWithEnoughCols.length > 0 &&
+						nonEmptyRows.length > 0
+					) {
+						const previous: ColumnIndexes[] = [idxs];
+						const maxRetries = 4;
+						for (let attempt = 1; attempt <= maxRetries; attempt += 1) {
+							chatgptAttempts++;
+							await this.log(
+								options,
+								`[ЭТАП 2] ChatGPT повтор (нет валидных строк) ${attempt}/${maxRetries}`,
+							);
+							try {
+								const result =
+									await this.chatGptColumnDetectorService.detectIndexes(
+										sampledCsvForGpt,
+										previous,
+									);
+								if (result.error) {
+									await this.log(
+										options,
+										`[ОШИБКА] ChatGPT повтор (нет валидных): API ${result.error}`,
+									);
+								}
+								const nextIndexes = result.indexes;
+								previous.push(nextIndexes);
+								const nextIdxs = nextIndexes;
+								const nextNonEmpty = rowsWithEnoughCols.filter(r =>
+									[
+										nextIdxs.article,
+										nextIdxs.brand,
+										nextIdxs.name,
+										nextIdxs.qty,
+										nextIdxs.price,
+									].every(i => String(r[i] ?? '').trim() !== ''),
+								);
+								const nextValid = nextNonEmpty.filter(
+									r =>
+										parseQuantity(String(r[nextIdxs.qty])) > 0 &&
+										this.toNumber(r[nextIdxs.price]) > 0,
+								);
+								const nextFirst5 = nextNonEmpty.slice(0, 5).map(r => ({
+									article: String(r[nextIdxs.article] ?? '').trim(),
+									brand: String(r[nextIdxs.brand] ?? '').trim(),
+									name: String(r[nextIdxs.name] ?? '').trim(),
+									qty: parseQuantity(String(r[nextIdxs.qty])),
+									price: this.toNumber(r[nextIdxs.price]),
+								}));
+								await this.log(
+									options,
+									`[ЭТАП 3] ChatGPT повтор ${attempt}: индексы ${JSON.stringify(nextIndexes)}, первые 5: ${JSON.stringify(nextFirst5)}`,
+								);
+								if (nextValid.length > 0) {
+									const nextMapped: MappedRow[] = nextValid.map(r => ({
+										brand_code: this.normalizeBrand(
+											String(r[nextIdxs.brand]).trim(),
+										),
+										oem_code: this.normalizeOem(
+											String(r[nextIdxs.article]).trim(),
+										),
+										qty: parseQuantity(String(r[nextIdxs.qty])),
+										price: this.toNumber(r[nextIdxs.price]),
+										name: String(r[nextIdxs.name]).trim(),
+									}));
+									const retryMatched = await this.dryRunMatchCount(nextMapped);
+									const retryRate = retryMatched / nextValid.length;
+									if (retryRate >= MATCH_RATE_THRESHOLD) {
+										await this.log(
+											options,
+											`[ЭТАП 5] ChatGPT повтор ${attempt}: валидных ${nextValid.length}, совпадений ${retryMatched} (${Math.round(retryRate * 100)}%) — загрузка`,
+										);
+										const insertResult = await this.doInsert(
+											uploadEntity,
+											nextMapped,
+											nextValid,
+											originalRowsCount,
+											nextIdxs,
+											chatgptAttempts,
+										);
+										return {
+											success: true,
+											message: 'Файл успешно обработан',
+											originalRows: originalRowsCount,
+											jsonRows: nextValid.length,
+											matchedRows: insertResult.matchedRows,
+											columnIndexes: nextIdxs,
+										};
+									}
+								}
+							} catch {
+								// продолжаем со следующей попыткой
+							}
+						}
+					}
 					continue;
 				}
 
@@ -591,6 +723,12 @@ export class FileProcessingService {
 								sampledCsvForGpt,
 								previous,
 							);
+							if (result.error) {
+								await this.log(
+									options,
+									`[ОШИБКА] ChatGPT повтор: API ${result.error}`,
+								);
+							}
 							const nextIndexes = result.indexes;
 							previous.push(nextIndexes);
 

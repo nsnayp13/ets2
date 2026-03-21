@@ -31,6 +31,7 @@ import {
 	CompanyOutput,
 	ContactOutput,
 	ContractorOutput,
+	RealizationFilterInput,
 } from '@common/back-gql/graphql';
 import { TreeNode } from 'primeng/api';
 import { AccountFormComponent } from './account-form/account-form.component';
@@ -52,6 +53,7 @@ import { BonusProgramComponent } from './tabs/bonus-program/bonus-program.compon
 import { CompanyNameEditorComponent } from './company-name-editor/company-name-editor.component';
 import { MoveContractorFormComponent } from './move-contractor-form/move-contractor-form.component';
 import { DepartmentFormComponent } from './department-form/department-form.component';
+import { RealizationsTableComponent } from '../realizations-table/realizations-table.component';
 import {
 	TreeNodeType,
 	PANEL_COMPONENT_NAME,
@@ -90,6 +92,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_MEETS]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_HISTORY]: 'client',
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_BONUSES]: 'client',
+	[PANEL_COMPONENT_NAME.TAB_CLIENT_REALIZATIONS]: 'client',
 	/** Оставлено для обратной совместиости (редирект на TAB_CLIENT_INFO в activeComponent) */
 	[PANEL_COMPONENT_NAME.TAB_CLIENT_RATING]: 'client',
 };
@@ -126,6 +129,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		CompanyNameEditorComponent,
 		MoveContractorFormComponent,
 		DepartmentFormComponent,
+		RealizationsTableComponent,
 	],
 	templateUrl: './client-panel.component.html',
 	styleUrl: './client-panel.component.css',
@@ -207,6 +211,16 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/** Есть ли активный компонент */
 	hasFormType = computed(() => !!this.activeComponent());
+
+	readonly realizationFilter = computed<Partial<RealizationFilterInput> | null>(() => {
+		const clientId = this.panelProps()?.id;
+		if (!clientId || typeof clientId !== 'number') {
+			return null;
+		}
+		return {
+			clientIds: [clientId],
+		};
+	});
 
 	/**
 	 * Специальные пропсы для виджетов суммаризации продаж

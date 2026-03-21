@@ -204,7 +204,12 @@
 </ng-template>
 
 <!-- Calendar Popover -->
-<p-popover #popover [style]="{ width: '500px' }">
+<p-popover
+	#popover
+	[style]="{ width: '460px' }"
+	[autoZIndex]="true"
+	[baseZIndex]="1000"
+>
 	<div class="p-3 flex flex-col gap-3">
 		<!-- State Manager (если showStateManager = true) -->
 		<div *ngIf="showStateManager && tableName" class="state-manager">

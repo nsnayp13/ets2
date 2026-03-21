@@ -125,7 +125,7 @@ export class PriceListEntity {
 	@Property({ columnType: 'boolean', nullable: true, default: false })
 	autoLoadingEnabled?: boolean;
 
-	/** Не маппим на колонку, пока в prdt.price нет upload_mapping (иначе SELECT падает). После миграции — заменить на @Property({ columnType: 'int2[]', nullable: true, fieldName: 'upload_mapping' }). */
+	@Property({ columnType: 'int2[]', nullable: true, fieldName: 'upload_mapping' })
 	uploadMapping?: number[];
 
 	@OneToMany(() => PriceListUploadEntity, priceListUpload => priceListUpload.pricelist)

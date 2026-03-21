@@ -4,7 +4,7 @@ import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute 
 import { randomUUID } from 'crypto';
 import { BULL_JOBS_EVENTS, CoreConfig, BULL_QUEUES } from '@ets/config';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
+import { Job, Queue } from 'bullmq';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import {
@@ -13,6 +13,7 @@ import {
 	PriceListEntity,
 	UserEntity,
 } from '@ets/service';
+import { PRICELIST_PROCESS_JOB_ID } from '@ets/config';
 
 @Injectable()
 export class PricelistFileService {
@@ -80,7 +81,7 @@ export class PricelistFileService {
 				`[REST API] Created price_list_upload record: id=${upload.id}, filename=${upload.filename}`,
 			);
 
-			// 4. Создаем задачу PROCESS_PRICELIST_FILE с uploadId
+			// 4. Создаем задачу PROCESS_PRICELIST_FILE с uploadId (единый jobId для retry)
 			const job = await this.pricelistQueue.add(
 				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
 				{
@@ -88,7 +89,7 @@ export class PricelistFileService {
 					filePath, // Путь к файлу на диске
 				},
 				{
-					jobId: `rest-upload-${upload.id}`,
+					jobId: PRICELIST_PROCESS_JOB_ID(upload.id),
 				},
 			);
 
@@ -111,5 +112,83 @@ export class PricelistFileService {
 			);
 			throw error;
 		}
+	}
+
+	/**
+	 * Повторная обработка загрузки (retry) — вызывает Bull job.retry() для существующей задачи.
+	 * Если задача уже удалена из очереди, создаёт новую.
+	 */
+	@CreateRequestContext()
+	async retryUpload(
+		uploadId: number,
+	): Promise<{ success: boolean; jobId?: string; error?: string }> {
+		const upload = await this.em.findOne(PriceListUploadEntity, uploadId, {
+			populate: ['pricelist'],
+		});
+		if (!upload) {
+			return { success: false, error: `Запись загрузки не найдена: id=${uploadId}` };
+		}
+		if (!upload.filepath) {
+			return {
+				success: false,
+				error: `Путь к файлу не указан для загрузки id=${uploadId}`,
+			};
+		}
+
+		const jobId = PRICELIST_PROCESS_JOB_ID(uploadId);
+		const existingJob = await Job.fromId(this.pricelistQueue, jobId);
+
+		if (existingJob) {
+			// Задача есть в очереди — вызываем retry
+			try {
+				await existingJob.retry('completed');
+				this.logger.log(
+					`[RETRY] Job ${jobId} retried via Bull job.retry() for upload ${uploadId}`,
+				);
+				await this.em.nativeUpdate(
+					PriceListUploadEntity,
+					{ id: uploadId },
+					{
+						status: PriceListUploadStatus.PROCESSING,
+						errorMessage: null,
+					},
+				);
+				return { success: true, jobId };
+			} catch (e) {
+				this.logger.warn(
+					`[RETRY] job.retry() failed for ${jobId}: ${(e as Error).message}, creating new job`,
+				);
+			}
+		}
+
+		// Задачи нет (удалена после removeOnComplete) — создаём новую
+		const baseFolder = this.coreConfig.folderNas;
+		const baseDir = pathIsAbsolute(baseFolder)
+			? baseFolder
+			: pathResolve(process.cwd(), baseFolder);
+		const relativePath = upload.filepath.startsWith('/')
+			? upload.filepath.slice(1)
+			: upload.filepath;
+		const filePath = pathJoin(baseDir, relativePath);
+
+		await this.em.nativeUpdate(
+			PriceListUploadEntity,
+			{ id: uploadId },
+			{
+				status: PriceListUploadStatus.PROCESSING,
+				errorMessage: null,
+			},
+		);
+
+		const job = await this.pricelistQueue.add(
+			BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
+			{ uploadId, filePath },
+			{ jobId },
+		);
+
+		this.logger.log(
+			`[RETRY] Created new PROCESS_PRICELIST_FILE job: ${job.id} for upload ${uploadId}`,
+		);
+		return { success: true, jobId: String(job.id) };
 	}
 }

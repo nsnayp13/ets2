@@ -1,4 +1,14 @@
-import { Args, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
+import {
+	Args,
+	Query,
+	Resolver,
+	ResolveField,
+	Parent,
+	Mutation,
+	ObjectType,
+	Field,
+	Int,
+} from '@nestjs/graphql';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { PriceListUploadEntity, UserEntity, PriceListEntity } from '@ets/service';
 import { PriceListUploadFilterInput } from './price-list-upload-filter.input';
@@ -11,6 +21,7 @@ import { UserBaseOutputMapper } from '../users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './price-list-upload-output.mapper';
 import { PriceListOutput } from '../pricelist/model/price-list.output';
 import { PriceListOutputMapper } from '../pricelist/price-list-output.mapper';
+import { PricelistFileService } from '../pricelist/pricelist-file.service';
 
 @Resolver(() => PriceListUploadOutput)
 @UseGuards(AuthGuard)
@@ -21,6 +32,7 @@ export class PriceListUploadResolver {
 		private readonly userBaseOutputMapper: UserBaseOutputMapper,
 		private readonly priceListUploadOutputMapper: PriceListUploadOutputMapper,
 		private readonly priceListOutputMapper: PriceListOutputMapper,
+		private readonly pricelistFileService: PricelistFileService,
 	) {}
 
 	@Query(() => [PriceListUploadOutput], {
@@ -63,4 +75,26 @@ export class PriceListUploadResolver {
 			.load(priceListUpload.priceListId);
 		return priceListEntity ? this.priceListOutputMapper.entityToOutput(priceListEntity) : null;
 	}
+
+	@Mutation(() => RetryPriceListUploadResult, {
+		name: 'retryPriceListUpload',
+		description: 'Повторная обработка загрузки прайс-листа (добавляет задачу в очередь Bull)',
+	})
+	async retryPriceListUpload(
+		@Args('uploadId', { type: () => Int }) uploadId: number,
+	): Promise<RetryPriceListUploadResult> {
+		return this.pricelistFileService.retryUpload(uploadId);
+	}
+}
+
+@ObjectType()
+export class RetryPriceListUploadResult {
+	@Field()
+	success!: boolean;
+
+	@Field({ nullable: true })
+	jobId?: string;
+
+	@Field({ nullable: true })
+	error?: string;
 }

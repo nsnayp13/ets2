@@ -30,10 +30,28 @@
 				size="small"
 				[rounded]="true"
 				severity="secondary"
-				pTooltip="Скачать файл: {{ data.filename }}"
+				[disabled]="!data.filepath"
+				pTooltip="{{ data.filepath ? 'Скачать файл: ' + data.filename : 'Путь к файлу не указан' }}"
 			></p-button>
 		</div>
-		<span class="text-sm">{{ data.filename }}</span>
+	</div>
+</ng-template>
+
+<ng-template #filenameTpl let-data>
+	<span class="text-sm">{{ data.filename ?? '—' }}</span>
+</ng-template>
+
+<ng-template #retryTpl let-data>
+	<div class="flex items-center justify-content-center">
+		<p-button
+			icon="pi pi-refresh"
+			size="small"
+			[rounded]="true"
+			severity="secondary"
+			[loading]="retryingUploadId === data.id"
+			(click)="retryUpload(data); $event.stopPropagation()"
+			pTooltip="Повторить обработку файла"
+		></p-button>
 	</div>
 </ng-template>
 
@@ -41,6 +59,23 @@
 	<div class="flex items-center gap-2">
 		<span class="text-sm">{{ getUserDisplayName(data.user) }}</span>
 	</div>
+</ng-template>
+
+<ng-template #taskLinkTpl let-data>
+	@if (getTaskLink(data); as link) {
+		<a
+			[href]="link"
+			target="_blank"
+			rel="noopener noreferrer"
+			class="text-blue-600 hover:text-blue-800 underline text-sm"
+			(click)="$event.stopPropagation()"
+			pTooltip="Открыть задачу в Bull Board"
+		>
+			Задача
+		</a>
+	} @else {
+		<span class="text-400 text-sm">—</span>
+	}
 </ng-template>
 
 <div class="h-full w-full flex flex-col">

@@ -6,6 +6,7 @@ export * from './lib/config-dynamic-module';
 export * from './lib/config-validation.utility';
 export * from './lib/enums/bull-queues.enum';
 export * from './lib/enums/bull-jobs.enum';
+export * from './lib/pricelist-process-job-id';
 export * from './lib/enums/redis-streams.enum';
 export * from './lib/enums/redis-pubsub.enum';
 export * from './lib/enums/workers-process-names.enum';

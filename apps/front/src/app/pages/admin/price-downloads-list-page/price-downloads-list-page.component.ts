@@ -6,9 +6,12 @@ import {
 	TemplateRef,
 	ViewChild,
 	inject,
+	ChangeDetectorRef,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
+import { gql } from 'apollo-angular';
+import { Apollo } from 'apollo-angular';
 import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
 import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
@@ -17,6 +20,16 @@ import { environment } from '../../../../environments/environment';
 import { LoggerService } from '../../../core/services/logger.service';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
+
+const RETRY_PRICE_LIST_UPLOAD = gql`
+	mutation RetryPriceListUpload($uploadId: Int!) {
+		retryPriceListUpload(uploadId: $uploadId) {
+			success
+			jobId
+			error
+		}
+	}
+`;
 
 @Component({
 	selector: 'ets-price-downloads-list-page',
@@ -32,17 +45,25 @@ export class PriceDownloadsListPageComponent implements OnInit {
 
 	@ViewChild('statusTpl', { static: true }) statusTpl!: TemplateRef<Any>;
 	@ViewChild('fileTpl', { static: true }) fileTpl!: TemplateRef<Any>;
+	@ViewChild('filenameTpl', { static: true }) filenameTpl!: TemplateRef<Any>;
 	@ViewChild('userTpl', { static: true }) userTpl!: TemplateRef<Any>;
+	@ViewChild('retryTpl', { static: true }) retryTpl!: TemplateRef<Any>;
+	@ViewChild('taskLinkTpl', { static: true }) taskLinkTpl!: TemplateRef<Any>;
 	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
 
 	// Данные загрузок
 	public uploadData$ = new BehaviorSubject<PriceListUploadOutput[]>([]);
 	public loading = new BehaviorSubject<boolean>(false);
 
+	// ID загрузки, для которой выполняется retry (для индикатора loading на кнопке)
+	public retryingUploadId: number | null = null;
+
 	// Колонки таблицы
 	public columns: Any[] = [];
 
 	private readonly logger = inject(LoggerService);
+	private readonly apollo = inject(Apollo);
+	private readonly cdr = inject(ChangeDetectorRef);
 
 	ngOnInit() {
 		this.initColumns();
@@ -76,10 +97,22 @@ export class PriceDownloadsListPageComponent implements OnInit {
 			},
 			{
 				caption: 'Файл',
-				dataType: 'string',
-				dataField: 'filename',
-				cellTpl: this.fileTpl,
-				visible: true,
+				columns: [
+					{
+						dataField: 'filepath',
+						dataType: 'string',
+						visible: true,
+						width: 50,
+						allowResizing: false,
+						cellTpl: this.fileTpl,
+					},
+					{
+						dataField: 'filename',
+						dataType: 'string',
+						visible: true,
+						cellTpl: this.filenameTpl,
+					},
+				],
 			},
 			{
 				caption: 'Пользователь',
@@ -98,6 +131,15 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				dataField: 'status',
 				cellTpl: this.statusTpl,
 				visible: true,
+			},
+			{
+				caption: 'Повторить',
+				dataType: 'string',
+				dataField: 'id',
+				cellTpl: this.retryTpl,
+				visible: true,
+				width: 80,
+				allowResizing: false,
 			},
 			{
 				caption: 'Строк в файле',
@@ -130,6 +172,15 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				dataType: 'string',
 				dataField: 'jobId',
 				visible: false,
+			},
+			{
+				caption: 'Задача',
+				dataType: 'string',
+				dataField: 'jobId',
+				cellTpl: this.taskLinkTpl,
+				visible: true,
+				width: 90,
+				allowResizing: false,
 			},
 			{
 				caption: 'Попыток ChatGPT',
@@ -182,6 +233,51 @@ export class PriceDownloadsListPageComponent implements OnInit {
 			['FAILED', 'Ошибка'],
 		]);
 		return statusMap.get(status) || status;
+	}
+
+	/**
+	 * Повторить обработку загрузки (добавить задачу в очередь Bull)
+	 */
+	async retryUpload(upload: PriceListUploadOutput): Promise<void> {
+		if (!upload.id) return;
+		this.retryingUploadId = upload.id;
+		this.cdr.markForCheck();
+		try {
+			const result = await this.apollo
+				.mutate<{
+					retryPriceListUpload: { success: boolean; jobId?: string; error?: string };
+				}>({
+					mutation: RETRY_PRICE_LIST_UPLOAD,
+					variables: { uploadId: upload.id },
+				})
+				.toPromise();
+			const data = result?.data?.retryPriceListUpload;
+			if (data?.success) {
+				this.logger.info(
+					`[retryUpload] Задача создана для upload ${upload.id}, jobId=${data.jobId}`,
+				);
+				this.dataGrid.refresh();
+			} else {
+				this.logger.warn(`[retryUpload] Ошибка: ${data?.error ?? 'неизвестная'}`);
+				alert(data?.error ?? 'Не удалось запустить повторную обработку');
+			}
+		} catch (e) {
+			this.logger.error('[retryUpload]', e);
+			alert('Ошибка при повторной обработке: ' + (e as Error).message);
+		} finally {
+			this.retryingUploadId = null;
+			this.cdr.markForCheck();
+		}
+	}
+
+	/**
+	 * Ссылка на задачу в Bull Board (очередь PRICELIST_UPLOADS)
+	 */
+	getTaskLink(upload: PriceListUploadOutput): string | null {
+		const jobId = upload.jobId ?? `pricelist-process-${upload.id}`;
+		const base = environment.bullBoardUrl;
+		if (!base) return null;
+		return `${base}/bull-board/queues/queue/PRICELIST_UPLOADS/${jobId}?status=completed`;
 	}
 
 	/**

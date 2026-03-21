@@ -246,11 +246,11 @@ export class PricelistBackendService {
 			autoLoadingEnabled:
 				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
 			uploadMapping: [
-				form.upload_mapping_art ?? 1,
-				form.upload_mapping_brand ?? 2,
-				form.upload_mapping_name ?? 3,
-				form.upload_mapping_price ?? 4,
-				form.upload_mapping_qty ?? 5,
+				toInt(form.upload_mapping_art) ?? 1,
+				toInt(form.upload_mapping_brand) ?? 2,
+				toInt(form.upload_mapping_name) ?? 3,
+				toInt(form.upload_mapping_price) ?? 4,
+				toInt(form.upload_mapping_qty) ?? 5,
 			],
 			onecId: this.optionalNullableString(form.onecId),
 			contractorId: this.optionalNullableInt(form.contractor_id),
@@ -290,11 +290,11 @@ export class PricelistBackendService {
 			autoLoadingEnabled:
 				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
 			uploadMapping: [
-				form.upload_mapping_art ?? 1,
-				form.upload_mapping_brand ?? 2,
-				form.upload_mapping_name ?? 3,
-				form.upload_mapping_price ?? 4,
-				form.upload_mapping_qty ?? 5,
+				toInt(form.upload_mapping_art) ?? 1,
+				toInt(form.upload_mapping_brand) ?? 2,
+				toInt(form.upload_mapping_name) ?? 3,
+				toInt(form.upload_mapping_price) ?? 4,
+				toInt(form.upload_mapping_qty) ?? 5,
 			],
 			onecId: this.optionalNullableString(form.onecId),
 			contractorId: this.optionalNullableInt(form.contractor_id),

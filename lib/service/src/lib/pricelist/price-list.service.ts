@@ -380,6 +380,7 @@ export class PriceListService {
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,
+			uploadMapping: entity.uploadMapping,
 			onecId: entity.onecId,
 			contractorId: entity.contractor?.id,
 			contractor: entity.contractor

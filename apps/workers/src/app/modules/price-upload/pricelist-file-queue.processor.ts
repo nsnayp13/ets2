@@ -1,9 +1,10 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
-import { BULL_JOBS_EVENTS, BULL_QUEUES, CoreConfig } from '@ets/config';
+import { BULL_JOBS_EVENTS, BULL_QUEUES, CoreConfig, PRICELIST_PROCESS_JOB_ID } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { FileProcessingService, FileProcessingOptions } from './file-processing.service';
+import { PriceUploadErrors } from './price-upload-error-messages';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { PriceListUploadEntity, PriceListUploadStatus, PriceListEntity } from '@ets/service';
@@ -51,7 +52,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 		if (job.name === BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE) {
 			console.log(`\x1b[43m\x1b[30m\x1b[1m >>> Calling handleProcessPricelistFile \x1b[0m`);
-			return this.handleProcessPricelistFile(job.data);
+			return this.handleProcessPricelistFile(job, job.data);
 		}
 
 		console.log(`\x1b[41m\x1b[37m\x1b[1m ❌ Unknown job: ${job.name} \x1b[0m`);
@@ -105,15 +106,15 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 				`[EMAIL_ATTACHMENT_SAVE] Created price_list_upload record: id=${upload.id}, filename=${upload.filename}`,
 			);
 
-			// Создаем задачу PROCESS_PRICELIST_FILE с uploadId
+			// Создаем задачу PROCESS_PRICELIST_FILE с uploadId (единый jobId для retry)
 			const processJob = await this.queue.add(
 				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
 				{
 					uploadId: upload.id,
-					filePath: data.filePath, // Временно передаем для обратной совместимости
+					filePath: data.filePath,
 				},
 				{
-					jobId: `process-${upload.id}`,
+					jobId: PRICELIST_PROCESS_JOB_ID(upload.id),
 				},
 			);
 
@@ -140,19 +141,15 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 	 * Обрабатывает файл прайс-листа по uploadId
 	 */
 	@CreateRequestContext()
-	private async handleProcessPricelistFile(data: {
-		uploadId: number;
-		filePath?: string; // Временно для обратной совместимости
-	}) {
-		console.log(`\n\x1b[46m\x1b[30m\x1b[1m ═══ handleProcessPricelistFile STARTED ═══ \x1b[0m`);
-		console.log(`\x1b[46m\x1b[30m\x1b[1m uploadId: ${data.uploadId} \x1b[0m`);
-		console.log(`\x1b[46m\x1b[30m\x1b[1m filePath: ${data.filePath} \x1b[0m\n`);
+	private async handleProcessPricelistFile(
+		job: Job,
+		data: { uploadId: number; filePath?: string },
+	) {
+		const log = (msg: string) => job.log(msg);
+
+		await log(`[ЭТАП 0] Начало обработки загрузки прайс-листа: uploadId=${data.uploadId}`);
 
 		try {
-			console.log(
-				`\x1b[36m[handleProcessPricelistFile] Fetching PriceListUpload from DB...\x1b[0m`,
-			);
-
 			// Получаем запись price_list_upload
 			const upload = await this.em.findOne(
 				PriceListUploadEntity,
@@ -161,47 +158,39 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 			);
 
 			if (!upload) {
-				console.log(
-					`\x1b[41m\x1b[37m\x1b[1m ❌ PriceListUpload ${data.uploadId} NOT FOUND in DB! \x1b[0m`,
-				);
-				throw new Error(`PriceListUpload with id ${data.uploadId} not found`);
+				await log(`[ОШИБКА] ${PriceUploadErrors.uploadNotFound(data.uploadId)}`);
+				throw new Error(PriceUploadErrors.uploadNotFound(data.uploadId));
 			}
 
-			console.log(
-				`\x1b[32m✓ Found upload: id=${upload.id}, filename=${upload.filename}\x1b[0m`,
+			await log(
+				`[ЭТАП 0] Загружена запись price_list_upload id=${upload.id}, pricelistId=${upload.pricelist?.id ?? 'н/д'}`,
 			);
 
 			// Проверяем, что есть путь к файлу
-			// Если filePath не передан, пытаемся получить из upload.filepath
 			let filePath = data.filePath;
 			if (!filePath && upload.filepath) {
-				// Если передан относительный путь из БД, нужно восстановить полный путь
 				const baseFolder = this.coreConfig.folderNas;
 				const baseDir = pathIsAbsolute(baseFolder)
 					? baseFolder
 					: pathResolve(process.cwd(), baseFolder);
-				// Убираем ведущий слеш из upload.filepath
 				const relativePath = upload.filepath.startsWith('/')
 					? upload.filepath.slice(1)
 					: upload.filepath;
 				filePath = pathJoin(baseDir, relativePath);
 			}
 			if (!filePath) {
-				throw new Error(`File path not provided for upload ${data.uploadId}`);
+				await log(`[ОШИБКА] ${PriceUploadErrors.noFilePath(data.uploadId)}`);
+				throw new Error(PriceUploadErrors.noFilePath(data.uploadId));
 			}
-
-			const source = upload.user ? 'REST API' : 'EMAIL';
-			this.logger.log(
-				`[PROCESS_PRICELIST_FILE] Processing file: ${upload.filename} for priceList ${upload.pricelist?.id}, user ${upload.user?.id} (source: ${source})`,
-			);
 
 			const options: FileProcessingOptions = {
 				uploadId: upload.id,
-				uploadEntity: upload, // Передаем уже загруженную entity (оптимизация)
+				uploadEntity: upload,
 				filePath,
+				logFn: async msg => {
+					await job.log(msg);
+				},
 			};
-
-			console.log(`\x1b[33m⏳ Calling fileProcessingService.processFile...\x1b[0m`);
 
 			const result = await this.fileProcessingService.processFile(options);
 
@@ -213,7 +202,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 			// Если обработка завершилась неудачно (success: false), обновляем статус и errorMessage
 			if (!result.success) {
-				const errorMessage = result.message || 'Failed to process pricelist file';
+				const errorMessage = result.message || 'Не удалось обработать файл прайс-листа';
 				this.logger.warn(
 					`[PROCESS_PRICELIST_FILE] Processing failed for upload ${upload.id}: ${errorMessage}`,
 				);
@@ -261,9 +250,12 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 							errorMessage: truncatedError,
 						},
 					);
+					await job.log(`[ОШИБКА] ${truncatedError}`);
 				}
 			} catch (updateErr) {
-				this.logger.error(`Failed to update error status: ${(updateErr as Error).message}`);
+				this.logger.error(
+					`Не удалось обновить статус ошибки: ${(updateErr as Error).message}`,
+				);
 			}
 
 			throw error;

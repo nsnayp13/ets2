@@ -46,4 +46,7 @@ export class PriceListUploadOutput {
 
 	@Field(() => Int)
 	userId: number;
+
+	@Field(() => Int, { nullable: true })
+	priceListId?: number | null;
 }

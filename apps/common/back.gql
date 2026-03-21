@@ -2380,6 +2380,8 @@ type PriceListUploadOutput {
   id: Int!
   jobId: String
   originalRowNumber: Int!
+  priceList: PriceListOutput
+  priceListId: Int
   status: status!
   user: UserBaseOutput
   userId: Int!

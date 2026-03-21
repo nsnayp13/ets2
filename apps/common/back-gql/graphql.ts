@@ -2779,6 +2779,8 @@ export type PriceListUploadOutput = {
   id: Scalars['Int']['output'];
   jobId?: Maybe<Scalars['String']['output']>;
   originalRowNumber: Scalars['Int']['output'];
+  priceList?: Maybe<PriceListOutput>;
+  priceListId?: Maybe<Scalars['Int']['output']>;
   status: Status;
   user?: Maybe<UserBaseOutput>;
   userId: Scalars['Int']['output'];

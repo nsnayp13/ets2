@@ -656,39 +656,53 @@ export class FileProcessingService {
 				// Устанавливаем chatgptAttempts после выполнения всех попыток
 				const finalChatgptAttempts = usedChatGpt ? chatgptAttempts : null;
 
-				// Обновляем статус на SUCCESS после успешной обработки
+				// Если были валидные строки для загрузки, но ничего не сопоставилось — это ошибка
+				const noMatchesError =
+					jsonMapped.length > 0 && matchedRows === 0
+						? `Не найдено совпадений товаров: 0 из ${jsonMapped.length} строк загружено`
+						: null;
+
 				if (uploadEntity) {
 					try {
-						this.logger.log(
-							`Updating status to SUCCESS for uploadEntity id: ${uploadEntity.id}, current status: ${uploadEntity.status}, chatgptAttempts: ${finalChatgptAttempts}`,
-						);
-
-						// Используем nativeUpdate для гарантированного обновления
-						const updateResult = await this.em.nativeUpdate(
-							PriceListUploadEntity,
-							{ id: uploadEntity.id },
-							{
-								status: PriceListUploadStatus.SUCCESS,
-								chatgptAttempts: finalChatgptAttempts,
-							},
-						);
-
-						this.logger.log(
-							`Status updated to SUCCESS for uploadEntity id: ${uploadEntity.id}, affected rows: ${updateResult}`,
-						);
+						if (noMatchesError) {
+							this.logger.warn(
+								`Updating status to FAILED for uploadEntity id: ${uploadEntity.id}: ${noMatchesError}`,
+							);
+							await this.em.nativeUpdate(
+								PriceListUploadEntity,
+								{ id: uploadEntity.id },
+								{
+									status: PriceListUploadStatus.FAILED,
+									errorMessage: noMatchesError,
+									chatgptAttempts: finalChatgptAttempts,
+								},
+							);
+						} else {
+							this.logger.log(
+								`Updating status to SUCCESS for uploadEntity id: ${uploadEntity.id}, chatgptAttempts: ${finalChatgptAttempts}`,
+							);
+							await this.em.nativeUpdate(
+								PriceListUploadEntity,
+								{ id: uploadEntity.id },
+								{
+									status: PriceListUploadStatus.SUCCESS,
+									chatgptAttempts: finalChatgptAttempts,
+								},
+							);
+						}
 					} catch (updateErr) {
 						this.logger.error(
-							`Failed to update status to SUCCESS: ${(updateErr as Error).message}`,
+							`Failed to update status: ${(updateErr as Error).message}`,
 							(updateErr as Error).stack,
 						);
 					}
 				} else {
-					this.logger.warn('uploadEntity is null, cannot update status to SUCCESS');
+					this.logger.warn('uploadEntity is null, cannot update status');
 				}
 
 				return {
-					success: true,
-					message: 'File processed successfully',
+					success: !noMatchesError,
+					message: noMatchesError ?? 'File processed successfully',
 					originalRows: originalRowsCount,
 					jsonRows: jsonMapped.length,
 					matchedRows,

@@ -10,23 +10,17 @@ import {
 import { BehaviorSubject } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
 import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
-import { PriceListUploadOutput } from '@common/back-gql/graphql';
+import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { environment } from '../../../../environments/environment';
-import { AuthenticationService } from '../../../core/services/authentication.service';
 import { LoggerService } from '../../../core/services/logger.service';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
 @Component({
 	selector: 'ets-price-downloads-list-page',
-	imports: [
-		AsyncPipe,
-		DxDataGridGqlComponent,
-		ButtonModule,
-		TooltipModule,
-	],
+	imports: [AsyncPipe, DxDataGridGqlComponent, ButtonModule, TooltipModule],
 	templateUrl: './price-downloads-list-page.component.html',
 	styleUrl: './price-downloads-list-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +42,6 @@ export class PriceDownloadsListPageComponent implements OnInit {
 	// Колонки таблицы
 	public columns: Any[] = [];
 
-	private readonly authService = inject(AuthenticationService);
 	private readonly logger = inject(LoggerService);
 
 	ngOnInit() {
@@ -71,6 +64,14 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				caption: 'Дата загрузки',
 				dataType: 'datetime',
 				dataField: 'dateCreate',
+				visible: true,
+			},
+			{
+				caption: 'Прайс-лист',
+				dataType: 'string',
+				dataField: 'priceList',
+				gql: 'priceList {\n\t\tid\n\t\tname\n\t}',
+				calculateDisplayValue: (data: Any) => data.priceList?.name ?? '—',
 				visible: true,
 			},
 			{
@@ -184,81 +185,20 @@ export class PriceDownloadsListPageComponent implements OnInit {
 	}
 
 	/**
-	 * Скачать файл
+	 * Скачать файл (та же логика, что и в price-list-upload-table в редакторе прайслиста)
 	 */
-	downloadFile(upload: PriceListUploadOutput | any): void {
-		// Определяем путь к файлу
-		let filePath: string;
-		
-		if (upload.filepath) {
-			// Если есть filepath, используем его
-			filePath = upload.filepath;
-		} else if (upload.filename) {
-			// Если filepath отсутствует, формируем путь из filename
-			// Файлы прайслистов находятся в pricelists/
-			filePath = `uploads/pricelists/${upload.filename}`;
-		} else {
-			this.logger.warn('[downloadFile] Нет ни filepath, ни filename', upload);
-			alert('Не указан путь к файлу');
+	downloadFile(upload: PriceListUploadOutput): void {
+		if (!upload.filepath) {
+			this.logger.warn('[downloadFile] Путь к файлу не указан', upload);
+			alert('Путь к файлу не указан');
 			return;
 		}
 
-		// Формируем URL для скачивания
-		// Статические файлы раздаются через /uploads без префикса /api
-		// Используем environment.host, как в рабочем компоненте price-list-upload-table
 		const baseUrl = environment.host;
+		const fileUrl = `${baseUrl}${upload.filepath}`;
 
-		// Нормализуем путь: заменяем обратные слеши на прямые и убираем лишние слеши
-		const normalizedPath = filePath
-			.trim()
-			.replace(/\\/g, '/') // Заменяем обратные слеши на прямые
-			.replace(/\/+/g, '/') // Убираем двойные слеши
-			.replace(/^\/+/, ''); // Убираем ведущие слеши
-
-		// Убираем завершающий слеш из baseUrl, если есть
-		const cleanBaseUrl = baseUrl.replace(/\/$/, '');
-
-		// Формируем полный URL
-		const fileUrl = `${cleanBaseUrl}/${normalizedPath}`;
-
-		// Получаем токен авторизации
-		const token = this.authService.getAccessToken();
-
-		// Используем fetch с авторизацией для скачивания файла
-		fetch(fileUrl, {
-			headers: token ? { Authorization: `Bearer ${token}` } : {},
-			credentials: 'include',
-		})
-			.then(response => {
-				if (!response.ok) {
-					throw new Error(`Не удалось скачать файл: ${response.status} ${response.statusText}`);
-				}
-				return response.blob();
-			})
-			.then(blob => {
-				if (blob.size === 0) {
-					throw new Error('Получен пустой файл');
-				}
-
-				// Создаем временную ссылку и программно кликаем для скачивания
-				const url = URL.createObjectURL(blob);
-				const a = document.createElement('a');
-				a.href = url;
-				a.download = upload.filename || 'file';
-				a.style.display = 'none';
-				document.body.appendChild(a);
-				a.click();
-				
-				// Небольшая задержка перед удалением, чтобы браузер успел начать скачивание
-				setTimeout(() => {
-					document.body.removeChild(a);
-					URL.revokeObjectURL(url);
-				}, 100);
-			})
-			.catch(error => {
-				this.logger.error('[downloadFile] Ошибка при скачивании файла', error);
-				alert(`Не удалось скачать файл: ${error.message}`);
-			});
+		// Открываем ссылку в новом окне для скачивания (как в price-list-upload-table)
+		window.open(fileUrl, '_blank');
 	}
 
 	/**

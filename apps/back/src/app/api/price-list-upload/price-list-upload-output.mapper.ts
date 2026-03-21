@@ -19,6 +19,7 @@ export class PriceListUploadOutputMapper {
 			dateCreate: entity.dateCreate,
 			dateUpdate: entity.dateUpdate,
 			userId: entity?.user?.id,
+			priceListId: entity?.pricelist?.id ?? null,
 		};
 	}
 }

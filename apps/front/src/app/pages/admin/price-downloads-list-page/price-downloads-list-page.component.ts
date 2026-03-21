@@ -2,22 +2,29 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	Input,
+	OnChanges,
 	OnInit,
+	SimpleChanges,
 	TemplateRef,
 	ViewChild,
 	inject,
 	ChangeDetectorRef,
+	ApplicationRef,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { AsyncPipe } from '@angular/common';
 import { gql } from 'apollo-angular';
 import { Apollo } from 'apollo-angular';
-import { DxDataGridGqlComponent } from '../../../shared/components/dx-datagrid-gql/dx-data-grid-gql.component';
-import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
+import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { environment } from '../../../../environments/environment';
 import { LoggerService } from '../../../core/services/logger.service';
+import {
+	GET_PRICE_LIST_UPLOADS,
+	GetPriceListUploadsResult,
+} from './price-downloads-list-page.graphql';
+import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -33,13 +40,13 @@ const RETRY_PRICE_LIST_UPLOAD = gql`
 
 @Component({
 	selector: 'ets-price-downloads-list-page',
-	imports: [AsyncPipe, DxDataGridGqlComponent, ButtonModule, TooltipModule],
+	imports: [AsyncPipe, DxDataGridExtendedComponent, ButtonModule, TooltipModule],
 	templateUrl: './price-downloads-list-page.component.html',
 	styleUrl: './price-downloads-list-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	standalone: true,
 })
-export class PriceDownloadsListPageComponent implements OnInit {
+export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 	/** При задании — таблица фильтруется по этому прайслисту (для вложенного вида на странице прайслистов). */
 	@Input() pricelistIdFilter: number | null = null;
 
@@ -49,36 +56,63 @@ export class PriceDownloadsListPageComponent implements OnInit {
 	@ViewChild('userTpl', { static: true }) userTpl!: TemplateRef<Any>;
 	@ViewChild('retryTpl', { static: true }) retryTpl!: TemplateRef<Any>;
 	@ViewChild('taskLinkTpl', { static: true }) taskLinkTpl!: TemplateRef<Any>;
-	@ViewChild('dataGrid') dataGrid!: DxDataGridGqlComponent;
 
-	// Данные загрузок
-	public uploadData$ = new BehaviorSubject<PriceListUploadOutput[]>([]);
-	public loading = new BehaviorSubject<boolean>(false);
-
-	// ID загрузки, для которой выполняется retry (для индикатора loading на кнопке)
-	public retryingUploadId: number | null = null;
-
-	// Колонки таблицы
-	public columns: Any[] = [];
+	data$ = new BehaviorSubject<PriceListUploadOutput[]>([]);
+	loading$ = new BehaviorSubject<boolean>(false);
+	retryingUploadId: number | null = null;
 
 	private readonly logger = inject(LoggerService);
 	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly appRef = inject(ApplicationRef);
 
-	ngOnInit() {
-		this.initColumns();
+	ngOnInit(): void {
+		this.loadData();
 	}
 
-	/**
-	 * Инициализация колонок таблицы загрузок прайслистов
-	 */
-	private initColumns(): void {
-		this.columns = [
+	ngOnChanges(changes: SimpleChanges): void {
+		if (changes['pricelistIdFilter'] && !changes['pricelistIdFilter'].firstChange) {
+			this.loadData();
+		}
+	}
+
+	loadData(): void {
+		this.loading$.next(true);
+		const variables: { filter?: { priceListId: number } } = {};
+		if (this.pricelistIdFilter != null) {
+			variables.filter = { priceListId: this.pricelistIdFilter };
+		}
+		this.apollo
+			.query<GetPriceListUploadsResult>({
+				query: GET_PRICE_LIST_UPLOADS,
+				variables: Object.keys(variables).length ? variables : undefined,
+				fetchPolicy: 'network-only',
+			})
+			.subscribe({
+				next: res => {
+					const list = res.data?.priceListUploads ?? [];
+					this.data$.next(list);
+					this.loading$.next(false);
+				},
+				error: () => {
+					this.data$.next([]);
+					this.loading$.next(false);
+				},
+			});
+	}
+
+	/** Кнопка «Обновить» — период не передаётся, не влияет на запрос */
+	refreshCallback = (_period: [Date, Date] | null): void => {
+		this.loadData();
+	};
+
+	get columns(): Any[] {
+		const base: Any[] = [
 			{
 				caption: 'ID',
 				dataType: 'number',
 				dataField: 'id',
-				sortOrder: 'desc',
+				sortOrder: 'desc' as const,
 				visible: true,
 			},
 			{
@@ -90,9 +124,7 @@ export class PriceDownloadsListPageComponent implements OnInit {
 			{
 				caption: 'Прайс-лист',
 				dataType: 'string',
-				dataField: 'priceList',
-				gql: 'priceList {\n\t\tid\n\t\tname\n\t}',
-				calculateDisplayValue: (data: Any) => data.priceList?.name ?? '—',
+				dataField: 'priceList.name',
 				visible: true,
 			},
 			{
@@ -117,12 +149,8 @@ export class PriceDownloadsListPageComponent implements OnInit {
 			{
 				caption: 'Пользователь',
 				dataType: 'string',
-				dataField: 'user',
+				dataField: 'user.lastName',
 				cellTpl: this.userTpl,
-				gql: 'user {\n\t\tid\n\t\tname\n\t\tlastName\n\t}',
-				calculateDisplayValue: (data: Any) => {
-					return this.getUserDisplayName(data.user);
-				},
 				visible: true,
 			},
 			{
@@ -137,7 +165,7 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				dataType: 'string',
 				dataField: 'id',
 				cellTpl: this.retryTpl,
-				visible: true,
+				visible: false,
 				width: 80,
 				allowResizing: false,
 			},
@@ -159,13 +187,13 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				caption: 'Сообщение об ошибке',
 				dataType: 'string',
 				dataField: 'errorMessage',
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Email отправителя',
 				dataType: 'string',
 				dataField: 'fromAddress',
-				visible: false,
+				visible: true,
 			},
 			{
 				caption: 'Job ID',
@@ -178,8 +206,7 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				dataType: 'string',
 				dataField: 'jobId',
 				cellTpl: this.taskLinkTpl,
-				visible: true,
-				width: 90,
+				visible: false,
 				allowResizing: false,
 			},
 			{
@@ -195,49 +222,36 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				visible: false,
 			},
 		];
+		return base;
 	}
 
-	/**
-	 * Получить отображаемое имя пользователя
-	 */
 	getUserDisplayName(
-		user: { name: string; lastName?: string | null } | null | undefined,
+		user: { name?: string; lastName?: string | null } | null | undefined,
 	): string {
-		if (!user) {
-			return 'Робот';
-		}
+		if (!user) return 'Робот';
 		const lastName = user.lastName || '';
 		const firstName = user.name?.[0] || '';
 		return `${lastName} ${firstName}.`.trim() || 'Пользователь';
 	}
 
-	/**
-	 * Получить класс для статуса
-	 */
 	getStatusClass(status: string): string {
 		const statusMap = new Map<string, string>([
 			['SUCCESS', 'bg-green-600'],
 			['PROCESSING', 'bg-blue-600'],
 			['FAILED', 'bg-red-600'],
 		]);
-		return statusMap.get(status) || 'bg-gray-600';
+		return statusMap.get(status || '') || 'bg-gray-600';
 	}
 
-	/**
-	 * Получить текст для статуса
-	 */
 	getStatusText(status: string): string {
 		const statusMap = new Map<string, string>([
 			['SUCCESS', 'Успешно'],
 			['PROCESSING', 'Загружается'],
 			['FAILED', 'Ошибка'],
 		]);
-		return statusMap.get(status) || status;
+		return statusMap.get(status || '') || status;
 	}
 
-	/**
-	 * Повторить обработку загрузки (добавить задачу в очередь Bull)
-	 */
 	async retryUpload(upload: PriceListUploadOutput): Promise<void> {
 		if (!upload.id) return;
 		this.retryingUploadId = upload.id;
@@ -245,7 +259,11 @@ export class PriceDownloadsListPageComponent implements OnInit {
 		try {
 			const result = await this.apollo
 				.mutate<{
-					retryPriceListUpload: { success: boolean; jobId?: string; error?: string };
+					retryPriceListUpload: {
+						success: boolean;
+						jobId?: string;
+						error?: string;
+					};
 				}>({
 					mutation: RETRY_PRICE_LIST_UPLOAD,
 					variables: { uploadId: upload.id },
@@ -256,7 +274,7 @@ export class PriceDownloadsListPageComponent implements OnInit {
 				this.logger.info(
 					`[retryUpload] Задача создана для upload ${upload.id}, jobId=${data.jobId}`,
 				);
-				this.dataGrid.refresh();
+				this.loadData();
 			} else {
 				this.logger.warn(`[retryUpload] Ошибка: ${data?.error ?? 'неизвестная'}`);
 				alert(data?.error ?? 'Не удалось запустить повторную обработку');
@@ -270,9 +288,6 @@ export class PriceDownloadsListPageComponent implements OnInit {
 		}
 	}
 
-	/**
-	 * Ссылка на задачу в Bull Board (очередь PRICELIST_UPLOADS)
-	 */
 	getTaskLink(upload: PriceListUploadOutput): string | null {
 		const jobId = upload.jobId ?? `pricelist-process-${upload.id}`;
 		const base = environment.bullBoardUrl;
@@ -280,32 +295,27 @@ export class PriceDownloadsListPageComponent implements OnInit {
 		return `${base}/bull-board/queues/queue/PRICELIST_UPLOADS/${jobId}?status=completed`;
 	}
 
-	/**
-	 * Скачать файл (та же логика, что и в price-list-upload-table в редакторе прайслиста)
-	 */
 	downloadFile(upload: PriceListUploadOutput): void {
 		if (!upload.filepath) {
 			this.logger.warn('[downloadFile] Путь к файлу не указан', upload);
 			alert('Путь к файлу не указан');
 			return;
 		}
-
 		const baseUrl = environment.host;
 		const fileUrl = `${baseUrl}${upload.filepath}`;
-
-		// Открываем ссылку в новом окне для скачивания (как в price-list-upload-table)
 		window.open(fileUrl, '_blank');
 	}
 
-	/**
-	 * Обработчик события dgInstance от ets-dx-data-grid-gql
-	 */
-	dgInstance(event: Any) {
+	onDgInstance(event: CustomEvent): void {
+		const dx = (event as Any).detail?.component as Any;
+		if (!dx) return;
 		setTimeout(() => {
-			const dxInstance = event.detail.component;
-
-			// Настраиваем дополнительные опции таблицы
-			dxInstance.option({
+			dx.option({
+				toolbar: { visible: true },
+				columns: this.columns,
+				dataSource: this.data$.value,
+				keyExpr: 'id',
+				groupPanel: { visible: false },
 				summary: {
 					totalItems: [
 						{
@@ -316,24 +326,25 @@ export class PriceDownloadsListPageComponent implements OnInit {
 						},
 					],
 				},
-				sorting: {
-					mode: 'multiple',
+				sorting: { mode: 'multiple' },
+				onCellPrepared: (cell: Any) => {
+					const container = cell.cellElement;
+					if (!container || cell.rowType !== 'data') return;
+					if (cell.column?.cellTpl) {
+						container.innerHTML = '';
+						const viewRef = cell.column.cellTpl.createEmbeddedView({
+							$implicit: cell.data,
+							displayValue: cell.displayValue ?? cell.value,
+							value: cell.value,
+							rowType: cell.rowType,
+							data: cell.data,
+						});
+						this.appRef.attachView(viewRef);
+						viewRef.rootNodes.forEach((node: Any) => container.appendChild(node));
+					}
 				},
 			});
+			this.data$.subscribe(data => dx.option('dataSource', data));
 		}, 0);
-	}
-
-	/**
-	 * Обработчик данных от ets-dx-data-grid-gql
-	 */
-	onDataChange(data: PriceListUploadOutput[]): void {
-		this.uploadData$.next(data);
-	}
-
-	/**
-	 * Обработчик состояния загрузки от ets-dx-data-grid-gql
-	 */
-	onLoadingChange(loading: boolean): void {
-		this.loading.next(loading);
 	}
 }

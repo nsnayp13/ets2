@@ -79,18 +79,14 @@
 </ng-template>
 
 <div class="h-full w-full flex flex-col">
-	<ets-dx-data-grid-gql
-		#dataGrid
-		[columns]="columns"
-		[gqlQuery]="'GetPriceListUploads'"
-		[gqlName]="'priceListUploads'"
-		[tableName]="'price-downloads-list-table'"
-		[showCalendar]="false"
-		[showStateManager]="true"
-		[loading]="(loading | async) ?? false"
-		[externalFilter]="pricelistIdFilter != null ? { priceListId: pricelistIdFilter } : null"
-		(dgInstance)="dgInstance($event)"
-		(data$)="onDataChange($event)"
-		(loading$)="onLoadingChange($event)"
-	></ets-dx-data-grid-gql>
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			tableName="price-downloads-list-table"
+			[showCalendar]="false"
+			[showStateManager]="true"
+			[loading]="(loading$ | async) ?? false"
+			[refreshButtonConfig]="{ callback: refreshCallback }"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
 </div>

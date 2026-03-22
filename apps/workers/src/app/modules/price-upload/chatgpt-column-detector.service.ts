@@ -10,7 +10,7 @@ export type ColumnIndexes = {
 };
 
 export type ColumnDetectionResult = {
-	indexes: ColumnIndexes;
+	indexes: ColumnIndexes | null;
 	error?: string;
 	prompt?: string;
 };
@@ -28,14 +28,10 @@ export class ChatGptColumnDetectorService {
 		const system =
 			'Ты помощник по точному распознаванию колонок CSV. Верни ТОЛЬКО JSON с индексами столбцов: {"article":number,"brand":number,"name":number,"qty":number,"price":number}. Индексы нумеруются с 0. Без комментариев.';
 		const user =
-			'В CSV файле находится список автозапчастей от поставщиков. Определить нужно артикул, бренд, название детали, количество, цену.' +
-			'Определи точные индексы колонок по образцу CSV (разделитель ";"). Запятая не является разделителем. Возвращайся к другим индексам, если ранее предложенные оказались неверными.' +
-			' Если передан список нерабочих наборов индексов, не предлагай их снова.' +
-			' CSV:\n' +
-			sampleCsvContent +
+			'В CSV файле находится список автозапчастей от поставщиков. Определи индексы колонок (0-based): артикул, бренд, название детали, количество, цену. ' +
+			'Разделитель CSV — точка с запятой. Запятая в числах — десятичный разделитель.' +
 			(previousFailures && previousFailures.length > 0
-				? '\nУже предлагались и оказались неверными такие наборы индексов (не повторяй их): ' +
-					previousFailures
+				? ` Эти варианты уже проверены — НЕ подходят. Сгенерируй НОВЫЙ набор индексов, отличный от перечисленных: ${previousFailures
 						.map(p =>
 							JSON.stringify({
 								article: p.article,
@@ -45,8 +41,10 @@ export class ChatGptColumnDetectorService {
 								price: p.price,
 							}),
 						)
-						.join(' | ')
-				: '');
+						.join(' | ')}. Не повторяй эти комбинации.`
+				: '') +
+			' CSV (первые 50 строк):\n' +
+			sampleCsvContent;
 
 		const fullPrompt = `System: ${system}\n\nUser: ${user}`;
 
@@ -83,8 +81,10 @@ export class ChatGptColumnDetectorService {
 			}
 			const fullMsg = `ChatGPT detect failed: ${errorMsg}`;
 			this.logger.error(fullMsg);
+			// Не возвращаем дефолтные индексы при ошибке API — GPT не определил колонки.
+			// Вызывающий код должен повторять запрос или пробовать другой метод.
 			return {
-				indexes: { article: 0, brand: 1, name: 2, qty: 3, price: 4 },
+				indexes: null,
 				error: fullMsg,
 				prompt: fullPrompt,
 			};

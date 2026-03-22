@@ -9,6 +9,12 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService, ColumnIndexes } from './chatgpt-column-detector.service';
 import { PriceUploadErrors, type ColumnDetectionMethod } from './price-upload-error-messages';
 
+/**
+ * Валидация dry-run (единая для автомаппинга, заголовков, ChatGPT):
+ * - Валидная строка = товар найден в БД + qty>0 + price>0. Этот же набор идёт в БД.
+ * - Кандидаты = строки с qty>0, price>0 (все поля заполнены)
+ * - Метод успешен, если валидных (найдено товаров) / кандидатов >= 50%
+ */
 const MATCH_RATE_THRESHOLD = 0.5;
 
 export interface FileProcessingResult {
@@ -227,7 +233,12 @@ export class FileProcessingService {
 			const headerCells = headerLine
 				.split(';')
 				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
-			const sampledCsvForGpt = csvContent;
+			const allLines = csvContent.split(/\r?\n/).filter(l => l.trim() !== '');
+			const sampledCsvForGpt = allLines.slice(0, 50).join('\n');
+			await this.log(
+				options,
+				`[ЭТАП 2] Для ChatGPT: взято первых ${Math.min(50, allLines.length)} строк из ${allLines.length}`,
+			);
 
 			const mapping = uploadEntity.pricelist?.uploadMapping;
 			const hasValidMapping =
@@ -366,23 +377,24 @@ export class FileProcessingService {
 				{
 					name: 'ChatGPT',
 					getIndexes: async () => {
-						try {
-							const result =
-								await this.chatGptColumnDetectorService.detectIndexes(
-									sampledCsvForGpt,
-								);
-							if (result.error) {
-								await this.log(
-									options,
-									`[ОШИБКА] ChatGPT API: ${result.error} (используются индексы по умолчанию)`,
-								);
-							}
-							return result.indexes;
-						} catch (e) {
-							const msg = PriceUploadErrors.chatGptFailed((e as Error).message);
-							await this.log(options, `[ОШИБКА] ${msg}`);
-							throw new Error(msg);
+						await this.log(
+							options,
+							'[ЭТАП 2] ChatGPT: первый запрос — определить колонки (артикул, бренд, название, кол-во, цена) по 50 строкам. Предыдущих вариантов нет.',
+						);
+						const result =
+							await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
+						if (result.error || result.indexes == null) {
+							await this.log(
+								options,
+								`[ОШИБКА] ChatGPT API: ${result.error ?? 'вернул null'} — метод не применим`,
+							);
+							return null;
 						}
+						await this.log(
+							options,
+							`[ЭТАП 2] ChatGPT ответ: индексы ${JSON.stringify(result.indexes)}${result.prompt ? `, промпт (первые 200 символов): ${result.prompt.slice(0, 200)}...` : ''}`,
+						);
+						return result.indexes;
 					},
 				},
 			];
@@ -522,7 +534,7 @@ export class FileProcessingService {
 							: '';
 					await this.log(
 						options,
-						`[ЭТАП 3] Метод "${method.name}": нет валидных строк (qty>0, price>0). Причина: ${failReason}.${sampleCells}`,
+						`[ЭТАП 3] Метод "${method.name}": нет кандидатов (qty>0, price>0). Причина: ${failReason}.${sampleCells}`,
 					);
 					// Первые 5 строк (article, brand, name, qty, price) — даже при 0 валидных, чтобы видеть что получилось
 					const rowsForPreview =
@@ -550,7 +562,7 @@ export class FileProcessingService {
 							chatgptAttempts++;
 							await this.log(
 								options,
-								`[ЭТАП 2] ChatGPT повтор (нет валидных строк) ${attempt}/${maxRetries}`,
+								`[ЭТАП 2] ChatGPT повтор (нет валидных строк) ${attempt}/${maxRetries}. Ранее неудачные варианты: [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
 							);
 							try {
 								const result =
@@ -558,14 +570,19 @@ export class FileProcessingService {
 										sampledCsvForGpt,
 										previous,
 									);
-								if (result.error) {
+								if (result.error || result.indexes == null) {
 									await this.log(
 										options,
-										`[ОШИБКА] ChatGPT повтор (нет валидных): API ${result.error}`,
+										`[ОШИБКА] ChatGPT повтор (нет валидных): ${result.error ?? 'вернул null'} — пробуем следующий вызов`,
 									);
+									continue;
 								}
 								const nextIndexes = result.indexes;
 								previous.push(nextIndexes);
+								await this.log(
+									options,
+									`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
+								);
 								const nextIdxs = nextIndexes;
 								const nextNonEmpty = rowsWithEnoughCols.filter(r =>
 									[
@@ -606,10 +623,16 @@ export class FileProcessingService {
 									}));
 									const retryMatched = await this.dryRunMatchCount(nextMapped);
 									const retryRate = retryMatched / nextValid.length;
-									if (retryRate >= MATCH_RATE_THRESHOLD) {
+									const retryPct = Math.round(retryRate * 100);
+									const retrySuccess = retryRate >= MATCH_RATE_THRESHOLD;
+									await this.log(
+										options,
+										`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${nextValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
+									);
+									if (retrySuccess) {
 										await this.log(
 											options,
-											`[ЭТАП 5] ChatGPT повтор ${attempt}: валидных ${nextValid.length}, совпадений ${retryMatched} (${Math.round(retryRate * 100)}%) — загрузка`,
+											`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${nextValid.length} кандидатов) в БД`,
 										);
 										const insertResult = await this.doInsert(
 											uploadEntity,
@@ -618,6 +641,10 @@ export class FileProcessingService {
 											originalRowsCount,
 											nextIdxs,
 											chatgptAttempts,
+										);
+										await this.log(
+											options,
+											`[УСПЕХ] Загружено ${insertResult.matchedRows} валидных строк (товар найден + qty>0 + price>0). Валидные строки = строки в БД.`,
 										);
 										return {
 											success: true,
@@ -639,7 +666,7 @@ export class FileProcessingService {
 
 				await this.log(
 					options,
-					`[ЭТАП 3] Валидных строк (qty>0, price>0): ${validRows.length}`,
+					`[ЭТАП 3] Кандидатов (qty>0, price>0, все поля заполнены): ${validRows.length}`,
 				);
 
 				const mapped: MappedRow[] = validRows.map(r => ({
@@ -665,10 +692,11 @@ export class FileProcessingService {
 				const matchedCount = await this.dryRunMatchCount(mapped);
 				const matchRate = validRows.length > 0 ? matchedCount / validRows.length : 0;
 				const matchPct = Math.round(matchRate * 100);
+				const success = matchRate >= MATCH_RATE_THRESHOLD;
 
 				await this.log(
 					options,
-					`[ЭТАП 4] Dry-run: найдено совпадений с товарами: ${matchedCount} из ${validRows.length} (${matchPct}%)`,
+					`[ЭТАП 4] Метод "${method.name}": кандидатов (qty>0, price>0) = ${validRows.length}, валидных (товар найден + qty>0 + price>0) = ${matchedCount}, доля = ${matchPct}%. В БД попадут ${matchedCount} валидных строк. Результат: ${success ? 'УСПЕХ (≥50%)' : 'неудача (<50%)'}`,
 				);
 
 				if (matchRate > bestMatchRate) {
@@ -678,10 +706,10 @@ export class FileProcessingService {
 					bestMatched = matchedCount;
 				}
 
-				if (matchRate >= MATCH_RATE_THRESHOLD) {
+				if (success) {
 					await this.log(
 						options,
-						`[ЭТАП 5] Доля совпадений ${matchPct}% ≥ 50% — выполняем загрузку в БД`,
+						`[ЭТАП 5] Метод "${method.name}" успешен: загружаем ${matchedCount} валидных строк (${matchPct}% от ${validRows.length} кандидатов) в БД`,
 					);
 
 					const insertResult = await this.doInsert(
@@ -695,7 +723,7 @@ export class FileProcessingService {
 
 					await this.log(
 						options,
-						`[УСПЕХ] Загружено ${insertResult.matchedRows} строк из ${validRows.length}`,
+						`[УСПЕХ] Загружено ${insertResult.matchedRows} валидных строк (товар найден + qty>0 + price>0). Валидные строки = строки в БД.`,
 					);
 
 					return {
@@ -716,21 +744,26 @@ export class FileProcessingService {
 						chatgptAttempts++;
 						await this.log(
 							options,
-							`[ЭТАП 2] ChatGPT повторная попытка ${attempt}/${maxRetries}`,
+							`[ЭТАП 2] ChatGPT повтор (dry-run 0% совпадений) ${attempt}/${maxRetries}. Ранее неудачные варианты: [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
 						);
 						try {
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
 								sampledCsvForGpt,
 								previous,
 							);
-							if (result.error) {
+							if (result.error || result.indexes == null) {
 								await this.log(
 									options,
-									`[ОШИБКА] ChatGPT повтор: API ${result.error}`,
+									`[ОШИБКА] ChatGPT повтор: ${result.error ?? 'вернул null'} — пробуем следующий вызов`,
 								);
+								continue;
 							}
 							const nextIndexes = result.indexes;
 							previous.push(nextIndexes);
+							await this.log(
+								options,
+								`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
+							);
 
 							const remapped: MappedRow[] = validRows.map(r => ({
 								brand_code: this.normalizeBrand(
@@ -741,8 +774,23 @@ export class FileProcessingService {
 								price: this.toNumber(r[nextIndexes.price]),
 								name: String(r[nextIndexes.name]).trim(),
 							}));
+							// При смене колонок (nextIndexes) значения qty/price могут стать 0 — исключаем
+							const remappedValid = remapped.filter(m => m.qty > 0 && m.price > 0);
+							if (remappedValid.length < remapped.length) {
+								await this.log(
+									options,
+									`[ЭТАП 3] ChatGPT повтор ${attempt}: после смены колонок исключено ${remapped.length - remappedValid.length} строк с qty=0 или price=0`,
+								);
+							}
+							if (remappedValid.length === 0) {
+								await this.log(
+									options,
+									`[ЭТАП 3] ChatGPT повтор ${attempt}: нет валидных строк (qty>0, price>0) при новых индексах — пробуем следующий вариант`,
+								);
+								continue;
+							}
 
-							const first5Retry = remapped.slice(0, 5).map(m => ({
+							const first5Retry = remappedValid.slice(0, 5).map(m => ({
 								article: m.oem_code,
 								brand: m.brand_code,
 								name: m.name,
@@ -754,35 +802,44 @@ export class FileProcessingService {
 								`[ЭТАП 3] ChatGPT повтор ${attempt}: первые 5 строк (article, brand, name, qty, price): ${JSON.stringify(first5Retry)}`,
 							);
 
-							const retryMatched = await this.dryRunMatchCount(remapped);
-							const retryRate = retryMatched / validRows.length;
+							const retryMatched = await this.dryRunMatchCount(remappedValid);
+							const retryRate =
+								remappedValid.length > 0 ? retryMatched / remappedValid.length : 0;
 							const retryPct = Math.round(retryRate * 100);
-
-							if (retryRate >= MATCH_RATE_THRESHOLD) {
+							const retrySuccess = retryRate >= MATCH_RATE_THRESHOLD;
+							await this.log(
+								options,
+								`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${remappedValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
+							);
+							if (retrySuccess) {
 								await this.log(
 									options,
-									`[ЭТАП 5] ChatGPT повтор ${attempt}: найдено ${retryMatched}, доля ${retryPct}% — загрузка`,
+									`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${remappedValid.length} кандидатов) в БД`,
 								);
 								const insertResult = await this.doInsert(
 									uploadEntity,
-									remapped,
+									remappedValid,
 									validRows,
 									originalRowsCount,
 									nextIndexes,
 									chatgptAttempts,
 								);
+								await this.log(
+									options,
+									`[УСПЕХ] Загружено ${insertResult.matchedRows} валидных строк (товар найден + qty>0 + price>0). Валидные строки = строки в БД.`,
+								);
 								return {
 									success: true,
 									message: 'Файл успешно обработан',
 									originalRows: originalRowsCount,
-									jsonRows: validRows.length,
+									jsonRows: remappedValid.length,
 									matchedRows: insertResult.matchedRows,
 									columnIndexes: nextIndexes,
 								};
 							}
 							await this.log(
 								options,
-								`[ЭТАП 4] ChatGPT повтор ${attempt}: причина отказа — доля совпадений ${retryPct}% < 50% (найдено ${retryMatched} из ${validRows.length}). Пробуем другой набор индексов.`,
+								`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: отказ — ${retryPct}% < 50%. Пробуем другой набор индексов.`,
 							);
 						} catch {
 							// продолжаем со следующей попыткой
@@ -792,7 +849,7 @@ export class FileProcessingService {
 
 				await this.log(
 					options,
-					`[ЭТАП 4] Метод "${method.name}": причина отказа — доля совпадений с товарами в БД ${matchPct}% < 50% (найдено ${matchedCount} из ${validRows.length} строк). Пробуем следующий метод.`,
+					`[ЭТАП 4] Метод "${method.name}": отказ — ${matchPct}% < 50% (валидных ${matchedCount} из ${validRows.length} кандидатов). Пробуем следующий метод.`,
 				);
 			}
 
@@ -827,6 +884,14 @@ export class FileProcessingService {
 		indexes: ColumnIndexes,
 		chatgptAttempts = 0,
 	): Promise<{ matchedRows: number }> {
+		// Валидная строка = товар найден + qty>0 + price>0. Только такие попадают в БД.
+		const toInsert = mapped.filter(m => m.qty > 0 && m.price > 0);
+		if (toInsert.length < mapped.length) {
+			this.logger.warn(
+				`Исключено ${mapped.length - toInsert.length} строк (qty=0 или price=0) — невалидны, в БД не попадут`,
+			);
+		}
+
 		let priceMarkupCase = 'null';
 		if (
 			uploadEntity.pricelist?.autoLoadingFormulas &&
@@ -879,10 +944,10 @@ export class FileProcessingService {
 		`;
 
 		let matchedRows = 0;
-		if (mapped.length > 0) {
+		if (toInsert.length > 0) {
 			const inserted = (await this.em
 				.getConnection()
-				.execute(insertSql, [JSON.stringify(mapped)])) as Array<{
+				.execute(insertSql, [JSON.stringify(toInsert)])) as Array<{
 				id: number;
 				price: number;
 			}>;
@@ -894,7 +959,7 @@ export class FileProcessingService {
 			{ id: uploadEntity.id },
 			{
 				originalRowNumber: originalRowsCount,
-				validRows: validRows.length,
+				validRows: toInsert.length,
 				chatgptAttempts,
 				status: PriceListUploadStatus.SUCCESS,
 				errorMessage: null,

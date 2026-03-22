@@ -38,7 +38,7 @@ export class ChatGptService {
 				Authorization: `Bearer ${this.coreConfig.chatgptToken}`,
 				'Content-Type': 'application/json',
 			},
-			timeout: 120_000, // Увеличен до 120 секунд для SOCKS5 прокси
+			timeout: 60_000, // 1 минута для запросов через прокси
 		});
 
 		// Отдельный HTTP клиент для GPT-5 с увеличенными таймаутами
@@ -58,14 +58,13 @@ export class ChatGptService {
 		if (!address) return undefined;
 		const lower = address.toLowerCase();
 		if (lower.startsWith('socks5://') || lower.startsWith('socks://')) {
-			// Настройки для SOCKS5 с увеличенным timeout
 			return new SocksProxyAgent(address, {
-				timeout: 60000, // 60 секунд для установки соединения через SOCKS5
+				timeout: 60_000, // 1 минута на установку соединения через SOCKS5
 			});
 		}
 		// http:// или https://
 		return new HttpsProxyAgent(address, {
-			timeout: 60000,
+			timeout: 60_000, // 1 минута на установку соединения через прокси
 		});
 	}
 

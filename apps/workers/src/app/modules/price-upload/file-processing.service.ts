@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager, CreateRequestContext } from '@mikro-orm/core';
-import { promises as fs } from 'node:fs';
 import { basename as pathBasename } from 'path';
 
 import { PriceListUploadStatus, PriceListUploadEntity, parseQuantity } from '@ets/service';
@@ -169,7 +168,6 @@ export class FileProcessingService {
 			}
 
 			const priceListId = uploadEntity.pricelist?.id;
-			const userId = uploadEntity.user?.id ?? null;
 
 			if (!priceListId) {
 				const msg = PriceUploadErrors.noPricelist(uploadId);
@@ -177,31 +175,8 @@ export class FileProcessingService {
 				throw new Error(msg);
 			}
 
-			// Phase 1: чтение файла
-			await this.log(options, '[ЭТАП 1] Создание CSV превью...');
-			let csvPath = '';
-			let csvPreviewError = '';
-			try {
-				const uidTag = userId != null ? String(userId).trim() : '';
-				csvPath = await this.nasFilePreviewService.createPreviewCsv(filePath, uidTag);
-				await this.log(options, `[ЭТАП 1] CSV превью создан: ${csvPath}`);
-			} catch (e) {
-				csvPreviewError = (e as Error).message;
-				this.logger.debug?.(`CSV preview failed for ${finalName}: ${csvPreviewError}`);
-			}
-
-			if (!csvPath) {
-				const msg = PriceUploadErrors.csvPreviewFailed(
-					csvPreviewError || 'неизвестная причина',
-				);
-				await this.log(options, `[ОШИБКА] ${msg}`);
-				await this.failUpload(options, uploadEntity, msg);
-				return this.failResult(msg);
-			}
-
-			const csvContent = await fs.readFile(csvPath, 'utf8');
-			await this.log(options, '[ЭТАП 1] Чтение всех строк файла...');
-
+			// Phase 1: чтение файла (CSV, xlsx, xls) — без сохранения в CSV
+			await this.log(options, '[ЭТАП 1] Чтение файла...');
 			let rows: string[][];
 			try {
 				rows = await this.nasFilePreviewService.readAllRows(filePath);
@@ -219,6 +194,8 @@ export class FileProcessingService {
 				r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''),
 			);
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
+			const headerRow = nonEmptyAll.length > 0 ? nonEmptyAll[0] : [];
+			const colCount = headerRow.length;
 
 			const normalizeLabel = (s: string): string =>
 				s
@@ -229,15 +206,31 @@ export class FileProcessingService {
 					.replace(/[.;:,]+$/g, '')
 					.trim();
 
-			const headerLine = csvContent.split(/\r?\n/).find(l => l.trim() !== '') ?? '';
-			const headerCells = headerLine
-				.split(';')
-				.map(c => normalizeLabel(c.replace(/^["'\s]+|["'\s]+$/g, '')));
-			const allLines = csvContent.split(/\r?\n/).filter(l => l.trim() !== '');
-			const sampledCsvForGpt = allLines.slice(0, 50).join('\n');
+			const headerCells = headerRow.map((c, _i) =>
+				normalizeLabel(String(c ?? '').replace(/^["'\s]+|["'\s]+$/g, '')),
+			);
+			const rowsForGpt = nonEmptyAll.slice(0, 50);
+			const sampledCsvForGpt = this.nasFilePreviewService.rowsToDelimitedString(
+				rowsForGpt,
+				';',
+			);
 			await this.log(
 				options,
-				`[ЭТАП 2] Для ChatGPT: взято первых ${Math.min(50, allLines.length)} строк из ${allLines.length}`,
+				`[ЭТАП 2] Для ChatGPT: взято первых ${rowsForGpt.length} строк из ${nonEmptyAll.length}`,
+			);
+
+			// Первые 5 строк с индексами и значениями колонок в лог
+			const first5 = nonEmptyAll.slice(0, 5);
+			const maxCols = Math.max(colCount, ...first5.map(r => (r ?? []).length), 1);
+			const linesLog = first5
+				.map(
+					(r, i) =>
+						`  Строка ${i + 1}: ${(r ?? []).map((c, j) => `колонка_${j}=${JSON.stringify(String(c ?? '').trim())}`).join(', ')}`,
+				)
+				.join('\n');
+			await this.log(
+				options,
+				`[ЭТАП 2] Первые 5 строк файла. Колонок: ${maxCols}. Индексы: колонка_0, колонка_1, ... колонка_${maxCols - 1}\n${linesLog}`,
 			);
 
 			const mapping = uploadEntity.pricelist?.uploadMapping;
@@ -250,6 +243,19 @@ export class FileProcessingService {
 				);
 
 			// Диагностика перед выбором метода маппинга
+			const maxMappingCol =
+				mapping &&
+				Array.isArray(mapping) &&
+				mapping.length >= 5 &&
+				mapping.every((v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 1)
+					? Math.max(
+							mapping[0] as number,
+							mapping[1] as number,
+							mapping[2] as number,
+							mapping[3] as number,
+							mapping[4] as number,
+						)
+					: 0;
 			const mappingReason = !mapping
 				? 'uploadMapping в prdt.price отсутствует (null/undefined)'
 				: !Array.isArray(mapping)
@@ -261,14 +267,16 @@ export class FileProcessingService {
 										typeof v === 'number' && Number.isFinite(v) && v >= 1,
 							  )
 							? `uploadMapping содержит некорректные значения: ${JSON.stringify(mapping)} (ожидаются 5 чисел >= 1)`
-							: 'OK';
+							: maxMappingCol > colCount
+								? `uploadMapping ссылается на колонку ${maxMappingCol}, в файле колонок ${colCount} — маппинг устарел (колонки удалены?)`
+								: 'OK';
 			await this.log(
 				options,
 				`[ЭТАП 2] uploadMapping из БД: ${JSON.stringify(mapping ?? 'null')}, hasValidMapping=${hasValidMapping}, причина: ${mappingReason}`,
 			);
 			await this.log(
 				options,
-				`[ЭТАП 2] Заголовки CSV (разделитель ;): колонок=${headerCells.length}, названия=[${headerCells.join(' | ')}]`,
+				`[ЭТАП 2] Заголовки: колонок=${headerCells.length}, названия=[${headerCells.join(' | ')}]`,
 			);
 			await this.log(
 				options,
@@ -328,6 +336,15 @@ export class FileProcessingService {
 					getIndexes: async () => {
 						if (!hasValidMapping || !mapping || mapping.length < 5) return null;
 						const m = mapping;
+						// uploadMapping в БД — 1-based номера колонок. Проверяем, что все колонки существуют в файле.
+						const maxMappingCol = Math.max(
+							m[0] as number,
+							m[1] as number,
+							m[2] as number,
+							m[3] as number,
+							m[4] as number,
+						);
+						if (maxMappingCol > colCount) return null;
 						return {
 							article: (m[0] as number) - 1,
 							brand: (m[1] as number) - 1,

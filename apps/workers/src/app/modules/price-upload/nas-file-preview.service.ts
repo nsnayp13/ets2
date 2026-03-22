@@ -23,33 +23,9 @@ export class NasFilePreviewService {
 
 	constructor(private readonly coreConfig: CoreConfig) {}
 
-	// Главный публичный метод: принимает путь к файлу в NAS (абс./относит.),
-	// создаёт CSV с равномерно распределёнными 100 строками в <FOLDER_NAS>/uploads/pricelist_uploads/scv и возвращает абсолютный путь к результату
-	async createPreviewCsv(inputPath: string, tag?: string): Promise<string> {
-		const baseDir = this.resolveNasBaseDir();
-		const effectiveInput = this.resolveInputPath(baseDir, inputPath);
-
-		const outputDir = pathJoin(baseDir, this.coreConfig.csvDir);
-		await fs.mkdir(outputDir, { recursive: true });
-
-		const rows = await this.readRowsUnified(effectiveInput, 'all');
-
-		// Нормализуем: удалим ведущие пустые строки, первую непустую оставим как заголовок
-		const firstNonEmpty = rows.findIndex(r => r && r.some(c => String(c ?? '').trim() !== ''));
-		const normalized = firstNonEmpty >= 0 ? rows.slice(firstNonEmpty) : rows;
-
-		// Равномерно выбираем до 100 строк (включая заголовок)
-		const sampledRows = this.sampleRowsEvenly(normalized, 100);
-		// Формируем CSV без попыток обрезать "пустые" колонки — предпросмотр служит только для ChatGPT
-		const csvContent = this.rowsToCsv(sampledRows, ';');
-
-		const ts = Date.now();
-		const baseName = pathBasename(effectiveInput).replace(/\.[^.]+$/, '');
-		const prefix = tag ? `${tag}_` : '';
-		const outputPath = pathJoin(outputDir, `${prefix}${ts}_${baseName}.csv`);
-		await fs.writeFile(outputPath, csvContent, 'utf8');
-		this.logger.log(`CSV preview created: ${outputPath}`);
-		return outputPath;
+	/** Преобразует строки в текст с разделителем (для ChatGPT и логов). Без сохранения в файл. */
+	rowsToDelimitedString(rows: string[][], delimiter = ';'): string {
+		return this.rowsToCsv(rows, delimiter);
 	}
 
 	// Читает ВСЕ строки исходного файла в виде массива массивов строк

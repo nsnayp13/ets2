@@ -12,7 +12,7 @@ import {
 	ApplicationRef,
 } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { gql } from 'apollo-angular';
 import { Apollo } from 'apollo-angular';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
@@ -25,6 +25,9 @@ import {
 	GetPriceListUploadsResult,
 } from './price-downloads-list-page.graphql';
 import { PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
+import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
+import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
+import { PriceListUploadProductsPopupComponent } from '../../../shared/components/price-list-upload-products-popup/price-list-upload-products-popup.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -40,7 +43,7 @@ const RETRY_PRICE_LIST_UPLOAD = gql`
 
 @Component({
 	selector: 'ets-price-downloads-list-page',
-	imports: [AsyncPipe, DxDataGridExtendedComponent, ButtonModule, TooltipModule],
+	imports: [AsyncPipe, DecimalPipe, DxDataGridExtendedComponent, ButtonModule, TooltipModule],
 	templateUrl: './price-downloads-list-page.component.html',
 	styleUrl: './price-downloads-list-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +59,8 @@ export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 	@ViewChild('userTpl', { static: true }) userTpl!: TemplateRef<Any>;
 	@ViewChild('retryTpl', { static: true }) retryTpl!: TemplateRef<Any>;
 	@ViewChild('taskLinkTpl', { static: true }) taskLinkTpl!: TemplateRef<Any>;
+	@ViewChild('pricelistTpl', { static: true }) pricelistTpl!: TemplateRef<Any>;
+	@ViewChild('validRowsTpl', { static: true }) validRowsTpl!: TemplateRef<Any>;
 
 	data$ = new BehaviorSubject<PriceListUploadOutput[]>([]);
 	loading$ = new BehaviorSubject<boolean>(false);
@@ -65,6 +70,7 @@ export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly appRef = inject(ApplicationRef);
+	private readonly popupDynamicLayoutService = inject(PopupDynamicLayoutService);
 
 	ngOnInit(): void {
 		this.loadData();
@@ -125,6 +131,7 @@ export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 				caption: 'Прайс-лист',
 				dataType: 'string',
 				dataField: 'priceList.name',
+				cellTpl: this.pricelistTpl,
 				visible: true,
 			},
 			{
@@ -181,6 +188,7 @@ export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 				dataType: 'number',
 				dataField: 'validRows',
 				format: '#,###',
+				cellTpl: this.validRowsTpl,
 				visible: true,
 			},
 			{
@@ -293,6 +301,37 @@ export class PriceDownloadsListPageComponent implements OnInit, OnChanges {
 		const base = environment.bullBoardUrl;
 		if (!base) return null;
 		return `${base}/bull-board/queues/queue/PRICELIST_UPLOADS/${jobId}?status=completed`;
+	}
+
+	openPricelistPopup(pricelistId: number): void {
+		this.popupDynamicLayoutService.addPopup(
+			ProductPriceFormComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '1000px',
+				height: '800px',
+				title: 'Прайс-лист',
+			},
+			{ id: pricelistId, isEditMode: false },
+		);
+	}
+
+	openUploadRowsPopup(upload: PriceListUploadOutput): void {
+		if (upload.id == null) return;
+		this.popupDynamicLayoutService.addPopup(
+			PriceListUploadProductsPopupComponent,
+			{
+				hideOnOutsideClick: false,
+				resizeEnabled: true,
+				shading: false,
+				width: '1200px',
+				height: '85vh',
+				title: `Строки загрузки #${upload.id}${upload.filename ? ` — ${upload.filename}` : ''}`,
+			},
+			{ priceListUploadId: upload.id },
+		);
 	}
 
 	downloadFile(upload: PriceListUploadOutput): void {

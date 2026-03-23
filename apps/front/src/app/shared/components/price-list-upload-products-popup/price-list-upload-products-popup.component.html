@@ -1,0 +1,12 @@
+<div class="h-full w-full flex flex-col min-h-0" style="min-height: 400px">
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			tableName="price-list-upload-products-table"
+			[showCalendar]="false"
+			[showStateManager]="true"
+			[loading]="(loading$ | async) ?? false"
+			[refreshButtonConfig]="{ callback: refreshCallback }"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+</div>

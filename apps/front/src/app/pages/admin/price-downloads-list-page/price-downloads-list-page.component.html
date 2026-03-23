@@ -78,6 +78,38 @@
 	}
 </ng-template>
 
+<ng-template #pricelistTpl let-data>
+	@if (data.priceList?.id) {
+		<a
+			class="text-blue-600 hover:text-blue-800 font-medium cursor-pointer text-sm"
+			href="javascript:void(0)"
+			(click)="openPricelistPopup(data.priceList.id); $event.stopPropagation()"
+			pTooltip="Открыть прайс-лист"
+		>
+			{{ data.priceList.name || '—' }}
+		</a>
+	} @else {
+		<span class="text-sm">{{ data.priceList?.name ?? '—' }}</span>
+	}
+</ng-template>
+
+<ng-template #validRowsTpl let-data>
+	@if (data.validRows != null && data.validRows > 0) {
+		<a
+			class="text-blue-600 hover:text-blue-800 font-medium cursor-pointer text-sm"
+			href="javascript:void(0)"
+			(click)="openUploadRowsPopup(data); $event.stopPropagation()"
+			pTooltip="Просмотр загруженных строк"
+		>
+			{{ data.validRows | number }}
+		</a>
+	} @else if (data.validRows != null) {
+		<span class="text-sm">{{ data.validRows | number }}</span>
+	} @else {
+		<span class="text-sm text-400">—</span>
+	}
+</ng-template>
+
 <div class="h-full w-full flex flex-col">
 	<div class="h-full w-full flex-1 min-h-0">
 		<ets-dx-data-grid-extended

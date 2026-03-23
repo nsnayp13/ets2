@@ -1857,6 +1857,8 @@ export type Mutation = {
   patchClient: ClientOutput;
   patchCompany: CompanyOutput;
   removeOfferRequestItem: Scalars['Boolean']['output'];
+  /** Повторная обработка загрузки прайс-листа (добавляет задачу в очередь Bull) */
+  retryPriceListUpload: RetryPriceListUploadResult;
   saveDepartmentMapDirections: Array<DepartmentMapOutput>;
   savePartnerPeriodMapDirections: Array<PartnerPeriodMapOutput>;
   saveRoleComponentRights: Array<ComponentUserRightOutput>;
@@ -2172,6 +2174,11 @@ export type MutationPatchCompanyArgs = {
 
 export type MutationRemoveOfferRequestItemArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationRetryPriceListUploadArgs = {
+  uploadId: Scalars['Int']['input'];
 };
 
 
@@ -2787,6 +2794,23 @@ export type PriceListUploadOutput = {
   validRows?: Maybe<Scalars['Int']['output']>;
 };
 
+export type PriceListUploadProductFilterInput = {
+  /** ID записи загрузки (price_list_upload.id), тот же id, что в списке priceListUploads / журнале импорта */
+  priceListUploadId: Scalars['Int']['input'];
+};
+
+export type PriceListUploadProductOutput = {
+  __typename?: 'PriceListUploadProductOutput';
+  dateCreate: Scalars['DateTime']['output'];
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  priceWithMarkup?: Maybe<Scalars['Float']['output']>;
+  product?: Maybe<ProductOutput>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
+  qty: Scalars['Int']['output'];
+};
+
 export type PriceTypeOutput = {
   __typename?: 'PriceTypeOutput';
   id: Scalars['Int']['output'];
@@ -3040,6 +3064,8 @@ export type Query = {
   ozons: Array<OzonOutput>;
   partnerPeriodMaps: Array<PartnerPeriodMapOutput>;
   partnerPeriodTypes: Array<PartnerPeriodTypeOutput>;
+  /** Строки импорта (price_list_upload_product) по ID записи загрузки (price_list_upload.id, как в priceListUploads) */
+  priceListUploadProducts: Array<PriceListUploadProductOutput>;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
   priceType?: Maybe<PriceTypeOutput>;
@@ -3359,6 +3385,11 @@ export type QueryOzonsArgs = {
 
 export type QueryPartnerPeriodMapsArgs = {
   filter?: InputMaybe<PartnerPeriodMapFilterInput>;
+};
+
+
+export type QueryPriceListUploadProductsArgs = {
+  filter: PriceListUploadProductFilterInput;
 };
 
 
@@ -3773,6 +3804,13 @@ export type ResponsibleModel = {
   id: Scalars['String']['output'];
   lastName?: Maybe<Scalars['String']['output']>;
   name?: Maybe<Scalars['String']['output']>;
+};
+
+export type RetryPriceListUploadResult = {
+  __typename?: 'RetryPriceListUploadResult';
+  error?: Maybe<Scalars['String']['output']>;
+  jobId?: Maybe<Scalars['String']['output']>;
+  success: Scalars['Boolean']['output'];
 };
 
 /** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */

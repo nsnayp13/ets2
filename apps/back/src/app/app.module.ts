@@ -131,6 +131,8 @@ import { CatalogProductResolver } from './api/catalog/catalog-product.resolver';
 import { CatalogLevelOutputMapper } from './api/catalog/mappers/catalog-level-output.mapper';
 import { UserBaseOutputMapper } from './api/users/mappers/user-base-output.mapper';
 import { PriceListUploadOutputMapper } from './api/price-list-upload/price-list-upload-output.mapper';
+import { PriceListUploadProductResolver } from './api/price-list-upload/price-list-upload-product.resolver';
+import { PriceListUploadProductOutputMapper } from './api/price-list-upload/price-list-upload-product-output.mapper';
 import { ClientDataLoader } from './api/client/loaders/client.loader';
 import { ClientStatDataLoader } from './api/client/loaders/client-stat.loader';
 import { ClientAccountFirstDateDataLoader } from './api/client/loaders/client-account-first-date.loader';
@@ -532,6 +534,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		FileService,
 		RefundBrandDocumentFileService,
 		PriceListUploadResolver,
+		PriceListUploadProductResolver,
+		PriceListUploadProductOutputMapper,
 		PriceListUploadDataLoader,
 		UserExtDataLoader,
 		UserRolesDataLoader,

@@ -1865,6 +1865,11 @@ type Mutation {
   patchClient(input: ClientPatchInput!): ClientOutput!
   patchCompany(input: CompanyPatchInput!): CompanyOutput!
   removeOfferRequestItem(id: Int!): Boolean!
+
+  """
+  Повторная обработка загрузки прайс-листа (добавляет задачу в очередь Bull)
+  """
+  retryPriceListUpload(uploadId: Int!): RetryPriceListUploadResult!
   saveDepartmentMapDirections(input: DepartmentMapSaveDirectionsInput!): [DepartmentMapOutput!]!
   savePartnerPeriodMapDirections(input: PartnerPeriodMapSaveDirectionsInput!): [PartnerPeriodMapOutput!]!
   saveRoleComponentRights(input: ComponentRoleRightsSaveInput!): [ComponentUserRightOutput!]!
@@ -2388,6 +2393,24 @@ type PriceListUploadOutput {
   validRows: Int
 }
 
+input PriceListUploadProductFilterInput {
+  """
+  ID записи загрузки (price_list_upload.id), тот же id, что в списке priceListUploads / журнале импорта
+  """
+  priceListUploadId: Int!
+}
+
+type PriceListUploadProductOutput {
+  dateCreate: DateTime!
+  id: Int!
+  name: String!
+  price: Float!
+  priceWithMarkup: Float
+  product: ProductOutput
+  productId: BigInt
+  qty: Int!
+}
+
 type PriceTypeOutput {
   id: Int!
   name: String
@@ -2645,6 +2668,11 @@ type Query {
   ozons(filter: OzonFilterInput): [OzonOutput!]!
   partnerPeriodMaps(filter: PartnerPeriodMapFilterInput): [PartnerPeriodMapOutput!]!
   partnerPeriodTypes: [PartnerPeriodTypeOutput!]!
+
+  """
+  Строки импорта (price_list_upload_product) по ID записи загрузки (price_list_upload.id, как в priceListUploads)
+  """
+  priceListUploadProducts(filter: PriceListUploadProductFilterInput!): [PriceListUploadProductOutput!]!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!
@@ -3001,6 +3029,12 @@ type ResponsibleModel {
   id: String!
   lastName: String
   name: String
+}
+
+type RetryPriceListUploadResult {
+  error: String
+  jobId: String
+  success: Boolean!
 }
 
 """Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""

@@ -195,7 +195,10 @@ export class FileProcessingService {
 			);
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
 			const headerRow = nonEmptyAll.length > 0 ? nonEmptyAll[0] : [];
-			const colCount = headerRow.length;
+			const colCount = Math.max(
+				...nonEmptyAll.slice(0, 100).map(r => (r ?? []).length),
+				0,
+			);
 
 			const normalizeLabel = (s: string): string =>
 				s

@@ -34705,6 +34705,7 @@ export interface Document_ЗаказКлиента {
 	ЕТС_Гарантия_Key: string | null;
 	ЕТС_Автомобиль_Key: string | null;
 	ЕТС_ЗаказНаряд: boolean | null;
+	ЕТС_ЗагрузкаСайта:  boolean | null;
 	ЕТС_НомерЗаказаКлиентаНаСайте: string;
 	ЕТС_ДатаЗаказаНаСайте: string;
 	ЕТС_Email: string;

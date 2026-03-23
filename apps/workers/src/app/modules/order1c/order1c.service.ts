@@ -269,6 +269,7 @@ export class Order1cService {
 			НеОтгружатьЧастями: false,
 			ЕТС_Email: account.email,
 			Товары: items,
+			ЕТС_ЗагрузкаСайта: true
 		};
 
 		log(

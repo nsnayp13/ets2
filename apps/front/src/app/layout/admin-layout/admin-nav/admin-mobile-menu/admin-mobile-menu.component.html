@@ -1,0 +1,69 @@
+<button
+	type="button"
+	class="admin-mobile-menu__button"
+	[attr.aria-expanded]="mobileMenuOpen() ? 'true' : 'false'"
+	(click)="toggleMobileMenu()"
+>
+	<span class="admin-mobile-menu__icon" [class.admin-mobile-menu__icon--open]="mobileMenuOpen()">
+		<span></span>
+		<span></span>
+		<span></span>
+	</span>
+	<span>Меню</span>
+	<i class="pi pi-chevron-down admin-mobile-menu__chevron" aria-hidden="true"></i>
+</button>
+
+<div class="admin-mobile-menu__panel" [class.admin-mobile-menu__panel--open]="mobileMenuOpen()">
+	@for (item of topLevelItems; track item.path) {
+		<a
+			class="admin-mobile-menu__link"
+			[class.admin-mobile-menu__link--active]="isItemActive(item)"
+			[routerLink]="item.path"
+			(click)="closeMobileMenu()"
+		>
+			@if (item.icon) {
+				<i [class]="item.icon" class="admin-mobile-menu__item-icon" aria-hidden="true"></i>
+			}
+			{{ item.label }}
+		</a>
+	}
+
+	@for (group of navGroups; track group.title) {
+		<div class="admin-mobile-menu__group">
+			<button
+				type="button"
+				class="admin-mobile-menu__group-title"
+				[class.admin-mobile-menu__group-title--active]="isGroupActive(group)"
+				[attr.aria-expanded]="openMobileGroup() === group.title ? 'true' : 'false'"
+				(click)="toggleMobileGroup(group.title)"
+			>
+				<div class="admin-mobile-menu__group-title-left">
+					<i [class]="group.icon" class="admin-mobile-menu__item-icon" aria-hidden="true"></i>
+					{{ group.title }}
+				</div>
+				<i class="pi pi-chevron-down admin-mobile-menu__group-chevron" aria-hidden="true"></i>
+			</button>
+
+			<div
+				class="admin-mobile-menu__submenu"
+				[class.admin-mobile-menu__submenu--open]="openMobileGroup() === group.title"
+			>
+				@for (item of group.items; track item.path) {
+					<a
+						class="admin-mobile-menu__sublink"
+						[class.admin-mobile-menu__sublink--active]="isItemActive(item)"
+						[routerLink]="item.path"
+						(click)="closeMobileMenu()"
+					>
+						{{ item.label }}
+					</a>
+				}
+			</div>
+		</div>
+	}
+
+	<a class="admin-mobile-menu__link" routerLink="/" (click)="closeMobileMenu()">
+		<i class="pi pi-external-link admin-mobile-menu__item-icon" aria-hidden="true"></i>
+		На сайт
+	</a>
+</div>

@@ -14,6 +14,11 @@ const OFFER_CALCULATED_FIELDS = gql`
 		multyQty
 		oem
 		weight
+		dimensions {
+			width
+			height
+			depth
+		}
 		basketItem {
 			id
 			quantity

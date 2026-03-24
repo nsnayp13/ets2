@@ -24,6 +24,11 @@ export const GET_BASKET = gql`
 				multyQty
 				oem
 				weight
+				dimensions {
+					width
+					height
+					depth
+				}
 			}
 		}
 	}
@@ -67,6 +72,11 @@ export const GET_PRODUCT_OFFER = gql`
 				multyQty
 				oem
 				weight
+				dimensions {
+					width
+					height
+					depth
+				}
 				pricelist {
 					id
 					isEts
@@ -202,6 +212,11 @@ export const GET_OFFERS = gql`
 			multyQty
 			oem
 			weight
+			dimensions {
+				width
+				height
+				depth
+			}
 			hitId
 			pricelist {
 				id

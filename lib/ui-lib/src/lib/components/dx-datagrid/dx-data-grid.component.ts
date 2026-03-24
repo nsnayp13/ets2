@@ -5,6 +5,7 @@ import {
 	Output,
 	ChangeDetectionStrategy,
 	OnInit,
+	OnDestroy,
 	inject,
 } from '@angular/core';
 import { LazyLoadingScriptService } from '@shared/services/lazy-loading-scripts.service';
@@ -45,8 +46,10 @@ const DEFAULT_DX_SETTINGS = {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 /** Это чистая обертка для devextereme для lazyLoad скриптов с предустановленными настройками.*/
-export class DxDataGridComponent implements OnInit {
+export class DxDataGridComponent implements OnInit, OnDestroy {
 	private lazyLoadScriptService = inject(LazyLoadingScriptService);
+	private static scriptsInitStarted = false;
+	private applyDefaultOptionsTimerId: ReturnType<typeof setTimeout> | null = null;
 
 	/**
 	 * Событие инициализации экземпляра DataGrid
@@ -56,6 +59,11 @@ export class DxDataGridComponent implements OnInit {
 	@Output() dgInstance = new EventEmitter<CustomEvent>();
 
 	ngOnInit(): void {
+		if (DxDataGridComponent.scriptsInitStarted) {
+			return;
+		}
+		DxDataGridComponent.scriptsInitStarted = true;
+
 		// Загружаем скрипты DevExtreme
 		this.lazyLoadScriptService
 			.loadScript('./assets/web-components/dev-extreme/browser/main.js')
@@ -65,17 +73,34 @@ export class DxDataGridComponent implements OnInit {
 			.subscribe();
 	}
 
+	ngOnDestroy(): void {
+		if (this.applyDefaultOptionsTimerId !== null) {
+			clearTimeout(this.applyDefaultOptionsTimerId);
+			this.applyDefaultOptionsTimerId = null;
+		}
+	}
+
 	/**
 	 * Обработчик события dgInstance от web component
 	 * Применяет дефолтные настройки и пробрасывает событие наружу
 	 */
 	onDgInstance(event: Event): void {
-		const customEvent = event as CustomEvent;
+		if (this.applyDefaultOptionsTimerId !== null) {
+			clearTimeout(this.applyDefaultOptionsTimerId);
+			this.applyDefaultOptionsTimerId = null;
+		}
 
-		// Применяем дефолтные настройки к экземпляру DataGrid
-		setTimeout(() => {
-			if (customEvent.detail?.component) {
-				customEvent.detail.component.option(DEFAULT_DX_SETTINGS);
+		const customEvent = event as CustomEvent;
+		const component = customEvent.detail?.component;
+
+		// Применяем дефолтные настройки к экземпляру DataGrid (SPA: не оставлять таймер после destroy)
+		this.applyDefaultOptionsTimerId = setTimeout(() => {
+			this.applyDefaultOptionsTimerId = null;
+			if (!component) return;
+			try {
+				component.option(DEFAULT_DX_SETTINGS);
+			} catch {
+				// виджет уже размонтирован
 			}
 		}, 0);
 

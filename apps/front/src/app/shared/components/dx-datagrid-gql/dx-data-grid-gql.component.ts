@@ -52,6 +52,7 @@ export class DxDataGridGqlComponent implements OnInit, OnDestroy, OnChanges {
 	/** Прокидываем все Inputs из ets-dx-data-grid-extended */
 	@Input() showCalendar = false;
 	@Input() showStateManager = true;
+	@Input() size: 'sm' | 'lg' = 'sm';
 	@Input() tableName?: string;
 	@Input() keyExpr = 'id';
 	@Input() loading = false;

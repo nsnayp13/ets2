@@ -1,0 +1,81 @@
+.api-doc-page {
+	background: #fff;
+}
+
+.api-doc-inner {
+	padding: 16px 32px;
+}
+
+table.table td {
+	border: 1px solid #999;
+	padding: 8px 16px;
+	text-align: left;
+	background: #fff;
+}
+
+table.table th {
+	border: 1px solid #999;
+	padding: 8px 16px;
+	text-align: left;
+}
+
+h3.method {
+	color: #337ab7;
+	font-weight: bold;
+	margin-top: 48px;
+}
+
+.keys-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	background: #eee;
+	padding: 16px;
+	border-radius: 2px;
+}
+
+.keys-col {
+	flex: 1 1 240px;
+	min-width: 200px;
+}
+
+.keys-col label {
+	display: block;
+	font-size: 13px;
+	margin-bottom: 4px;
+}
+
+.form-control {
+	display: block;
+	width: 100%;
+	padding: 8px 10px;
+	border: 1px solid #ccc;
+	border-radius: 2px;
+	font-size: 14px;
+	box-sizing: border-box;
+}
+
+.form-control:disabled {
+	background: #f9f9f9;
+	color: #555;
+}
+
+.ebtn {
+	margin-top: 8px;
+	padding: 10px 18px;
+	border-radius: 20px;
+	border: none;
+	cursor: pointer;
+	font-size: 14px;
+}
+
+.ebtn.round.shadow.purple {
+	background: #7b5cbf;
+	color: #fff;
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.ebtn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}

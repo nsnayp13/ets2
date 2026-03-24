@@ -1,7 +1,8 @@
-import { Entity, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
+import { Collection, Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@mikro-orm/core';
 
 import { ProductEntity } from './product.entity';
 import { Product1cRepository } from './product-1c.repository';
+import { ProductBarcodeEntity } from './product-barcode.entity';
 
 @Entity({ schema: 'public', tableName: 'product_1c', repository: () => Product1cRepository })
 export class Product1cEntity {
@@ -31,6 +32,9 @@ export class Product1cEntity {
 
 	@Property({ nullable: true, fieldName: 'full_name_1c' })
 	fullName1c?: string;
+
+	@OneToMany(() => ProductBarcodeEntity, barcode => barcode.product1c)
+	barcodes = new Collection<ProductBarcodeEntity>(this);
 
 	// @Property({ columnType: 'bytea', nullable: false, fieldName: 'idref_1c_binary' })
 	// idref1cBinary!: Buffer;

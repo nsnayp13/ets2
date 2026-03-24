@@ -48,6 +48,7 @@ export function mapOfferCalculatedToOutput(offer: OfferCalculatedInterface): Off
 		loyaltyScope: offer.loyaltyScope,
 		multyQty: offer.multyQty,
 		weight: offer.weight,
+		dimensions: offer.dimensions ?? null,
 		oem: offer.oem,
 		hitId: offer.hitId,
 		basketItem: offer.basketItem ? mapItemToItemModel(offer.basketItem) : undefined,

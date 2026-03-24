@@ -16,9 +16,18 @@ export class ProductParamEntity {
 	@Property({ length: 255, nullable: false })
 	name: string;
 
-	@Property({ length: 255, nullable: true })
-	value?: string;
+	@Property({ columnType: 'text', nullable: false })
+	value!: string;
 
 	@Property({ fieldName: 'product_param_type_id', nullable: true })
 	typeId?: number;
+
+	@Property({ fieldName: 'information_source_id', type: 'smallint', nullable: true })
+	informationSourceId?: number;
+
+	@Property({ fieldName: 'date_change', columnType: 'timestamp', defaultRaw: 'now()' })
+	dateChange!: Date;
+
+	@Property({ fieldName: 'dm', columnType: 'timestamp(0)', nullable: true })
+	dm?: Date;
 }

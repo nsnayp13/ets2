@@ -1,5 +1,12 @@
 <div class="h-full w-full flex flex-col">
-	<div class="h-full w-full">
-		<ui-dx-data-grid (dgInstance)="dgInstance($event)"></ui-dx-data-grid>
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			[size]="'lg'"
+			[showCalendar]="false"
+			[showStateManager]="false"
+			[loading]="(loading$ | async) ?? false"
+			[refreshButtonConfig]="refreshButtonConfig"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
 	</div>
 </div>

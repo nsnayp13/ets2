@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthStore } from '../../stores';
+import { AdminMobileMenuComponent } from './admin-mobile-menu/admin-mobile-menu.component';
 
 export interface NavItem {
 	label: string;
@@ -154,7 +155,7 @@ const NAV_GROUPS: NavGroup[] = [
 @Component({
 	selector: 'ets-admin-nav',
 	standalone: true,
-	imports: [RouterLink, RouterLinkActive],
+	imports: [RouterLink, RouterLinkActive, AdminMobileMenuComponent],
 	templateUrl: './admin-nav.component.html',
 	styleUrl: './admin-nav.component.css',
 })

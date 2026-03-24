@@ -128,6 +128,13 @@ export const layoutRoutes: Routes = [
 							),
 					},
 					{
+						path: 'api',
+						loadComponent: () =>
+							import('./site-layout/pages/api-doc-page/api-doc-page.component').then(
+								m => m.ApiDocPageComponent,
+							),
+					},
+					{
 						path: 'refunds/:key',
 						loadComponent: () =>
 							import(
@@ -225,6 +232,24 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'clients/:id',
+				canActivate: [componentRightGuard('clients')],
+				loadComponent: () =>
+					import('../pages/admin/client-form-page/client-form-page.component').then(
+						m => m.ClientFormPageComponent,
+					),
+			},
+			{
+				path: 'client/new',
+				data: { hideAdminNav: true },
+				canActivate: [componentRightGuard('clients')],
+				loadComponent: () =>
+					import('../pages/admin/client-create-page/client-create-page.component').then(
+						m => m.ClientCreatePageComponent,
+					),
+			},
+			{
+				path: 'client/:id',
+				data: { hideAdminNav: true },
 				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import('../pages/admin/client-form-page/client-form-page.component').then(

@@ -1,3 +1,4 @@
+import type { ProductDimensions } from '@ets/service';
 import { ItemModel } from '../basket/model/item.model';
 
 export type OfferCalculatedType = {
@@ -32,6 +33,7 @@ export type OfferCalculatedType = {
 	};
 	multyQty?: number;
 	weight?: string;
+	dimensions?: ProductDimensions | null;
 	oem?: string;
 	hitId?: number;
 };

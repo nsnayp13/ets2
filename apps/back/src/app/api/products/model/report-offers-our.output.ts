@@ -1,5 +1,16 @@
 import { ApiProperty } from '@nestjs/swagger';
 
+class DimensionsOutput {
+	@ApiProperty({ nullable: true })
+	width?: number | null;
+
+	@ApiProperty({ nullable: true })
+	height?: number | null;
+
+	@ApiProperty({ nullable: true })
+	depth?: number | null;
+}
+
 /**
  * Output-модель отчёта "Наличие" (offer_stock_mv / offer_stock_mv_3).
  * Entity не используется — данные из материализованного представления.
@@ -22,6 +33,21 @@ export class ReportOffersOurOutput {
 
 	@ApiProperty({ description: 'Наименование' })
 	name: string;
+
+	@ApiProperty({ description: 'Вес товара', nullable: true })
+	weight: string | null;
+
+	@ApiProperty({ description: 'Габариты товара (jsonb)', nullable: true, type: DimensionsOutput })
+	dimensions: DimensionsOutput | null;
+
+	@ApiProperty({ description: 'Ширина товара', nullable: true })
+	width: number | null;
+
+	@ApiProperty({ description: 'Высота товара', nullable: true })
+	height: number | null;
+
+	@ApiProperty({ description: 'Глубина товара', nullable: true })
+	depth: number | null;
 
 	@ApiProperty({ description: 'Наименьшая цена из складов' })
 	price: number;

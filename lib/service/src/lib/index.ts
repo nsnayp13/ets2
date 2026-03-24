@@ -223,7 +223,10 @@ export * from './order/basket.interface';
 // Product module
 export * from './product/product.entity';
 export * from './product/product-1c.entity';
+export * from './product/product-barcode.entity';
 export * from './product/product-param.entity';
+export * from './product/product-param-type.entity';
+export * from './product/information-source.entity';
 export * from './product/image/product-image.entity';
 // export * from './product/product.resolver';
 export * from './product/product.service';

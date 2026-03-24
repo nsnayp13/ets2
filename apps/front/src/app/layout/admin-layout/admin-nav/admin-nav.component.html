@@ -1,40 +1,46 @@
 <nav class="admin-nav">
-	@for (item of topLevelItems(); track item.path) {
-		<a
-			class="admin-nav__link"
-			[routerLink]="item.path"
-			routerLinkActive="admin-nav__link--active"
-			[routerLinkActiveOptions]="{ exact: item.path === '/layout/admin' }"
-		>
-			@if (item.icon) {
-				<i [class]="item.icon" class="admin-nav__link-icon" aria-hidden="true"></i>
-			}
-			{{ item.label }}
-		</a>
-	}
-	@for (group of navGroups(); track group.title) {
-		<div class="admin-nav__group">
-			<button type="button" class="admin-nav__group-title" [class.admin-nav__group-title--active]="isGroupActive(group)" [attr.aria-expanded]="openGroup() === group.title ? 'true' : 'false'" (click)="toggleGroup(group.title)">
-				<i [class]="group.icon" class="admin-nav__group-icon" aria-hidden="true"></i>
-				{{ group.title }}
-				<i class="pi pi-chevron-down admin-nav__group-chevron" aria-hidden="true"></i>
-			</button>
-			<div class="admin-nav__dropdown" [class.admin-nav__dropdown--open]="openGroup() === group.title">
-				@for (item of group.items; track item.path) {
-					<a
-						class="admin-nav__dropdown-link"
-						[routerLink]="item.path"
-						routerLinkActive="admin-nav__dropdown-link--active"
-						[routerLinkActiveOptions]="{ exact: item.path === '/layout/admin' }"
-						(click)="closeGroup()"
-					>{{ item.label }}</a>
+	<div class="admin-nav__desktop">
+		@for (item of topLevelItems(); track item.path) {
+			<a
+				class="admin-nav__link"
+				[routerLink]="item.path"
+				routerLinkActive="admin-nav__link--active"
+				[routerLinkActiveOptions]="{ exact: item.path === '/layout/admin' }"
+			>
+				@if (item.icon) {
+					<i [class]="item.icon" class="admin-nav__link-icon" aria-hidden="true"></i>
 				}
+				{{ item.label }}
+			</a>
+		}
+		@for (group of navGroups(); track group.title) {
+			<div class="admin-nav__group">
+				<button type="button" class="admin-nav__group-title" [class.admin-nav__group-title--active]="isGroupActive(group)" [attr.aria-expanded]="openGroup() === group.title ? 'true' : 'false'" (click)="toggleGroup(group.title)">
+					<i [class]="group.icon" class="admin-nav__group-icon" aria-hidden="true"></i>
+					{{ group.title }}
+					<i class="pi pi-chevron-down admin-nav__group-chevron" aria-hidden="true"></i>
+				</button>
+				<div class="admin-nav__dropdown" [class.admin-nav__dropdown--open]="openGroup() === group.title">
+					@for (item of group.items; track item.path) {
+						<a
+							class="admin-nav__dropdown-link"
+							[routerLink]="item.path"
+							routerLinkActive="admin-nav__dropdown-link--active"
+							[routerLinkActiveOptions]="{ exact: item.path === '/layout/admin' }"
+							(click)="closeGroup()"
+						>{{ item.label }}</a>
+					}
+				</div>
 			</div>
-		</div>
-	}
-	<span class="admin-nav__spacer"></span>
-	<a class="admin-nav__link" routerLink="/">
-		<i class="pi pi-external-link admin-nav__link-icon" aria-hidden="true"></i>
-		На сайт
-	</a>
+		}
+		<span class="admin-nav__spacer"></span>
+		<a class="admin-nav__link" routerLink="/">
+			<i class="pi pi-external-link admin-nav__link-icon" aria-hidden="true"></i>
+			На сайт
+		</a>
+	</div>
+
+	<div class="admin-nav__mobile">
+		<ets-admin-mobile-menu [topLevelItems]="topLevelItems()" [navGroups]="navGroups()" [currentUrl]="currentUrl()"></ets-admin-mobile-menu>
+	</div>
 </nav>

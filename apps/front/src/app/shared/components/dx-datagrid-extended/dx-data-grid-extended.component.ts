@@ -11,6 +11,7 @@ import {
 	signal,
 	inject,
 	OnInit,
+	OnDestroy,
 	effect,
 } from '@angular/core';
 import { DxDataGridComponent } from '@ui/components/dx-datagrid';
@@ -51,13 +52,25 @@ type Any = any;
 	},
 })
 /** Это чистая обертка расширенная, с календарем, сохраненными настройкми. Таблица из админки в общем. Если нужна просто таблица то это ui-dx-data-grid*/
-export class DxDataGridExtendedComponent implements OnInit {
+export class DxDataGridExtendedComponent implements OnInit, OnDestroy {
 	dxId: string = this.generateUniqueId();
 
 	private stateService = inject(TableStateService);
 	private dxInstance: Any = null;
+	/** Пара begin/end custom loading на текущем dxInstance — без лишнего end до первого begin */
+	private dxCustomLoadingActive = false;
+	/**
+	 * true, если в шаблоне есть [loading] — тогда оверлей + begin/end в DX.
+	 * Signal — для шаблона (OnPush) и единой проверки.
+	 */
+	readonly loadingFromParent = signal(false);
 	private customTemplateViewRef: Any = null;
 	private injector = inject(Injector);
+	/** Отмена отложенной настройки тулбара при повторном dgInstance */
+	private toolbarSetupTimerId: ReturnType<typeof setTimeout> | null = null;
+	/** Повторная вставка кнопок в тулбар без option(onContentReady) — у WC ломается _contentReadyAction при repaint/option({...}) */
+	private toolbarDomObserver: MutationObserver | null = null;
+	private toolbarDomObserverDebounceId: ReturnType<typeof setTimeout> | null = null;
 
 	constructor() {
 		// Эмитим событие при изменении selectedDates
@@ -89,14 +102,25 @@ export class DxDataGridExtendedComponent implements OnInit {
 		this.selectPeriod(this.period ?? Period.TODAY);
 	}
 
+	ngOnDestroy(): void {
+		if (this.toolbarSetupTimerId !== null) {
+			clearTimeout(this.toolbarSetupTimerId);
+			this.toolbarSetupTimerId = null;
+		}
+		this.teardownToolbarDomObserver();
+	}
+
 	// === INPUTS ===
 	@Input() showCalendar = false; // показывать календарь/период
 	@Input() showStateManager = true; // показывать управление стейтами
+	@Input() size: 'sm' | 'lg' = 'sm'; // размер таблицы: sm = компактная, lg = обычная
 	@Input() tableName?: string; // ключ таблицы для сохранения стейтов
 	@Input() keyExpr = 'id'; // ключевое поле для таблицы
 	@Input() set loading(value: boolean) {
+		this.loadingFromParent.set(true);
 		this.isLoading.set(value);
 		this.updateDxLoading(value);
+		this.scheduleDxLoadingSync();
 	}
 
 	/**
@@ -143,6 +167,10 @@ export class DxDataGridExtendedComponent implements OnInit {
 	@Output() stateChange = new EventEmitter<TableState | null>(); // изменение стейта
 
 	// === LOADING STATE ===
+	/**
+	 * По умолчанию true: блокируем тулбар до появления грида.
+	 * Оверлей — только при явном [loading], см. loadingFromParent.
+	 */
 	isLoading = signal<boolean>(true);
 
 	// === PERIOD STATE ===
@@ -330,7 +358,12 @@ export class DxDataGridExtendedComponent implements OnInit {
 
 	onDgInstance(event: Any): void {
 		const customEvent = event as CustomEvent;
-		this.dxInstance = customEvent.detail.component; // Сохраняем instance
+		const nextInstance = customEvent.detail?.component ?? null;
+		if (nextInstance !== this.dxInstance) {
+			this.dxCustomLoadingActive = false;
+			this.teardownToolbarDomObserver();
+		}
+		this.dxInstance = nextInstance;
 
 		// Настраиваем обработчик клика на строку для выбора только одной строки
 		if (this.dxInstance) {
@@ -345,28 +378,125 @@ export class DxDataGridExtendedComponent implements OnInit {
 			this.dxInstance.option('selection', { mode: 'multiple' });
 		}
 
+		if (this.loadingFromParent()) {
+			// Сразу + отложенно: ui-dx-data-grid кладёт option(DEFAULT) в setTimeout(0) и может сбросить custom loading
+			this.updateDxLoading(this.isLoading());
+			this.scheduleDxLoadingSync();
+		} else {
+			// Без [loading] не трогаем DX overlay; снимаем блок с кнопок после инициализации грида
+			this.isLoading.set(false);
+		}
+
 		this.dgInstance.emit(customEvent);
 
+		if (this.toolbarSetupTimerId !== null) {
+			clearTimeout(this.toolbarSetupTimerId);
+			this.toolbarSetupTimerId = null;
+		}
+
+		const instanceAtSchedule = this.dxInstance;
 		// Инъекция после того как родитель успел вызвать dx.option() (setTimeout(0))
-		setTimeout(() => {
+		this.toolbarSetupTimerId = setTimeout(() => {
+			this.toolbarSetupTimerId = null;
+			if (!this.dxInstance || this.dxInstance !== instanceAtSchedule) {
+				return;
+			}
+
 			this.injectCustomToolbar();
-			// При каждом contentReady (в т.ч. после обновления dataSource) снова вставляем кнопки — иначе веб-компонент перерисовывает тулбар и они пропадают
-			const prevContentReady = this.dxInstance?.option?.('onContentReady');
-			this.dxInstance?.option?.('onContentReady', (e: Any) => {
-				prevContentReady?.(e);
-				setTimeout(() => this.injectCustomToolbar(), 0);
-			});
+			this.setupToolbarDomObserver(instanceAtSchedule);
 		}, 300);
 	}
 
-	/** Вставка кастомного тулбара (Создать, Обновить, Настройки) в .dx-toolbar-after. Вызывается при инициализации и по contentReady. */
+	private teardownToolbarDomObserver(): void {
+		if (this.toolbarDomObserverDebounceId !== null) {
+			clearTimeout(this.toolbarDomObserverDebounceId);
+			this.toolbarDomObserverDebounceId = null;
+		}
+		if (this.toolbarDomObserver) {
+			this.toolbarDomObserver.disconnect();
+			this.toolbarDomObserver = null;
+		}
+	}
+
+	/** Мутации только в области строк (virtual scroll) — не трогаем тулбар, пропускаем */
+	private isMutationOnlyInRowsView(mutations: MutationRecord[]): boolean {
+		return (
+			mutations.length > 0 &&
+			mutations.every(m => {
+				const t = m.target;
+				const el =
+					t.nodeType === Node.ELEMENT_NODE
+						? (t as Element)
+						: t.parentElement;
+				return el ? !!el.closest('.dx-datagrid-rowsview') : false;
+			})
+		);
+	}
+
+	private setupToolbarDomObserver(instanceAtSchedule: Any): void {
+		this.teardownToolbarDomObserver();
+		const root = document.getElementById(this.dxId);
+		if (!root) return;
+
+		this.toolbarDomObserver = new MutationObserver(mutations => {
+			if (this.dxInstance !== instanceAtSchedule) return;
+			if (this.isMutationOnlyInRowsView(mutations)) return;
+			if (this.toolbarDomObserverDebounceId !== null) {
+				clearTimeout(this.toolbarDomObserverDebounceId);
+			}
+			this.toolbarDomObserverDebounceId = setTimeout(() => {
+				this.toolbarDomObserverDebounceId = null;
+				if (this.dxInstance !== instanceAtSchedule) return;
+				const el = document.getElementById(this.dxId);
+				const after = el?.querySelector('.dx-toolbar-after');
+				// Уже вставлено — не пересоздаём (иначе кнопки ререндерятся и клик не доходит)
+				if (after?.querySelector('.custom-toolbar-template')) return;
+				this.injectCustomToolbar();
+			}, 80);
+		});
+
+		this.toolbarDomObserver.observe(root, { childList: true, subtree: true });
+	}
+
+	/** Снова подписаться на DOM после своих правок, чтобы не зациклиться на собственных мутациях */
+	private reconnectToolbarObserverAfterInject(): void {
+		const obs = this.toolbarDomObserver;
+		if (!obs) return;
+		queueMicrotask(() => {
+			if (this.toolbarDomObserver !== obs || !this.dxInstance) return;
+			const root = document.getElementById(this.dxId);
+			if (!root) return;
+			try {
+				obs.observe(root, { childList: true, subtree: true });
+			} catch {
+				// уже observe
+			}
+		});
+	}
+
+	/** Вставка кастомного тулбара (Создать, Обновить, Настройки) в .dx-toolbar-after. Дубли по MutationObserver при перерисовке DX. */
 	private injectCustomToolbar(): void {
 		if (!this.dxInstance || !this.customTemplate) return;
+
+		if (this.toolbarDomObserverDebounceId !== null) {
+			clearTimeout(this.toolbarDomObserverDebounceId);
+			this.toolbarDomObserverDebounceId = null;
+		}
+		this.toolbarDomObserver?.disconnect();
+
 		const componentElement = document.getElementById(this.dxId);
 		const toolbarAfter = componentElement?.querySelector('.dx-toolbar-after');
-		if (!toolbarAfter) return;
+		if (!toolbarAfter) {
+			this.reconnectToolbarObserverAfterInject();
+			return;
+		}
 
 		const existingContainers = toolbarAfter.querySelectorAll('.custom-toolbar-template');
+		if (existingContainers.length === 1) {
+			this.reconnectToolbarObserverAfterInject();
+			return;
+		}
+
 		existingContainers.forEach(container => {
 			const viewRef = (container as Any)._viewRef;
 			if (viewRef) viewRef.destroy();
@@ -384,6 +514,8 @@ export class DxDataGridExtendedComponent implements OnInit {
 			if (node.nodeType === Node.ELEMENT_NODE) container.appendChild(node);
 		});
 		(container as Any)._viewRef = viewRef;
+
+		this.reconnectToolbarObserverAfterInject();
 	}
 
 	private createViewContainerForElement(element: HTMLElement): ViewContainerRef {
@@ -484,13 +616,30 @@ export class DxDataGridExtendedComponent implements OnInit {
 	/**
 	 * Обновить состояние loading в DevExtreme таблице
 	 */
+	/**
+	 * Повторно применить loading к DX после микрозадач / следующего кадра (после option() из ui-dx-data-grid).
+	 */
+	private scheduleDxLoadingSync(): void {
+		if (!this.loadingFromParent()) return;
+		const sync = (): void => {
+			if (!this.dxInstance) return;
+			this.updateDxLoading(this.isLoading());
+		};
+		queueMicrotask(sync);
+		setTimeout(sync, 0);
+		setTimeout(sync, 50);
+	}
+
 	private updateDxLoading(loading: boolean): void {
-		if (this.dxInstance) {
-			if (loading) {
+		if (!this.loadingFromParent() || !this.dxInstance) return;
+		if (loading) {
+			if (!this.dxCustomLoadingActive) {
 				this.dxInstance.beginCustomLoading();
-			} else {
-				this.dxInstance.endCustomLoading();
+				this.dxCustomLoadingActive = true;
 			}
+		} else if (this.dxCustomLoadingActive) {
+			this.dxInstance.endCustomLoading();
+			this.dxCustomLoadingActive = false;
 		}
 	}
 }

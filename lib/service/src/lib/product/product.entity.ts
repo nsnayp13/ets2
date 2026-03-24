@@ -26,6 +26,12 @@ import { Product1cEntity } from './product-1c.entity';
 import { ProductParamEntity } from './product-param.entity';
 import { ProductRepository } from './product.repository';
 
+export type ProductDimensions = {
+	width?: number | null;
+	height?: number | null;
+	depth?: number | null;
+};
+
 @Entity({ schema: 'prdt', tableName: 'product', repository: () => ProductRepository })
 export class ProductEntity {
 	@PrimaryKey({ columnType: 'bigint', type: 'int' })
@@ -88,6 +94,9 @@ export class ProductEntity {
 	@Index({ name: 'product_idx_weight' })
 	@Property({ columnType: 'numeric', nullable: true })
 	weight?: string;
+
+	@Property({ columnType: 'jsonb', nullable: true })
+	dimensions?: ProductDimensions | null;
 	//
 	// @Index({name: 'product_idx'})
 	// @Property({default: false})

@@ -16,6 +16,11 @@ export const GET_BASKET = gql`
 				multyQty
 				oem
 				weight
+				dimensions {
+					width
+					height
+					depth
+				}
 				basketItem {
 					id
 					quantity

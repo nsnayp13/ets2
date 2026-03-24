@@ -1,6 +1,18 @@
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, Float, ObjectType } from '@nestjs/graphql';
 import { OfferCalculatedType } from './offer-calculated.type';
 import { ItemModel } from '../basket/model/item.model';
+
+@ObjectType()
+export class OfferCalculatedDimensions {
+	@Field(() => Float, { nullable: true, description: 'Ширина, см' })
+	width?: number | null;
+
+	@Field(() => Float, { nullable: true, description: 'Высота, см' })
+	height?: number | null;
+
+	@Field(() => Float, { nullable: true, description: 'Глубина, см' })
+	depth?: number | null;
+}
 
 @ObjectType()
 export class OfferCalculatedDelivery {
@@ -125,6 +137,12 @@ export class OfferCalculated implements OfferCalculatedType {
 
 	@Field(() => String, { nullable: true, description: 'Вес товара (если указан)' })
 	weight?: string;
+
+	@Field(() => OfferCalculatedDimensions, {
+		nullable: true,
+		description: 'Габариты товара (из карточки продукта, product.dimensions)',
+	})
+	dimensions?: OfferCalculatedDimensions | null;
 
 	@Field(() => String, { nullable: true, description: 'OEM-номер товара (если указан)' })
 	oem?: string;

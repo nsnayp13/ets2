@@ -33,6 +33,11 @@ export const GET_OFFERS_CALCULATED = gql`
       multyQty
       oem
       weight
+      dimensions {
+        width
+        height
+        depth
+      }
       hitId
       pricelist {
         id

@@ -3,6 +3,7 @@ import { InjectRepository } from '@mikro-orm/nestjs';
 import { EntityRepository } from '@mikro-orm/postgresql';
 import { OfferCalculatedType } from './offer-calculated.type';
 import { OfferEntity } from './offer.entity';
+import type { ProductDimensions } from '../product/product.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BasketEntity } from '../order/basket.entity';
 import { ProductPriceRepository } from '../product/price/product-price.repository';
@@ -11,6 +12,17 @@ import { ItemService } from '../item/item.service';
 import { DiscountBrandRepository } from '../entity/discount-brand.repository';
 import { DepartmentService } from '../department/department.service';
 import { BasketItemActualityService } from '../order/basket-item-actuality.service';
+
+function normalizedProductDimensions(
+	d: ProductDimensions | null | undefined,
+): ProductDimensions | null {
+	if (d == null) return null;
+	const width = d.width ?? null;
+	const height = d.height ?? null;
+	const depth = d.depth ?? null;
+	if (width == null && height == null && depth == null) return null;
+	return { width, height, depth };
+}
 
 interface CalculatedOffersParams {
 	offers: OfferEntity[];
@@ -253,6 +265,7 @@ export class OfferCalculationService {
 							: undefined,
 					oem: o.product.oem,
 					weight: o.product.weight ?? o.weight,
+					dimensions: normalizedProductDimensions(o.product.dimensions),
 					hitId,
 				};
 			})

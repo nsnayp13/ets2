@@ -308,14 +308,16 @@ export interface ProductImageThumb {
 											</button>
 										}
 									}
-									@if (item.group.offers[0]?.weight) {
+									@let headOffer = item.group.offers[0];
+									@if (hasWeightBadge(headOffer?.weight) || hasDimensions(headOffer?.dimensions)) {
 										<button
 											pButton
 											type="button"
-											[pTooltip]="'Вес: ' + item.group.offers[0].weight"
+											[pTooltip]="formatWeightDimensionsTooltip(headOffer?.weight, headOffer?.dimensions)"
+											[escape]="false"
 											class="p-button-text p-button-secondary p-button-sm shrink-0 font-normal! text-sm"
 										>
-											{{ roundWeight(item.group.offers[0].weight) }}кг
+											{{ formatWeightDimensionsLabel(headOffer?.weight, headOffer?.dimensions) }}
 										</button>
 									}
 								</div>
@@ -637,6 +639,85 @@ export class OfferOffersPanelComponent {
 		if (weight == null || weight === '') return '';
 		const n = Number(weight);
 		return Number.isFinite(n) ? String(n) : weight;
+	}
+
+	hasWeightBadge(weight: string | null | undefined): boolean {
+		if (weight == null || weight === '') return false;
+		return String(weight).trim() !== '';
+	}
+
+	/** Одна строка: вес и Ш×В×Г (через ·), если есть оба. */
+	formatWeightDimensionsLabel(
+		weight: string | null | undefined,
+		dim: OfferCalculated['dimensions'],
+	): string {
+		const w = this.hasWeightBadge(weight) ? `${this.roundWeight(weight)} кг` : '';
+		const d = this.formatDimensionsLabel(dim);
+		if (w && d) return `${w} · ${d}`;
+		return w || d;
+	}
+
+	/** Подсказка: вес и многострочные габариты. */
+	formatWeightDimensionsTooltip(
+		weight: string | null | undefined,
+		dim: OfferCalculated['dimensions'],
+	): string {
+		const parts: string[] = [];
+		if (this.hasWeightBadge(weight)) {
+			parts.push(`Вес: ${String(weight)}`);
+		}
+		const dimHtml = this.formatDimensionsTooltip(dim);
+		if (dimHtml) parts.push(dimHtml);
+		if (parts.length === 0) return '';
+		return parts.join('<br />');
+	}
+
+	hasDimensions(dim: OfferCalculated['dimensions']): boolean {
+		if (!dim) return false;
+		return [dim.width, dim.height, dim.depth].some(
+			v => v != null && Number.isFinite(Number(v)),
+		);
+	}
+
+	/** Округление габарита в см в большую сторону до целого (для отображения). */
+	private dimensionCmCeiled(v: number | null | undefined): number | null {
+		if (v == null || !Number.isFinite(Number(v))) return null;
+		return Math.ceil(Number(v));
+	}
+
+	formatDimensionsLabel(dim: OfferCalculated['dimensions']): string {
+		if (!dim) return '';
+		const parts = [
+			this.dimensionCmCeiled(dim.width),
+			this.dimensionCmCeiled(dim.height),
+			this.dimensionCmCeiled(dim.depth),
+		].filter((n): n is number => n != null);
+		return parts.length ? `${parts.map(String).join('×')} см` : '';
+	}
+
+	/** Значение габарита для подсказки — как пришло с бэка, без округления вверх. */
+	private dimensionCmRawLabel(v: number | null | undefined): string | null {
+		if (v == null || !Number.isFinite(Number(v))) return null;
+		const n = Number(v);
+		return n.toLocaleString('ru-RU', {
+			useGrouping: false,
+			minimumFractionDigits: 0,
+			maximumFractionDigits: 20,
+		});
+	}
+
+	/** HTML для pTooltip при [escape]="false"; только числа и фиксированный текст. */
+	formatDimensionsTooltip(dim: OfferCalculated['dimensions']): string {
+		if (!dim) return '';
+		const lines: string[] = ['Габариты:'];
+		const w = this.dimensionCmRawLabel(dim.width);
+		const h = this.dimensionCmRawLabel(dim.height);
+		const d = this.dimensionCmRawLabel(dim.depth);
+		if (w != null) lines.push(`ширина ${w} см`);
+		if (h != null) lines.push(`высота ${h} см`);
+		if (d != null) lines.push(`глубина ${d} см`);
+		if (lines.length <= 1) return '';
+		return lines.join('<br />');
 	}
 
 	/** Изображения для группы: только с совпадающим productId. */

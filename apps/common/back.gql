@@ -1911,6 +1911,9 @@ type OfferCalculated {
   """Информация о сроках и стоимости доставки"""
   delivery: OfferCalculatedDelivery!
 
+  """Габариты товара (из карточки продукта, product.dimensions)"""
+  dimensions: OfferCalculatedDimensions
+
   """Идентификатор пробоя если есть"""
   hitId: Float
 
@@ -1963,6 +1966,17 @@ type OfferCalculatedDelivery {
 
   """Срок доставки в днях (от склада до клиента)"""
   srok: Float!
+}
+
+type OfferCalculatedDimensions {
+  """Глубина, см"""
+  depth: Float
+
+  """Высота, см"""
+  height: Float
+
+  """Ширина, см"""
+  width: Float
 }
 
 type OfferCalculatedPricelist {

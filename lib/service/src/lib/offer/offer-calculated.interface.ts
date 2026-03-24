@@ -1,4 +1,5 @@
 import { ItemInterface } from '../order/basket.interface';
+import type { ProductDimensions } from '../product/product.entity';
 
 export interface OfferCalculatedInterface {
 	id: number;
@@ -32,6 +33,8 @@ export interface OfferCalculatedInterface {
 	};
 	multyQty?: number;
 	weight?: string;
+	/** Габариты с карточки товара (product.dimensions) */
+	dimensions?: ProductDimensions | null;
 	oem?: string;
 	hitId?: number;
 }

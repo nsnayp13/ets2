@@ -1,3 +1,5 @@
+import type { ProductDimensions } from '../product/product.entity';
+
 export type OfferCalculatedType = {
 	id: number;
 	productId: number;
@@ -28,6 +30,7 @@ export type OfferCalculatedType = {
 	};
 	multyQty?: number;
 	weight?: string;
+	dimensions?: ProductDimensions | null;
 	oem?: string;
 	hitId?: number;
 };

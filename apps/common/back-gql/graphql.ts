@@ -2313,6 +2313,8 @@ export type OfferCalculated = {
   crossGroupId?: Maybe<Scalars['Float']['output']>;
   /** Информация о сроках и стоимости доставки */
   delivery: OfferCalculatedDelivery;
+  /** Габариты товара (из карточки продукта, product.dimensions) */
+  dimensions?: Maybe<OfferCalculatedDimensions>;
   /** Идентификатор пробоя если есть */
   hitId?: Maybe<Scalars['Float']['output']>;
   /** Идентификатор оффера (предложения) */
@@ -2350,6 +2352,16 @@ export type OfferCalculatedDelivery = {
   aviaSrok?: Maybe<Scalars['Float']['output']>;
   /** Срок доставки в днях (от склада до клиента) */
   srok: Scalars['Float']['output'];
+};
+
+export type OfferCalculatedDimensions = {
+  __typename?: 'OfferCalculatedDimensions';
+  /** Глубина, см */
+  depth?: Maybe<Scalars['Float']['output']>;
+  /** Высота, см */
+  height?: Maybe<Scalars['Float']['output']>;
+  /** Ширина, см */
+  width?: Maybe<Scalars['Float']['output']>;
 };
 
 export type OfferCalculatedPricelist = {

@@ -1,12 +1,20 @@
 /* Цвета с главной (main): чёрный фон, красные кнопки #e30613 / hover #c80511 */
 .admin-nav {
+	display: block;
+	padding: 8px 16px;
+	background: #0f0f0f;
+	border-bottom: 1px solid #22262d;
+}
+
+.admin-nav__desktop {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px;
-	padding: 8px 16px;
-	background: #0f0f0f;
-	border-bottom: 1px solid #22262d;
+}
+
+.admin-nav__mobile {
+	display: none;
 }
 
 .admin-nav__spacer {
@@ -160,4 +168,18 @@
 .admin-nav__dropdown-link--active:hover {
 	background: #c80511;
 	color: #fff;
+}
+
+@media (max-width: 767px) {
+	.admin-nav {
+		padding: 8px;
+	}
+
+	.admin-nav__desktop {
+		display: none;
+	}
+
+	.admin-nav__mobile {
+		display: block;
+	}
 }

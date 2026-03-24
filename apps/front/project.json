@@ -16,7 +16,6 @@
 				"tsConfig": "apps/front/tsconfig.app.json",
 				"inlineStyleLanguage": "css",
 				"assets": [
-					"apps/front/src/favicon.ico",
 					"apps/front/src/assets",
 					"apps/front/src/manifest.webmanifest"
 				],
@@ -72,7 +71,6 @@
 			},
 				"development": {
 					"assets": [
-						"apps/front/src/favicon.ico",
 						"apps/front/src/assets",
 						"apps/front/src/manifest.webmanifest",
 						{

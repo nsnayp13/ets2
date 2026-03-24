@@ -1,0 +1,290 @@
+<div class="api-doc-page">
+	<div class="api-doc-inner">
+		<h1>API ETSGROUP v1.3</h1>
+		<p>11.01.2021</p>
+
+		<section>
+			<br />
+			<h1>FAQ</h1>
+			<p>
+				Прежде чем запрашивать доступ, прочитайте самые популярные вопросы и ответы на них.
+			</p>
+
+			<p style="font-size: 16px; font-style: italic; margin-top: 16px">Что такое API?</p>
+			<p>
+				Для ответа на этот вопрос почитайте статью
+				<a href="https://ru.wikipedia.org/wiki/API" target="_blank" rel="noopener noreferrer"
+					>https://ru.wikipedia.org/wiki/API</a
+				>
+			</p>
+
+			<p style="font-size: 16px; font-style: italic; margin-top: 16px">Как нам узнать про API etsgroup.ru?</p>
+			<p>
+				Информация по API находится по ссылке
+				<a href="https://etsgroup.ru/api" target="_blank" rel="noopener noreferrer">https://etsgroup.ru/api</a>
+				Доступ к информации возможен только учётным записям зарегистрированным в нашей системе. В этом разделе вы
+				сможете узнать о возможностях которые мы предоставляем, методах и ответах, а так же сгенирировать ключи
+				для доступа к API. Сам доступ будет работать только после получения одобрения.
+			</p>
+
+			<p style="font-size: 16px; font-style: italic; margin-top: 16px">Как получить доступ к API?</p>
+			<p>
+				Поскольку эта опция ресурсоёмка и требует от нас инвестиций в аппаратные и программные технологии, мы
+				предоставляем её только тем клиентам, которые показывают значимый товарооборот в работе с нами. Для
+				того, чтобы работать с нашм API, вам необходимо обратиться к вашему менеджеру, который исходя из
+				текущей или перспективной динамики продаж будет рекомендовать подключение к API.
+			</p>
+		</section>
+
+		<br />
+		<h1>Работа с API</h1>
+		<section>
+			<h3>Ключи доступа</h3>
+
+			<p class="text-sm text-gray-600 mb-2 max-w-3xl">
+				Пока методы выдачи ключей на новом сервере не подключены: введите ключи вручную ниже — они используются
+				только в браузере для расчёта подписи в примерах и никуда не отправляются.
+			</p>
+
+			<div class="keys-row">
+				<div class="keys-col">
+					<label for="api-access-token">Access token</label>
+					<input
+						id="api-access-token"
+						class="form-control"
+						type="text"
+						placeholder="accessToken"
+						[(ngModel)]="accessToken"
+						autocomplete="off"
+					/>
+				</div>
+				<div class="keys-col">
+					<label for="api-secret-key">Secret key / никогда не храните его в открытом виде</label>
+					<input
+						id="api-secret-key"
+						class="form-control"
+						type="text"
+						placeholder="secretKey"
+						[(ngModel)]="secretKey"
+						autocomplete="off"
+					/>
+				</div>
+			</div>
+			<br />
+			<button
+				type="button"
+				class="ebtn round shadow purple"
+				disabled
+				title="Будет доступно после подключения методов getApiTokens / createApiTokens на сервере"
+			>
+				Сгенерировать новые ключи
+			</button>
+		</section>
+
+		<section>
+			<h3>Формирование подписи / signature</h3>
+			<p>
+				Все запросы выполняются POST c заголовками 'Content-Type': 'application/json' через https . Все сообщения
+				необходимо подписывать. Подпись формируется хешированием передаваемых значений. Во всех сообщениях должны
+				передаваться параметры: accessToken(string), signature(string, см ниже), params(объект параметров или
+				null), api_version = '1.3'.
+			</p>
+
+			<pre>const signature = md5(JSON.stringify(params)+accessToken+secretKey);</pre>
+		</section>
+
+		<br />
+		<h1>Методы</h1>
+
+		<section>
+			<h3 class="method">extGetTokens (deprecated 19.10.22)</h3>
+
+			<h3 class="method">extFindByNumber</h3>
+
+			<a href="https://siteapi.etsgroup.ru/offers/extFindByNumber" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/offers/extFindByNumber</a
+			>
+			<p>Ищет артикул в базе и возвращает массив найденных производителей по этому артикулу.</p>
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>query</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+			</table>
+
+			<ets-api-doc-example
+				url="offers/extFindByNumber"
+				apiVersion="1.3"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtFindByNumber"
+			/>
+
+			<h3 class="method">extGetOffers</h3>
+
+			<a href="https://siteapi.etsgroup.ru/offers/extGetOffers" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/offers/extGetOffers</a
+			>
+			<p>
+				Получает список предложений по одному из key, вернувшихся в запросе extFindByNumber. (пример key 1777).
+				Ключ не может быть использован дважды а также срок его жизни 30 минут.
+			</p>
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>key</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+			</table>
+
+			<ets-api-doc-example
+				url="offers/extGetOffers"
+				apiVersion="1.3"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtGetOffers"
+			/>
+
+			<h3 class="method">extAddToBasket</h3>
+			<a href="https://siteapi.etsgroup.ru/basket/extAddToBasket" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extAddToBasket</a
+			>
+			<p>
+				Добавление в корзину позиции. Возвращает basketItemKey(string) добавленной записи
+			</p>
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>offerKey</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+				<tr>
+					<td>qty</td>
+					<td>int</td>
+					<td>да</td>
+				</tr>
+			</table>
+
+			<ets-api-doc-example
+				url="basket/extAddToBasket"
+				apiVersion="1.3"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtAddToBasket"
+			/>
+
+			<h3 class="method">extGetBasket</h3>
+
+			<a href="https://siteapi.etsgroup.ru/basket/extGetBasket" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extGetBasket</a
+			>
+			<p>Получение содержимого корзины. Не принимает никакие параметры.</p>
+			<ets-api-doc-example
+				apiVersion="1.3"
+				url="basket/extGetBasket"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtGetBasket"
+			/>
+
+			<h3 class="method">extRemoveBasketItem</h3>
+			<a href="https://siteapi.etsgroup.ru/basket/extRemoveBasketItem" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extRemoveBasketItem</a
+			>
+			<p>Удаление позиции из корзины</p>
+
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>basketItemKey</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+			</table>
+
+			<ets-api-doc-example
+				url="basket/extRemoveBasketItem"
+				apiVersion="1.3"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtRemoveBasketItem"
+			/>
+
+			<h3 class="method">extChangeQty</h3>
+
+			<a href="https://siteapi.etsgroup.ru/basket/extChangeQty" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extChangeQty</a
+			>
+			<p>Изменение кол-ва позиции</p>
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>basketItemId</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+				<tr>
+					<td>qty</td>
+					<td>int</td>
+					<td>да</td>
+				</tr>
+			</table>
+			<ets-api-doc-example
+				url="basket/extChangeQty"
+				apiVersion="1.3"
+				[accessToken]="accessToken"
+				[secretKey]="secretKey"
+				[vars]="varsExtChangeQty"
+			/>
+
+			<h3 class="method">extBasketClear</h3>
+			<a href="https://siteapi.etsgroup.ru/basket/extBasketClear" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extBasketClear</a
+			>
+			<p>Очищение козрины. Не принимает никакие параметры.</p>
+
+			<h3 class="method">extCreateOrder</h3>
+
+			<a href="https://siteapi.etsgroup.ru/basket/extCreateOrder" target="_blank" rel="noopener noreferrer"
+				>https://siteapi.etsgroup.ru/basket/extCreateOrder</a
+			>
+			<p>Создание заказа. Возвращает (boolean) заказа. True в случае успешного создания заказа.</p>
+			<table class="table">
+				<tr>
+					<th>Название параметра</th>
+					<th>Тип данных</th>
+					<th>Обязательный</th>
+				</tr>
+				<tr>
+					<td>comment</td>
+					<td>string</td>
+					<td>да</td>
+				</tr>
+			</table>
+		</section>
+	</div>
+</div>

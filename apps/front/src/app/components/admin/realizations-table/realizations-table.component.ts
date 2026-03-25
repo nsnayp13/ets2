@@ -1,23 +1,16 @@
 import {
 	ApplicationRef,
 	ChangeDetectionStrategy,
-	ChangeDetectorRef,
 	Component,
 	EventEmitter,
 	Input,
-	OnChanges,
-	OnInit,
 	Output,
-	SimpleChanges,
 	TemplateRef,
 	ViewChild,
 	inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Apollo } from 'apollo-angular';
-import { BehaviorSubject } from 'rxjs';
-import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
-import { Period, periodToDate } from '@ets/types/ts';
+import { Period } from '@ets/types/ts';
 import { RealizationFilterInput } from '@common/back-gql/graphql';
 import {
 	GET_REALIZATIONS,
@@ -25,11 +18,30 @@ import {
 	mapRealizationToRow,
 	RealizationRow,
 } from './realizations-table.graphql';
+import {
+	ServerDxTableAdapter,
+	ServerDxTableComponent,
+} from '../server-dx-table/server-dx-table.component';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
+type DxColumn = Record<string, unknown> & {
+	dataField?: string;
+	cellTpl?: TemplateRef<{ $implicit: RealizationRow }>;
+};
 
-const REALIZATIONS_COLUMNS_BASE: Any[] = [
+type DxCellPreparedEvent = {
+	rowType?: string;
+	cellElement: HTMLElement;
+	data: RealizationRow;
+	column?: { cellTpl?: TemplateRef<{ $implicit: RealizationRow }> };
+};
+type CellHostElement = HTMLElement & {
+	__ngCellViewRef?: {
+		destroy: () => void;
+		rootNodes: Node[];
+	};
+};
+
+const REALIZATIONS_COLUMNS_BASE: DxColumn[] = [
 	{ dataField: 'clientCompanyName', caption: 'Компания' },
 	{ dataField: 'id', caption: 'ID', dataType: 'number' },
 	{ dataField: 'period', caption: 'Дата', dataType: 'datetime' },
@@ -63,12 +75,12 @@ const REALIZATIONS_COLUMNS_BASE: Any[] = [
 @Component({
 	selector: 'ets-realizations-table',
 	standalone: true,
-	imports: [CommonModule, DxDataGridExtendedComponent],
+	imports: [CommonModule, ServerDxTableComponent],
 	templateUrl: './realizations-table.component.html',
 	styleUrls: ['./realizations-table.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RealizationsTableComponent implements OnInit, OnChanges {
+export class RealizationsTableComponent {
 	@Input() filter: Partial<RealizationFilterInput> | null = null;
 	@Input() tableName = 'realizations';
 	@Input() showCalendar = true;
@@ -78,17 +90,25 @@ export class RealizationsTableComponent implements OnInit, OnChanges {
 	@Input() companyClickable = true;
 	@Output() openClientRequest = new EventEmitter<number>();
 
-	@ViewChild('companyTpl', { static: true }) companyTpl!: TemplateRef<Any>;
-
-	private apollo = inject(Apollo);
-	private cdr = inject(ChangeDetectorRef);
+	@ViewChild('companyTpl', { static: true }) companyTpl!: TemplateRef<{ $implicit: RealizationRow }>;
+	@ViewChild(ServerDxTableComponent)
+	serverTable?: ServerDxTableComponent<
+		RealizationFilterInput,
+		GetRealizationsQueryResult,
+		RealizationRow
+	>;
 	private appRef = inject(ApplicationRef);
-	currentPeriod: [Date, Date] = this.getDefaultPeriod();
-	realizationsData: RealizationRow[] = [];
-	realizationsData$ = new BehaviorSubject<RealizationRow[]>([]);
-	loading = true;
 
-	get columns(): Any[] {
+	readonly adapter: ServerDxTableAdapter<
+		RealizationFilterInput,
+		GetRealizationsQueryResult,
+		RealizationRow
+	> = {
+		query: GET_REALIZATIONS,
+		mapResult: data => (data.realizations ?? []).map(mapRealizationToRow),
+	};
+
+	get columns(): DxColumn[] {
 		const cols = REALIZATIONS_COLUMNS_BASE.filter(
 			c => this.showCompanyColumn || c.dataField !== 'clientCompanyName',
 		).map(c => ({ ...c }));
@@ -101,131 +121,68 @@ export class RealizationsTableComponent implements OnInit, OnChanges {
 		return cols;
 	}
 
-	ngOnInit(): void {
-		this.loadRealizations();
-	}
-
-	ngOnChanges(changes: SimpleChanges): void {
-		if (changes['filter'] && !changes['filter'].firstChange) {
-			this.loadRealizations();
-		}
-	}
-
 	openClient(clientId: number): void {
 		if (!this.companyClickable || clientId == null) return;
 		this.openClientRequest.emit(clientId);
 	}
 
-	onPeriodChange(period: [Date, Date] | null): void {
-		this.currentPeriod = period ?? this.getDefaultPeriod();
-		this.loadRealizations();
-	}
+	readonly dxOptions: Record<string, unknown> = {
+		summary: {
+			totalItems: [
+				{
+					column: 'id',
+					summaryType: 'count',
+					showInColumn: 'id',
+					displayFormat: 'Кол-во: {0}',
+					valueFormat: '#,###',
+				},
+				{
+					column: 'debit',
+					summaryType: 'sum',
+					showInColumn: 'debit',
+					displayFormat: '{0}',
+					valueFormat: 'currency',
+				},
+				{
+					column: 'cost',
+					summaryType: 'sum',
+					showInColumn: 'cost',
+					displayFormat: '{0}',
+					valueFormat: 'currency',
+				},
+				{
+					column: 'debitPaid',
+					summaryType: 'sum',
+					showInColumn: 'debitPaid',
+					displayFormat: '{0}',
+					valueFormat: 'currency',
+				},
+			],
+		},
+		onCellPrepared: (cell: DxCellPreparedEvent) => {
+			if (cell.rowType !== 'data' || !cell.column?.cellTpl) return;
+			if (this.serverTable) {
+				const renderCell = this.serverTable.createCellTemplateRenderer(cell.column.cellTpl);
+				renderCell?.({
+					rowType: cell.rowType,
+					cellElement: cell.cellElement,
+					data: cell.data,
+					column: { cellTpl: cell.column.cellTpl as TemplateRef<{ $implicit: unknown }> },
+				});
+				return;
+			}
 
-	refreshRealizations = (period: [Date, Date] | null): void => {
-		this.currentPeriod = period ?? this.currentPeriod;
-		this.loadRealizations();
+			// Fallback for rare timing case when ViewChild is not ready yet.
+			const container = cell.cellElement as CellHostElement;
+			if (container.__ngCellViewRef) {
+				container.__ngCellViewRef.destroy();
+				delete container.__ngCellViewRef;
+			}
+			container.innerHTML = '';
+			const viewRef = cell.column.cellTpl.createEmbeddedView({ $implicit: cell.data });
+			this.appRef.attachView(viewRef);
+			viewRef.rootNodes.forEach(node => container.appendChild(node));
+			container.__ngCellViewRef = viewRef;
+		},
 	};
-
-	private getDefaultPeriod(): [Date, Date] {
-		const dates = periodToDate(Period.THIS_MONTH);
-		const start = new Date(dates[0]);
-		start.setHours(0, 0, 0, 0);
-		const end = new Date(dates[1]);
-		end.setHours(23, 59, 59, 999);
-		return [start, end];
-	}
-
-	private loadRealizations(): void {
-		this.loading = true;
-		this.cdr.markForCheck();
-
-		const [from, to] = this.currentPeriod;
-		const filter: Partial<RealizationFilterInput> = {
-			...(this.filter ?? {}),
-			period: [from.toISOString(), to.toISOString()],
-		};
-
-		this.apollo
-			.query<GetRealizationsQueryResult>({
-				query: GET_REALIZATIONS,
-				variables: { filter },
-				fetchPolicy: 'network-only',
-			})
-			.subscribe({
-				next: result => {
-					const list = result.data?.realizations ?? [];
-					this.realizationsData = list.map(mapRealizationToRow);
-					this.loading = false;
-					this.cdr.markForCheck();
-					setTimeout(() => this.realizationsData$.next(this.realizationsData), 0);
-				},
-				error: () => {
-					this.realizationsData = [];
-					this.loading = false;
-					this.cdr.markForCheck();
-					setTimeout(() => this.realizationsData$.next([]), 0);
-				},
-			});
-	}
-
-	onDgInstance(event: CustomEvent): void {
-		const dx = (event as Any).detail?.component as Any;
-		if (!dx) return;
-
-		setTimeout(() => {
-			dx.option({
-				columns: this.columns,
-				dataSource: this.realizationsData$.value,
-				keyExpr: 'id',
-				showColumnHeaders: true,
-				filterRow: { visible: true },
-				searchPanel: { visible: true, placeholder: 'Поиск...' },
-				headerFilter: { visible: true },
-				summary: {
-					totalItems: [
-						{
-							column: 'id',
-							summaryType: 'count',
-							showInColumn: 'id',
-							displayFormat: 'Кол-во: {0}',
-							valueFormat: '#,###',
-						},
-						{
-							column: 'debit',
-							summaryType: 'sum',
-							showInColumn: 'debit',
-							displayFormat: '{0}',
-							valueFormat: 'currency',
-						},
-						{
-							column: 'cost',
-							summaryType: 'sum',
-							showInColumn: 'cost',
-							displayFormat: '{0}',
-							valueFormat: 'currency',
-						},
-						{
-							column: 'debitPaid',
-							summaryType: 'sum',
-							showInColumn: 'debitPaid',
-							displayFormat: '{0}',
-							valueFormat: 'currency',
-						},
-					],
-				},
-				onCellPrepared: (cell: Any) => {
-					if (cell.rowType === 'data' && cell.column?.cellTpl) {
-						const container = cell.cellElement;
-						container.innerHTML = '';
-						const viewRef = cell.column.cellTpl.createEmbeddedView({
-							$implicit: cell.data,
-						});
-						this.appRef.attachView(viewRef);
-						viewRef.rootNodes.forEach((node: Any) => container.appendChild(node));
-					}
-				},
-			});
-			this.realizationsData$.subscribe(data => dx.option('dataSource', data));
-		}, 0);
-	}
 }

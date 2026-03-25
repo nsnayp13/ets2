@@ -73,7 +73,7 @@ export class LoyaltyService {
 	 * @param price - Рассчитанная цена товара
 	 * @param brand - Бренд товара
 	 * @param loyalty - Программа лояльности
-	 * @param brandRates - Ставки для брендов
+	 * @param brandRates - Ставки для брендов (баллов за 1000 рублей)
 	 * @returns Количество бонусных баллов или undefined, если программа неактивна или нет ставки для бренда
 	 */
 	calculateLoyaltyScope(
@@ -91,7 +91,7 @@ export class LoyaltyService {
 			return undefined;
 		}
 
-		return Math.round((price * brandRate.rate) / 100);
+		return Math.round((price / 1000) * brandRate.rate);
 	}
 
 	/**

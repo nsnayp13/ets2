@@ -357,6 +357,7 @@ import { Fancybox } from '@fancyapps/ui';
 							[offersLoading]="store.offersLoading()"
 							[headerTitle]="offersPanelTitle()"
 							[showBackButton]="!store.isMainProduct()"
+							[loyaltyEnabled]="accountStore.accountDetail()?.loyaltyEnabled === true"
 							[filterOnlyInStock]="onlyInStock()"
 							[filterSelectedBrands]="selectedBrands()"
 							[productImages]="store.offersPanelImages()"
@@ -439,7 +440,7 @@ import { Fancybox } from '@fancyapps/ui';
 export class OfferPageComponent implements OnInit {
 	readonly store = inject(ProductOfferStore);
 	private readonly route = inject(ActivatedRoute);
-	private readonly accountStore = inject(AccountStore);
+	readonly accountStore = inject(AccountStore);
 	private readonly basketStore = inject(BasketStore);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly catalogFacade = inject(CatalogFacade);

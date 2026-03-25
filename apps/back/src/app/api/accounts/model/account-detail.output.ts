@@ -18,7 +18,10 @@ export class AccountDetail extends AccountBase {
 	@Field(() => String)
 	clientName: string;
 
-	/** Подключена ли бонусная программа (loyalty или ozon) для компании аккаунта. */
+	/**
+	 * Включена ли программа лояльности ETS (начисление % баллов с покупок, LoyaltyEntity).
+	 * Ozon в этот флаг не входит.
+	 */
 	@Field(() => Boolean)
 	loyaltyEnabled: boolean;
 }

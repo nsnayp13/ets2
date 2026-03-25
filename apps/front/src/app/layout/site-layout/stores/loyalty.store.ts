@@ -67,7 +67,7 @@ export class LoyaltyStore {
 					return;
 				}
 
-				// Загружаем loyalty только если в accountDetail пришёл loyaltyEnabled: true
+				// Загружаем loyalty только если в accountDetail пришёл loyaltyEnabled: true (программа ETS)
 				if (detail.loyaltyEnabled) {
 					this.loadLoyaltyForAccount();
 				} else {

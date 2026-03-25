@@ -5,9 +5,13 @@ import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { AccountDetail, AccountSearch } from '../../../../../../../common/back-gql/graphql';
+import {
+	AccountDetail,
+	AccountSearch,
+	BasketModel,
+} from '../../../../../../../common/back-gql/graphql';
 import { AuthStore } from '../../../stores';
-import { AccountStore, LoyaltyStore } from '../../stores';
+import { AccountStore, BasketStore, LoyaltyStore } from '../../stores';
 import { AccountRecentService } from '../../services';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -41,7 +45,7 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 				<a
 					routerLink="/layout/profile/baskets"
 					pButton
-					type="button"
+					type="button" 
 					icon="pi pi-shopping-bag"
 					class="p-button-text p-button-sm"
 					(click)="closePopover.emit()"
@@ -92,6 +96,39 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 						Админ панель
 					</a>
 				}
+
+				<div class="w-full mt-2 pt-2 border-t border-gray-200">
+					<a
+						routerLink="/layout/profile/baskets"
+						pButton
+						type="button"
+						icon="pi pi-shopping-cart"
+						class="p-button-text p-button-sm"
+						(click)="closePopover.emit()"
+					>
+						Перейти в корзину
+					</a>
+
+					<div
+						class="mt-1 border border-gray-200 rounded-md divide-y divide-gray-100 max-h-40 overflow-y-auto"
+					>
+						@for (basket of basketStore.baskets(); track basket.id) {
+							<button
+								type="button"
+								class="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors flex items-center gap-2"
+								[class.bg-blue-50]="basket.id === basketStore.activeBasketId()"
+								(click)="onSelectBasket(basket)"
+							>
+								<span class="font-medium text-gray-900 flex-1 truncate">
+									{{ basket.title }}
+								</span>
+								<span class="text-xs text-gray-500 whitespace-nowrap">
+									{{ basket.offers.length }} шт.
+								</span>
+							</button>
+						}
+					</div>
+				</div>
 
 				<button
 					pButton
@@ -203,6 +240,7 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 export class HeaderUserMenuComponent implements OnInit {
 	private readonly authStore = inject(AuthStore);
 	readonly accountStore = inject(AccountStore);
+	readonly basketStore = inject(BasketStore);
 	readonly loyaltyStore = inject(LoyaltyStore);
 	private readonly apollo = inject(Apollo);
 	private readonly recentService = inject(AccountRecentService);
@@ -274,6 +312,11 @@ export class HeaderUserMenuComponent implements OnInit {
 		const defaultId = this.authStore.defaultAccountId();
 		if (defaultId == null) return;
 		await this.accountStore.switchAccount(defaultId);
+		this.closePopover.emit();
+	}
+
+	onSelectBasket(basket: BasketModel): void {
+		this.basketStore.selectBasket(basket);
 		this.closePopover.emit();
 	}
 

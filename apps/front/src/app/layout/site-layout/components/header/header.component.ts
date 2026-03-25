@@ -1,4 +1,12 @@
-import { Component, computed, HostListener, inject, signal, ViewChild, ElementRef } from '@angular/core';
+import {
+	Component,
+	computed,
+	HostListener,
+	inject,
+	signal,
+	ViewChild,
+	ElementRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -9,7 +17,6 @@ import { ProductOutput, ProductSearch } from '../../../../../../../common/back-g
 import { AuthStore } from '../../../stores';
 import { AccountStore, BasketStore } from '../../stores';
 import { BasketDropdownComponent } from '../basket-dropdown/basket-dropdown.component';
-import { CityPlaqueComponent } from '../city-plaque/city-plaque.component';
 import { HeaderSearchHistoryComponent } from '../header-search-history/header-search-history.component';
 import { HeaderUserMenuComponent } from '../header-user-menu/header-user-menu.component';
 import { GET_PRODUCT_SEARCH, GET_PRODUCTS_SEARCH } from '../../graphql';
@@ -21,8 +28,7 @@ import { Popover } from 'primeng/popover';
  *
  * Содержит:
  * - поиск товаров (productSearch) с навигацией на OfferPage
- * - корзина
- * - кнопка пользователя (почта) → popover с меню (поиск аккаунта, выход)
+ * - объединённый блок ЛК + chevron: клик по основной части → меню пользователя, по chevron → корзины
  */
 @Component({
 	selector: 'ets-header',
@@ -32,7 +38,6 @@ import { Popover } from 'primeng/popover';
 		FormsModule,
 		RouterLink,
 		BasketDropdownComponent,
-		CityPlaqueComponent,
 		HeaderSearchHistoryComponent,
 		HeaderUserMenuComponent,
 		ButtonModule,
@@ -117,48 +122,69 @@ import { Popover } from 'primeng/popover';
 					}
 				</div>
 
-				<!-- Корзина и пользователь (правая колонка) -->
+				<!-- ЛК + корзины: одна кнопка (меню пользователя) + chevron (список корзин) -->
 				<div class="flex min-w-0 shrink-0 flex-row items-center justify-end gap-2 md:justify-end">
-					<ets-basket-dropdown *ngIf="isAuthenticated()" />
+					@if (isAuthenticated()) {
+						<div class="relative flex items-center">
+							<ets-basket-dropdown
+								#basketDrop
+								[hideTriggers]="true"
+								(popoverOpenChange)="basketPopoverOpen.set($event)"
+							/>
 
-					<div class="flex items-center">
-						@if (isAuthenticated()) {
-							<!-- Мобильная: круглая иконка пользователя в стиле корзины -->
-							<button
-								type="button"
-								class="flex items-center justify-center rounded-xl bg-[#e30613] w-10 h-10 p-0 text-white transition hover:bg-[#c80511] md:hidden"
-								(click)="toggleUserPopover($event)"
-								aria-label="Меню пользователя"
+							<div
+								class="flex h-10 max-w-[152px] items-stretch overflow-hidden rounded-xl text-white shadow-sm ring-1 ring-black/5 md:max-w-[200px]"
+								[ngClass]="lkBgClass()"
 							>
-								<span class="pi pi-user" aria-hidden="true"></span>
-							</button>
-							<!-- Десктоп: кнопка с email — макс. 120px, высота как у корзины, текст с многоточием -->
-							<button
-								#userPopoverTrigger
-								type="button"
-								class="inline-flex items-center justify-center h-10 min-w-0 max-w-[120px] rounded-xl bg-[#e30613] px-3 py-0 text-sm font-semibold text-white transition hover:bg-[#c80511] truncate max-md:hidden"
-								(click)="toggleUserPopover($event)"
-								[title]="userName()"
-							>
-								<span class="truncate">{{ userName() }}</span>
-							</button>
+								<button
+									#userPopoverTrigger
+									type="button"
+									class="flex min-w-0 flex-1 items-center justify-start px-3 text-sm font-normal transition md:px-3"
+									[ngClass]="lkHoverClass()"
+									(click)="toggleUserPopover($event)"
+									[title]="userName()"
+									aria-label="Меню личного кабинета"
+								>
+									<span class="min-w-0 text-left max-md:hidden">
+										<span class="block truncate leading-tight">{{ userName() }}</span>
+										<span class="block truncate text-[11px] font-medium text-white/85 leading-tight">
+											{{ activeBasketSum() | number: '1.0-0' : 'ru-RU' }} ₽
+										</span>
+									</span>
+								</button>
+								<div class="w-px shrink-0 self-center h-5 bg-white/30" aria-hidden="true"></div>
+								<button
+									type="button"
+									class="flex w-8 shrink-0 items-center justify-center transition"
+									[ngClass]="lkHoverClass()"
+									(click)="toggleBasketPopover($event)"
+									[attr.aria-expanded]="basketPopoverOpen()"
+									aria-label="Корзины"
+									aria-haspopup="true"
+								>
+									<span class="text-[10px] leading-none" aria-hidden="true">{{
+										basketPopoverOpen() ? '▲' : '▼'
+									}}</span>
+								</button>
+							</div>
+
 							<p-popover
 								#userPopover
-								[appendTo]="'body'"
+								[appendTo]="'body'" 
 								[baseZIndex]="10010"
 								styleClass="user-popover !w-screen md:!w-full md:!max-w-7xl md:mx-auto bg-white rounded-lg shadow-lg border border-gray-200 p-4"
 							>
 								<ets-header-user-menu (closePopover)="userPopover.hide()" />
 							</p-popover>
-						} @else {
-							<a
-								routerLink="/layout/auth/sign-in"
-								class="inline-flex items-center justify-center h-10 rounded-xl bg-[#e30613] px-5 text-sm font-semibold text-white transition hover:bg-[#c80511]"
-							>
-								Войти
-							</a>
-						}
-					</div>
+						</div>
+					} @else {
+						<a
+							routerLink="/layout/auth/sign-in"
+							class="inline-flex items-center justify-center h-10 rounded-xl bg-[#e30613] px-5 text-sm font-semibold text-white transition hover:bg-[#c80511]"
+						>
+							Войти
+						</a>
+					}
 				</div>
 			</div>
 		</header>
@@ -174,13 +200,21 @@ export class HeaderComponent {
 	// ── Auth selectors ─────────────────────────────────────
 	readonly isAuthenticated = this.authStore.isAuthenticated;
 	readonly userName = computed(() => this.accountStore.accountDetail()?.email ?? '');
-
-	// ── Basket selectors ───────────────────────────────────
-	readonly hasActiveBasket = this.basketStore.hasActiveBasket;
+	readonly activeBasketSum = computed(() => this.basketStore.activeBasket()?.sum ?? 0);
+	readonly isClientAccount = computed(
+		() => this.accountStore.hasAccount() && !this.accountStore.isOwnAccount(),
+	);
+	readonly lkBgClass = computed(() => (this.isClientAccount() ? 'bg-[#e30613]' : 'bg-black'));
+	readonly lkHoverClass = computed(() =>
+		this.isClientAccount() ? 'hover:bg-[#c80511]' : 'hover:bg-neutral-800',
+	);
+	/** Открыт ли popover корзин (для chevron в объединённой кнопке). */
+	readonly basketPopoverOpen = signal(false);
 
 	@ViewChild('userPopover', { static: false }) userPopover!: Popover;
 	@ViewChild('userPopoverTrigger', { static: false })
 	userPopoverTrigger!: ElementRef<HTMLButtonElement>;
+	@ViewChild('basketDrop', { static: false }) basketDrop?: BasketDropdownComponent;
 	@ViewChild('searchContainer', { static: false }) searchContainerRef!: ElementRef<HTMLElement>;
 
 	@HostListener('document:click', ['$event'])
@@ -196,9 +230,15 @@ export class HeaderComponent {
 
 	toggleUserPopover(event: Event): void {
 		if (!this.userPopover) return;
+		this.basketDrop?.closeBasketPopover();
 		this.userPopover.target =
 			(event?.currentTarget as HTMLElement) ?? this.userPopoverTrigger?.nativeElement;
 		this.userPopover.toggle(event);
+	}
+
+	toggleBasketPopover(event: Event): void {
+		this.userPopover?.hide();
+		this.basketDrop?.togglePopover(event);
 	}
 
 	/** Результат поиска: ProductSearch (auth) или адаптированный ProductOutput (unauth) */

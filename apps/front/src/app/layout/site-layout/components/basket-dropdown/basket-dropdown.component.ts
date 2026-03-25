@@ -1,4 +1,12 @@
-import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import {
+	Component,
+	ElementRef,
+	inject,
+	input,
+	output,
+	signal,
+	ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,6 +21,8 @@ import { ScrollPanel } from 'primeng/scrollpanel';
  * Левая часть: название активной корзины + кол-во → клик = переход на /layout/profile/baskets
  * Правая часть: стрелка → открывает popover со списком корзин (PrimeNG p-popover)
  * Внизу popover: кнопка "Добавить корзину" → input + сохранить
+ *
+ * При hideTriggers=true кнопки не рендерятся — открытие через togglePopover() извне (шапка: chevron рядом с ЛК).
  */
 @Component({
 	selector: 'ets-basket-dropdown',
@@ -20,43 +30,46 @@ import { ScrollPanel } from 'primeng/scrollpanel';
 	imports: [CommonModule, FormsModule, RouterLink, Popover, ScrollPanel],
 	template: `
 		<div class="relative flex items-center">
-			<!-- Мобильная: одна круглая иконка корзины -->
-			<button
-				type="button"
-				class="flex items-center justify-center rounded-xl bg-[#e30613] w-10 h-10 p-0 text-white transition hover:bg-[#c80511] md:hidden"
-				(click)="togglePopover($event)"
-				[attr.aria-expanded]="popoverOpen()"
-				aria-label="Корзина"
-			>
-				<span class="pi pi-shopping-cart" aria-hidden="true"></span>
-			</button>
-
-			<!-- Десктоп: название корзины + стрелка — макс. 120px, высота h-10, текст с многоточием -->
-			<div class="hidden md:flex items-center max-w-[120px] h-10">
-				<a
-					#desktopTriggerBtn
-					routerLink="/layout/profile/baskets"
-					class="inline-flex items-center min-w-0 flex-1 gap-1 rounded-l-xl bg-[#e30613] h-10 px-2.5 text-sm font-medium text-white transition hover:bg-[#c80511]"
-					[attr.aria-expanded]="popoverOpen()"
-					[title]="basketStore.activeBasketTitle()"
-				>
-					<span class="shrink-0 text-base leading-none">🛒</span>
-					<span class="min-w-0 truncate">{{ basketStore.activeBasketTitle() }}</span>
-					<span class="shrink-0 text-xs text-white/80">({{ basketStore.totalItems() }})</span>
-				</a>
+			@if (!hideTriggers()) {
+				<!-- Мобильная: одна круглая иконка корзины -->
 				<button
 					type="button"
-					class="flex shrink-0 items-center justify-center w-8 h-10 rounded-r-xl bg-[#e30613] text-white transition hover:bg-[#c80511]"
+					class="flex items-center justify-center rounded-xl bg-[#e30613] w-10 h-10 p-0 text-white transition hover:bg-[#c80511] md:hidden"
 					(click)="togglePopover($event)"
 					[attr.aria-expanded]="popoverOpen()"
+					aria-label="Корзина"
 				>
-					<span class="text-[10px] leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
+					<span class="pi pi-shopping-cart" aria-hidden="true"></span>
 				</button>
-			</div>
+
+				<!-- Десктоп: название корзины + стрелка — макс. 120px, высота h-10, текст с многоточием -->
+				<div class="hidden md:flex items-center max-w-[120px] h-10">
+					<a
+						#desktopTriggerBtn
+						routerLink="/layout/profile/baskets"
+						class="inline-flex items-center min-w-0 flex-1 gap-1 rounded-l-xl bg-[#e30613] h-10 px-2.5 text-sm font-medium text-white transition hover:bg-[#c80511]"
+						[attr.aria-expanded]="popoverOpen()"
+						[title]="basketStore.activeBasketTitle()"
+					>
+						<span class="shrink-0 text-base leading-none">🛒</span>
+						<span class="min-w-0 truncate">{{ basketStore.activeBasketTitle() }}</span>
+						<span class="shrink-0 text-xs text-white/80">({{ basketStore.totalItems() }})</span>
+					</a>
+					<button
+						type="button"
+						class="flex shrink-0 items-center justify-center w-8 h-10 rounded-r-xl bg-[#e30613] text-white transition hover:bg-[#c80511]"
+						(click)="togglePopover($event)"
+						[attr.aria-expanded]="popoverOpen()"
+					>
+						<span class="text-[10px] leading-none">{{ popoverOpen() ? '▲' : '▼' }}</span>
+					</button>
+				</div>
+			}
 
 			<p-popover
 				#basketPopover
 				[appendTo]="'body'"
+				[baseZIndex]="10010"
 				styleClass="basket-dropdown-popover !w-screen md:!w-auto md:!min-w-[280px] bg-white rounded-lg shadow-lg p-0 border border-gray-200"
 				(onShow)="onPopoverShow()"
 				(onHide)="onPopoverHide()"
@@ -160,6 +173,12 @@ import { ScrollPanel } from 'primeng/scrollpanel';
 export class BasketDropdownComponent {
 	readonly basketStore = inject(BasketStore);
 
+	/** Не показывать свои триггеры — только popover (управление из header). */
+	readonly hideTriggers = input(false);
+
+	/** Для родителя (шапка): синхронизация стрелки chevron с фактическим открытием popover. */
+	readonly popoverOpenChange = output<boolean>();
+
 	@ViewChild('basketPopover', { static: false }) popover?: Popover;
 	@ViewChild('desktopTriggerBtn', { static: false })
 	desktopTriggerBtn?: ElementRef<HTMLAnchorElement>;
@@ -177,12 +196,19 @@ export class BasketDropdownComponent {
 		this.popover.toggle(event);
 	}
 
+	/** Закрыть popover корзин (например при открытии меню ЛК). */
+	closeBasketPopover(): void {
+		this.popover?.hide();
+	}
+
 	onPopoverShow(): void {
 		this.popoverOpen.set(true);
+		this.popoverOpenChange.emit(true);
 	}
 
 	onPopoverHide(): void {
 		this.popoverOpen.set(false);
+		this.popoverOpenChange.emit(false);
 		this.cancelCreating();
 	}
 

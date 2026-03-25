@@ -102,10 +102,23 @@ export interface ProductImageThumb {
 					}
 					<div class="flex flex-col min-w-0">
 						<span class="text-lg font-semibold">{{ headerTitle() }}</span>
-						<span class="text-sm text-gray-400">
-							Найдено {{ offers().length }} предложений
+						<span class="text-sm text-gray-400 flex flex-wrap items-center gap-x-1 gap-y-1">
+							<span>Найдено {{ offers().length }} предложений</span>
 							@if ((filterOnlyInStock() || hasActiveBrandFilter()) && offers().length > filteredOffers().length) {
-								, {{ offers().length - filteredOffers().length }} скрыто фильтрами
+								<span
+									class="inline-flex items-center gap-2 rounded-lg bg-[#22262d] px-2.5 py-1 text-white"
+								>
+									<span class="font-semibold whitespace-nowrap">
+										{{ offers().length - filteredOffers().length }} скрыто фильтрами
+									</span>
+									<a
+										href="javascript:void(0)"
+										class="text-sm text-white/90 underline hover:text-white shrink-0"
+										(click)="clearOnlyInStockFilter($event)"
+									>
+										Снять фильтр
+									</a>
+								</span>
 							}
 						</span>
 					</div>
@@ -197,7 +210,7 @@ export interface ProductImageThumb {
 				</div>
 			} @else if (filteredOffers().length === 0) {
 				@if (offers().length > 0 && (filterOnlyInStock() || hasActiveBrandFilter())) {
-					<!-- Все скрыты — блок покажем внизу (hasOffersHiddenByFilters) -->
+					<!-- Все скрыты фильтрами — счётчик и ссылка в заголовке -->
 				} @else {
 					<p class="text-gray-400 text-sm">Нет предложений</p>
 				}
@@ -364,22 +377,33 @@ export interface ProductImageThumb {
 									<div
 										class="flex flex-1 min-w-0 items-center justify-end shrink-0 text-right md:flex-none md:w-[5.5rem]"
 									>
-										@if (offer.prices.specialPrice) {
-											<span
-												class="text-orange-600 font-medium whitespace-nowrap font-onest"
-											>
-												{{
-													offer.prices.specialPrice
-														| number: '1.0-0' : 'ru-RU'
-												}}
-												₽
-											</span>
-										} @else {
-											<span class="whitespace-nowrap font-onest">
-												{{ offer.prices.price | number: '1.0-0' : 'ru-RU' }}
-												₽
-											</span>
-										}
+										<div class="flex flex-col items-end">
+											@if (offer.prices.specialPrice) {
+												<span
+													class="text-orange-600 font-medium whitespace-nowrap font-onest"
+												>
+													{{
+														offer.prices.specialPrice
+															| number: '1.0-0' : 'ru-RU'
+													}}
+													₽
+												</span>
+											} @else {
+												<span class="whitespace-nowrap font-onest">
+													{{ offer.prices.price | number: '1.0-0' : 'ru-RU' }}
+													₽
+												</span>
+											}
+											@if (loyaltyEnabled() && (offer.loyaltyScope ?? 0) > 0) {
+												<span
+													class="text-xs text-amber-700 whitespace-nowrap cursor-help"
+													pTooltip="Баллов получите, если купите этот товар"
+													tooltipPosition="top"
+												>
+													+{{ offer.loyaltyScope | number: '1.0-0' : 'ru-RU' }} баллов
+												</span>
+											}
+										</div>
 									</div>
 									<div
 										class="flex flex-1 min-w-0 items-center justify-end shrink-0 md:flex-none md:w-[8rem]"
@@ -423,39 +447,21 @@ export interface ProductImageThumb {
 				offers().length > filteredOffers().length
 			) {
 				<div
-					class="mt-6 rounded-2xl bg-[#f8fafd] px-6 py-6 text-center text-sm text-gray-500"
+					class="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl bg-[#22262d] px-4 py-4 text-center text-sm text-white"
 				>
-					<ng-container *ngTemplateOutlet="hiddenByFiltersTpl; context: { $implicit: offers().length - filteredOffers().length }"></ng-container>
+					<i class="pi pi-filter text-white/90"></i>
+					<span class="font-semibold">
+						{{ offers().length - filteredOffers().length }} скрыто фильтрами
+					</span>
+					<a
+						href="javascript:void(0)"
+						class="text-white/90 underline hover:text-white"
+						(click)="clearOnlyInStockFilter($event)"
+					>
+						Снять фильтр
+					</a>
 				</div>
 			}
-
-			<ng-template #hiddenByFiltersTpl let-count="$implicit">
-				
-				<i class="pi pi-filter"></i>
-				<br />
-				{{ count }} предложений скрыто фильтрами.
-				<br />
-				Чтобы показать скрытые предложения нажмите
-				<br>
-				<!-- <a
-					href="javascript:void(0)"
-					class="text-blue-500"
-					(click)="clearOnlyInStockFilter($event)"
-				>
-					снять фильтр
-				</a> -->
-				<button
-							pButton
-							type="button"
-						
-							label="Снять фильтр"
-							class="p-button-secondary p-button-sm"
-							(click)="clearOnlyInStockFilter($event)"
-						>
-							
-						</button>
-
-			</ng-template>
 			<ng-template #deliveryToggle let-offer="$implicit" let-grouped="grouped">
 				@if (isInStock(offer)) {
 					<span
@@ -496,6 +502,7 @@ export class OfferOffersPanelComponent {
 	readonly offersLoading = input<boolean>(false);
 	readonly headerTitle = input<string>('Предложения');
 	readonly showBackButton = input<boolean>(false);
+	readonly loyaltyEnabled = input<boolean>(false);
 	/** Фото товара — миниатюры выводятся в заголовке группы (режим «По бренду»). */
 	readonly productImages = input<ProductImageThumb[]>([]);
 	/** По productId — флаги «Комплект» / «В комплекте» (режим группировки). Товар может быть и тем и другим. */

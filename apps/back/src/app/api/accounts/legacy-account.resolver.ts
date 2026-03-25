@@ -53,7 +53,7 @@ export class LegacyAccountResolver {
 		const companyId = typeof company === 'object' ? company?.id : undefined;
 		const loyaltyEnabled =
 			companyId != null
-				? await this.companyHasLoyaltyDataLoader.hasLoyalty().load(companyId)
+				? await this.companyHasLoyaltyDataLoader.etsLoyaltyProgramEnabled().load(companyId)
 				: false;
 
 		return {

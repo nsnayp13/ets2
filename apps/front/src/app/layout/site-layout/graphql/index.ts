@@ -35,4 +35,6 @@ export { GET_WIRKSAM_SOUVENIRS } from './wirksam-souvenirs.query';
 export { GET_REFUND_CHAT_MESSAGES } from './refund-chat-messages.query';
 export { SEND_REFUND_CHAT_MESSAGE } from './send-refund-chat-message.mutation';
 export { GET_LOYALTY_ACCOUNT_CTX } from './loyalty-account-ctx.query';
+export { GET_EXT_API_TOKEN } from './ext-api-token.query';
+export { REGENERATE_EXT_API_TOKEN } from './ext-api-token.mutation';
 

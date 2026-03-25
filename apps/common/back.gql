@@ -1306,6 +1306,11 @@ type DiscountOutput {
   s: Int
 }
 
+type ExtApiTokenOutput {
+  access: String!
+  secret: String!
+}
+
 type FileOutput {
   createdAt: DateTime!
   filename: String!
@@ -1864,6 +1869,11 @@ type Mutation {
   patchAccount(input: AccountPatchInput!): AccountOutput!
   patchClient(input: ClientPatchInput!): ClientOutput!
   patchCompany(input: CompanyPatchInput!): CompanyOutput!
+
+  """
+  Создать новую пару ключей внешнего API: старые isApi-токены аккаунта удаляются. Только при apiEnabled.
+  """
+  regenerateExtApiToken: ExtApiTokenOutput!
   removeOfferRequestItem(id: Int!): Boolean!
 
   """
@@ -2635,6 +2645,11 @@ type Query {
   departmentsPublic: [DepartmentOutput!]!
   discountBrands(accountId: Int!): [DiscountBrandOutput!]!
   discounts: [DiscountOutput!]!
+
+  """
+  Последний токен внешнего API (isApi) для текущего аккаунта. Только если у аккаунта включён apiEnabled; иначе null.
+  """
+  extApiToken: ExtApiTokenOutput
 
   """
   УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта.

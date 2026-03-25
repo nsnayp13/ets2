@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, Input, OnInit, inject, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
 	FormBuilder,
@@ -7,6 +7,7 @@ import {
 	ReactiveFormsModule,
 } from '@angular/forms';
 import { Md5 } from 'ts-md5';
+import { environment } from '../../../../../environments/environment';
 
 export type ApiDocExampleVar = { key: string; value: string };
 
@@ -98,9 +99,10 @@ export class ApiDocExampleComponent implements OnInit {
 	readonly url = input.required<string>();
 	readonly apiVersion = input('1.3');
 	readonly vars = input<ApiDocExampleVar[]>([]);
-	/** Ключи с родительской страницы (для подписи и тела запроса). */
-	readonly accessToken = input('');
-	readonly secretKey = input('');
+
+	/** Используем @Input() вместо input() сигналов — надёжная синхронизация с ngModel родителя */
+	@Input() accessToken = '';
+	@Input() secretKey = '';
 
 	form!: FormGroup;
 	readonly answerText = signal('Ответ сервера');
@@ -114,7 +116,7 @@ export class ApiDocExampleComponent implements OnInit {
 	}
 
 	fullUrl(): string {
-		return `https://siteapi.etsgroup.ru/${this.url()}`;
+		return `${environment.apiUrl}/ext-api/${this.url()}`;
 	}
 
 	private getParams(): Record<string, string> | null {
@@ -131,8 +133,8 @@ export class ApiDocExampleComponent implements OnInit {
 
 	private getBody() {
 		const params = this.getParams();
-		const accessToken = this.accessToken();
-		const secretKey = this.secretKey();
+		const accessToken = this.accessToken;
+		const secretKey = this.secretKey;
 		const signature = Md5.hashStr(
 			JSON.stringify(params) + accessToken + secretKey,
 		);

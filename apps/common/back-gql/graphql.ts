@@ -1328,6 +1328,12 @@ export type DiscountOutput = {
   s?: Maybe<Scalars['Int']['output']>;
 };
 
+export type ExtApiTokenOutput = {
+  __typename?: 'ExtApiTokenOutput';
+  access: Scalars['String']['output'];
+  secret: Scalars['String']['output'];
+};
+
 export type FileOutput = {
   __typename?: 'FileOutput';
   createdAt: Scalars['DateTime']['output'];
@@ -1856,6 +1862,8 @@ export type Mutation = {
   patchAccount: AccountOutput;
   patchClient: ClientOutput;
   patchCompany: CompanyOutput;
+  /** Создать новую пару ключей внешнего API: старые isApi-токены аккаунта удаляются. Только при apiEnabled. */
+  regenerateExtApiToken: ExtApiTokenOutput;
   removeOfferRequestItem: Scalars['Boolean']['output'];
   /** Повторная обработка загрузки прайс-листа (добавляет задачу в очередь Bull) */
   retryPriceListUpload: RetryPriceListUploadResult;
@@ -3039,6 +3047,8 @@ export type Query = {
   departmentsPublic: Array<DepartmentOutput>;
   discountBrands: Array<DiscountBrandOutput>;
   discounts: Array<DiscountOutput>;
+  /** Последний токен внешнего API (isApi) для текущего аккаунта. Только если у аккаунта включён apiEnabled; иначе null. */
+  extApiToken?: Maybe<ExtApiTokenOutput>;
   /** УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта. */
   findUpds: FindUpdsResponseType;
   getCredit: GetCreditOutput;

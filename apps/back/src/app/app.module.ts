@@ -116,6 +116,10 @@ import { AccountBaseOutputMapper } from './api/accounts/mappers/account-base-out
 import { RoleOutputMapper } from './api/roles/mappers/role-output.mapper';
 import { PrometheusModule } from './prometheus/prometheus.module';
 import { GeoModule } from './api/geo/geo.module';
+import { ExtApiModule } from './api/ext-api/ext-api.module';
+import { ExtApiTokenResolver } from './api/ext-api/ext-api-token.resolver';
+import { ExtApiTokenOutputMapper } from './api/ext-api/mappers/ext-api-token-output.mapper';
+import { ExtApiTokenService } from './api/ext-api/ext-api-token.service';
 import { PrometheusMiddleware } from './prometheus/prometheus.middleware';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import { AuthController } from './api/auth/auth.controller';
@@ -273,6 +277,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ServiceModule,
 		PrometheusModule,
 		GeoModule,
+		ExtApiModule,
 		GraphQLModule.forRootAsync<ApolloDriverConfig>({
 			driver: ApolloDriver,
 			imports: [EnvConfigModule, ServiceModule, GraphQLSubscriptionAuthModule],
@@ -488,6 +493,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		ProductCalculatedResolver,
 		ProductOfferResolver,
 		ProfileResolver,
+		ExtApiTokenOutputMapper,
+		ExtApiTokenService,
+		ExtApiTokenResolver,
 		OfferCalculatedResolver,
 		ProductInCatalogsDataLoader,
 		KitResolver,

@@ -68,16 +68,18 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 				>
 					Возвраты
 				</a>
-				<a
-					routerLink="/layout/profile/api"
-					pButton
-					type="button"
-					icon="pi pi-code"
-					class="p-button-text p-button-sm"
-					(click)="closePopover.emit()"
-				>
-					API
-				</a>
+				@if (canUseApi()) {
+					<a
+						routerLink="/layout/profile/api"
+						pButton
+						type="button"
+						icon="pi pi-code"
+						class="p-button-text p-button-sm"
+						(click)="closePopover.emit()"
+					>
+						API
+					</a>
+				}
 				@if (isManager()) {
 					<a
 						routerLink="/layout/admin"
@@ -212,6 +214,7 @@ export class HeaderUserMenuComponent implements OnInit {
 	readonly isNotOwnAccount = () =>
 		this.accountStore.hasAccount() && !this.accountStore.isOwnAccount();
 	readonly userName = () => this.accountStore.accountDetail()?.email ?? '';
+	readonly canUseApi = () => this.accountStore.accountDetail()?.apiEnabled === true;
 
 	readonly accountSearchQuery = signal('');
 	readonly accountSearchResults = signal<AccountSearch[]>([]);

@@ -12,18 +12,14 @@
 	}
 </ng-template>
 
-<div class="h-full w-full flex flex-col">
-	<div class="h-full w-full flex-1 min-h-0">
-		<ets-dx-data-grid-extended
-			[tableName]="tableName"
-			[showCalendar]="showCalendar"
-			[showStateManager]="showStateManager"
-			[period]="period"
-			[loading]="loading"
-			keyExpr="id"
-			[refreshButtonConfig]="{ callback: refreshRealizations }"
-			(periodChange)="onPeriodChange($event)"
-			(dgInstance)="onDgInstance($event)"
-		></ets-dx-data-grid-extended>
-	</div>
-</div>
+<ets-server-dx-table
+	[adapter]="adapter"
+	[filter]="filter"
+	[tableName]="tableName"
+	[showCalendar]="showCalendar"
+	[showStateManager]="showStateManager"
+	[period]="period"
+	[keyExpr]="'id'"
+	[columns]="columns"
+	[dxOptions]="dxOptions"
+></ets-server-dx-table>

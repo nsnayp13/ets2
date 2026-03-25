@@ -105,20 +105,17 @@ export interface ProductImageThumb {
 						<span class="text-sm text-gray-400 flex flex-wrap items-center gap-x-1 gap-y-1">
 							<span>Найдено {{ offers().length }} предложений</span>
 							@if ((filterOnlyInStock() || hasActiveBrandFilter()) && offers().length > filteredOffers().length) {
-								<span
-									class="inline-flex items-center gap-2 rounded-lg bg-[#22262d] px-2.5 py-1 text-white"
-								>
-									<span class="font-semibold whitespace-nowrap">
-										{{ offers().length - filteredOffers().length }} скрыто фильтрами
-									</span>
-									<a
-										href="javascript:void(0)"
-										class="text-sm text-white/90 underline hover:text-white shrink-0"
-										(click)="clearOnlyInStockFilter($event)"
-									>
-										Снять фильтр
-									</a>
+								<span class="text-gray-400">, </span>
+								<span class="font-semibold text-gray-700">
+									{{ offers().length - filteredOffers().length }} скрыто фильтрами
 								</span>
+								<a
+									href="javascript:void(0)"
+									class="text-[#e30613] hover:underline ml-2 shrink-0"
+									(click)="clearOnlyInStockFilter($event)"
+								>
+									Снять фильтр
+								</a>
 							}
 						</span>
 					</div>

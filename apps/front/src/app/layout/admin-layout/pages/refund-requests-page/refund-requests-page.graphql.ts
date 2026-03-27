@@ -1,0 +1,60 @@
+import { gql } from 'apollo-angular';
+import type { Scalars } from '@common/back-gql/graphql';
+
+type RefundRequestId = Scalars['RefundRequestId']['output'];
+
+export const ADMIN_REFUND_REQUESTS = gql`
+	query AdminRefundRequests($filter: RefundRequestFilterInput) {
+		refundRequests(filter: $filter) {
+			id
+			uuid
+			dateCreate
+			documentNumber
+			documentDate
+			contactFullName
+			qty
+			sumTotal
+			brand {
+				id
+				code
+				name
+			}
+			status {
+				id
+				name
+			}
+			reason {
+				id
+				name
+			}
+			contractor {
+				id
+				title
+			}
+			responsible {
+				id
+				shortName
+			}
+		}
+	}
+`;
+
+export interface AdminRefundRequestRow {
+	id: RefundRequestId;
+	uuid?: string | null;
+	dateCreate?: string | null;
+	documentNumber?: string | null;
+	documentDate?: string | null;
+	contactFullName?: string | null;
+	qty: number;
+	sumTotal: number;
+	brand?: { id: number; code: string; name: string } | null;
+	status?: { id: string; name: string } | null;
+	reason?: { id: string; name: string } | null;
+	contractor?: { id: number; title?: string | null } | null;
+	responsible?: { id: number; shortName?: string | null } | null;
+}
+
+export interface AdminRefundRequestsQueryResult {
+	refundRequests: AdminRefundRequestRow[];
+}

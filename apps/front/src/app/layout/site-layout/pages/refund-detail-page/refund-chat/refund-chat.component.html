@@ -50,7 +50,7 @@
 						[class.bg-blue-500]="msg.isOwn"
 						[class.bg-gray-400]="!msg.isOwn"
 					>
-						{{ msg.isOwn ? 'Вы' : 'М' }}
+						{{ getMessageAuthorLabel(msg) }}
 					</div>
 
 					<!-- Пузырь сообщения -->

@@ -19,14 +19,23 @@ import {
 	GENERATE_REFUND_DOCUMENTS,
 	CREATE_REFUND_REQUEST,
 } from '../../graphql';
+import { AccountStore } from '../../stores';
 import { environment } from '@environments/environment';
 import { AuthenticationService } from '../../../../core/services/authentication.service';
 import type {
-	FindUpdsResponseType,
-	UpdDocumentType,
-	UpdContactType,
-	UpdProductItemType,
+	RefundRequestFindUpdsOutput,
+	Scalars,
+	RefundRequestUpdDocumentOutput,
+	RefundRequestUpdContactOutput,
+	RefundRequestUpdProductItemOutput,
 } from '@common/back-gql/graphql';
+import { MOCK_REFUND_CONTRACTOR, MOCK_REFUND_FIND_UPDS } from './create-refund-form.mock-data';
+
+/**
+ * `true` — подставляются моковые контрагент, УПД и контакты (без запроса findUpds).
+ * Меняйте вручную только для локальной отладки.
+ */
+const USE_REFUND_FORM_MOCK_DATA = false;
 
 export interface ContractorOption {
 	id?: number | null;
@@ -38,7 +47,8 @@ export interface ContractorOption {
 }
 
 /** Данные findUpds (типы из кодогена). */
-export type FindUpdsData = FindUpdsResponseType;
+export type FindUpdsData = RefundRequestFindUpdsOutput;
+type RefundRequestId = Scalars['RefundRequestId']['output'];
 
 /** Payload для generateRefundDocuments (ключи как в старом бэкенде / шаблоне). */
 export interface GenerateRefundDocumentPayload {
@@ -63,6 +73,11 @@ export interface GenerateRefundDocumentPayload {
 	}>;
 }
 
+interface UploadedAttachmentRef {
+	id: string;
+	fileName: string;
+}
+
 @Component({
 	selector: 'ets-create-refund-form',
 	standalone: true,
@@ -74,9 +89,14 @@ export class CreateRefundFormComponent {
 	private readonly apollo = inject(Apollo);
 	private readonly router = inject(Router);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly accountStore = inject(AccountStore);
 	private readonly authService = inject(AuthenticationService);
 	private readonly http = inject(HttpClient);
 	private readonly fb = inject(FormBuilder);
+	private lastLoadedAccountId: number | null = null;
+
+	/** Экспоним флаг в шаблон (баннер «режим мока»). */
+	readonly useRefundFormMockData = USE_REFUND_FORM_MOCK_DATA;
 
 	/** Реактивная форма заявки (данные для createRefundRequest). */
 	readonly refundForm: FormGroup = this.fb.group({
@@ -123,7 +143,11 @@ export class CreateRefundFormComponent {
 	});
 
 	readonly selectedDocumentData = computed(
-		() => this.selectedDocument() as UpdDocumentType | null,
+		() => this.selectedDocument() as RefundRequestUpdDocumentOutput | null,
+	);
+
+	readonly selectedDocumentRecentRequests = computed(
+		() => this.selectedDocumentData()?.recentRequestIds ?? [],
 	);
 
 	readonly brandsList = computed(() => {
@@ -133,7 +157,7 @@ export class CreateRefundFormComponent {
 		const arr = Array.isArray(list) ? list : [list];
 		const brands = new Set<string>();
 		for (const item of arr) {
-			const b = (item as UpdProductItemType)?.manufacturer;
+			const b = (item as RefundRequestUpdProductItemOutput)?.manufacturer;
 			if (b) brands.add(String(b));
 		}
 		return [...brands].sort();
@@ -145,7 +169,7 @@ export class CreateRefundFormComponent {
 		const brand = this.selectedBrand();
 		const list = doc?.products?.list;
 		if (!list) return [];
-		let arr: UpdProductItemType[] = Array.isArray(list) ? list : list ? [list] : [];
+		let arr: RefundRequestUpdProductItemOutput[] = Array.isArray(list) ? list : list ? [list] : [];
 		if (reason === '2' && brand) {
 			arr = arr.filter(i => i?.manufacturer === brand);
 		}
@@ -178,7 +202,20 @@ export class CreateRefundFormComponent {
 	readonly submitRequestError = signal<string | null>(null);
 
 	constructor() {
-		this.loadContractors();
+		effect(
+			() => {
+				const accountId = this.accountStore.accountId();
+				if (accountId == null) {
+					return;
+				}
+				if (this.lastLoadedAccountId !== accountId) {
+					this.lastLoadedAccountId = accountId;
+					this.resetLoadedData();
+					this.loadContractors();
+				}
+			},
+			{ allowSignalWrites: true },
+		);
 		effect(
 			() => {
 				const c = this.selectedContractor();
@@ -188,7 +225,29 @@ export class CreateRefundFormComponent {
 		);
 	}
 
+	private resetLoadedData(): void {
+		this.contractors.set([]);
+		this.selectedContractor.set(null);
+		this.updsData.set(null);
+		this.updsError.set(null);
+		this.selectedContact.set(null);
+		this.selectedDocument.set(null);
+		this.selectedReason.set(null);
+		this.selectedBrand.set(null);
+		this.productQuantities.set({});
+		this.lastClampedProductIndex.set(null);
+		this.returnLetterFile.set(null);
+		this.otherDocumentsFiles.set([]);
+		this.submitRequestError.set(null);
+	}
+
 	private loadContractors(): void {
+		if (USE_REFUND_FORM_MOCK_DATA) {
+			this.contractorsLoading.set(false);
+			this.contractors.set([MOCK_REFUND_CONTRACTOR]);
+			this.selectedContractor.set(MOCK_REFUND_CONTRACTOR);
+			return;
+		}
 		this.contractorsLoading.set(true);
 		this.apollo
 			.watchQuery<{ contractorsAccountCtx: ContractorOption[] }>({
@@ -209,6 +268,10 @@ export class CreateRefundFormComponent {
 	}
 
 	private loadUpds(contractorCode: string): void {
+		if (USE_REFUND_FORM_MOCK_DATA) {
+			this.applyMockFindUpds();
+			return;
+		}
 		this.updsLoading.set(true);
 		this.updsError.set(null);
 		this.updsData.set(null);
@@ -248,6 +311,24 @@ export class CreateRefundFormComponent {
 			});
 	}
 
+	/** Подстановка мокового ответа findUpds + первый контакт/документ и 1 шт к первой позиции. */
+	private applyMockFindUpds(): void {
+		this.updsLoading.set(false);
+		this.updsError.set(null);
+		const data: FindUpdsData = JSON.parse(JSON.stringify(MOCK_REFUND_FIND_UPDS)) as FindUpdsData;
+		this.updsData.set(data);
+		const contacts = data.contacts?.list ?? [];
+		const docs = data.updDocuments ?? [];
+		if (contacts[0]) this.selectedContact.set(contacts[0]);
+		if (docs[0]) {
+			this.selectedDocument.set(docs[0]);
+			this.selectedReason.set('1');
+			this.selectedBrand.set(null);
+			this.productQuantities.set({ 0: 1 });
+			this.lastClampedProductIndex.set(null);
+		}
+	}
+
 	onContractorChange(value: ContractorOption | null): void {
 		this.selectedContractor.set(value ?? null);
 	}
@@ -260,7 +341,7 @@ export class CreateRefundFormComponent {
 	}
 
 	contactLabel(contact: unknown): string {
-		const c = contact as UpdContactType;
+		const c = contact as RefundRequestUpdContactOutput;
 		const pos = c?.position ?? '';
 		const name = c?.fullName ?? '';
 		return [pos, name].filter(Boolean).join(' ') || '—';
@@ -269,7 +350,8 @@ export class CreateRefundFormComponent {
 	formatDate(v: unknown): string {
 		if (!v) return '—';
 		try {
-			const d = new Date(v as string);
+			const raw = String(v).trim();
+			const d = /^\d+$/.test(raw) ? new Date(Number(raw)) : new Date(raw);
 			return isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('ru-RU');
 		} catch {
 			return String(v);
@@ -277,50 +359,60 @@ export class CreateRefundFormComponent {
 	}
 
 	docKey(doc: unknown): string {
-		const d = doc as UpdDocumentType;
+		const d = doc as RefundRequestUpdDocumentOutput;
 		return (
 			[d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random())
 		);
 	}
 
 	getDocNumber(doc: unknown): string {
-		return (doc as UpdDocumentType)?.documentNumber ?? '—';
+		return (doc as RefundRequestUpdDocumentOutput)?.documentNumber ?? '—';
+	}
+
+	getDocLabel(doc: unknown): string {
+		const d = doc as RefundRequestUpdDocumentOutput;
+		const documentNumber = d?.documentNumber ?? '—';
+		const sourceDocumentNumber = d?.sourceDocumentNumber?.trim();
+		if (d?.hasBase && sourceDocumentNumber) {
+			return `${documentNumber} корректировка по документу ${sourceDocumentNumber}`;
+		}
+		return documentNumber;
 	}
 
 	getDocDate(doc: unknown): string | undefined {
-		return (doc as UpdDocumentType)?.documentDate;
+		return (doc as RefundRequestUpdDocumentOutput)?.documentDate;
 	}
 
-	getItemBrand(item: UpdProductItemType | unknown): string {
-		return (item as UpdProductItemType)?.manufacturer ?? '';
+	getItemBrand(item: RefundRequestUpdProductItemOutput | unknown): string {
+		return (item as RefundRequestUpdProductItemOutput)?.manufacturer ?? '';
 	}
 
-	getItemArticle(item: UpdProductItemType | unknown): string {
-		return (item as UpdProductItemType)?.article ?? '';
+	getItemArticle(item: RefundRequestUpdProductItemOutput | unknown): string {
+		return (item as RefundRequestUpdProductItemOutput)?.article ?? '';
 	}
 
-	getItemName(item: UpdProductItemType | unknown): string {
-		return (item as UpdProductItemType)?.nomenclatureName ?? '';
+	getItemName(item: RefundRequestUpdProductItemOutput | unknown): string {
+		return (item as RefundRequestUpdProductItemOutput)?.nomenclatureName ?? '';
 	}
 
-	getItemQty(item: UpdProductItemType | unknown): number {
-		const q = Number((item as UpdProductItemType)?.quantity);
+	getItemQty(item: RefundRequestUpdProductItemOutput | unknown): number {
+		const q = Number((item as RefundRequestUpdProductItemOutput)?.quantity);
 		return Number.isFinite(q) ? q : 0;
 	}
 
-	getItemPrice(item: UpdProductItemType | unknown): number | string {
-		const p = (item as UpdProductItemType)?.price;
+	getItemPrice(item: RefundRequestUpdProductItemOutput | unknown): number | string {
+		const p = (item as RefundRequestUpdProductItemOutput)?.price;
 		return p != null ? p : '—';
 	}
 
 	/** Номер ГТД (для шаблона и payload) */
-	getItemGtd(item: UpdProductItemType | unknown): string | undefined {
-		const g = (item as UpdProductItemType)?.gtdNumber;
+	getItemGtd(item: RefundRequestUpdProductItemOutput | unknown): string | undefined {
+		const g = (item as RefundRequestUpdProductItemOutput)?.gtdNumber;
 		return g && String(g).trim() !== '' ? String(g).trim() : undefined;
 	}
 
-	itemKey(item: UpdProductItemType | unknown): string {
-		const i = item as UpdProductItemType;
+	itemKey(item: RefundRequestUpdProductItemOutput | unknown): string {
+		const i = item as RefundRequestUpdProductItemOutput;
 		return (
 			[i?.nomenclatureCode, i?.gtdNumber].filter(Boolean).join('_') || String(Math.random())
 		);
@@ -362,7 +454,7 @@ export class CreateRefundFormComponent {
 
 	private buildGeneratePayload(): GenerateRefundDocumentPayload | null {
 		const contractor = this.selectedContractor();
-		const contact = this.selectedContact() as UpdContactType | null;
+		const contact = this.selectedContact() as RefundRequestUpdContactOutput | null;
 		const doc = this.selectedDocumentData();
 		const reason = this.selectedReason();
 		const brand = this.selectedBrand();
@@ -451,10 +543,10 @@ export class CreateRefundFormComponent {
 	}
 
 	onSubmit(): void {
-		const formData = this.buildGeneratePayload();
+		const requestFormData = this.buildGeneratePayload();
 		const letter = this.returnLetterFile();
 		const others = this.otherDocumentsFiles();
-		if (!formData || !letter) return;
+		if (!requestFormData || !letter) return;
 		this.submitRequestError.set(null);
 		this.submitRequestLoading.set(true);
 		const allFiles = [letter, ...others];
@@ -466,25 +558,24 @@ export class CreateRefundFormComponent {
 		const headers: Record<string, string> = {};
 		if (token) headers['Authorization'] = `Bearer ${token}`;
 		this.http
-			.post<{ files: Array<{ id: string; fileName: string }> }>(uploadUrl, formDataUpload, {
+			.post<{ files: UploadedAttachmentRef[] }>(uploadUrl, formDataUpload, {
 				headers,
 				withCredentials: true,
 			})
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: res => {
-					const ids = res.files?.map(f => f.id) ?? [];
-					if (ids.length === 0) {
+					const uploadedFiles = res.files ?? [];
+					if (uploadedFiles.length === 0) {
 						this.submitRequestLoading.set(false);
 						this.submitRequestError.set('Не получены идентификаторы файлов');
 						return;
 					}
-					const returnLetterFileId = ids[0];
-					const otherAttachmentIds = ids.slice(1);
+					const [returnLetterAttachment, ...otherAttachments] = uploadedFiles;
 					this.apollo
 						.mutate<{
 							createRefundRequest: {
-								id: number;
+								id: RefundRequestId;
 								uuid?: string;
 								documentNumber: string;
 							};
@@ -492,9 +583,14 @@ export class CreateRefundFormComponent {
 							mutation: CREATE_REFUND_REQUEST,
 							variables: {
 								input: {
-									formData: formData as unknown as Record<string, unknown>,
-									returnLetterFileId,
-									otherAttachmentIds,
+									formData: requestFormData as unknown as Record<string, unknown>,
+									returnLetterFileId: returnLetterAttachment.id,
+									returnLetterFileName: returnLetterAttachment.fileName,
+									otherAttachmentIds: otherAttachments.map(file => file.id),
+									otherAttachments,
+									recentRequestIds: this.selectedDocumentRecentRequests().map(
+										item => item.id,
+									),
 								},
 							},
 						})

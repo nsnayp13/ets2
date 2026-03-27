@@ -7,8 +7,8 @@ import archiver from 'archiver';
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
 import { CoreConfig } from '@ets/config';
-import type { GenerateRefundDocumentInput } from './model/generate-refund-document/generate-refund-document.input';
-import type { RefundFormProductInput } from './model/generate-refund-document/refund-form-product.input';
+import type { RefundRequestGenerateDocumentInput } from './model/generate-refund-document/refund-request-generate-document.input';
+import type { RefundRequestProductInput } from './model/generate-refund-document/refund-request-product.input';
 
 /** Пути к шаблону Word (от корня репозитория или от apps/back) */
 const TEMPLATE_REL_PATHS = [
@@ -30,7 +30,7 @@ export class RefundDocumentGenerateService {
 	 * сохраняет в uploads/refund/tmp (FOLDER_NAS/uploads/refund/tmp) и возвращает token для скачивания.
 	 * В архив кладётся заполненный Word (если шаблон есть) и текстовый файл.
 	 */
-	async generate(input: GenerateRefundDocumentInput): Promise<string> {
+	async generate(input: RefundRequestGenerateDocumentInput): Promise<string> {
 		const token = randomUUID();
 		const baseFolder = this.coreConfig.folderNas;
 		const baseDir = pathIsAbsolute(baseFolder)
@@ -93,7 +93,7 @@ export class RefundDocumentGenerateService {
 	 */
 	private fillWordTemplate(
 		templatePath: string,
-		input: GenerateRefundDocumentInput,
+		input: RefundRequestGenerateDocumentInput,
 	): Buffer | null {
 		const content = readFileSync(templatePath, 'binary');
 		const zip = new PizZip(content);
@@ -116,7 +116,7 @@ export class RefundDocumentGenerateService {
 	 * Все значения — примитивы (строки/числа), без undefined.
 	 */
 	private buildTemplateData(
-		input: GenerateRefundDocumentInput,
+		input: RefundRequestGenerateDocumentInput,
 	): Record<string, string | number | Array<Record<string, string | number>>> {
 		const contractorName = String(input.contractor?.title ?? input.contractor?.code1c ?? '');
 		const isSoleTrader = contractorName.indexOf('Индивидуальный предприниматель') !== -1;
@@ -182,7 +182,7 @@ export class RefundDocumentGenerateService {
 		};
 	}
 
-	private buildItemsRows(products: RefundFormProductInput[]): Array<{
+	private buildItemsRows(products: RefundRequestProductInput[]): Array<{
 		counter: number;
 		number: string;
 		name: string;
@@ -242,7 +242,7 @@ export class RefundDocumentGenerateService {
 		return `«${day}» ${monthYear}`;
 	}
 
-	private buildTxtContent(input: GenerateRefundDocumentInput): string {
+	private buildTxtContent(input: RefundRequestGenerateDocumentInput): string {
 		const lines: string[] = [
 			'Заявка на возврат',
 			'',

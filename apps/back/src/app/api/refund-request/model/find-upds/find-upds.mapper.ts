@@ -1,6 +1,7 @@
-import type { FindUpdsResponseType } from './find-upds-response.model';
-import type { UpdDocumentType } from './upd-document.model';
-import type { UpdContactType } from './upd-contact.model';
+import type { RefundRequestId } from '@ets/service';
+import type { RefundRequestFindUpdsOutput } from './refund-request-find-upds.output';
+import type { RefundRequestUpdDocumentOutput } from './refund-request-upd-document.output';
+import type { RefundRequestUpdContactOutput } from './refund-request-upd-contact.output';
 
 /** Ответ 1С (кириллица) — то, что возвращает upd-1c.service */
 export interface FindUpdsRawResponse {
@@ -22,7 +23,7 @@ export interface RawUpdDocument {
 	ФИОРуководитель?: string;
 	ДолжностьРуководитель?: string;
 	Товары: { Список: RawUpdProductItem[] };
-	recentRequestIds?: { id: number; uid: string; date: string }[];
+	recentRequestIds?: { id: RefundRequestId; uid: string; date: string }[];
 }
 
 /** 1С может присылать числа строками ("24", "331"). */
@@ -53,7 +54,37 @@ function toNum(v: number | string | undefined): number {
 	return Number.isFinite(n) ? n : 0;
 }
 
-function mapProductItem(r: RawUpdProductItem): UpdDocumentType['products']['list'][number] {
+function normalizeDate(value?: string | null): string | null {
+	if (!value || value === '0001-01-01') {
+		return null;
+	}
+
+	const raw = String(value).trim();
+	if (!raw) {
+		return null;
+	}
+
+	if (/^\d+$/.test(raw)) {
+		const timestamp = Number(raw);
+		if (Number.isFinite(timestamp)) {
+			const date = new Date(timestamp);
+			if (!Number.isNaN(date.getTime())) {
+				return date.toISOString().slice(0, 10);
+			}
+		}
+	}
+
+	const date = new Date(raw);
+	if (!Number.isNaN(date.getTime())) {
+		return date.toISOString().slice(0, 10);
+	}
+
+	return raw;
+}
+
+function mapProductItem(
+	r: RawUpdProductItem,
+): RefundRequestUpdDocumentOutput['products']['list'][number] {
 	return {
 		nomenclatureCode: r.НоменклатураКод,
 		manufacturerCode: r.НоменклатураПроизводительКод,
@@ -68,7 +99,7 @@ function mapProductItem(r: RawUpdProductItem): UpdDocumentType['products']['list
 	};
 }
 
-function mapDocument(d: RawUpdDocument): UpdDocumentType {
+function mapDocument(d: RawUpdDocument): RefundRequestUpdDocumentOutput {
 	return {
 		organization: d.Организация,
 		operationType: d.ХозОперация,
@@ -76,13 +107,10 @@ function mapDocument(d: RawUpdDocument): UpdDocumentType {
 		contractorCode: d.КонтрагентКод,
 		contractorName: d.КонтрагентНаименование,
 		sourceDocumentNumber: d.НомерИсходногоДокумента,
-		sourceDocumentDate:
-			d.ДатаИсходногоДокумента && d.ДатаИсходногоДокумента !== '0001-01-01'
-				? d.ДатаИсходногоДокумента
-				: null,
+		sourceDocumentDate: normalizeDate(d.ДатаИсходногоДокумента),
 		hasBase: d.ЕстьОснование,
 		documentNumber: d.НомерУПД,
-		documentDate: d.ДатаУПД,
+		documentDate: normalizeDate(d.ДатаУПД) ?? '',
 		directorFullName: d.ФИОРуководитель,
 		directorPosition: d.ДолжностьРуководитель,
 		products: { list: (d.Товары?.Список ?? []).map(mapProductItem) },
@@ -90,7 +118,7 @@ function mapDocument(d: RawUpdDocument): UpdDocumentType {
 	};
 }
 
-function mapContact(c: RawUpdContact): UpdContactType {
+function mapContact(c: RawUpdContact): RefundRequestUpdContactOutput {
 	return {
 		fullName: c.ФИОПолное,
 		fullNameRp: c.ФИОПолноеРП,
@@ -100,7 +128,7 @@ function mapContact(c: RawUpdContact): UpdContactType {
 	};
 }
 
-export function mapFindUpdsResponse(raw: FindUpdsRawResponse): FindUpdsResponseType {
+export function mapFindUpdsResponse(raw: FindUpdsRawResponse): RefundRequestFindUpdsOutput {
 	return {
 		updDocuments: (raw.УПД ?? []).map(mapDocument),
 		contacts: {

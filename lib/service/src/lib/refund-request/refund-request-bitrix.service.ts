@@ -3,6 +3,7 @@ import { EntityManager } from '@mikro-orm/core';
 import { BitrixService } from '../bitrix/bitrix.service';
 import { RefundRequestChatMessageService } from './refund-request-chat-message.service';
 import { RefundRequestEntity } from './refund-request.entity';
+import { RefundRequestId } from './refund-request-id.type';
 import { RefundRequestChatMessageEntity } from './refund-request-chat-message.entity';
 import { RefundRequestProductsEntity } from './refund-request-products.entity';
 import { RefundRequestStatusEntity } from './refund-request-status.entity';
@@ -24,7 +25,7 @@ export class RefundRequestBitrixService {
 		private readonly bitrix24Config: Bitrix24Config,
 	) {}
 
-	async createDealAndChat(refundRequestId: number): Promise<{
+	async createDealAndChat(refundRequestId: RefundRequestId): Promise<{
 		chatId: string;
 		imopenlinesLeadCreate: {
 			sent: { CHAT_ID: number; CONNECTOR: string; LINE: string };
@@ -80,7 +81,7 @@ export class RefundRequestBitrixService {
 					message: {
 						id: `init_${chatId}`,
 						date: Math.floor(Date.now() / 1000),
-						text: `Новая заявка на возврат #${refundRequest.documentNumber || refundRequest.id}.\nКонтрагент: ${refundRequest.contractor?.name || '—'}\nПричина: ${refundRequest.reason?.name || '—'}`,
+						text: `Новая заявка на возврат #${refundRequest.documentNumber || refundRequest.id}.\nКонтрагент: ${refundRequest.contractor?.title || '—'}\nПричина: ${refundRequest.reason?.name || '—'}`,
 					},
 					chat: {
 						id: chatId,
@@ -153,6 +154,7 @@ export class RefundRequestBitrixService {
 							`Failed to update deal ${refundRequest.bitrix.dealId}: ${err instanceof Error ? err.message : err}`,
 						);
 					}
+
 				}
 				imopenlinesLeadCreate = {
 					sent: { CHAT_ID: bitrixChatId, CONNECTOR: connectorId, LINE: lineId },
@@ -198,7 +200,7 @@ export class RefundRequestBitrixService {
 		return { chatId, imopenlinesLeadCreate };
 	}
 
-	async sendMessageToBitrix(messageId: number, refundRequestId: number): Promise<void> {
+	async sendMessageToBitrix(messageId: number, refundRequestId: RefundRequestId): Promise<void> {
 		const message = await this.em.findOneOrFail(
 			RefundRequestChatMessageEntity,
 			{ id: messageId } as any,
@@ -285,13 +287,13 @@ export class RefundRequestBitrixService {
 			message: { text?: string; files?: Array<{ url?: string; name?: string }> };
 			chat: { id: string };
 		}>;
-	}): Promise<Array<{ fileUrl: string; fileName: string; refundRequestId: number; messageId: number }>> {
+	}): Promise<Array<{ fileUrl: string; fileName: string; refundRequestId: RefundRequestId; messageId: number }>> {
 		const connectorId = this.bitrix24Config.refundConnectorId;
 		const lineId = this.bitrix24Config.refundOpenLineId;
 		const downloadJobs: Array<{
 			fileUrl: string;
 			fileName: string;
-			refundRequestId: number;
+			refundRequestId: RefundRequestId;
 			messageId: number;
 		}> = [];
 
@@ -377,7 +379,7 @@ export class RefundRequestBitrixService {
 		return parts.join(', ');
 	}
 
-	private async getRefundTotalAmount(refundRequestId: number): Promise<number> {
+	private async getRefundTotalAmount(refundRequestId: RefundRequestId): Promise<number> {
 		const products = await this.em.find(
 			RefundRequestProductsEntity,
 			{ refundRequest: { id: refundRequestId } } as any,
@@ -386,28 +388,32 @@ export class RefundRequestBitrixService {
 		return products.reduce((sum, p) => sum + p.priceFromDocument * p.qty, 0);
 	}
 
-	async processDealStageChange(webhookPayload: Record<string, unknown>): Promise<void> {
+	async processDealStageChange(
+		webhookPayload: Record<string, unknown>,
+	): Promise<{ refundRequestId: RefundRequestId; statusId: number } | null> {
 		const dealId = String(
 			(webhookPayload as any)?.data?.FIELDS?.ID || (webhookPayload as any)?.ID || '',
 		);
 		if (!dealId) {
 			this.logger.warn('Deal stage change webhook missing deal ID');
-			return;
+			return null;
 		}
 
 		const deal = await this.bitrixService.getDealById(dealId);
 		if (!deal) {
 			this.logger.warn(`Deal ${dealId} not found in Bitrix`);
-			return;
+			return null;
 		}
 
 		if (Number(deal.CATEGORY_ID) !== BitrixDealCategory.REFUND_REQUESTS) {
-			return;
+			return null;
 		}
 
 		const title = (deal.TITLE || '').toString();
 		const match = title.match(RefundRequestBitrixService.DEAL_TITLE_REFUND_PATTERN);
-		const refundRequestIdFromTitle = match ? parseInt(match[1], 10) : null;
+		const refundRequestIdFromTitle: RefundRequestId | null = match
+			? Number.parseInt(match[1], 10)
+			: null;
 
 		let refundRequest: RefundRequestEntity | null = null;
 
@@ -431,7 +437,7 @@ export class RefundRequestBitrixService {
 			this.logger.warn(
 				`No refund request found for deal ${dealId} (title="${title}", no #rr<id> match or existing bitrix.dealId)`,
 			);
-			return;
+			return null;
 		}
 
 		if (!refundRequest.bitrix?.dealId) {
@@ -456,11 +462,11 @@ export class RefundRequestBitrixService {
 		const newStatusId = REFUND_DEAL_STAGE_TO_STATUS[stageId];
 		if (newStatusId == null) {
 			this.logger.warn(`Unknown stage ${stageId} for deal ${dealId}`);
-			return;
+			return null;
 		}
 
 		if (refundRequest.status?.id === newStatusId) {
-			return;
+			return null;
 		}
 
 		refundRequest.status = this.em.getReference(RefundRequestStatusEntity, newStatusId);
@@ -469,12 +475,13 @@ export class RefundRequestBitrixService {
 		this.logger.log(
 			`Updated refund ${refundRequest.id} status to ${newStatusId} from deal ${dealId} stage ${stageId}`,
 		);
+		return { refundRequestId: refundRequest.id, statusId: newStatusId };
 	}
 
 	async downloadAndSaveAttachment(
 		fileUrl: string,
 		fileName: string,
-		refundRequestId: number,
+		refundRequestId: RefundRequestId,
 		messageId: number,
 	): Promise<number> {
 		const response = await fetch(fileUrl);
@@ -482,7 +489,7 @@ export class RefundRequestBitrixService {
 			throw new Error(`Failed to download file from Bitrix: ${response.status}`);
 		}
 
-		const buffer = Buffer.from(await response.arrayBuffer());
+		const buffer = new Uint8Array(await response.arrayBuffer());
 		const ext = fileName.split('.').pop() || 'bin';
 		const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
 		const relativePath = `uploads/refund-attachments/${uniqueName}`;
@@ -583,4 +590,5 @@ export class RefundRequestBitrixService {
 		};
 		return map[ext.toLowerCase()] || 'application/octet-stream';
 	}
+
 }

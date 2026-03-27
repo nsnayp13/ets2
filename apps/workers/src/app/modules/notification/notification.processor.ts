@@ -1,5 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { BULL_QUEUES } from '@ets/config';
+import { BULL_QUEUES, WORKERS_PROCESS_NAMES } from '@ets/config';
 import { Job } from 'bullmq';
 import { Logger } from '@nestjs/common';
 import { MailerService } from '@nestjs-modules/mailer';
@@ -29,11 +29,12 @@ export class NotificationProcessor extends WorkerHost {
 	@CreateRequestContext()
 	async process(job: Job<any>) {
 		switch (job.name) {
-			case 'account_registration_email':
+			case WORKERS_PROCESS_NAMES.ACCOUNT_REGISTRATION_EMAIL:
+			case WORKERS_PROCESS_NAMES.REFUND_REQUEST_EMAIL:
 				return this.processAccountRegistrationEmail(job);
-			case 'email_verification_code':
+			case WORKERS_PROCESS_NAMES.EMAIL_VERIFICATION_CODE:
 				return this.processEmailVerificationCode(job);
-			case 'welcome_email_with_password':
+			case WORKERS_PROCESS_NAMES.WELCOME_EMAIL_WITH_PASSWORD:
 				return this.processWelcomeEmailWithPassword(job);
 			default:
 				throw new Error(`Unknown job type: ${job.name}`);

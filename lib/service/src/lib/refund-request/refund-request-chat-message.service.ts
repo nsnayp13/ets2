@@ -5,12 +5,13 @@ import {
 	RefundChatUserType,
 } from './refund-request-chat-message.entity';
 import { RefundRequestEntity } from './refund-request.entity';
+import { RefundRequestId } from './refund-request-id.type';
 
 @Injectable()
 export class RefundRequestChatMessageService {
 	constructor(private readonly em: EntityManager) {}
 
-	async getMessages(refundRequestId: number) {
+	async getMessages(refundRequestId: RefundRequestId) {
 		return this.em.find(
 			RefundRequestChatMessageEntity,
 			{ refundRequest: { id: refundRequestId } },
@@ -22,7 +23,7 @@ export class RefundRequestChatMessageService {
 	}
 
 	async sendMessage(params: {
-		refundRequestId: number;
+		refundRequestId: RefundRequestId;
 		text: string;
 		userType: RefundChatUserType;
 		userId: number;
@@ -45,7 +46,7 @@ export class RefundRequestChatMessageService {
 		return message;
 	}
 
-	async markAsRead(refundRequestId: number, readerUserType: RefundChatUserType) {
+	async markAsRead(refundRequestId: RefundRequestId, readerUserType: RefundChatUserType) {
 		const oppositeType: RefundChatUserType = readerUserType === 'customer' ? 'manager' : 'customer';
 		const unread = await this.em.find(RefundRequestChatMessageEntity, {
 			refundRequest: { id: refundRequestId },

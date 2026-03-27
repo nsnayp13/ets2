@@ -9,6 +9,9 @@ import { BitrixChatHandlerService } from './services/bitrix-chat-handler.service
 	imports: [
 		ServiceModule,
 		BullModule.registerQueue({
+			name: BULL_QUEUES.ORDERS_1C,
+		}),
+		BullModule.registerQueue({
 			name: BULL_QUEUES.BITRIX_CHAT,
 			defaultJobOptions: {
 				attempts: 5,

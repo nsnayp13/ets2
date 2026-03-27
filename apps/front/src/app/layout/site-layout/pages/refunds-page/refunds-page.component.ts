@@ -2,24 +2,24 @@ import { Component, effect, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
-import { GET_REFUND_REQUESTS_ACCOUNT_CTX } from '../../graphql';
+import type { RefundRequestOutput, Scalars } from '@common/back-gql/graphql';
+import { GET_REFUND_REQUESTS } from '../../graphql';
 import { AccountStore } from '../../stores';
 
+type RefundRequestId = Scalars['RefundRequestId']['output'];
+
 export interface RefundRequestSummary {
-	id: number;
-	key: string;
+	id: RefundRequestId;
+	uuid?: string | null;
 	dateCreate?: string | null;
 	documentNumber: string;
 	documentDate?: string | null;
-	statusId: number;
-	statusName: string;
-	reasonName: string;
+	statusId?: number | null;
+	statusName?: string | null;
+	reasonName?: string | null;
 	contractorTitle?: string | null;
 }
 
-/**
- * Страница «Мои возвраты» — список возвратов текущего аккаунта из refundRequestsAccountCtx.
- */
 @Component({
 	selector: 'ets-refunds-page',
 	standalone: true,
@@ -104,7 +104,7 @@ export interface RefundRequestSummary {
 										</td>
 										<td class="px-4 py-2.5">
 											<a
-												[routerLink]="['/layout/profile/refunds', row.key]"
+												[routerLink]="['/layout/profile/refunds', row.uuid ?? row.id]"
 												class="text-blue-600 hover:underline font-medium"
 											>
 												Открыть
@@ -145,14 +145,31 @@ export class RefundsPageComponent {
 		this._loading.set(true);
 		this._error.set(null);
 		this.apollo
-			.watchQuery<{ refundRequestsAccountCtx: RefundRequestSummary[] }>({
-				query: GET_REFUND_REQUESTS_ACCOUNT_CTX,
+			.watchQuery<{ refundRequests: RefundRequestOutput[] }>({
+				query: GET_REFUND_REQUESTS,
+				variables: {
+					filter: {
+						isMy: true,
+					},
+				},
 				fetchPolicy: 'network-only',
 			})
 			.valueChanges.subscribe({
 				next: res => {
 					this._loading.set(false);
-					const list = res.data?.refundRequestsAccountCtx ?? [];
+					const list = (res.data?.refundRequests ?? []).map(
+						(item): RefundRequestSummary => ({
+							id: item.id,
+							uuid: item.uuid ?? null,
+							dateCreate: item.dateCreate ?? null,
+							documentNumber: item.documentNumber,
+							documentDate: item.documentDate ?? null,
+							statusId: item.status?.id ?? item.statusId ?? null,
+							statusName: item.status?.name ?? null,
+							reasonName: item.reason?.name ?? null,
+							contractorTitle: item.contractor?.title ?? null,
+						}),
+					);
 					this._refunds.set(list);
 				},
 				error: err => {

@@ -1,0 +1,27 @@
+import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
+import type { RefundRequestId } from './refund-request-id.type';
+import { RefundRequestIdScalar } from '../refund-request-id.scalar';
+
+@ObjectType()
+export class RefundRequestProductOutput {
+	@Field(() => Int)
+	id: number;
+
+	@Field(() => RefundRequestIdScalar)
+	refundRequestId: RefundRequestId;
+
+	@Field(() => Int, { nullable: true })
+	productId?: number | null;
+
+	@Field(() => Float)
+	qty: number;
+
+	@Field(() => String)
+	nameFromDocument: string;
+
+	@Field(() => Float)
+	priceFromDocument: number;
+
+	@Field(() => String, { nullable: true })
+	gtd?: string | null;
+}

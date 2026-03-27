@@ -110,6 +110,11 @@ const NAV_GROUPS: NavGroup[] = [
 		icon: 'pi pi-replay',
 		items: [
 			{
+				label: 'Таблица возвратов',
+				path: '/layout/admin/refund-requests',
+				componentRight: 'refundResponsibleAccess',
+			},
+			{
 				label: 'Настройки документов на возврат по брендам',
 				path: '/layout/admin/refund-brand-responsibles',
 				componentRight: 'refundResponsibleAccess',

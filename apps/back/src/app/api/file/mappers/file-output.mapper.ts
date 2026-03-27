@@ -19,7 +19,10 @@ export class FileOutputMapper {
 		const output = new FileOutput();
 		output.id = entity.id;
 		output.filename = entity.filename;
-		output.filepath = entity.filepath;
+		output.filepath =
+			entity.filepath.startsWith('/') || /^https?:\/\//i.test(entity.filepath)
+				? entity.filepath
+				: `/${entity.filepath}`;
 		output.mimeType = entity.mimeType;
 		output.saved = entity.saved;
 		output.createdAt = entity.createdAt;

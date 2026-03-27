@@ -1,23 +1,30 @@
-import { Args, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { ForbiddenException, UseGuards } from '@nestjs/common';
 import {
 	AccountEntity,
 	FileEntity,
+	RefundRequestId,
 	RefundRequestChatMessageService,
+	RefundRequestEntity,
 	RefundRequestService,
+	UserEntity,
 } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
-import { AccountCtx } from '../../decorators/context.decorator';
+import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
 import {
 	RefundRequestChatMessageOutput,
 } from './model/refund-request-chat-message.output';
-import { SendRefundRequestChatMessageInput } from './model/send-refund-request-chat-message.input';
+import { RefundRequestChatMessageSendInput } from './model/refund-request-chat-message-send.input';
 import { FileOutput } from '../file/model/file.output';
 import { FileOutputMapper } from '../file/mappers/file-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { BULL_QUEUES, BITRIX_CHAT_JOBS } from '@ets/config';
+import { RefundRequestIdScalar } from './refund-request-id.scalar';
+import { RefundRequestChatReadInput } from './model/refund-request-chat-read.input';
+import { RefundRequestViewerMode } from './model/refund-request-viewer-mode.enum';
+import { RefundRequestNotificationService } from './refund-request-notification.service';
 
 @Resolver()
 @UseGuards(AuthGuard)
@@ -25,15 +32,18 @@ export class RefundRequestChatResolver {
 	constructor(
 		private readonly chatService: RefundRequestChatMessageService,
 		private readonly refundRequestService: RefundRequestService,
+		private readonly refundRequestNotificationService: RefundRequestNotificationService,
 		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
 	@Query(() => [RefundRequestChatMessageOutput])
 	async refundRequestChatMessages(
-		@Args('refundRequestId', { type: () => Int }) refundRequestId: number,
-		@AccountCtx() account: AccountEntity,
+		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
+		refundRequestId: RefundRequestId,
+		@AccountCtx() account: AccountEntity | null,
+		@UserCtx() user: UserEntity | null,
 	): Promise<RefundRequestChatMessageOutput[]> {
-		await this.assertAccess(refundRequestId, account.id);
+		const refund = await this.getAccessibleRefund(refundRequestId, account, user);
 		const messages = await this.chatService.getMessages(refundRequestId);
 		return messages.map(msg => ({
 			id: msg.id,
@@ -42,6 +52,7 @@ export class RefundRequestChatResolver {
 			userType: msg.userType,
 			userId: msg.userId,
 			isRead: msg.isRead,
+			isClient: this.isClientMessage(refund, msg.userId),
 			dateCreate: msg.dateCreate,
 			fileIds: msg.fileIds ?? null,
 			attachments: msg.attachments.isInitialized()
@@ -56,15 +67,34 @@ export class RefundRequestChatResolver {
 
 	@Mutation(() => RefundRequestChatMessageOutput)
 	async sendRefundRequestChatMessage(
-		@Args('input') input: SendRefundRequestChatMessageInput,
-		@AccountCtx() account: AccountEntity,
+		@Args('input') input: RefundRequestChatMessageSendInput,
+		@AccountCtx() account: AccountEntity | null,
+		@UserCtx() user: UserEntity | null,
 	): Promise<RefundRequestChatMessageOutput> {
-		await this.assertAccess(input.refundRequestId, account.id);
+		const refund = await this.getAccessibleRefund(input.refundRequestId, account, user);
+		const senderUserType = input.viewerMode === RefundRequestViewerMode.MANAGER
+			? 'manager'
+			: 'customer';
+		const senderUserId = input.viewerMode === RefundRequestViewerMode.MANAGER
+			? user?.id
+			: account?.id;
+		if (!senderUserId) {
+			throw new ForbiddenException('Требуется авторизация');
+		}
+
+		if (input.viewerMode === RefundRequestViewerMode.MANAGER && !user?.id) {
+			throw new ForbiddenException('Отправка от менеджера доступна только менеджеру');
+		}
+
+		if (input.viewerMode === RefundRequestViewerMode.CLIENT && !account?.id) {
+			throw new ForbiddenException('Отправка от клиента требует клиентского аккаунта');
+		}
+
 		const message = await this.chatService.sendMessage({
 			refundRequestId: input.refundRequestId,
 			text: input.text.trim(),
-			userType: 'customer',
-			userId: account.id,
+			userType: senderUserType,
+			userId: senderUserId,
 			fileIds: input.fileIds ?? null,
 		});
 
@@ -72,6 +102,10 @@ export class RefundRequestChatResolver {
 			messageId: message.id,
 			refundRequestId: input.refundRequestId,
 		});
+		await this.refundRequestNotificationService.notifyChatMessage(
+			input.refundRequestId,
+			senderUserType,
+		);
 
 		return {
 			id: message.id,
@@ -80,17 +114,63 @@ export class RefundRequestChatResolver {
 			userType: message.userType,
 			userId: message.userId,
 			isRead: message.isRead,
+			isClient: this.isClientMessage(refund, message.userId),
 			dateCreate: message.dateCreate,
 			fileIds: message.fileIds ?? null,
 			attachments: [],
 		};
 	}
 
-	private async assertAccess(refundRequestId: number, accountId: number): Promise<void> {
-		const exists = await this.refundRequestService.getById(refundRequestId, accountId);
-		if (!exists) {
+	@Mutation(() => Boolean)
+	async markRefundRequestChatAsRead(
+		@Args('input') input: RefundRequestChatReadInput,
+		@AccountCtx() account: AccountEntity | null,
+		@UserCtx() user: UserEntity | null,
+	): Promise<boolean> {
+		if (
+			input.viewerMode === RefundRequestViewerMode.CLIENT &&
+			(!account?.id || user?.id)
+		) {
+			return false;
+		}
+
+		if (input.viewerMode === RefundRequestViewerMode.MANAGER && !user?.id) {
+			return false;
+		}
+
+		await this.getAccessibleRefund(input.refundRequestId, account, user);
+		await this.chatService.markAsRead(
+			input.refundRequestId,
+			input.viewerMode === RefundRequestViewerMode.MANAGER ? 'manager' : 'customer',
+		);
+		return true;
+	}
+
+	private async getAccessibleRefund(
+		refundRequestId: RefundRequestId,
+		account: AccountEntity | null,
+		user: UserEntity | null,
+	): Promise<RefundRequestEntity> {
+		const filter = user?.id
+			? { ids: [refundRequestId] }
+			: account?.id
+				? { ids: [refundRequestId], customerIds: [account.id] }
+				: null;
+
+		if (!filter) {
+			throw new ForbiddenException('Требуется авторизация');
+		}
+
+		const refund = (await this.refundRequestService.filter(filter))[0];
+		if (!refund) {
 			throw new ForbiddenException('Заявка на возврат не найдена или доступ запрещён');
 		}
+
+		return refund;
+	}
+
+	private isClientMessage(refund: RefundRequestEntity, userId: number): boolean {
+		return refund.customer?.id != null && Number(refund.customer.id) === Number(userId);
 	}
 }
 

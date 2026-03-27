@@ -5,7 +5,7 @@ import { gql } from 'apollo-angular';
  * Возвращает downloadUrl для скачивания архива.
  */
 export const GENERATE_REFUND_DOCUMENTS_BY_REQUEST_ID = gql`
-	mutation GenerateRefundDocumentsByRequestId($refundRequestId: Float!) {
+	mutation GenerateRefundDocumentsByRequestId($refundRequestId: RefundRequestId!) {
 		generateRefundDocumentsByRequestId(refundRequestId: $refundRequestId) {
 			downloadUrl
 		}

@@ -1,122 +1,133 @@
-import { Resolver, Query, Mutation, Args, Context } from '@nestjs/graphql';
-import { UseGuards, ForbiddenException, NotFoundException } from '@nestjs/common';
-import { AccountEntity, RefundRequestService } from '@ets/service';
-import { RefundRequestProductModel } from './model/refund-request-product.model';
-import { ClientRefundRequestSummary } from './model/client-refund-request-summary.model';
-import { AccountCtx } from '../../decorators/context.decorator';
+import { Args, Context, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import { ForbiddenException, BadRequestException, Logger, UseGuards } from '@nestjs/common';
+import {
+	AccountEntity,
+	BrandEntity,
+	RefundRequestChatMessageService,
+	RefundRequestCreateType,
+	RefundRequestEntity,
+	RefundRequestId,
+	RefundRequestProductsEntity,
+	RefundRequestReasonEntity,
+	RefundRequestService,
+	RefundRequestStatusEntity,
+	UserEntity,
+} from '@ets/service';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS, ORDER_1C_JOBS } from '@ets/config';
+import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ClientDataLoader } from '../client/loaders/client.loader';
 import { ContractorDataLoader } from '../contractor/loaders/contractor.loader';
+import { FKDataLoader } from '../loaders/universal.loader';
+import { ContractorEntity } from '@ets/service';
+import { ContractorOutput } from '../contractor/model/contractor.output';
+import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
+import { AccountOutput } from '../accounts/account.output';
+import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
+import { UserOutput } from '../users/model/user.output';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
+import { BrandOutput } from '../brand/brand.output';
+import { BrandOutputMapper } from '../brand/brand-output.mapper';
 import { Upd1cService } from './upd-1c.service';
 import { RefundDocumentGenerateService } from './refund-document-generate.service';
-import { RefundRequestCreateService } from './refund-request-create.service';
-import { GenerateRefundDocumentInput } from './model/generate-refund-document/generate-refund-document.input';
-import { GenerateRefundDocumentResult } from './model/generate-refund-document/generate-refund-document-result.model';
-import { FindUpdsResponseType } from './model/find-upds/find-upds-response.model';
+import { RefundRequestGenerateDocumentInput } from './model/generate-refund-document/refund-request-generate-document.input';
+import { RefundRequestGenerateDocumentOutput } from './model/generate-refund-document/refund-request-generate-document.output';
+import { RefundRequestFindUpdsOutput } from './model/find-upds/refund-request-find-upds.output';
 import { mapFindUpdsResponse } from './model/find-upds/find-upds.mapper';
-import { CreateRefundRequestInput } from './model/create-refund-request/create-refund-request.input';
-import { CreateRefundRequestResult } from './model/create-refund-request/create-refund-request-result.model';
-import { RefundRequestProductLineOutput } from './model/refund-request-product-line.output';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { BULL_QUEUES, BITRIX_CHAT_JOBS } from '@ets/config';
+import { RefundRequestCreateInput } from './model/create-refund-request/refund-request-create.input';
+import { RefundRequestCreateOutput } from './model/create-refund-request/refund-request-create.output';
+import { RefundRequestOutput } from './model/refund-request.output';
+import { RefundRequestFilterInput } from './model/refund-request-filter.input';
+import { RefundRequestOutputMapper } from './mappers/refund-request-output.mapper';
+import { RefundRequestStatusOutput } from './model/refund-request-status.output';
+import { RefundRequestReasonOutput } from './model/refund-request-reason.output';
+import { RefundRequestProductsDataLoader } from './loaders/refund-request-products.loader';
+import { RefundRequestProductOutput } from './model/refund-request-product.output';
+import { RefundRequestProductOutputMapper } from './mappers/refund-request-product-output.mapper';
+import { RefundRequestIdScalar } from './refund-request-id.scalar';
+import { RefundAttachmentUploadService } from './refund-attachment-upload.service';
+import { RefundRequestNotificationService } from './refund-request-notification.service';
 
-@Resolver()
+@Resolver(() => RefundRequestOutput)
 @UseGuards(AuthGuard)
 export class RefundRequestResolver {
+	private readonly logger = new Logger(RefundRequestResolver.name);
+
 	constructor(
 		private readonly refundRequestService: RefundRequestService,
-		private readonly refundRequestCreateService: RefundRequestCreateService,
+		private readonly refundRequestOutputMapper: RefundRequestOutputMapper,
+		private readonly refundRequestProductOutputMapper: RefundRequestProductOutputMapper,
+		private readonly refundRequestProductsDataLoader: RefundRequestProductsDataLoader,
+		private readonly refundRequestChatMessageService: RefundRequestChatMessageService,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
+		private readonly fkDataLoader: FKDataLoader,
+		private readonly contractorOutputMapper: ContractorOutputMapper,
+		private readonly accountOutputMapper: AccountOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
+		private readonly brandOutputMapper: BrandOutputMapper,
 		private readonly upd1cService: Upd1cService,
 		private readonly refundDocumentGenerateService: RefundDocumentGenerateService,
+		private readonly refundAttachmentUploadService: RefundAttachmentUploadService,
+		private readonly refundRequestNotificationService: RefundRequestNotificationService,
+		@InjectQueue(BULL_QUEUES.ORDERS_1C) private readonly orders1cQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
-	@Query(() => [ClientRefundRequestSummary])
-	async refundRequestsAccountCtx(
+	@Query(() => [RefundRequestOutput], {
+		name: 'refundRequests',
+		description: 'Список заявок на возврат с единым typed filter.',
+	})
+	async refundRequests(
 		@AccountCtx() account: AccountEntity,
-	): Promise<ClientRefundRequestSummary[]> {
-		const entities = await this.refundRequestService.getRefundRequestsByAccount(account.id);
-		return entities.map(entity => ({
-			id: entity.id,
-			key: entity.uuid ?? String(entity.id),
-			dateCreate: entity.dateCreate,
-			documentNumber: entity.documentNumber,
-			documentDate: entity.documentDate,
-			statusId: entity.status.id,
-			statusName: entity.status.name,
-			reasonName: entity.reason.name,
-			contractorTitle: entity.contractor?.name ?? null,
+		@UserCtx() user: UserEntity | null,
+		@Args('filter', { type: () => RefundRequestFilterInput, nullable: true })
+		filter?: RefundRequestFilterInput,
+	): Promise<RefundRequestOutput[]> {
+		const entities = await this.refundRequestService.filter(
+			this.buildRefundRequestListFilter(account, user, filter),
+		);
+		return entities.map(entity => this.refundRequestOutputMapper.entityToOutput(entity));
+	}
+
+	@Query(() => RefundRequestOutput, {
+		name: 'refundRequest',
+		nullable: true,
+		description: 'Одна заявка на возврат по id или uuid.',
+	})
+	async refundRequest(
+		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity | null,
+		@Args('id', { type: () => RefundRequestIdScalar, nullable: true }) id?: RefundRequestId,
+		@Args('uuid', { type: () => String, nullable: true }) uuid?: string,
+	): Promise<RefundRequestOutput | null> {
+		if (!id && !uuid?.trim()) {
+			throw new BadRequestException('Нужно передать id или uuid');
+		}
+
+		const entity = (
+			await this.refundRequestService.filter(
+				this.buildRefundRequestAccessFilter(account, user, id, uuid),
+			)
+		)[0];
+		return entity ? this.refundRequestOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@Query(() => [RefundRequestStatusOutput], {
+		name: 'refundRequestStatuses',
+		description: 'Справочник статусов заявок на возврат.',
+	})
+	async refundRequestStatuses(): Promise<RefundRequestStatusOutput[]> {
+		const statuses = await this.refundRequestService.getStatuses();
+		return statuses.map(status => ({
+			id: status.id,
+			name: status.name,
 		}));
 	}
 
-	@Query(() => [RefundRequestProductModel])
-	async getRefundRequestProducts(): Promise<RefundRequestProductModel[]> {
-		const entities = await this.refundRequestService.getRefundRequestProducts();
-		return entities.map((entity: any) => ({
-			id: entity.id,
-			priceFromDocument: entity.priceFromDocument,
-			qty: entity.qty,
-			refundRequest: entity.refundRequest && {
-				id: entity.refundRequest.id,
-				uuid: entity.refundRequest.uuid,
-				documentNumber: entity.refundRequest.documentNumber,
-				dateCreate: entity.refundRequest.dateCreate?.toISOString(),
-				reason: entity.refundRequest.reason && {
-					id: entity.refundRequest.reason.id,
-					name: entity.refundRequest.reason.name,
-				},
-				status: entity.refundRequest.status && {
-					id: entity.refundRequest.status.id,
-					name: entity.refundRequest.status.name,
-				},
-				customer: entity.refundRequest.customer && {
-					id: entity.refundRequest.customer.id,
-					email: entity.refundRequest.customer.email,
-					clientAccount: entity.refundRequest.customer.clientAccount && {
-						id: entity.refundRequest.customer.clientAccount.id,
-						client: entity.refundRequest.customer.clientAccount.client && {
-							id: entity.refundRequest.customer.clientAccount.client.id,
-							department: entity.refundRequest.customer.clientAccount.client
-								.department && {
-								id: entity.refundRequest.customer.clientAccount.client.department
-									.id,
-								title: entity.refundRequest.customer.clientAccount.client.department
-									.title,
-							},
-							responsible: entity.refundRequest.customer.clientAccount.client
-								.responsible && {
-								id: entity.refundRequest.customer.clientAccount.client.responsible
-									.id,
-								lastName:
-									entity.refundRequest.customer.clientAccount.client.responsible
-										.lastName,
-								name: entity.refundRequest.customer.clientAccount.client.responsible
-									.name,
-							},
-							company: entity.refundRequest.customer.clientAccount.client.company && {
-								id: entity.refundRequest.customer.clientAccount.client.company.id,
-								name: entity.refundRequest.customer.clientAccount.client.company
-									.name,
-							},
-						},
-					},
-				},
-			},
-			product: entity.product && {
-				id: entity.product.id,
-				oem: entity.product.oem,
-				brand: entity.product.brand && {
-					id: entity.product.brand.id,
-					code: entity.product.brand.code,
-				},
-			},
-		}));
-	}
-
-	@Query(() => FindUpdsResponseType, {
+	@Query(() => RefundRequestFindUpdsOutput, {
 		name: 'findUpds',
 		description:
 			'УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта.',
@@ -126,209 +137,487 @@ export class RefundRequestResolver {
 		@Args('contractorCode', { type: () => String }) contractorCode: string,
 		@Args('dateBegin', { type: () => String }) dateBegin: string,
 		@Args('dateEnd', { type: () => String }) dateEnd: string,
-	): Promise<FindUpdsResponseType> {
-		if (!account?.id) {
-			throw new ForbiddenException('Требуется авторизация');
-		}
-		const client = await this.clientDataLoader.clientByAccount().load(account.id);
-		if (!client?.id) {
-			throw new ForbiddenException('У аккаунта нет привязанного клиента');
-		}
-		const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
-		const allowed = contractors.some(c => (c.code1c ?? '') === contractorCode);
-		if (!allowed) {
-			throw new ForbiddenException('Контрагент не принадлежит вашему клиенту');
-		}
-		const dateBeginDate = new Date(dateBegin);
-		const dateEndDate = new Date(dateEnd);
-		const raw = await this.upd1cService.findUpds(contractorCode, dateBeginDate, dateEndDate);
+	): Promise<RefundRequestFindUpdsOutput> {
+		await this.assertContractorAccess(account, contractorCode);
+		const raw = await this.upd1cService.findUpds(
+			contractorCode,
+			new Date(dateBegin),
+			new Date(dateEnd),
+		);
 		return mapFindUpdsResponse(raw);
 	}
 
-	@Mutation(() => GenerateRefundDocumentResult, {
+	@Mutation(() => RefundRequestGenerateDocumentOutput, {
 		name: 'generateRefundDocuments',
 		description:
 			'Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания.',
 	})
 	async generateRefundDocuments(
 		@AccountCtx() account: AccountEntity,
-		@Args('input', { type: () => GenerateRefundDocumentInput })
-		input: GenerateRefundDocumentInput,
+		@Args('input', { type: () => RefundRequestGenerateDocumentInput })
+		input: RefundRequestGenerateDocumentInput,
 		@Context() gqlContext?: { req?: { body?: { variables?: { input?: unknown } } } },
-	): Promise<GenerateRefundDocumentResult> {
+	): Promise<RefundRequestGenerateDocumentOutput> {
 		if (!account?.id) {
 			throw new ForbiddenException('Требуется авторизация');
 		}
-		// Nest/GraphQL не заполняет вложенные объекты @Args для этого input — берём payload из variables (типизация через приведение).
-		const payload: GenerateRefundDocumentInput =
-			(gqlContext?.req?.body?.variables?.input as GenerateRefundDocumentInput | undefined) ??
-			input;
 
-		const contractorCode = payload.contractor?.code1c;
-		if (contractorCode) {
-			const client = await this.clientDataLoader.clientByAccount().load(account.id);
-			if (!client?.id) {
-				throw new ForbiddenException('У аккаунта нет привязанного клиента');
-			}
-			const contractors = await this.contractorDataLoader
-				.contractorsByClient()
-				.load(client.id);
-			const allowed = contractors.some(c => (c.code1c ?? '') === contractorCode);
-			if (!allowed) {
-				throw new ForbiddenException('Контрагент не принадлежит вашему клиенту');
-			}
+		const payload: RefundRequestGenerateDocumentInput =
+			(gqlContext?.req?.body?.variables?.input as RefundRequestGenerateDocumentInput | undefined) ??
+			input;
+		if (payload.contractor?.code1c) {
+			await this.assertContractorAccess(account, payload.contractor.code1c);
 		}
+
 		const token = await this.refundDocumentGenerateService.generate(payload);
-		return {
-			downloadUrl: `/refund/generated-documents/${token}`,
-		};
+		return { downloadUrl: `/refund/generated-documents/${token}` };
 	}
 
-	@Mutation(() => CreateRefundRequestResult, {
+	@Mutation(() => RefundRequestCreateOutput, {
 		name: 'createRefundRequest',
 		description:
 			'Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload.',
 	})
 	async createRefundRequest(
 		@AccountCtx() account: AccountEntity,
-		@Args('input', { type: () => CreateRefundRequestInput })
-		input: CreateRefundRequestInput,
+		@Args('input', { type: () => RefundRequestCreateInput })
+		input: RefundRequestCreateInput,
 		@Context() gqlContext?: { req?: { body?: { variables?: { input?: unknown } } } },
-	): Promise<CreateRefundRequestResult> {
+	): Promise<RefundRequestCreateOutput> {
 		if (!account?.id) {
 			throw new ForbiddenException('Требуется авторизация');
 		}
+
 		const payload =
-			(gqlContext?.req?.body?.variables?.input as CreateRefundRequestInput | undefined) ??
+			(gqlContext?.req?.body?.variables?.input as RefundRequestCreateInput | undefined) ??
 			input;
-		const formData = payload.formData ?? input.formData;
-		const refund = await this.refundRequestCreateService.create(
+		const refund = await this.refundRequestService.create(
 			account.id,
-			formData,
-			payload.returnLetterFileId,
-			payload.otherAttachmentIds ?? null,
+			this.mapCreateRefundRequestInput(payload),
 		);
+		const refundId = Number(refund.id);
+
+		const initialMessageIds = await this.createInitialChatMessages(account.id, payload, refundId);
 
 		await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
-			refundRequestId: refund.id,
+			refundRequestId: refundId,
+			initialMessageIds,
 		});
+		await this.refundRequestNotificationService.notifyNewRefundRequest(refundId);
 
 		return {
-			id: refund.id,
+			id: refundId,
 			uuid: refund.uuid ?? undefined,
 			documentNumber: refund.documentNumber,
 		};
 	}
 
-	@Query(() => ClientRefundRequestSummary, {
-		name: 'refundRequest',
-		nullable: true,
-		description: 'Заявка на возврат по id (только своего аккаунта).',
-	})
-	async refundRequest(
-		@AccountCtx() account: AccountEntity,
-		@Args('id', { type: () => Number }) id: number,
-	): Promise<ClientRefundRequestSummary | null> {
-		if (!account?.id) return null;
-		const entity = await this.refundRequestService.getById(id, account.id);
-		if (!entity) return null;
-		return this.toSummary(entity);
-	}
-
-	@Query(() => ClientRefundRequestSummary, {
-		name: 'refundRequestByKey',
-		nullable: true,
-		description:
-			'Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key.',
-	})
-	async refundRequestByKey(
-		@AccountCtx() account: AccountEntity,
-		@Args('key', { type: () => String }) key: string,
-	): Promise<ClientRefundRequestSummary | null> {
-		if (!account?.id) return null;
-		const entity = await this.refundRequestService.getByKey(key, account.id);
-		if (!entity) return null;
-		return this.toSummary(entity);
-	}
-
-	@Query(() => [RefundRequestProductLineOutput], {
-		name: 'refundRequestProducts',
-		description: 'Товары заявки на возврат (позиции, заявленные к возврату).',
-	})
-	async refundRequestProducts(
-		@AccountCtx() account: AccountEntity,
-		@Args('refundRequestId', { type: () => Number }) refundRequestId: number,
-	): Promise<RefundRequestProductLineOutput[]> {
-		if (!account?.id) return [];
-		const refund = await this.refundRequestService.getById(refundRequestId, account.id);
-		if (!refund) return [];
-		const rows = await this.refundRequestService.getProductsByRefundId(refund.id);
-		return rows.map(rp => ({
-			article: rp.product?.oem ?? null,
-			name: rp.nameFromDocument ?? '',
-			qty: rp.qty,
-			price: rp.priceFromDocument,
-			gtd: rp.gtd ?? null,
-		}));
-	}
-
-	private toSummary(entity: {
-		id: number;
-		uuid?: string | null;
-		dateCreate: Date;
-		documentNumber: string;
-		documentDate: Date;
-		status: { id: number; name: string };
-		reason: { name: string };
-		contractor?: { name?: string | null } | null;
-	}): ClientRefundRequestSummary {
-		return {
-			id: entity.id,
-			key: entity.uuid ?? String(entity.id),
-			dateCreate: entity.dateCreate,
-			documentNumber: entity.documentNumber,
-			documentDate: entity.documentDate,
-			statusId: entity.status.id,
-			statusName: entity.status.name,
-			reasonName: entity.reason.name,
-			contractorTitle: entity.contractor?.name ?? null,
-		};
-	}
-
-	@Mutation(() => GenerateRefundDocumentResult, {
+	@Mutation(() => RefundRequestGenerateDocumentOutput, {
 		name: 'generateRefundDocumentsByRequestId',
-		description: 'Генерация документов по сохранённой заявке (для страницы заявки).',
+		description: 'Генерация документов по сохранённой заявке.',
 	})
 	async generateRefundDocumentsByRequestId(
 		@AccountCtx() account: AccountEntity,
-		@Args('refundRequestId', { type: () => Number }) refundRequestId: number,
-	): Promise<GenerateRefundDocumentResult> {
-		if (!account?.id) {
-			throw new ForbiddenException('Требуется авторизация');
-		}
-		const refund = await this.refundRequestService.getById(refundRequestId, account.id);
+		@UserCtx() user: UserEntity | null,
+		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
+		refundRequestId: RefundRequestId,
+	): Promise<RefundRequestGenerateDocumentOutput> {
+		const refund = (
+			await this.refundRequestService.filter(
+				this.buildRefundRequestAccessFilter(account, user, refundRequestId),
+			)
+		)[0];
 		if (!refund) {
-			throw new NotFoundException('Заявка не найдена');
+			throw new ForbiddenException('Нет доступа к заявке или заявка не найдена');
 		}
-		const products = await this.refundRequestService.getProductsByRefundId(refund.id);
-		const input = this.buildGenerateInputFromEntity(refund, products);
-		const token = await this.refundDocumentGenerateService.generate(input);
+
+		const products = await this.refundRequestService.getProductsWithProductByRefundRequestIds([
+			refund.id,
+		]);
+		const token = await this.refundDocumentGenerateService.generate(
+			await this.buildGenerateInputFromEntity(refund, products),
+		);
 		return { downloadUrl: `/refund/generated-documents/${token}` };
 	}
 
-	private buildGenerateInputFromEntity(
-		refund: Awaited<ReturnType<RefundRequestService['getById']>>,
-		products: Awaited<ReturnType<RefundRequestService['getProductsByRefundId']>>,
-	): GenerateRefundDocumentInput {
-		if (!refund) throw new Error('refund required');
+	@Mutation(() => RefundRequestOutput, {
+		name: 'cancelRefundRequest',
+		description: 'Отмена собственной заявки клиентом.',
+	})
+	async cancelRefundRequest(
+		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity | null,
+		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
+		refundRequestId: RefundRequestId,
+	): Promise<RefundRequestOutput> {
+		if (user?.id) {
+			throw new ForbiddenException('Отмена доступна только со стороны клиента');
+		}
+
+		const refund = (
+			await this.refundRequestService.filter(
+				this.buildRefundRequestAccessFilter(account, null, refundRequestId),
+			)
+		)[0];
+		if (!refund) {
+			throw new ForbiddenException('Нет доступа к заявке или заявка не найдена');
+		}
+
+		if (!(await this.refundRequestService.canClientCancel(refundRequestId))) {
+			throw new BadRequestException('Заявку в текущем статусе нельзя отменить');
+		}
+
+		const updated = await this.refundRequestService.changeStatus(refundRequestId, 3);
+		await this.refundRequestNotificationService.notifyStatusChanged(updated.id);
+		await this.enqueueRefundOnecCreateIfNeeded(updated.id, updated.status?.id);
+		return this.refundRequestOutputMapper.entityToOutput(updated);
+	}
+
+	@Mutation(() => RefundRequestOutput, {
+		name: 'changeRefundRequestStatus',
+		description: 'Смена статуса заявки менеджером.',
+	})
+	async changeRefundRequestStatus(
+		@AccountCtx() account: AccountEntity,
+		@UserCtx() user: UserEntity | null,
+		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
+		refundRequestId: RefundRequestId,
+		@Args('statusId', { type: () => Int }) statusId: number,
+	): Promise<RefundRequestOutput> {
+		if (!user?.id) {
+			throw new ForbiddenException('Смена статуса доступна только менеджеру');
+		}
+
+		const refund = (
+			await this.refundRequestService.filter(
+				this.buildRefundRequestAccessFilter(account, user, refundRequestId),
+			)
+		)[0];
+		if (!refund) {
+			throw new ForbiddenException('Заявка на возврат не найдена или доступ запрещён');
+		}
+
+		const updated = await this.refundRequestService.changeStatus(refundRequestId, statusId);
+		await this.refundRequestNotificationService.notifyStatusChanged(updated.id);
+		await this.enqueueRefundOnecCreateIfNeeded(updated.id, updated.status?.id);
+		return this.refundRequestOutputMapper.entityToOutput(updated);
+	}
+
+	@ResolveField(() => ContractorOutput, { nullable: true })
+	async contractor(@Parent() refundRequest: RefundRequestOutput): Promise<ContractorOutput | null> {
+
+		const contractorId = refundRequest.contractorId;
+		if (!contractorId) {
+			return null;
+		}
+
+		const entity = await this.fkDataLoader.create(ContractorEntity).load(contractorId);
+		return entity ? this.contractorOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => AccountOutput, { nullable: true })
+	async customer(@Parent() refundRequest: RefundRequestOutput): Promise<AccountOutput | null> {
+		return this.resolveAccount(refundRequest.customerId);
+	}
+
+	@ResolveField(() => AccountOutput, { nullable: true, name: 'account' })
+	async account(@Parent() refundRequest: RefundRequestOutput): Promise<AccountOutput | null> {
+		return this.resolveAccount(refundRequest.customerId);
+	}
+
+	@ResolveField(() => BrandOutput, { nullable: true })
+	async brand(@Parent() refundRequest: RefundRequestOutput): Promise<BrandOutput | null> {
+		const brandId = refundRequest.brandId;
+		if (!brandId) {
+			return null;
+		}
+
+		const entity = await this.fkDataLoader.create(BrandEntity).load(brandId);
+		return entity ? this.brandOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => RefundRequestStatusOutput, { nullable: true })
+	async status(
+		@Parent() refundRequest: RefundRequestOutput,
+	): Promise<RefundRequestStatusOutput | null> {
+		const statusId = refundRequest.statusId;
+		if (!statusId) {
+			return null;
+		}
+
+		const entity = await this.fkDataLoader.create(RefundRequestStatusEntity).load(statusId);
+		if (!entity) {
+			return null;
+		}
+
+		return {
+			id: entity.id,
+			name: entity.name,
+		};
+	}
+
+	@ResolveField(() => RefundRequestReasonOutput, { nullable: true })
+	async reason(
+		@Parent() refundRequest: RefundRequestOutput,
+	): Promise<RefundRequestReasonOutput | null> {
+		const reasonId = refundRequest.reasonId;
+		if (!reasonId) {
+			return null;
+		}
+
+		const entity = await this.fkDataLoader.create(RefundRequestReasonEntity).load(reasonId);
+		if (!entity) {
+			return null;
+		}
+
+		return {
+			id: entity.id,
+			name: entity.name,
+		};
+	}
+
+	@ResolveField(() => UserOutput, { nullable: true })
+	async responsible(@Parent() refundRequest: RefundRequestOutput): Promise<UserOutput | null> {
+		const responsible = await this.refundRequestService.getResponsibleForRefund({
+			customerId: refundRequest.customerId,
+			reasonId: refundRequest.reasonId,
+			brandId: refundRequest.brandId,
+		});
+		return responsible ? this.userOutputMapper.entityToOutput(responsible) : null;
+	}
+
+	@ResolveField(() => Number)
+	async qty(@Parent() refundRequest: RefundRequestOutput): Promise<number> {
+		const aggregate = await this.refundRequestProductsDataLoader
+			.aggregateByRefundRequest()
+			.load(refundRequest.id);
+		return aggregate.qty;
+	}
+
+	@ResolveField(() => Number)
+	async sumTotal(@Parent() refundRequest: RefundRequestOutput): Promise<number> {
+		const aggregate = await this.refundRequestProductsDataLoader
+			.aggregateByRefundRequest()
+			.load(refundRequest.id);
+		return aggregate.sumTotal;
+	}
+
+	@ResolveField(() => [RefundRequestProductOutput], { nullable: true })
+	async products(@Parent() refundRequest: RefundRequestOutput): Promise<RefundRequestProductOutput[]> {
+		const rows = await this.refundRequestProductsDataLoader
+			.productsByRefundRequest()
+			.load(refundRequest.id);
+		this.logger.log(
+			`refundRequest.products refundRequestId=${refundRequest.id} rows=${rows.length} rowIds=${rows.map(row => row.id).join(',')} rowRefundRequestIds=${rows.map(row => row.refundRequestId).join(',')}`,
+		);
+		return rows.map(row => this.refundRequestProductOutputMapper.entityToOutput(row));
+	}
+
+	private async resolveAccount(accountId?: number | null): Promise<AccountOutput | null> {
+		if (!accountId) {
+			return null;
+		}
+
+		const entity = await this.fkDataLoader.create(AccountEntity).load(accountId);
+		return entity ? this.accountOutputMapper.entityToOutput(entity) : null;
+	}
+
+	private buildRefundRequestListFilter(
+		account: AccountEntity,
+		user: UserEntity | null,
+		filter?: RefundRequestFilterInput,
+	): RefundRequestFilterInput {
+		const baseFilter: RefundRequestFilterInput = filter ? { ...filter } : {};
+
+		if (baseFilter.isMy) {
+			if (!account?.id) {
+				throw new ForbiddenException('Требуется авторизация');
+			}
+
+			return {
+				...baseFilter,
+				customerIds: [account.id],
+			};
+		}
+
+		if (user?.id) {
+			if (!baseFilter.dateCreate) {
+				baseFilter.dateCreate = this.currentMonthPeriod();
+			}
+			if (!baseFilter.statusIds?.length && !baseFilter.excludeStatusIds?.length) {
+				baseFilter.excludeStatusIds = [1];
+			}
+			return baseFilter;
+		}
+
+		if (!account?.id) {
+			throw new ForbiddenException('Требуется авторизация');
+		}
+
+		return {
+			...baseFilter,
+			customerIds: [account.id],
+		};
+	}
+
+	private buildRefundRequestAccessFilter(
+		account: AccountEntity,
+		user: UserEntity | null,
+		id?: RefundRequestId,
+		uuid?: string,
+	): RefundRequestFilterInput {
+		const filter: RefundRequestFilterInput = {};
+
+		if (id != null) {
+			filter.ids = [id];
+		}
+		if (uuid?.trim()) {
+			filter.uuid = uuid.trim();
+		}
+
+		if (!user?.id) {
+			if (!account?.id) {
+				throw new ForbiddenException('Требуется авторизация');
+			}
+			filter.customerIds = [account.id];
+		}
+
+		return filter;
+	}
+
+	private currentMonthPeriod(): [Date, Date] {
+		const now = new Date();
+		return [
+			new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
+			new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999),
+		];
+	}
+
+	private async assertContractorAccess(account: AccountEntity, contractorCode: string): Promise<void> {
+		if (!account?.id) {
+			throw new ForbiddenException('Требуется авторизация');
+		}
+
+		const client = await this.clientDataLoader.clientByAccount().load(account.id);
+		if (!client?.id) {
+			throw new ForbiddenException('У аккаунта нет привязанного клиента');
+		}
+
+		const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
+		const allowed = contractors.some(contractor => (contractor.code1c ?? '') === contractorCode);
+		if (!allowed) {
+			throw new ForbiddenException('Контрагент не принадлежит вашему клиенту');
+		}
+	}
+
+	private mapCreateRefundRequestInput(input: RefundRequestCreateInput): RefundRequestCreateType {
+		return {
+			contractorCode1c: input.formData.contractor?.code1c ?? null,
+			contactFullName: input.formData.contact?.fullName ?? null,
+			contactFullNameRp: input.formData.contact?.fullNameRp ?? null,
+			contactPosition: input.formData.contact?.position ?? null,
+			contactPositionRp: input.formData.contact?.positionRp ?? null,
+			documentNumber: input.formData.document?.documentNumber ?? '',
+			documentDate: input.formData.document?.documentDate ?? '',
+			reasonId: input.formData.reasonId,
+			brandCode: input.formData.brand ?? null,
+			products: input.formData.products ?? [],
+			returnLetterFileId: input.returnLetterFileId,
+			otherAttachmentIds: input.otherAttachmentIds ?? null,
+			recentRequestIds: input.recentRequestIds ?? null,
+		};
+	}
+
+	private async createInitialChatMessages(
+		accountId: number,
+		input: RefundRequestCreateInput,
+		refundRequestId: RefundRequestId,
+	): Promise<number[]> {
+		const messageIds: number[] = [];
+		const attachments = await this.refundAttachmentUploadService.materializeToFileEntities([
+			{
+				id: input.returnLetterFileId,
+				fileName: input.returnLetterFileName ?? 'Письмо на возврат',
+			},
+			...(
+				input.otherAttachments?.length
+					? input.otherAttachments
+					: (input.otherAttachmentIds ?? []).map(id => ({ id, fileName: id }))
+			),
+		]);
+
+		if (!attachments.length) {
+			return messageIds;
+		}
+
+		const [returnLetter, ...otherFiles] = attachments;
+		if (returnLetter) {
+			const message = await this.refundRequestChatMessageService.sendMessage({
+				refundRequestId,
+				text: 'Письмо на возврат',
+				userType: 'customer',
+				userId: accountId,
+				fileIds: [returnLetter.id],
+			});
+			messageIds.push(message.id);
+		}
+
+		if (otherFiles.length > 0) {
+			const message = await this.refundRequestChatMessageService.sendMessage({
+				refundRequestId,
+				text: otherFiles.length === 1 ? 'Приложение' : 'Приложения',
+				userType: 'customer',
+				userId: accountId,
+				fileIds: otherFiles.map(file => file.id),
+			});
+			messageIds.push(message.id);
+		}
+
+		return messageIds;
+	}
+
+	private async enqueueRefundOnecCreateIfNeeded(
+		refundRequestId: RefundRequestId,
+		statusId?: number | null,
+	): Promise<void> {
+		const normalizedRefundRequestId = Number(refundRequestId);
+		if (
+			statusId == null ||
+			!RefundRequestService.ONE_C_CREATE_STATUS_IDS.includes(Number(statusId))
+		) {
+			return;
+		}
+
+		await this.orders1cQueue.add(
+			ORDER_1C_JOBS.ORDER_1C_REFUND_CREATE,
+			{ id: normalizedRefundRequestId },
+			{
+				jobId: `refund-1c-${normalizedRefundRequestId}`,
+				attempts: 3,
+				backoff: { type: 'exponential', delay: 5000 },
+			},
+		);
+	}
+
+	private async buildGenerateInputFromEntity(
+		refund: RefundRequestEntity,
+		products: RefundRequestProductsEntity[],
+	): Promise<RefundRequestGenerateDocumentInput> {
 		const documentDate =
 			refund.documentDate instanceof Date
 				? refund.documentDate.toISOString().slice(0, 10)
 				: String(refund.documentDate ?? '');
+		const contractor = refund.contractor?.id
+			? await this.fkDataLoader.create(ContractorEntity).load(refund.contractor.id)
+			: null;
+		const brand = refund.brand?.id
+			? await this.fkDataLoader.create(BrandEntity).load(refund.brand.id)
+			: null;
+
 		return {
 			contractor: {
-				title: refund.contractor?.name ?? undefined,
-				code1c: refund.contractor?.code1c ?? undefined,
+				title: contractor?.title ?? undefined,
+				code1c: contractor?.code1c ?? undefined,
 			},
 			contact: {
 				fullName: refund.contactFullName,
@@ -341,14 +630,14 @@ export class RefundRequestResolver {
 				documentDate,
 			},
 			reasonId: refund.reason.id,
-			brand: refund.brand?.code ?? undefined,
-			products: (products ?? []).map(rp => ({
-				article: rp.product?.oem ?? undefined,
-				name: rp.nameFromDocument,
-				qtyPurchased: rp.qty,
-				qtyReturn: rp.qty,
-				price: rp.priceFromDocument,
-				gtd: rp.gtd ?? undefined,
+			brand: brand?.code ?? undefined,
+			products: (products ?? []).map(product => ({
+				article: product.product?.oem ?? undefined,
+				name: product.nameFromDocument,
+				qtyPurchased: product.qty,
+				qtyReturn: product.qty,
+				price: product.priceFromDocument,
+				gtd: product.gtd ?? undefined,
 			})),
 		};
 	}

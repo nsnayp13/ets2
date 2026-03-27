@@ -1,20 +1,26 @@
 import { gql } from 'apollo-angular';
 
-/**
- * Запрос списка возвратов текущего аккаунта (refundRequestsAccountCtx).
- */
-export const GET_REFUND_REQUESTS_ACCOUNT_CTX = gql`
-	query GetRefundRequestsAccountCtx {
-		refundRequestsAccountCtx {
+export const GET_REFUND_REQUESTS = gql`
+	query GetRefundRequests($filter: RefundRequestFilterInput) {
+		refundRequests(filter: $filter) {
 			id
-			key
+			uuid
 			dateCreate
 			documentNumber
 			documentDate
 			statusId
-			statusName
-			reasonName
-			contractorTitle
+			status {
+				id
+				name
+			}
+			reason {
+				id
+				name
+			}
+			contractor {
+				id
+				title
+			}
 		}
 	}
 `;

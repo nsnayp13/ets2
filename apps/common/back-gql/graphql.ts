@@ -21,6 +21,8 @@ export type Scalars = {
   JSON: { input: any; output: any; }
   /** The `JSONObject` scalar type represents JSON objects as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
   JSONObject: { input: any; output: any; }
+  /** RefundRequestId custom scalar type */
+  RefundRequestId: { input: number; output: number; }
   /** The `Upload` scalar type represents a file upload. */
   Upload: { input: any; output: any; }
 };
@@ -442,12 +444,6 @@ export type BrandFilterInput = {
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type BrandModel = {
-  __typename?: 'BrandModel';
-  code?: Maybe<Scalars['String']['output']>;
-  id: Scalars['String']['output'];
-};
-
 export type BrandOutput = {
   __typename?: 'BrandOutput';
   code: Scalars['String']['output'];
@@ -592,12 +588,6 @@ export type CatalogProductOutput = {
   url?: Maybe<Scalars['String']['output']>;
 };
 
-export type ClientAccountModel = {
-  __typename?: 'ClientAccountModel';
-  client?: Maybe<ClientModel>;
-  id: Scalars['String']['output'];
-};
-
 export type ClientAnalysCreateInput = {
   clientId: Scalars['Int']['input'];
 };
@@ -668,14 +658,6 @@ export type ClientLoyaltySummaryOutput = {
   freeRemainderAfterBurn: Scalars['Float']['output'];
   pointsToBurn: Scalars['Float']['output'];
   spentForPeriod: Scalars['Float']['output'];
-};
-
-export type ClientModel = {
-  __typename?: 'ClientModel';
-  company?: Maybe<CompanyModel>;
-  department?: Maybe<DepartmentModel>;
-  id: Scalars['String']['output'];
-  responsible?: Maybe<ResponsibleModel>;
 };
 
 export type ClientOutput = {
@@ -859,19 +841,6 @@ export type ClientPotentialQueryUpdateInput = {
   value?: InputMaybe<Scalars['Int']['input']>;
 };
 
-export type ClientRefundRequestSummary = {
-  __typename?: 'ClientRefundRequestSummary';
-  contractorTitle?: Maybe<Scalars['String']['output']>;
-  dateCreate?: Maybe<Scalars['DateTime']['output']>;
-  documentDate?: Maybe<Scalars['DateTime']['output']>;
-  documentNumber: Scalars['String']['output'];
-  id: Scalars['Int']['output'];
-  key: Scalars['String']['output'];
-  reasonName: Scalars['String']['output'];
-  statusId: Scalars['Int']['output'];
-  statusName: Scalars['String']['output'];
-};
-
 export type ClientStatDayOutput = {
   __typename?: 'ClientStatDayOutput';
   accountsReceivable?: Maybe<Scalars['Float']['output']>;
@@ -925,12 +894,6 @@ export type CompanyFilterInput = {
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by company IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
-};
-
-export type CompanyModel = {
-  __typename?: 'CompanyModel';
-  id: Scalars['String']['output'];
-  name?: Maybe<Scalars['String']['output']>;
 };
 
 export type CompanyOutput = {
@@ -1201,20 +1164,6 @@ export type CreateOfferRequestItemInput = {
   quantity: Scalars['Int']['input'];
 };
 
-export type CreateRefundRequestInput = {
-  /** Данные формы (контрагент, контакт, документ, причина, товары) */
-  formData: GenerateRefundDocumentInput;
-  otherAttachmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
-  returnLetterFileId: Scalars['String']['input'];
-};
-
-export type CreateRefundRequestResult = {
-  __typename?: 'CreateRefundRequestResult';
-  documentNumber: Scalars['String']['output'];
-  id: Scalars['Int']['output'];
-  uuid?: Maybe<Scalars['String']['output']>;
-};
-
 export type CurrencyOutput = {
   __typename?: 'CurrencyOutput';
   code: Scalars['String']['output'];
@@ -1222,13 +1171,6 @@ export type CurrencyOutput = {
   dt: Scalars['DateTime']['output'];
   name?: Maybe<Scalars['String']['output']>;
   rate: Scalars['Float']['output'];
-};
-
-export type CustomerModel = {
-  __typename?: 'CustomerModel';
-  clientAccount?: Maybe<ClientAccountModel>;
-  email?: Maybe<Scalars['String']['output']>;
-  id: Scalars['String']['output'];
 };
 
 export type DepartmentMapDirectionInput = {
@@ -1267,12 +1209,6 @@ export type DepartmentMapOutput = {
 export type DepartmentMapSaveDirectionsInput = {
   directions: Array<DepartmentMapDirectionInput>;
   fromId: Scalars['Int']['input'];
-};
-
-export type DepartmentModel = {
-  __typename?: 'DepartmentModel';
-  id: Scalars['String']['output'];
-  title?: Maybe<Scalars['String']['output']>;
 };
 
 export type DepartmentOutput = {
@@ -1343,27 +1279,6 @@ export type FileOutput = {
   mimeType: Scalars['String']['output'];
   saved: Scalars['Boolean']['output'];
   updatedAt?: Maybe<Scalars['DateTime']['output']>;
-};
-
-export type FindUpdsResponseType = {
-  __typename?: 'FindUpdsResponseType';
-  contacts: UpdContactsType;
-  updDocuments: Array<UpdDocumentType>;
-};
-
-export type GenerateRefundDocumentInput = {
-  brand?: InputMaybe<Scalars['String']['input']>;
-  contact: RefundFormContactInput;
-  contractor: RefundFormContractorInput;
-  document: RefundFormDocumentInput;
-  products: Array<RefundFormProductInput>;
-  reasonId: Scalars['Int']['input'];
-};
-
-export type GenerateRefundDocumentResult = {
-  __typename?: 'GenerateRefundDocumentResult';
-  /** URL для скачивания архива документов (GET) */
-  downloadUrl: Scalars['String']['output'];
 };
 
 export type GetCreditOutput = {
@@ -1812,6 +1727,10 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem?: Maybe<ItemModel>;
   callUpdate: CallOutput;
+  /** Отмена собственной заявки клиентом. */
+  cancelRefundRequest: RefundRequestOutput;
+  /** Смена статуса заявки менеджером. */
+  changeRefundRequestStatus: RefundRequestOutput;
   companyWizardCreate: CompanyOutput;
   createAccount: AccountOutput;
   createAddress: AddressOutput;
@@ -1835,7 +1754,7 @@ export type Mutation = {
   createPricelistIn1C: PriceListOutput;
   createRefundBrandResponsible: RefundBrandResponsibleOutput;
   /** Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload. */
-  createRefundRequest: CreateRefundRequestResult;
+  createRefundRequest: RefundRequestCreateOutput;
   createTask: TaskOutput;
   createTaskComment: TaskCommentOutput;
   createTasksForClients: Array<TaskOutput>;
@@ -1853,10 +1772,11 @@ export type Mutation = {
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   /** Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания. */
-  generateRefundDocuments: GenerateRefundDocumentResult;
-  /** Генерация документов по сохранённой заявке (для страницы заявки). */
-  generateRefundDocumentsByRequestId: GenerateRefundDocumentResult;
+  generateRefundDocuments: RefundRequestGenerateDocumentOutput;
+  /** Генерация документов по сохранённой заявке. */
+  generateRefundDocumentsByRequestId: RefundRequestGenerateDocumentOutput;
   invalidateSessions: Scalars['Boolean']['output'];
+  markRefundRequestChatAsRead: Scalars['Boolean']['output'];
   moveContractorToClient: MoveContractorToClientOutput;
   orderCreate: Order;
   patchAccount: AccountOutput;
@@ -1943,6 +1863,17 @@ export type MutationBasketUpdateItemArgs = {
 
 export type MutationCallUpdateArgs = {
   input: CallUpdateInput;
+};
+
+
+export type MutationCancelRefundRequestArgs = {
+  refundRequestId: Scalars['RefundRequestId']['input'];
+};
+
+
+export type MutationChangeRefundRequestStatusArgs = {
+  refundRequestId: Scalars['RefundRequestId']['input'];
+  statusId: Scalars['Int']['input'];
 };
 
 
@@ -2053,7 +1984,7 @@ export type MutationCreateRefundBrandResponsibleArgs = {
 
 
 export type MutationCreateRefundRequestArgs = {
-  input: CreateRefundRequestInput;
+  input: RefundRequestCreateInput;
 };
 
 
@@ -2139,17 +2070,22 @@ export type MutationDeleteUserArgs = {
 
 
 export type MutationGenerateRefundDocumentsArgs = {
-  input: GenerateRefundDocumentInput;
+  input: RefundRequestGenerateDocumentInput;
 };
 
 
 export type MutationGenerateRefundDocumentsByRequestIdArgs = {
-  refundRequestId: Scalars['Float']['input'];
+  refundRequestId: Scalars['RefundRequestId']['input'];
 };
 
 
 export type MutationInvalidateSessionsArgs = {
   sessionIds: Array<Scalars['Int']['input']>;
+};
+
+
+export type MutationMarkRefundRequestChatAsReadArgs = {
+  input: RefundRequestChatReadInput;
 };
 
 
@@ -2221,7 +2157,7 @@ export type MutationSendOfferRequestMessageArgs = {
 
 
 export type MutationSendRefundRequestChatMessageArgs = {
-  input: SendRefundRequestChatMessageInput;
+  input: RefundRequestChatMessageSendInput;
 };
 
 
@@ -2912,13 +2848,6 @@ export type ProductImageOutput = {
   productId: Scalars['BigInt']['output'];
 };
 
-export type ProductModel = {
-  __typename?: 'ProductModel';
-  brand?: Maybe<BrandModel>;
-  id: Scalars['String']['output'];
-  oem?: Maybe<Scalars['String']['output']>;
-};
-
 export type ProductOffer = {
   __typename?: 'ProductOffer';
   alternatives?: Maybe<Array<Alternative>>;
@@ -3050,9 +2979,8 @@ export type Query = {
   /** Последний токен внешнего API (isApi) для текущего аккаунта. Только если у аккаунта включён apiEnabled; иначе null. */
   extApiToken?: Maybe<ExtApiTokenOutput>;
   /** УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта. */
-  findUpds: FindUpdsResponseType;
+  findUpds: RefundRequestFindUpdsOutput;
   getCredit: GetCreditOutput;
-  getRefundRequestProducts: Array<RefundRequestProductModel>;
   getWarehouseOrderReport: Array<WarehouseOrderReportFlatModel>;
   hit?: Maybe<HitOutput>;
   hitOffer?: Maybe<HitOfferOutput>;
@@ -3105,14 +3033,13 @@ export type Query = {
   realizations: Array<RealizationOutput>;
   refundBrandResponsibles: Array<RefundBrandResponsibleOutput>;
   refundDocuments: Array<RefundDocumentOutput>;
-  /** Заявка на возврат по id (только своего аккаунта). */
-  refundRequest?: Maybe<ClientRefundRequestSummary>;
-  /** Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key. */
-  refundRequestByKey?: Maybe<ClientRefundRequestSummary>;
+  /** Одна заявка на возврат по id или uuid. */
+  refundRequest?: Maybe<RefundRequestOutput>;
   refundRequestChatMessages: Array<RefundRequestChatMessageOutput>;
-  /** Товары заявки на возврат (позиции, заявленные к возврату). */
-  refundRequestProducts: Array<RefundRequestProductLineOutput>;
-  refundRequestsAccountCtx: Array<ClientRefundRequestSummary>;
+  /** Справочник статусов заявок на возврат. */
+  refundRequestStatuses: Array<RefundRequestStatusOutput>;
+  /** Список заявок на возврат с единым typed filter. */
+  refundRequests: Array<RefundRequestOutput>;
   role?: Maybe<RoleOutput>;
   roleComponentRights: Array<ComponentUserRightOutput>;
   roles: Array<RoleOutput>;
@@ -3476,22 +3403,18 @@ export type QueryRefundDocumentsArgs = {
 
 
 export type QueryRefundRequestArgs = {
-  id: Scalars['Float']['input'];
-};
-
-
-export type QueryRefundRequestByKeyArgs = {
-  key: Scalars['String']['input'];
+  id?: InputMaybe<Scalars['RefundRequestId']['input']>;
+  uuid?: InputMaybe<Scalars['String']['input']>;
 };
 
 
 export type QueryRefundRequestChatMessagesArgs = {
-  refundRequestId: Scalars['Int']['input'];
+  refundRequestId: Scalars['RefundRequestId']['input'];
 };
 
 
-export type QueryRefundRequestProductsArgs = {
-  refundRequestId: Scalars['Float']['input'];
+export type QueryRefundRequestsArgs = {
+  filter?: InputMaybe<RefundRequestFilterInput>;
 };
 
 
@@ -3732,31 +3655,9 @@ export type RefundDocumentUploadInput = {
   refundBrandResponsibleId: Scalars['Int']['input'];
 };
 
-export type RefundFormContactInput = {
-  fullName?: InputMaybe<Scalars['String']['input']>;
-  fullNameRp?: InputMaybe<Scalars['String']['input']>;
-  position?: InputMaybe<Scalars['String']['input']>;
-  positionRp?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type RefundFormContractorInput = {
-  code1c?: InputMaybe<Scalars['String']['input']>;
-  title?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type RefundFormDocumentInput = {
-  documentDate: Scalars['String']['input'];
-  documentNumber: Scalars['String']['input'];
-};
-
-export type RefundFormProductInput = {
-  article?: InputMaybe<Scalars['String']['input']>;
-  brand?: InputMaybe<Scalars['String']['input']>;
-  gtd?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  price?: InputMaybe<Scalars['Float']['input']>;
-  qtyPurchased: Scalars['Int']['input'];
-  qtyReturn: Scalars['Int']['input'];
+export type RefundRequestAttachmentRefInput = {
+  fileName?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['String']['input'];
 };
 
 export type RefundRequestChatAttachmentOutput = {
@@ -3773,60 +3674,224 @@ export type RefundRequestChatMessageOutput = {
   fileIds?: Maybe<Array<Scalars['Int']['output']>>;
   files?: Maybe<Array<FileOutput>>;
   id: Scalars['Int']['output'];
+  isClient: Scalars['Boolean']['output'];
   isRead: Scalars['Boolean']['output'];
-  refundRequestId: Scalars['Int']['output'];
+  refundRequestId: Scalars['RefundRequestId']['output'];
   text: Scalars['String']['output'];
   userId: Scalars['Int']['output'];
   userType: Scalars['String']['output'];
 };
 
-export type RefundRequestModel = {
-  __typename?: 'RefundRequestModel';
-  customer?: Maybe<CustomerModel>;
-  dateCreate?: Maybe<Scalars['String']['output']>;
-  documentNumber?: Maybe<Scalars['String']['output']>;
-  id: Scalars['String']['output'];
-  reason?: Maybe<RefundRequestReasonModel>;
-  status?: Maybe<RefundRequestStatusModel>;
+export type RefundRequestChatMessageSendInput = {
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  refundRequestId: Scalars['RefundRequestId']['input'];
+  text: Scalars['String']['input'];
+  viewerMode: RefundRequestViewerMode;
+};
+
+export type RefundRequestChatReadInput = {
+  refundRequestId: Scalars['RefundRequestId']['input'];
+  viewerMode: RefundRequestViewerMode;
+};
+
+export type RefundRequestContactInput = {
+  fullName?: InputMaybe<Scalars['String']['input']>;
+  fullNameRp?: InputMaybe<Scalars['String']['input']>;
+  position?: InputMaybe<Scalars['String']['input']>;
+  positionRp?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type RefundRequestContractorInput = {
+  code1c?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type RefundRequestCreateInput = {
+  /** Данные формы (контрагент, контакт, документ, причина, товары) */
+  formData: RefundRequestGenerateDocumentInput;
+  otherAttachmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
+  otherAttachments?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  recentRequestIds?: InputMaybe<Array<Scalars['RefundRequestId']['input']>>;
+  returnLetterFileId: Scalars['String']['input'];
+  returnLetterFileName?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type RefundRequestCreateOutput = {
+  __typename?: 'RefundRequestCreateOutput';
+  documentNumber: Scalars['String']['output'];
+  id: Scalars['RefundRequestId']['output'];
   uuid?: Maybe<Scalars['String']['output']>;
 };
 
-export type RefundRequestProductLineOutput = {
-  __typename?: 'RefundRequestProductLineOutput';
-  article?: Maybe<Scalars['String']['output']>;
-  gtd?: Maybe<Scalars['String']['output']>;
-  name: Scalars['String']['output'];
-  price: Scalars['Float']['output'];
-  qty: Scalars['Int']['output'];
+export type RefundRequestDocumentInput = {
+  documentDate: Scalars['String']['input'];
+  documentNumber: Scalars['String']['input'];
 };
 
-export type RefundRequestProductModel = {
-  __typename?: 'RefundRequestProductModel';
-  id: Scalars['String']['output'];
-  priceFromDocument: Scalars['Float']['output'];
-  product: ProductModel;
+export type RefundRequestFilterInput = {
+  contractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  customerIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  dateCreate?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  documentDate?: InputMaybe<Array<Scalars['DateTime']['input']>>;
+  excludeStatusIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  ids?: InputMaybe<Array<Scalars['RefundRequestId']['input']>>;
+  isMy?: InputMaybe<Scalars['Boolean']['input']>;
+  reasonIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  statusIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  uuid?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type RefundRequestFindUpdsOutput = {
+  __typename?: 'RefundRequestFindUpdsOutput';
+  contacts: RefundRequestUpdContactsOutput;
+  updDocuments: Array<RefundRequestUpdDocumentOutput>;
+};
+
+export type RefundRequestGenerateDocumentInput = {
+  brand?: InputMaybe<Scalars['String']['input']>;
+  contact: RefundRequestContactInput;
+  contractor: RefundRequestContractorInput;
+  document: RefundRequestDocumentInput;
+  products: Array<RefundRequestProductInput>;
+  reasonId: Scalars['Int']['input'];
+};
+
+export type RefundRequestGenerateDocumentOutput = {
+  __typename?: 'RefundRequestGenerateDocumentOutput';
+  /** URL для скачивания архива документов (GET) */
+  downloadUrl: Scalars['String']['output'];
+};
+
+export type RefundRequestOutput = {
+  __typename?: 'RefundRequestOutput';
+  account?: Maybe<AccountOutput>;
+  bitrix?: Maybe<Scalars['JSON']['output']>;
+  brand?: Maybe<BrandOutput>;
+  brandId?: Maybe<Scalars['Int']['output']>;
+  contactFullName: Scalars['String']['output'];
+  contactFullNameRp?: Maybe<Scalars['String']['output']>;
+  contactPosition?: Maybe<Scalars['String']['output']>;
+  contactPositionRp?: Maybe<Scalars['String']['output']>;
+  contractor?: Maybe<ContractorOutput>;
+  contractorId?: Maybe<Scalars['Int']['output']>;
+  customer?: Maybe<AccountOutput>;
+  customerId?: Maybe<Scalars['Int']['output']>;
+  dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  documentDate?: Maybe<Scalars['DateTime']['output']>;
+  documentNumber: Scalars['String']['output'];
+  documentOriginDate?: Maybe<Scalars['DateTime']['output']>;
+  documentOriginNumber?: Maybe<Scalars['String']['output']>;
+  id: Scalars['RefundRequestId']['output'];
+  products?: Maybe<Array<RefundRequestProductOutput>>;
   qty: Scalars['Float']['output'];
-  refundRequest: RefundRequestModel;
+  reason?: Maybe<RefundRequestReasonOutput>;
+  reasonId?: Maybe<Scalars['Int']['output']>;
+  responsible?: Maybe<UserOutput>;
+  status?: Maybe<RefundRequestStatusOutput>;
+  statusId?: Maybe<Scalars['Int']['output']>;
+  sumTotal: Scalars['Float']['output'];
+  uuid?: Maybe<Scalars['String']['output']>;
 };
 
-export type RefundRequestReasonModel = {
-  __typename?: 'RefundRequestReasonModel';
-  id: Scalars['String']['output'];
+export type RefundRequestProductInput = {
+  article?: InputMaybe<Scalars['String']['input']>;
+  brand?: InputMaybe<Scalars['String']['input']>;
+  gtd?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  price?: InputMaybe<Scalars['Float']['input']>;
+  qtyPurchased: Scalars['Int']['input'];
+  qtyReturn: Scalars['Int']['input'];
+};
+
+export type RefundRequestProductOutput = {
+  __typename?: 'RefundRequestProductOutput';
+  gtd?: Maybe<Scalars['String']['output']>;
+  id: Scalars['Int']['output'];
+  nameFromDocument: Scalars['String']['output'];
+  priceFromDocument: Scalars['Float']['output'];
+  productId?: Maybe<Scalars['Int']['output']>;
+  qty: Scalars['Float']['output'];
+  refundRequestId: Scalars['RefundRequestId']['output'];
+};
+
+export type RefundRequestReasonOutput = {
+  __typename?: 'RefundRequestReasonOutput';
+  id: Scalars['Int']['output'];
   name: Scalars['String']['output'];
 };
 
-export type RefundRequestStatusModel = {
-  __typename?: 'RefundRequestStatusModel';
-  id: Scalars['String']['output'];
+export type RefundRequestStatusOutput = {
+  __typename?: 'RefundRequestStatusOutput';
+  id: Scalars['Int']['output'];
   name: Scalars['String']['output'];
 };
 
-export type ResponsibleModel = {
-  __typename?: 'ResponsibleModel';
-  id: Scalars['String']['output'];
-  lastName?: Maybe<Scalars['String']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
+export type RefundRequestUpdContactOutput = {
+  __typename?: 'RefundRequestUpdContactOutput';
+  fullName: Scalars['String']['output'];
+  /** ФИО в родительном падеже (для шаблона письма) */
+  fullNameRp: Scalars['String']['output'];
+  fullNameShort?: Maybe<Scalars['String']['output']>;
+  position: Scalars['String']['output'];
+  /** Должность в родительном падеже (для шаблона) */
+  positionRp: Scalars['String']['output'];
 };
+
+export type RefundRequestUpdContactsOutput = {
+  __typename?: 'RefundRequestUpdContactsOutput';
+  list: Array<RefundRequestUpdContactOutput>;
+};
+
+export type RefundRequestUpdDocumentOutput = {
+  __typename?: 'RefundRequestUpdDocumentOutput';
+  baseDocument?: Maybe<Scalars['String']['output']>;
+  contractorCode: Scalars['String']['output'];
+  contractorName: Scalars['String']['output'];
+  directorFullName?: Maybe<Scalars['String']['output']>;
+  directorPosition?: Maybe<Scalars['String']['output']>;
+  documentDate: Scalars['String']['output'];
+  documentNumber: Scalars['String']['output'];
+  hasBase?: Maybe<Scalars['Boolean']['output']>;
+  operationType?: Maybe<Scalars['String']['output']>;
+  organization?: Maybe<Scalars['String']['output']>;
+  products: RefundRequestUpdProductsOutput;
+  recentRequestIds?: Maybe<Array<RefundRequestUpdRecentRequestIdOutput>>;
+  sourceDocumentDate?: Maybe<Scalars['String']['output']>;
+  sourceDocumentNumber?: Maybe<Scalars['String']['output']>;
+};
+
+export type RefundRequestUpdProductItemOutput = {
+  __typename?: 'RefundRequestUpdProductItemOutput';
+  article: Scalars['String']['output'];
+  /** Номер ГТД (таможенная декларация) */
+  gtdNumber?: Maybe<Scalars['String']['output']>;
+  manufacturer?: Maybe<Scalars['String']['output']>;
+  manufacturerCode?: Maybe<Scalars['String']['output']>;
+  nomenclatureCode: Scalars['String']['output'];
+  nomenclatureName: Scalars['String']['output'];
+  price: Scalars['Float']['output'];
+  quantity: Scalars['Float']['output'];
+  sum?: Maybe<Scalars['Float']['output']>;
+  vat?: Maybe<Scalars['Float']['output']>;
+};
+
+export type RefundRequestUpdProductsOutput = {
+  __typename?: 'RefundRequestUpdProductsOutput';
+  list: Array<RefundRequestUpdProductItemOutput>;
+};
+
+export type RefundRequestUpdRecentRequestIdOutput = {
+  __typename?: 'RefundRequestUpdRecentRequestIdOutput';
+  date: Scalars['String']['output'];
+  id: Scalars['RefundRequestId']['output'];
+  uid: Scalars['String']['output'];
+};
+
+/** Режим просмотра/работы с возвратом на клиенте или в админке. */
+export enum RefundRequestViewerMode {
+  Client = 'CLIENT',
+  Manager = 'MANAGER'
+}
 
 export type RetryPriceListUploadResult = {
   __typename?: 'RetryPriceListUploadResult';
@@ -3885,12 +3950,6 @@ export type SendOfferRequestMessageInput = {
   imageFile?: InputMaybe<Scalars['Upload']['input']>;
   offerRequestId: Scalars['Int']['input'];
   text?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type SendRefundRequestChatMessageInput = {
-  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
-  refundRequestId: Scalars['Int']['input'];
-  text: Scalars['String']['input'];
 };
 
 export type SessionOutput = {
@@ -4149,67 +4208,6 @@ export type TypeServiceOutput = {
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
-};
-
-export type UpdContactType = {
-  __typename?: 'UpdContactType';
-  fullName: Scalars['String']['output'];
-  /** ФИО в родительном падеже (для шаблона письма) */
-  fullNameRp: Scalars['String']['output'];
-  fullNameShort?: Maybe<Scalars['String']['output']>;
-  position: Scalars['String']['output'];
-  /** Должность в родительном падеже (для шаблона) */
-  positionRp: Scalars['String']['output'];
-};
-
-export type UpdContactsType = {
-  __typename?: 'UpdContactsType';
-  list: Array<UpdContactType>;
-};
-
-export type UpdDocumentType = {
-  __typename?: 'UpdDocumentType';
-  baseDocument?: Maybe<Scalars['String']['output']>;
-  contractorCode: Scalars['String']['output'];
-  contractorName: Scalars['String']['output'];
-  directorFullName?: Maybe<Scalars['String']['output']>;
-  directorPosition?: Maybe<Scalars['String']['output']>;
-  documentDate: Scalars['String']['output'];
-  documentNumber: Scalars['String']['output'];
-  hasBase?: Maybe<Scalars['Boolean']['output']>;
-  operationType?: Maybe<Scalars['String']['output']>;
-  organization?: Maybe<Scalars['String']['output']>;
-  products: UpdProductsType;
-  recentRequestIds?: Maybe<Array<UpdRecentRequestIdType>>;
-  sourceDocumentDate?: Maybe<Scalars['String']['output']>;
-  sourceDocumentNumber?: Maybe<Scalars['String']['output']>;
-};
-
-export type UpdProductItemType = {
-  __typename?: 'UpdProductItemType';
-  article: Scalars['String']['output'];
-  /** Номер ГТД (таможенная декларация) */
-  gtdNumber?: Maybe<Scalars['String']['output']>;
-  manufacturer?: Maybe<Scalars['String']['output']>;
-  manufacturerCode?: Maybe<Scalars['String']['output']>;
-  nomenclatureCode: Scalars['String']['output'];
-  nomenclatureName: Scalars['String']['output'];
-  price: Scalars['Float']['output'];
-  quantity: Scalars['Float']['output'];
-  sum?: Maybe<Scalars['Float']['output']>;
-  vat?: Maybe<Scalars['Float']['output']>;
-};
-
-export type UpdProductsType = {
-  __typename?: 'UpdProductsType';
-  list: Array<UpdProductItemType>;
-};
-
-export type UpdRecentRequestIdType = {
-  __typename?: 'UpdRecentRequestIdType';
-  date: Scalars['String']['output'];
-  id: Scalars['Int']['output'];
-  uid: Scalars['String']['output'];
 };
 
 export type UpdateOfferRequestInput = {

@@ -428,11 +428,6 @@ input BrandFilterInput {
   name: String
 }
 
-type BrandModel {
-  code: String
-  id: String!
-}
-
 type BrandOutput {
   code: String!
   dateCreate: DateTime!
@@ -588,11 +583,6 @@ type CatalogProductOutput {
   url: String
 }
 
-type ClientAccountModel {
-  client: ClientModel
-  id: String!
-}
-
 input ClientAnalysCreateInput {
   clientId: Int!
 }
@@ -686,13 +676,6 @@ type ClientLoyaltySummaryOutput {
   freeRemainderAfterBurn: Float!
   pointsToBurn: Float!
   spentForPeriod: Float!
-}
-
-type ClientModel {
-  company: CompanyModel
-  department: DepartmentModel
-  id: String!
-  responsible: ResponsibleModel
 }
 
 type ClientOutput {
@@ -844,18 +827,6 @@ input ClientPotentialQueryUpdateInput {
   value: Int
 }
 
-type ClientRefundRequestSummary {
-  contractorTitle: String
-  dateCreate: DateTime
-  documentDate: DateTime
-  documentNumber: String!
-  id: Int!
-  key: String!
-  reasonName: String!
-  statusId: Int!
-  statusName: String!
-}
-
 type ClientStatDayOutput {
   accountsReceivable: Float
   callCount: Int
@@ -910,11 +881,6 @@ input CompanyFilterInput {
 
   """Filter by company IDs"""
   ids: [Int!]
-}
-
-type CompanyModel {
-  id: String!
-  name: String
 }
 
 type CompanyOutput {
@@ -1182,31 +1148,12 @@ input CreateOfferRequestItemInput {
   quantity: Int!
 }
 
-input CreateRefundRequestInput {
-  """Данные формы (контрагент, контакт, документ, причина, товары)"""
-  formData: GenerateRefundDocumentInput!
-  otherAttachmentIds: [String!]
-  returnLetterFileId: String!
-}
-
-type CreateRefundRequestResult {
-  documentNumber: String!
-  id: Int!
-  uuid: String
-}
-
 type CurrencyOutput {
   code: String!
   currencyCode: Float!
   dt: DateTime!
   name: String
   rate: Float!
-}
-
-type CustomerModel {
-  clientAccount: ClientAccountModel
-  email: String
-  id: String!
 }
 
 """
@@ -1249,11 +1196,6 @@ type DepartmentMapOutput {
 input DepartmentMapSaveDirectionsInput {
   directions: [DepartmentMapDirectionInput!]!
   fromId: Int!
-}
-
-type DepartmentModel {
-  id: String!
-  title: String
 }
 
 type DepartmentOutput {
@@ -1319,25 +1261,6 @@ type FileOutput {
   mimeType: String!
   saved: Boolean!
   updatedAt: DateTime
-}
-
-type FindUpdsResponseType {
-  contacts: UpdContactsType!
-  updDocuments: [UpdDocumentType!]!
-}
-
-input GenerateRefundDocumentInput {
-  brand: String
-  contact: RefundFormContactInput!
-  contractor: RefundFormContractorInput!
-  document: RefundFormDocumentInput!
-  products: [RefundFormProductInput!]!
-  reasonId: Int!
-}
-
-type GenerateRefundDocumentResult {
-  """URL для скачивания архива документов (GET)"""
-  downloadUrl: String!
 }
 
 type GetCreditOutput {
@@ -1810,6 +1733,12 @@ type Mutation {
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel
   callUpdate(input: CallUpdateInput!): CallOutput!
+
+  """Отмена собственной заявки клиентом."""
+  cancelRefundRequest(refundRequestId: RefundRequestId!): RefundRequestOutput!
+
+  """Смена статуса заявки менеджером."""
+  changeRefundRequestStatus(refundRequestId: RefundRequestId!, statusId: Int!): RefundRequestOutput!
   companyWizardCreate(input: CompanyWizardCreateInput!): CompanyOutput!
   createAccount(input: AccountCreateInput!): AccountOutput!
   createAddress(input: AddressCreateInput!): AddressOutput!
@@ -1838,7 +1767,7 @@ type Mutation {
   """
   Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload.
   """
-  createRefundRequest(input: CreateRefundRequestInput!): CreateRefundRequestResult!
+  createRefundRequest(input: RefundRequestCreateInput!): RefundRequestCreateOutput!
   createTask(input: TaskCreateInput!): TaskOutput!
   createTaskComment(taskId: String!, text: String!): TaskCommentOutput!
   createTasksForClients(input: TaskCreateForClientsInput!): [TaskOutput!]!
@@ -1859,11 +1788,12 @@ type Mutation {
   """
   Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания.
   """
-  generateRefundDocuments(input: GenerateRefundDocumentInput!): GenerateRefundDocumentResult!
+  generateRefundDocuments(input: RefundRequestGenerateDocumentInput!): RefundRequestGenerateDocumentOutput!
 
-  """Генерация документов по сохранённой заявке (для страницы заявки)."""
-  generateRefundDocumentsByRequestId(refundRequestId: Float!): GenerateRefundDocumentResult!
+  """Генерация документов по сохранённой заявке."""
+  generateRefundDocumentsByRequestId(refundRequestId: RefundRequestId!): RefundRequestGenerateDocumentOutput!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
+  markRefundRequestChatAsRead(input: RefundRequestChatReadInput!): Boolean!
   moveContractorToClient(clientId: Int!, contractorId: Int!): MoveContractorToClientOutput!
   orderCreate(basketId: Float!, comment: String): Order!
   patchAccount(input: AccountPatchInput!): AccountOutput!
@@ -1886,7 +1816,7 @@ type Mutation {
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
-  sendRefundRequestChatMessage(input: SendRefundRequestChatMessageInput!): RefundRequestChatMessageOutput!
+  sendRefundRequestChatMessage(input: RefundRequestChatMessageSendInput!): RefundRequestChatMessageOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
   updateComponent(input: ComponentUpdateInput!): ComponentOutput!
@@ -2511,12 +2441,6 @@ type ProductImageOutput {
   productId: BigInt!
 }
 
-type ProductModel {
-  brand: BrandModel
-  id: String!
-  oem: String
-}
-
 type ProductOffer {
   alternatives: [Alternative!]
   associated: [ProductStockModel!]
@@ -2654,9 +2578,8 @@ type Query {
   """
   УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта.
   """
-  findUpds(contractorCode: String!, dateBegin: String!, dateEnd: String!): FindUpdsResponseType!
+  findUpds(contractorCode: String!, dateBegin: String!, dateEnd: String!): RefundRequestFindUpdsOutput!
   getCredit: GetCreditOutput!
-  getRefundRequestProducts: [RefundRequestProductModel!]!
   getWarehouseOrderReport(endDate: String!, groupBy: String, onlyWorkDays: Boolean, startDate: String!, warehouseIds: [String!]): [WarehouseOrderReportFlatModel!]!
   hit(id: Int!): HitOutput
   hitOffer(id: Int!): HitOfferOutput
@@ -2721,18 +2644,15 @@ type Query {
   refundBrandResponsibles: [RefundBrandResponsibleOutput!]!
   refundDocuments(refundBrandResponsibleId: Int): [RefundDocumentOutput!]!
 
-  """Заявка на возврат по id (только своего аккаунта)."""
-  refundRequest(id: Float!): ClientRefundRequestSummary
+  """Одна заявка на возврат по id или uuid."""
+  refundRequest(id: RefundRequestId, uuid: String): RefundRequestOutput
+  refundRequestChatMessages(refundRequestId: RefundRequestId!): [RefundRequestChatMessageOutput!]!
 
-  """
-  Заявка на возврат по key (uuid или id). Ссылки в интерфейсе должны вести по key.
-  """
-  refundRequestByKey(key: String!): ClientRefundRequestSummary
-  refundRequestChatMessages(refundRequestId: Int!): [RefundRequestChatMessageOutput!]!
+  """Справочник статусов заявок на возврат."""
+  refundRequestStatuses: [RefundRequestStatusOutput!]!
 
-  """Товары заявки на возврат (позиции, заявленные к возврату)."""
-  refundRequestProducts(refundRequestId: Float!): [RefundRequestProductLineOutput!]!
-  refundRequestsAccountCtx: [ClientRefundRequestSummary!]!
+  """Список заявок на возврат с единым typed filter."""
+  refundRequests(filter: RefundRequestFilterInput): [RefundRequestOutput!]!
   role(id: Int!): RoleOutput
   roleComponentRights(roleId: Int!): [ComponentUserRightOutput!]!
   roles(moduleId: Int): [RoleOutput!]!
@@ -2972,31 +2892,9 @@ input RefundDocumentUploadInput {
   refundBrandResponsibleId: Int!
 }
 
-input RefundFormContactInput {
-  fullName: String
-  fullNameRp: String
-  position: String
-  positionRp: String
-}
-
-input RefundFormContractorInput {
-  code1c: String
-  title: String
-}
-
-input RefundFormDocumentInput {
-  documentDate: String!
-  documentNumber: String!
-}
-
-input RefundFormProductInput {
-  article: String
-  brand: String
-  gtd: String
-  name: String
-  price: Float
-  qtyPurchased: Int!
-  qtyReturn: Int!
+input RefundRequestAttachmentRefInput {
+  fileName: String
+  id: String!
 }
 
 type RefundRequestChatAttachmentOutput {
@@ -3011,53 +2909,216 @@ type RefundRequestChatMessageOutput {
   fileIds: [Int!]
   files: [FileOutput!]
   id: Int!
+  isClient: Boolean!
   isRead: Boolean!
-  refundRequestId: Int!
+  refundRequestId: RefundRequestId!
   text: String!
   userId: Int!
   userType: String!
 }
 
-type RefundRequestModel {
-  customer: CustomerModel
-  dateCreate: String
-  documentNumber: String
-  id: String!
-  reason: RefundRequestReasonModel
-  status: RefundRequestStatusModel
+input RefundRequestChatMessageSendInput {
+  fileIds: [Int!]
+  refundRequestId: RefundRequestId!
+  text: String!
+  viewerMode: RefundRequestViewerMode!
+}
+
+input RefundRequestChatReadInput {
+  refundRequestId: RefundRequestId!
+  viewerMode: RefundRequestViewerMode!
+}
+
+input RefundRequestContactInput {
+  fullName: String
+  fullNameRp: String
+  position: String
+  positionRp: String
+}
+
+input RefundRequestContractorInput {
+  code1c: String
+  title: String
+}
+
+input RefundRequestCreateInput {
+  """Данные формы (контрагент, контакт, документ, причина, товары)"""
+  formData: RefundRequestGenerateDocumentInput!
+  otherAttachmentIds: [String!]
+  otherAttachments: [RefundRequestAttachmentRefInput!]
+  recentRequestIds: [RefundRequestId!]
+  returnLetterFileId: String!
+  returnLetterFileName: String
+}
+
+type RefundRequestCreateOutput {
+  documentNumber: String!
+  id: RefundRequestId!
   uuid: String
 }
 
-type RefundRequestProductLineOutput {
-  article: String
-  gtd: String
-  name: String!
-  price: Float!
-  qty: Int!
+input RefundRequestDocumentInput {
+  documentDate: String!
+  documentNumber: String!
 }
 
-type RefundRequestProductModel {
-  id: String!
-  priceFromDocument: Float!
-  product: ProductModel!
+input RefundRequestFilterInput {
+  contractorIds: [Int!]
+  customerIds: [Int!]
+  dateCreate: [DateTime!]
+  documentDate: [DateTime!]
+  excludeStatusIds: [Int!]
+  ids: [RefundRequestId!]
+  isMy: Boolean
+  reasonIds: [Int!]
+  statusIds: [Int!]
+  uuid: String
+}
+
+type RefundRequestFindUpdsOutput {
+  contacts: RefundRequestUpdContactsOutput!
+  updDocuments: [RefundRequestUpdDocumentOutput!]!
+}
+
+input RefundRequestGenerateDocumentInput {
+  brand: String
+  contact: RefundRequestContactInput!
+  contractor: RefundRequestContractorInput!
+  document: RefundRequestDocumentInput!
+  products: [RefundRequestProductInput!]!
+  reasonId: Int!
+}
+
+type RefundRequestGenerateDocumentOutput {
+  """URL для скачивания архива документов (GET)"""
+  downloadUrl: String!
+}
+
+"""RefundRequestId custom scalar type"""
+scalar RefundRequestId
+
+type RefundRequestOutput {
+  account: AccountOutput
+  bitrix: JSON
+  brand: BrandOutput
+  brandId: Int
+  contactFullName: String!
+  contactFullNameRp: String
+  contactPosition: String
+  contactPositionRp: String
+  contractor: ContractorOutput
+  contractorId: Int
+  customer: AccountOutput
+  customerId: Int
+  dateCreate: DateTime
+  documentDate: DateTime
+  documentNumber: String!
+  documentOriginDate: DateTime
+  documentOriginNumber: String
+  id: RefundRequestId!
+  products: [RefundRequestProductOutput!]
   qty: Float!
-  refundRequest: RefundRequestModel!
+  reason: RefundRequestReasonOutput
+  reasonId: Int
+  responsible: UserOutput
+  status: RefundRequestStatusOutput
+  statusId: Int
+  sumTotal: Float!
+  uuid: String
 }
 
-type RefundRequestReasonModel {
-  id: String!
-  name: String!
-}
-
-type RefundRequestStatusModel {
-  id: String!
-  name: String!
-}
-
-type ResponsibleModel {
-  id: String!
-  lastName: String
+input RefundRequestProductInput {
+  article: String
+  brand: String
+  gtd: String
   name: String
+  price: Float
+  qtyPurchased: Int!
+  qtyReturn: Int!
+}
+
+type RefundRequestProductOutput {
+  gtd: String
+  id: Int!
+  nameFromDocument: String!
+  priceFromDocument: Float!
+  productId: Int
+  qty: Float!
+  refundRequestId: RefundRequestId!
+}
+
+type RefundRequestReasonOutput {
+  id: Int!
+  name: String!
+}
+
+type RefundRequestStatusOutput {
+  id: Int!
+  name: String!
+}
+
+type RefundRequestUpdContactOutput {
+  fullName: String!
+
+  """ФИО в родительном падеже (для шаблона письма)"""
+  fullNameRp: String!
+  fullNameShort: String
+  position: String!
+
+  """Должность в родительном падеже (для шаблона)"""
+  positionRp: String!
+}
+
+type RefundRequestUpdContactsOutput {
+  list: [RefundRequestUpdContactOutput!]!
+}
+
+type RefundRequestUpdDocumentOutput {
+  baseDocument: String
+  contractorCode: String!
+  contractorName: String!
+  directorFullName: String
+  directorPosition: String
+  documentDate: String!
+  documentNumber: String!
+  hasBase: Boolean
+  operationType: String
+  organization: String
+  products: RefundRequestUpdProductsOutput!
+  recentRequestIds: [RefundRequestUpdRecentRequestIdOutput!]
+  sourceDocumentDate: String
+  sourceDocumentNumber: String
+}
+
+type RefundRequestUpdProductItemOutput {
+  article: String!
+
+  """Номер ГТД (таможенная декларация)"""
+  gtdNumber: String
+  manufacturer: String
+  manufacturerCode: String
+  nomenclatureCode: String!
+  nomenclatureName: String!
+  price: Float!
+  quantity: Float!
+  sum: Float
+  vat: Float
+}
+
+type RefundRequestUpdProductsOutput {
+  list: [RefundRequestUpdProductItemOutput!]!
+}
+
+type RefundRequestUpdRecentRequestIdOutput {
+  date: String!
+  id: RefundRequestId!
+  uid: String!
+}
+
+"""Режим просмотра/работы с возвратом на клиенте или в админке."""
+enum RefundRequestViewerMode {
+  CLIENT
+  MANAGER
 }
 
 type RetryPriceListUploadResult {
@@ -3113,12 +3174,6 @@ input SendOfferRequestMessageInput {
   imageFile: Upload
   offerRequestId: Int!
   text: String
-}
-
-input SendRefundRequestChatMessageInput {
-  fileIds: [Int!]
-  refundRequestId: Int!
-  text: String!
 }
 
 type SessionOutput {
@@ -3357,64 +3412,6 @@ type TypeServiceOutput {
   description: String
   id: Int!
   name: String
-}
-
-type UpdContactType {
-  fullName: String!
-
-  """ФИО в родительном падеже (для шаблона письма)"""
-  fullNameRp: String!
-  fullNameShort: String
-  position: String!
-
-  """Должность в родительном падеже (для шаблона)"""
-  positionRp: String!
-}
-
-type UpdContactsType {
-  list: [UpdContactType!]!
-}
-
-type UpdDocumentType {
-  baseDocument: String
-  contractorCode: String!
-  contractorName: String!
-  directorFullName: String
-  directorPosition: String
-  documentDate: String!
-  documentNumber: String!
-  hasBase: Boolean
-  operationType: String
-  organization: String
-  products: UpdProductsType!
-  recentRequestIds: [UpdRecentRequestIdType!]
-  sourceDocumentDate: String
-  sourceDocumentNumber: String
-}
-
-type UpdProductItemType {
-  article: String!
-
-  """Номер ГТД (таможенная декларация)"""
-  gtdNumber: String
-  manufacturer: String
-  manufacturerCode: String
-  nomenclatureCode: String!
-  nomenclatureName: String!
-  price: Float!
-  quantity: Float!
-  sum: Float
-  vat: Float
-}
-
-type UpdProductsType {
-  list: [UpdProductItemType!]!
-}
-
-type UpdRecentRequestIdType {
-  date: String!
-  id: Int!
-  uid: String!
 }
 
 input UpdateOfferRequestInput {

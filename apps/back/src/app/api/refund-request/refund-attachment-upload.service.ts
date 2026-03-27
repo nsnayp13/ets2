@@ -4,6 +4,8 @@ import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'node:fs';
 import { CoreConfig } from '@ets/config';
+import { EntityManager } from '@mikro-orm/core';
+import { FileEntity } from '@ets/service';
 
 const REL_DIR = 'uploads/refund/attachments';
 
@@ -16,7 +18,10 @@ export interface UploadedFileRef {
 
 @Injectable()
 export class RefundAttachmentUploadService {
-	constructor(private readonly coreConfig: CoreConfig) {}
+	constructor(
+		private readonly coreConfig: CoreConfig,
+		private readonly em: EntityManager,
+	) {}
 
 	async saveFiles(files: UploadedFileRef[]): Promise<{ id: string; fileName: string }[]> {
 		const baseFolder = this.coreConfig.folderNas;
@@ -42,5 +47,44 @@ export class RefundAttachmentUploadService {
 			});
 		}
 		return results;
+	}
+
+	async materializeToFileEntities(
+		attachments: Array<{ id: string; fileName?: string | null }>,
+	): Promise<FileEntity[]> {
+		const entities: FileEntity[] = [];
+
+		for (const attachment of attachments) {
+			const id = attachment.id?.trim();
+			if (!id) {
+				continue;
+			}
+
+			const relativePath = `${REL_DIR}/${id}`.replace(/\\/g, '/');
+			const file = new FileEntity();
+			file.filename = attachment.fileName?.trim() || id;
+			file.filepath = relativePath;
+			file.mimeType = this.guessMimeType(id);
+			file.saved = true;
+			this.em.persist(file);
+			entities.push(file);
+		}
+
+		if (entities.length > 0) {
+			await this.em.flush();
+		}
+
+		return entities;
+	}
+
+	private guessMimeType(filename: string): string {
+		const ext = extname(filename).toLowerCase();
+		const mimeByExt: Record<string, string> = {
+			'.pdf': 'application/pdf',
+			'.jpg': 'image/jpeg',
+			'.jpeg': 'image/jpeg',
+			'.png': 'image/png',
+		};
+		return mimeByExt[ext] || 'application/octet-stream';
 	}
 }

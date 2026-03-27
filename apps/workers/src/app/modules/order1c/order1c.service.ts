@@ -14,6 +14,9 @@ import {
 	PriceListEntity,
 	DepartmentMapEntity,
 	OrderEntity,
+	ProductEntity,
+	RefundRequestEntity,
+	RefundRequestProductsEntity,
 	UserService,
 	LoyaltyService,
 	ChatGptService,
@@ -305,6 +308,161 @@ export class Order1cService {
 		return send.Ref_Key;
 	}
 
+	async createRefundRequest1C(
+		refundRequestId: number,
+		log: (str: string) => void,
+	): Promise<string> {
+		const refund = await this.em.getRepository(RefundRequestEntity).findOne(
+			{ id: refundRequestId },
+			{
+				populate: [
+					'customer.branch.warehouse',
+					'customer.clientAccount.client.department.warehouse',
+					'customer.clientAccount.client.company',
+					'customer.clientAccount.client.responsible.section.userHead',
+					'contractor',
+					'reason',
+					'status',
+				],
+			},
+		);
+
+		if (!refund) {
+			throw new Error(`Возврат ${refundRequestId} не найден`);
+		}
+
+		if (refund.onecId) {
+			log(`Возврат ${refund.id} уже создан в 1С КА переход: ${refund.onecId}`);
+			return refund.onecId;
+		}
+
+		const account = refund.customer;
+		if (!account) {
+			throw new Error(`У возврата ${refund.id} не найден аккаунт клиента`);
+		}
+
+		const departmentId = account.department?.id;
+		if (!departmentId) {
+			throw new Error(`У аккаунта ${account.id} не найдено подразделение`);
+		}
+
+		const department = await this.em
+			.getRepository(DepartmentEntity)
+			.findOne(departmentId, { populate: ['warehouse'] });
+		if (!department) {
+			throw new Error(`Подразделение ${departmentId} не найдено`);
+		}
+		if (!department.uid1c) {
+			throw new Error(`У подразделения ${department.id} не задан uid1c`);
+		}
+		if (!department.warehouse?.uuid) {
+			throw new Error(`У подразделения ${department.id} не задан склад 1С`);
+		}
+
+		const contractor = refund.contractor;
+		if (!contractor?.uid1c) {
+			throw new Error(`У контрагента возврата ${contractor?.id ?? 'unknown'} нет uid1c`);
+		}
+
+		const contractorData = await this.findContractorOdata(contractor);
+		if (!contractorData?.Ref_Key || !contractorData?.Партнер_Key) {
+			throw new Error(
+				`Контрагент ${contractor.id} ${contractor.title} (uid1c: ${contractor.uid1c}) не найден в 1С КА переход`,
+			);
+		}
+
+		const user = await this.userService.findUserResponsibleByAccount(account);
+		await this.em.populate(user, ['employeOnec']);
+
+		const refundProducts = await this.em.find(
+			RefundRequestProductsEntity,
+			{ refundRequest: { id: refund.id } } as never,
+			{ populate: ['product.product1c', 'product.brand.brand1c'] },
+		);
+		if (!refundProducts.length) {
+			throw new Error(`У возврата ${refund.id} нет товарных строк`);
+		}
+
+		const items: OdataKA.Document_ЗаявкаНаВозвратТоваровОтКлиента_ВозвращаемыеТовары_RowType[] =
+			[];
+
+		for (const refundProduct of refundProducts) {
+			const qty = Number(refundProduct.qty) || 0;
+			if (qty <= 0) {
+				continue;
+			}
+
+			let productKey = refundProduct.product?.product1c?.idref1c;
+			if (!productKey) {
+				log(
+					`У товара ${refundProduct.product.id} нет product1c.idref1c, пробуем создать номенклатуру в КА`,
+				);
+				productKey = await this.createRefundProduct1c(refundProduct.product, true, log);
+			}
+
+			const price = Number(refundProduct.priceFromDocument) || 0;
+			const sum = qty * price;
+
+			items.push({
+				Ref_Key: '',
+				LineNumber: (items.length + 1).toString(),
+				Номенклатура_Key: productKey,
+				Количество: qty.toString(),
+				КоличествоУпаковок: qty.toString(),
+				Цена: price.toString(),
+				Сумма: sum.toString(),
+				СуммаСНДС: sum.toString(),
+				СтавкаНДС_Key: 'e8f3eb81-d20f-11f0-b548-00155d6e9706',
+				Порча: Number(refund.reason?.id) === 2,
+				Отменено: false,
+			} as OdataKA.Document_ЗаявкаНаВозвратТоваровОтКлиента_ВозвращаемыеТовары_RowType);
+		}
+
+		if (!items.length) {
+			throw new Error(`У возврата ${refund.id} нет строк с количеством > 0`);
+		}
+
+		const refundOdata: Partial<OdataKA.Document_ЗаявкаНаВозвратТоваровОтКлиента> = {
+			Number: refund.id.toString(),
+			Date: this.formatDateFor1C(refund.dateCreate ?? new Date()),
+			DeletionMark: false,
+			Posted: false,
+			Контрагент_Key: contractorData.Ref_Key,
+			Партнер_Key: contractorData.Партнер_Key,
+			Организация_Key: this.ka.guidConst.organizationEts,
+			Подразделение_Key: department.uid1c,
+			Склад_Key: department.warehouse.uuid,
+			Валюта_Key: this.ka.guidConst.rub,
+			Менеджер_Key: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Автор: user.employeOnec?.uuid ?? this.ka.guidConst.adminUser,
+			Автор_Type: 'StandardODATA.Catalog_Пользователи',
+			Комментарий: this.buildRefundComment(refund),
+			ДополнительнаяИнформация: `Возврат с сайта #${refund.id}`,
+			ВозвратПорчи: Number(refund.reason?.id) === 2,
+			ВозвращаемыеТовары: items,
+		};
+
+		log(
+			`Полный объект Document_ЗаявкаНаВозвратТоваровОтКлиента (JSON):\n${JSON.stringify(
+				refundOdata,
+				null,
+				2,
+			)}`,
+		);
+
+		const send = await this.ka
+			.getRepository<OdataKA.Document_ЗаявкаНаВозвратТоваровОтКлиента>(
+				ODATA_REPO_KA.Document_ЗаявкаНаВозвратТоваровОтКлиента,
+			)
+			.create(refundOdata);
+
+		refund.onecId = send.Ref_Key;
+		await this.em.persistAndFlush(refund);
+		log(`Создали документ возврата в КА переход: ${send.Ref_Key}`);
+
+		return send.Ref_Key;
+	}
+
 	async createTransferOrder1C(orderId: number, log: (str: string) => void): Promise<string> {
 		const order = await this.em.getRepository(OrderEntity).findOne(
 			{ id: orderId },
@@ -452,6 +610,27 @@ export class Order1cService {
 						{
 							Артикул: offer.product.oem,
 							Производитель_Key: offer.product.brand?.brand1c.idref1c,
+						},
+						{ select: ['Ref_Key'] },
+					)
+					.getResults()
+			)[0]?.Ref_Key ?? false
+		);
+	}
+
+	private async findProduct1cByProduct(
+		product: ProductEntity,
+		log: (str: string) => void,
+	): Promise<string | false> {
+		log(`Ищем товар возврата в КА по oem: ${product.oem}`);
+		return (
+			(
+				await this.ka
+					.getRepository<OdataKA.Catalog_Номенклатура>(ODATA_REPO_KA.Catalog_Номенклатура)
+					.findBy(
+						{
+							Артикул: product.oem,
+							Производитель_Key: product.brand?.brand1c?.idref1c,
 						},
 						{ select: ['Ref_Key'] },
 					)
@@ -628,5 +807,67 @@ export class Order1cService {
 		} else {
 			throw new Error(`Brand ${offer.product.brand.code} has no idrref`);
 		}
+	}
+
+	private async createRefundProduct1c(
+		product: ProductEntity,
+		saveToBd: boolean,
+		log: (str: string) => void,
+	): Promise<string> {
+		if (!product.brand?.brand1c?.idref1c) {
+			throw new Error(`Brand ${product.brand.code} has no idrref`);
+		}
+
+		const foundKey = await this.findProduct1cByProduct(product, log);
+		if (foundKey) {
+			return foundKey;
+		}
+
+		const originalName = product.name?.trim() || product.oem;
+		const cleanedName = await this.cleanProductName(originalName, log);
+
+		const productData: Partial<OdataKA.Catalog_Номенклатура> = {
+			Parent_Key: '8db1d30f-cdb5-11ee-9458-00155d0a0c11',
+			Description: `${product.brand.code} ${product.oem} ${cleanedName}`,
+			Артикул: product.oem,
+			ВидНоменклатуры_Key: '4804b56b-848a-11e1-8169-002522796989',
+			Производитель_Key: product.brand.brand1c.idref1c,
+			СтавкаНДС_Key: 'e8f3eb81-d20f-11f0-b548-00155d6e9706',
+			СтранаПроисхождения_Key: 'f8af8bca-cd75-11ee-9458-00155d0a0c11',
+			ЕдиницаИзмерения_Key: '0827ffe4-ccba-11ee-9457-00155d0a0c11',
+			НаборУпаковок_Key: '1732e0d4-c530-11ef-b545-00155d6e9706',
+			НаименованиеПолное: cleanedName,
+			Качество: '',
+			ИспользоватьУпаковки: true,
+			ИспользованиеХарактеристик: 'НеИспользовать',
+			ВестиУчетПоГТД: true,
+			ОсобенностьУчета: '',
+		};
+
+		const send = await this.ka
+			.getRepository<OdataKA.Catalog_Номенклатура>(ODATA_REPO_KA.Catalog_Номенклатура)
+			.create(productData);
+
+		if (send.Ref_Key && saveToBd) {
+			const product1c = new Product1cEntity();
+			product1c.product = product;
+			product1c.idref1c = send.Ref_Key;
+			product1c.code1c = '';
+			product1c.name1c = cleanedName;
+			await this.em.persistAndFlush(product1c);
+		}
+
+		return send.Ref_Key;
+	}
+
+	private buildRefundComment(refund: RefundRequestEntity): string {
+		const parts = [
+			`Возврат с сайта #${refund.id}`,
+			refund.documentNumber ? `Документ: ${refund.documentNumber}` : null,
+			refund.contactFullName ? `Контакт: ${refund.contactFullName}` : null,
+			refund.reason?.name ? `Причина: ${refund.reason.name}` : null,
+		].filter(Boolean);
+
+		return parts.join('. ');
 	}
 }

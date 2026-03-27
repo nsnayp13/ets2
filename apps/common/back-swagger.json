@@ -1457,6 +1457,178 @@
         ]
       }
     },
+    "/api/ext-api/offers/extFindByNumber": {
+      "post": {
+        "operationId": "ExtApiController_extFindByNumber",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/offers/extGetOffers": {
+      "post": {
+        "operationId": "ExtApiController_extGetOffers",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extAddToBasket": {
+      "post": {
+        "operationId": "ExtApiController_extAddToBasket",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extGetBasket": {
+      "post": {
+        "operationId": "ExtApiController_extGetBasket",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extRemoveBasketItem": {
+      "post": {
+        "operationId": "ExtApiController_extRemoveBasketItem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extChangeQty": {
+      "post": {
+        "operationId": "ExtApiController_extChangeQty",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extBasketClear": {
+      "post": {
+        "operationId": "ExtApiController_extBasketClear",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
+    "/api/ext-api/basket/extCreateOrder": {
+      "post": {
+        "operationId": "ExtApiController_extCreateOrder",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ExtApi"
+        ]
+      }
+    },
     "/api/integrations/bitrix24/webhook": {
       "post": {
         "operationId": "Bitrix24Controller_handleWebhook",
@@ -1896,6 +2068,10 @@
         ]
       },
       "StatMonitorAllBodyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ApiRequestDto": {
         "type": "object",
         "properties": {}
       }

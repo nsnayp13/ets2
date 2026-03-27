@@ -1,4 +1,11 @@
 <div class="rounded-xl border border-gray-200 bg-white p-6 shadow space-y-6">
+	@if (useRefundFormMockData) {
+		<div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+			<strong>Режим мока:</strong> контрагент, УПД и контакты подставлены без запросов к API. Отключите
+			<code class="rounded bg-amber-100 px-1">USE_REFUND_FORM_MOCK_DATA</code>
+			в <code class="rounded bg-amber-100 px-1">create-refund-form.component.ts</code> для боевого сценария.
+		</div>
+	}
 	<div class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900">
 		<p class="font-medium">Для возврата денежных средств необходимо:</p>
 		<ol class="mt-2 list-decimal list-inside space-y-1">
@@ -76,11 +83,37 @@
 					<option [ngValue]="null">Не выбрано</option>
 					@for (doc of updsList(); track docKey(doc)) {
 						<option [ngValue]="doc">
-							{{ getDocNumber(doc) }} от {{ formatDate(getDocDate(doc)) }}
+							{{ getDocLabel(doc) }} от {{ formatDate(getDocDate(doc)) }}
+							@if ((doc.recentRequestIds?.length ?? 0) > 0) {
+								(есть открытый возврат)
+							}
 						</option>
 					}
 				</select>
 			</div>
+
+			@if (selectedDocumentRecentRequests().length > 0) {
+				<div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+					<p class="font-medium">По этому УПД уже есть открытый возврат.</p>
+					<p class="mt-1">
+						При создании новой заявки предыдущие открытые возвраты по выбранному документу будут автоматически закрыты.
+					</p>
+					<ul class="mt-2 list-disc list-inside space-y-1">
+						@for (recent of selectedDocumentRecentRequests(); track recent.id) {
+							<li>
+								<a
+									class="text-blue-700 hover:underline"
+									[href]="'/layout/profile/refunds/' + recent.uid"
+									target="_blank"
+									rel="noreferrer"
+								>
+									Возврат #{{ recent.id }} от {{ formatDate(recent.date) }}
+								</a>
+							</li>
+						}
+					</ul>
+				</div>
+			}
 
 			@if (selectedDocument()) {
 				<div class="space-y-2">

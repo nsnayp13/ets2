@@ -1,5 +1,7 @@
 import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
 import { FileOutput } from '../../file/model/file.output';
+import type { RefundRequestId } from './refund-request-id.type';
+import { RefundRequestIdScalar } from '../refund-request-id.scalar';
 
 /**
  * @deprecated Используйте files (через fileIds). Оставлено для совместимости с legacy данными.
@@ -21,8 +23,8 @@ export class RefundRequestChatMessageOutput {
 	@Field(() => Int)
 	id: number;
 
-	@Field(() => Int)
-	refundRequestId: number;
+	@Field(() => RefundRequestIdScalar)
+	refundRequestId: RefundRequestId;
 
 	@Field(() => String)
 	text: string;
@@ -36,6 +38,9 @@ export class RefundRequestChatMessageOutput {
 
 	@Field(() => Boolean)
 	isRead: boolean;
+
+	@Field(() => Boolean)
+	isClient: boolean;
 
 	@Field(() => GraphQLISODateTime)
 	dateCreate: Date;

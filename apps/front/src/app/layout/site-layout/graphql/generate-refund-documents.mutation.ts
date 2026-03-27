@@ -6,7 +6,7 @@ import { gql } from 'apollo-angular';
  * После кодогенерации типы можно импортировать из @common/back-gql/graphql.
  */
 export const GENERATE_REFUND_DOCUMENTS = gql`
-	mutation GenerateRefundDocuments($input: GenerateRefundDocumentInput!) {
+	mutation GenerateRefundDocuments($input: RefundRequestGenerateDocumentInput!) {
 		generateRefundDocuments(input: $input) {
 			downloadUrl
 		}

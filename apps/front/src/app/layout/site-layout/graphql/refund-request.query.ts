@@ -1,18 +1,35 @@
 import { gql } from 'apollo-angular';
 
-/** Запрос одной заявки на возврат по id (для страницы заявки). */
+/** Запрос одной заявки на возврат по uuid. */
 export const GET_REFUND_REQUEST = gql`
-	query GetRefundRequest($id: Float!) {
-		refundRequest(id: $id) {
+	query GetRefundRequest($uuid: String!) {
+		refundRequest(uuid: $uuid) {
 			id
-			key
+			uuid
 			dateCreate
 			documentNumber
 			documentDate
+			contactFullName
 			statusId
-			statusName
-			reasonName
-			contractorTitle
+			status {
+				id
+				name
+			}
+			reason {
+				id
+				name
+			}
+			contractor {
+				id
+				title
+			}
+			products {
+				id
+				qty
+				nameFromDocument
+				priceFromDocument
+				gtd
+			}
 		}
 	}
 `;

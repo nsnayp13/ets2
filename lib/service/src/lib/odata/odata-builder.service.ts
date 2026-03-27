@@ -34,6 +34,7 @@ export enum OdataSource {
 export enum ODATA_REPO_KA {
 	Document_ЗаказКлиента = 'Document_ЗаказКлиента',
 	Document_ЗаказНаПеремещение = 'Document_ЗаказНаПеремещение',
+	Document_ЗаявкаНаВозвратТоваровОтКлиента = 'Document_ЗаявкаНаВозвратТоваровОтКлиента',
 	Catalog_ДоговорыКонтрагентов = 'Catalog_ДоговорыКонтрагентов',
 	Catalog_Номенклатура = 'Catalog_Номенклатура',
 	Catalog_Контрагенты = 'Catalog_Контрагенты',

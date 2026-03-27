@@ -13,3 +13,4 @@ generates: # Обязательный раздел!
             serviceName: 'Gql' # Префикс для сервисов (например, GraphQLUsersService)
             scalars:
                 BigInt: number # BigInt скаляр должен быть number в TypeScript
+                RefundRequestId: number

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const serverDistFolder = dirname(fileURLToPath(import.meta.url));
 const browserDistFolder = resolve(serverDistFolder, '../browser');
+const uploadsFolder = resolve(process.cwd(), 'nas/uploads');
 
 // Определяем режим разработки
 const isDev = process.env['NODE_ENV'] !== 'production';
@@ -45,6 +46,20 @@ app.get('/health', (req, res) => {
 		uptime: process.uptime(),
 	});
 });
+
+/**
+ * Serve uploaded files directly from nas/uploads.
+ */
+app.use(
+	'/uploads',
+	express.static(uploadsFolder, {
+		maxAge: '1d',
+		index: false,
+		redirect: false,
+		etag: true,
+		lastModified: true,
+	}),
+);
 
 /**
  * Serve static files from /browser

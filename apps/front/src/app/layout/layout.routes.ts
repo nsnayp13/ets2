@@ -386,6 +386,14 @@ export const layoutRoutes: Routes = [
 					).then(m => m.RefundBrandResponsiblesPageComponent),
 			},
 			{
+				path: 'refund-requests',
+				canActivate: [componentRightGuard('refundResponsibleAccess')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/refund-requests-page/refund-requests-page.component'
+					).then(m => m.RefundRequestsPageComponent),
+			},
+			{
 				path: 'calls',
 				canActivate: [componentRightGuard('manager_calls')],
 				loadComponent: () =>

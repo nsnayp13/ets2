@@ -3,10 +3,9 @@ import { OdataBuilderServiceKA, OdataBuilderServiceKATestPerehod } from '@ets/se
 import { Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
-import { BULL_JOBS_TELEGRAM, BULL_QUEUES } from '@ets/config';
+import { BULL_JOBS_TELEGRAM, BULL_QUEUES, ORDER_1C_JOBS } from '@ets/config';
 import { Job, Queue } from 'bullmq';
 import { Order1cService } from './order1c.service';
-import { ORDER_1C_JOBS } from './order1c-jobs.enum';
 
 @Processor(BULL_QUEUES.ORDERS_1C)
 export class Order1cProcessor extends WorkerHost {
@@ -43,6 +42,9 @@ export class Order1cProcessor extends WorkerHost {
 			case ORDER_1C_JOBS.ORDER_1C_PEREHOD_CREATE:
 				service.setKa(this.kaTestPerehodWww);
 				return service.createOrder1C(job.data.id, false, (str: string) => this.log(str));
+			case ORDER_1C_JOBS.ORDER_1C_REFUND_CREATE:
+				service.setKa(this.kaTestPerehodWww);
+				return service.createRefundRequest1C(job.data.id, (str: string) => this.log(str));
 			// case ORDER_1C_JOBS.ORDER_1C_TRANSFER_CREATE:
 			// service.setKa(this.kaWww);
 			// return service.createTransferOrder1C(job.data.id, (str: string) => this.log(str));

@@ -2,23 +2,27 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Job, Queue } from 'bullmq';
 import { CreateRequestContext, EntityManager } from '@mikro-orm/core';
-import { BULL_QUEUES } from '@ets/config';
-import { BITRIX_CHAT_JOBS } from '@ets/config';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS, ORDER_1C_JOBS } from '@ets/config';
 import { RefundRequestBitrixService } from '@ets/service';
 
 @Injectable()
 export class BitrixChatHandlerService {
 	private readonly logger = new Logger(BitrixChatHandlerService.name);
+	private readonly refundOnecStatusIds = [6, 7, 8];
 
 	constructor(
 		private readonly em: EntityManager,
 		private readonly refundBitrixService: RefundRequestBitrixService,
 		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
+		@InjectQueue(BULL_QUEUES.ORDERS_1C) private readonly orders1cQueue: Queue,
 	) {}
 
 	@CreateRequestContext()
 	async createDealAndChat(job: Job): Promise<void> {
-		const { refundRequestId } = job.data;
+		const { refundRequestId, initialMessageIds } = job.data as {
+			refundRequestId: number;
+			initialMessageIds?: number[];
+		};
 		await job.log(`Creating chat for refund request ${refundRequestId}`);
 		const result = await this.refundBitrixService.createDealAndChat(refundRequestId);
 		const dealInfo =
@@ -28,6 +32,13 @@ export class BitrixChatHandlerService {
 		await job.log(`Created chat ${result.chatId}${dealInfo}`);
 		const leadCreate = result.imopenlinesLeadCreate;
 		await job.log(`imopenlines.crm.lead.create: ${JSON.stringify(leadCreate)}`);
+
+		for (const messageId of initialMessageIds ?? []) {
+			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.SEND_MESSAGE_TO_BITRIX, {
+				messageId,
+				refundRequestId,
+			});
+		}
 	}
 
 	@CreateRequestContext()
@@ -61,7 +72,23 @@ export class BitrixChatHandlerService {
 	async processStageChange(job: Job): Promise<void> {
 		const payload = job.data;
 		await job.log(`Processing deal stage change`);
-		await this.refundBitrixService.processDealStageChange(payload);
+		const result = await this.refundBitrixService.processDealStageChange(payload);
+		if (
+			result?.statusId != null &&
+			this.refundOnecStatusIds.includes(Number(result.statusId))
+		) {
+			const refundRequestId = Number(result.refundRequestId);
+			await this.orders1cQueue.add(
+				ORDER_1C_JOBS.ORDER_1C_REFUND_CREATE,
+				{ id: refundRequestId },
+				{
+					jobId: `refund-1c-${refundRequestId}`,
+					attempts: 3,
+					backoff: { type: 'exponential', delay: 5000 },
+				},
+			);
+			await job.log(`Queued refund ${refundRequestId} for 1C creation`);
+		}
 		await job.log(`Stage change processed`);
 	}
 

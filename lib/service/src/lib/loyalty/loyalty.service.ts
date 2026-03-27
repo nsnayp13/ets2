@@ -185,6 +185,7 @@ export class LoyaltyService {
 			lpp_id: string;
 			lpp_param_value: string;
 			lp_name: string;
+			lp_basket_program_min_sum: number | null;
 			o_id: number;
 			o_date_create: Date;
 			company_id: number | null;
@@ -202,6 +203,7 @@ export class LoyaltyService {
 				'lpp.id as lpp_id',
 				'lpp.param_value as lpp_param_value',
 				'lp.name as lp_name',
+				'lp.basket_program_min_sum as lp_basket_program_min_sum',
 				'o.id as o_id',
 				'o.dc as o_date_create',
 				'company.id as company_id',
@@ -263,6 +265,7 @@ export class LoyaltyService {
 				orderId: lo.o_id,
 				orderDateCreate: new Date(lo.o_date_create),
 				orderSumWirksam: sumWirksam,
+				basketProgramMinSum: lo.lp_basket_program_min_sum ?? null,
 				loyaltyProductParamId: lo.lpp_id,
 			};
 		});

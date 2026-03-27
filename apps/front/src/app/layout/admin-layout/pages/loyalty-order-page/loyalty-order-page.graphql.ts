@@ -13,6 +13,7 @@ export const LOYALTY_REPORT_ORDER_STAT = gql`
 			orderId
 			orderDateCreate
 			orderSumWirksam
+			basketProgramMinSum
 			loyaltyProductParamId
 			company {
 				id
@@ -47,6 +48,7 @@ export interface LoyaltyOrderStatRow {
 	orderId: number;
 	orderDateCreate: string;
 	orderSumWirksam: number;
+	basketProgramMinSum: number | null;
 	loyaltyProductParamId: string;
 	company?: { id?: number; name?: string } | null;
 	responsible?: { id?: number; shortName?: string } | null;

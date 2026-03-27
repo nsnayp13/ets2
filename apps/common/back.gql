@@ -1484,6 +1484,7 @@ input LoyaltyFilterInput {
 }
 
 type LoyaltyOrderStatOutput {
+  basketProgramMinSum: Float
   company: CompanyOutput
   companyId: Int
   department: DepartmentOutput

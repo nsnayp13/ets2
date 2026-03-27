@@ -54,6 +54,13 @@ const LOYALTY_ORDER_COLUMNS_BASE: Any[] = [
 		visible: true,
 	},
 	{
+		dataField: 'order.basketProgramMinSum',
+		caption: 'Минимальная сумма корзины Wirksam',
+		dataType: 'number',
+		format: 'currency',
+		visible: true,
+	},
+	{
 		dataField: 'loyaltyProductParam.name',
 		caption: 'Наименование',
 		dataType: 'string',
@@ -180,6 +187,7 @@ export class LoyaltyOrderPageComponent {
 				id: row.orderId,
 				dateCreate: row.orderDateCreate,
 				sumWirksam: row.orderSumWirksam,
+				basketProgramMinSum: row.basketProgramMinSum,
 			};
 			const company = {
 				id: row.company?.id ?? row.companyId,

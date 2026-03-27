@@ -77,5 +77,6 @@ export interface LoyaltyOrderStatFlatInterface {
 	orderId: number;
 	orderDateCreate: Date;
 	orderSumWirksam: number;
+	basketProgramMinSum: number | null;
 	loyaltyProductParamId: string;
 }

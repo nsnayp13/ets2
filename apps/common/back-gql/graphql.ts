@@ -1477,6 +1477,7 @@ export type LoyaltyFilterInput = {
 
 export type LoyaltyOrderStatOutput = {
   __typename?: 'LoyaltyOrderStatOutput';
+  basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
   company?: Maybe<CompanyOutput>;
   companyId?: Maybe<Scalars['Int']['output']>;
   department?: Maybe<DepartmentOutput>;

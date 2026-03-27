@@ -37,6 +37,9 @@ export class LoyaltyOrderStatOutput {
 	@Field(() => Float)
 	orderSumWirksam: number;
 
+	@Field(() => Float, { nullable: true })
+	basketProgramMinSum: number | null;
+
 	@Field(() => String)
 	loyaltyProductParamId: string;
 }

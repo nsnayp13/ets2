@@ -80,7 +80,13 @@ const LOYALTY_ORDER_COLUMNS_BASE: Any[] = [
 	},
 	{
 		dataField: 'price',
-		caption: 'Цена в баллах',
+		caption: 'Списано в баллах',
+		dataType: 'number',
+		visible: true,
+	},
+	{
+		dataField: 'currentPrice',
+		caption: 'Текущая цена в баллах',
 		dataType: 'number',
 		visible: true,
 	},
@@ -209,6 +215,7 @@ export class LoyaltyOrderPageComponent {
 			return {
 				id: row.id,
 				price: row.price,
+				currentPrice: row.currentPrice,
 				qty: row.qty,
 				type: row.type,
 				company,

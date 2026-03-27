@@ -1487,6 +1487,7 @@ type LoyaltyOrderStatOutput {
   basketProgramMinSum: Float
   company: CompanyOutput
   companyId: Int
+  currentPrice: Float!
   department: DepartmentOutput
   departmentId: Int
   id: Int!

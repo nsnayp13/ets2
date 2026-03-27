@@ -1480,6 +1480,7 @@ export type LoyaltyOrderStatOutput = {
   basketProgramMinSum?: Maybe<Scalars['Float']['output']>;
   company?: Maybe<CompanyOutput>;
   companyId?: Maybe<Scalars['Int']['output']>;
+  currentPrice: Scalars['Float']['output'];
   department?: Maybe<DepartmentOutput>;
   departmentId?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];

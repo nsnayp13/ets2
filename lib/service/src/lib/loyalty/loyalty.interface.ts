@@ -69,6 +69,7 @@ export interface LoyaltyOrderStatInterface {
 export interface LoyaltyOrderStatFlatInterface {
 	id: number;
 	price: number;
+	currentPrice: number;
 	qty: number;
 	type: number;
 	companyId: number | null;

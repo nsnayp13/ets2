@@ -13,6 +13,9 @@ export class LoyaltyOrderStatOutput {
 	@Field(() => Float)
 	price: number;
 
+	@Field(() => Float)
+	currentPrice: number;
+
 	@Field(() => Int)
 	qty: number;
 

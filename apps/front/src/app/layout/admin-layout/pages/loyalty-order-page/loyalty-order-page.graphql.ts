@@ -5,6 +5,7 @@ export const LOYALTY_REPORT_ORDER_STAT = gql`
 		loyaltyReportOrderStat(period: $period) {
 			id
 			price
+			currentPrice
 			qty
 			type
 			companyId
@@ -40,6 +41,7 @@ export const LOYALTY_REPORT_ORDER_STAT = gql`
 export interface LoyaltyOrderStatRow {
 	id: number;
 	price: number;
+	currentPrice: number;
 	qty: number;
 	type: number;
 	companyId: number | null;

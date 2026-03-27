@@ -185,6 +185,7 @@ export class LoyaltyService {
 			lpp_id: string;
 			lpp_param_value: string;
 			lp_name: string;
+			lp_price: number;
 			lp_basket_program_min_sum: number | null;
 			o_id: number;
 			o_date_create: Date;
@@ -203,6 +204,7 @@ export class LoyaltyService {
 				'lpp.id as lpp_id',
 				'lpp.param_value as lpp_param_value',
 				'lp.name as lp_name',
+				'lp.price as lp_price',
 				'lp.basket_program_min_sum as lp_basket_program_min_sum',
 				'o.id as o_id',
 				'o.dc as o_date_create',
@@ -257,6 +259,7 @@ export class LoyaltyService {
 			return {
 				id: lo.lpo_id,
 				price: lo.lpo_price,
+				currentPrice: lo.lp_price,
 				qty: lo.lpo_qty ?? 0,
 				type: lo.lpo_price > 0 ? 1 : 2,
 				companyId: lo.company_id ?? null,

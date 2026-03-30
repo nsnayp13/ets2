@@ -186,7 +186,14 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 	 */
 	clientCategoryA: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		const THRESHOLD = 500_000;
-		type MonthRow = { prevSum: number; promoSum: number; client?: { company?: { name?: string }; responsible?: { id?: number; headUser?: { shortName?: string } } } };
+		type MonthRow = {
+			prevSum: number;
+			promoSum: number;
+			client?: {
+				company?: { id?: number; name?: string };
+				responsible?: { id?: number; shortName?: string; headUser?: { id?: number; shortName?: string } };
+			};
+		};
 		const byClient = new Map<number, MonthRow>();
 
 		for (const s of summary) {
@@ -206,25 +213,59 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			else if (y === 2026 && m >= 2 && m <= 4) row.promoSum += sum; // Mar, Apr, May 2026
 		}
 
-		const byResponsible = new Map<number, { responsibleName: string; clientNames: string[]; sum: number }>();
+		// Группируем по руководителю ОП (headUser), а не по ответственному менеджеру (responsible) — в таблице колонка «Руководитель».
+		const byResponsible = new Map<
+			number,
+			{
+				responsibleName: string;
+				clientCount: number;
+				clientList: Map<number, { companyName: string; sum: number }>;
+				sum: number;
+			}
+		>();
 		for (const [, row] of byClient) {
 			if (row.promoSum < THRESHOLD || row.prevSum >= THRESHOLD) continue;
 			const resp = row.client?.responsible;
-			const rid = resp?.id ?? 0;
-			const name = resp?.headUser?.shortName ?? '';
-			const companyName = row.client?.company?.name ?? '';
-			const existing = byResponsible.get(rid);
+			const headId = resp?.headUser?.id;
+			const groupKey = headId != null ? headId : (resp?.id ?? 0);
+			const name = resp?.headUser?.shortName ?? resp?.shortName ?? '';
+			const companyId = row.client?.company?.id;
+			const companyName = (row.client?.company?.name ?? '').trim();
+			const promoSum = row.promoSum;
+			const existing = byResponsible.get(groupKey);
 			if (existing) {
-				existing.clientNames.push(companyName);
-				existing.sum += row.promoSum;
+				existing.clientCount += 1;
+				existing.sum += promoSum;
+				if (companyId != null) {
+					const label = companyName || `Компания ${companyId}`;
+					const cur = existing.clientList.get(companyId);
+					if (cur) cur.sum += promoSum;
+					else existing.clientList.set(companyId, { companyName: label, sum: promoSum });
+				}
 			} else {
-				byResponsible.set(rid, { responsibleName: name, clientNames: [companyName], sum: row.promoSum });
+				byResponsible.set(groupKey, {
+					responsibleName: name,
+					clientCount: 1,
+					clientList: new Map(
+						companyId != null
+							? [[companyId, { companyName: companyName || `Компания ${companyId}`, sum: promoSum }]]
+							: [],
+					),
+					sum: promoSum,
+				});
 			}
 		}
 
 		const rows = Array.from(byResponsible.values()).map(r => ({
 			responsibleName: r.responsibleName,
-			clientNames: r.clientNames.join(', '),
+			clientCount: r.clientCount,
+			clientList: [...r.clientList.entries()]
+				.sort((a, b) => a[1].companyName.localeCompare(b[1].companyName, 'ru'))
+				.map(([companyId, { companyName, sum: companySum }]) => ({
+					companyId,
+					companyName,
+					sum: companySum,
+				})),
 			sum: r.sum,
 		}));
 		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));

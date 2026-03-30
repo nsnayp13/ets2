@@ -275,7 +275,8 @@ export function getPromotionsConfig(): Promotion[] {
 			settings: {
 				tableColumns: [
 					{ field: 'responsibleName', header: 'Руководитель', type: 'string', visible: true },
-					{ field: 'clientNames', header: 'Клиенты', type: 'string', visible: true },
+					{ field: 'clientCount', header: 'Клиентов в зачёте', type: 'number', visible: true },
+					{ field: 'clientList', header: 'Клиенты', type: 'clientLinks', visible: true },
 					{ field: 'sum', header: 'Сумма', type: 'number', visible: true },
 				],
 				filter: {

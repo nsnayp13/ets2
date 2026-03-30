@@ -31,6 +31,7 @@ export class RealizationOutputMapper {
 		output.authorId = entity.author?.id ?? null;
 		output.contractorId = entity.contractor?.id ?? null;
 		output.clientId = entity.client?.id ?? null;
+		output.onecId = entity.onecId ?? null;
 
 		return output;
 	}

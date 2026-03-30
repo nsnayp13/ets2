@@ -40,6 +40,10 @@ export class RealizationOutput {
 	@Field(() => Int, { nullable: true })
 	clientId?: number | null;
 
+	/** GUID документа реализации в 1С (Ref_Key). */
+	@Field({ nullable: true })
+	onecId?: string | null;
+
 	/** Сумма себестоимости по позициям (resolve через DataLoader) */
 	@Field(() => Float, { nullable: true })
 	cost?: number | null;

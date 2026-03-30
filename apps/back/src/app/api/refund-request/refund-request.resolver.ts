@@ -35,6 +35,7 @@ import { RefundDocumentGenerateService } from './refund-document-generate.servic
 import { RefundRequestGenerateDocumentInput } from './model/generate-refund-document/refund-request-generate-document.input';
 import { RefundRequestGenerateDocumentOutput } from './model/generate-refund-document/refund-request-generate-document.output';
 import { RefundRequestFindUpdsOutput } from './model/find-upds/refund-request-find-upds.output';
+import { RefundRequestUpdDocumentOutput } from './model/find-upds/refund-request-upd-document.output';
 import { mapFindUpdsResponse } from './model/find-upds/find-upds.mapper';
 import { RefundRequestCreateInput } from './model/create-refund-request/refund-request-create.input';
 import { RefundRequestCreateOutput } from './model/create-refund-request/refund-request-create.output';
@@ -145,6 +146,25 @@ export class RefundRequestResolver {
 			new Date(dateEnd),
 		);
 		return mapFindUpdsResponse(raw);
+	}
+
+	@Query(() => RefundRequestUpdDocumentOutput, {
+		name: 'findUpdDocumentByOnecId',
+		nullable: true,
+		description:
+			'Детали документа возврата (товары/ГТД) из OData 1С по Ref_Key (guid) и коду контрагента.',
+	})
+	async findUpdDocumentByOnecId(
+		@AccountCtx() account: AccountEntity,
+		@Args('contractorCode', { type: () => String }) contractorCode: string,
+		@Args('onecId', { type: () => String }) onecId: string,
+	): Promise<RefundRequestUpdDocumentOutput | null> {
+		await this.assertContractorAccess(account, contractorCode);
+		const raw = await this.upd1cService.findUpdDocumentByOnecId(contractorCode, onecId);
+		if (!raw) {
+			return null;
+		}
+		return mapFindUpdsResponse({ УПД: [raw], Контакты: { Список: [] } }).updDocuments[0] ?? null;
 	}
 
 	@Mutation(() => RefundRequestGenerateDocumentOutput, {

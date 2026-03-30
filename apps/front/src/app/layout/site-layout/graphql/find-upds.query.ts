@@ -10,6 +10,7 @@ export const FIND_UPDS = gql`
 			updDocuments {
 				documentNumber
 				documentDate
+				onecId
 				contractorCode
 				contractorName
 				sourceDocumentNumber
@@ -26,6 +27,7 @@ export const FIND_UPDS = gql`
 						manufacturerCode
 						manufacturer
 						article
+						onecArticle
 						nomenclatureName
 						quantity
 						price

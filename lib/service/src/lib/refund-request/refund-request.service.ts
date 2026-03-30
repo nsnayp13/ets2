@@ -154,9 +154,13 @@ export class RefundRequestService {
 		}
 
 		const brandCode = input.brandCode?.trim();
-		const brand = brandCode
-			? await this.em.findOne(BrandEntity, { code: brandCode })
-			: null;
+		let brand: BrandEntity | null = null;
+		if (brandCode) {
+			brand = await this.em.findOne(BrandEntity, { code: brandCode });
+			if (!brand) {
+				brand = await this.em.findOne(BrandEntity, { name: brandCode });
+			}
+		}
 
 		const refund = this.refundRequestRepository.create({
 			contractor,
@@ -247,6 +251,16 @@ export class RefundRequestService {
 		const rawValue = String(value).trim();
 		if (!rawValue) {
 			return null;
+		}
+
+		const msJson = rawValue.match(/^\/Date\((-?\d+)\)\/$/);
+		if (msJson) {
+			const ts = Number(msJson[1]);
+			if (!Number.isFinite(ts)) {
+				return null;
+			}
+			const date = new Date(ts);
+			return Number.isNaN(date.getTime()) ? null : date;
 		}
 
 		if (typeof value === 'number' || /^\d+$/.test(rawValue)) {

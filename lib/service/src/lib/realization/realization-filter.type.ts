@@ -9,6 +9,7 @@ export interface RealizationFilterType extends RealizationProductFilterType {
 	onlyWorkDays?: boolean;
 	docName?: string;
 	clientIds?: number[];
+	contractorIds?: number[];
 	excludeContractorIds?: number[];
 	excludeCompanyIds?: number[];
 }

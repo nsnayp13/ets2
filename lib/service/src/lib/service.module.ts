@@ -80,6 +80,7 @@ import { LeadService } from './client/lead/lead.service';
 import { ClientStatService } from './client/stat/client-stat.service';
 import {
 	OdataBuilderServiceKA,
+	OdataBuilderServiceKAWww,
 	OdataBuilderServiceALFA,
 	OdataBuilderServiceKATestPerehod,
 } from './odata/odata-builder.service';
@@ -174,6 +175,7 @@ import { CompanyWizardService } from './company';
 		ClientAnalysService,
 		// OData Services
 		OdataBuilderServiceKA,
+		OdataBuilderServiceKAWww,
 		OdataBuilderServiceALFA,
 		OdataBuilderServiceKATestPerehod,
 		OneSDocumentStreamService,
@@ -264,6 +266,7 @@ import { CompanyWizardService } from './company';
 		ClientAnalysService,
 		// OData Services
 		OdataBuilderServiceKA,
+		OdataBuilderServiceKAWww,
 		OdataBuilderServiceALFA,
 		OdataBuilderServiceKATestPerehod,
 		OneSDocumentStreamService,

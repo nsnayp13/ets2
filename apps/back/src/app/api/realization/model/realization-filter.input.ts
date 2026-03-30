@@ -51,6 +51,12 @@ export class RealizationFilterInput implements RealizationFilterType {
 	@IsNumber({}, { each: true })
 	clientIds?: number[];
 
+	@Field(() => [Int], { nullable: true, description: 'Filter by Contractor IDs' })
+	@IsOptional()
+	@IsArray()
+	@IsNumber({}, { each: true })
+	contractorIds?: number[];
+
 	@Field(() => [Int], { nullable: true, description: 'Filter by Department IDs' })
 	@IsOptional()
 	@IsArray()

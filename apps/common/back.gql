@@ -2578,6 +2578,11 @@ type Query {
   extApiToken: ExtApiTokenOutput
 
   """
+  Детали документа возврата (товары/ГТД) из OData 1С по Ref_Key (guid) и коду контрагента.
+  """
+  findUpdDocumentByOnecId(contractorCode: String!, onecId: String!): RefundRequestUpdDocumentOutput
+
+  """
   УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта.
   """
   findUpds(contractorCode: String!, dateBegin: String!, dateEnd: String!): RefundRequestFindUpdsOutput!
@@ -2687,6 +2692,9 @@ input RealizationFilterInput {
   """Filter by Client IDs"""
   clientIds: [Int!]
 
+  """Filter by Contractor IDs"""
+  contractorIds: [Int!]
+
   """Filter by Department IDs"""
   departmentIds: [Int!]
 
@@ -2729,6 +2737,9 @@ input RealizationFilterInputClientCtx {
 
   """Filter by Brand IDs"""
   brandIds: [Int!]
+
+  """Filter by Contractor IDs"""
+  contractorIds: [Int!]
 
   """Filter by Department IDs"""
   departmentIds: [Int!]
@@ -2781,6 +2792,7 @@ type RealizationOutput {
   docName: String
   id: BigInt!
   isPaid: Boolean!
+  onecId: String
   period: DateTime!
 }
 
@@ -3084,6 +3096,7 @@ type RefundRequestUpdDocumentOutput {
   documentDate: String!
   documentNumber: String!
   hasBase: Boolean
+  onecId: String
   operationType: String
   organization: String
   products: RefundRequestUpdProductsOutput!
@@ -3101,6 +3114,11 @@ type RefundRequestUpdProductItemOutput {
   manufacturerCode: String
   nomenclatureCode: String!
   nomenclatureName: String!
+
+  """
+  Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта).
+  """
+  onecArticle: String
   price: Float!
   quantity: Float!
   sum: Float

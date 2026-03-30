@@ -14,6 +14,12 @@ export class RefundRequestUpdProductItemOutput {
 	@Field(() => String)
 	article: string;
 
+	@Field(() => String, {
+		nullable: true,
+		description: 'Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта).',
+	})
+	onecArticle?: string | null;
+
 	@Field(() => String)
 	nomenclatureName: string;
 

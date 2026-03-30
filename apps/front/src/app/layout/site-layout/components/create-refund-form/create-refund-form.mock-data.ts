@@ -33,6 +33,7 @@ export const MOCK_REFUND_FIND_UPDS = {
 		{
 			__typename: 'UpdDocumentType' as const,
 			documentNumber: 'ЕТ00003737',
+			onecId: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
 			documentDate: '1774396800000',
 			contractorCode: 'ЦБ003490',
 			contractorName: 'ЕТС ООО',

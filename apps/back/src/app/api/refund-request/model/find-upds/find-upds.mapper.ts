@@ -19,6 +19,8 @@ export interface RawUpdDocument {
 	ДатаИсходногоДокумента?: string;
 	ЕстьОснование?: boolean;
 	НомерУПД: string;
+	/** GUID в 1С (Ref_Key документа реализации). */
+	onecId?: string | null;
 	ДатаУПД: string;
 	ФИОРуководитель?: string;
 	ДолжностьРуководитель?: string;
@@ -31,7 +33,10 @@ export interface RawUpdProductItem {
 	НоменклатураКод: string;
 	НоменклатураПроизводительКод?: string;
 	НоменклатураПроизводитель?: string;
+	/** Наш prdt.product.oem — в createRefundRequest и поиск Product. */
 	Артикул: string;
+	/** Артикул из каталога 1С — только для отображения в списке УПД. */
+	АртикулУпд?: string;
 	НоменклатураНаименование: string;
 	Количество: number | string;
 	Цена: number | string;
@@ -64,6 +69,18 @@ function normalizeDate(value?: string | null): string | null {
 		return null;
 	}
 
+	const msJson = raw.match(/^\/Date\((-?\d+)\)\/$/);
+	if (msJson) {
+		const ts = Number(msJson[1]);
+		if (Number.isFinite(ts)) {
+			const date = new Date(ts);
+			if (!Number.isNaN(date.getTime())) {
+				return date.toISOString().slice(0, 10);
+			}
+		}
+		return null;
+	}
+
 	if (/^\d+$/.test(raw)) {
 		const timestamp = Number(raw);
 		if (Number.isFinite(timestamp)) {
@@ -90,6 +107,7 @@ function mapProductItem(
 		manufacturerCode: r.НоменклатураПроизводительКод,
 		manufacturer: r.НоменклатураПроизводитель,
 		article: r.Артикул,
+		onecArticle: r.АртикулУпд?.trim() ? r.АртикулУпд.trim() : null,
 		nomenclatureName: r.НоменклатураНаименование,
 		quantity: toNum(r.Количество),
 		price: toNum(r.Цена),
@@ -110,6 +128,7 @@ function mapDocument(d: RawUpdDocument): RefundRequestUpdDocumentOutput {
 		sourceDocumentDate: normalizeDate(d.ДатаИсходногоДокумента),
 		hasBase: d.ЕстьОснование,
 		documentNumber: d.НомерУПД,
+		onecId: d.onecId?.trim() ? d.onecId.trim() : null,
 		documentDate: normalizeDate(d.ДатаУПД) ?? '',
 		directorFullName: d.ФИОРуководитель,
 		directorPosition: d.ДолжностьРуководитель,

@@ -77,45 +77,31 @@
 				</p>
 				<select
 					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
-					[ngModel]="selectedDocument()"
+					[ngModel]="selectedDocumentOption()"
 					(ngModelChange)="onDocumentChange($event)"
 				>
 					<option [ngValue]="null">Не выбрано</option>
 					@for (doc of updsList(); track docKey(doc)) {
 						<option [ngValue]="doc">
 							{{ getDocLabel(doc) }} от {{ formatDate(getDocDate(doc)) }}
-							@if ((doc.recentRequestIds?.length ?? 0) > 0) {
-								(есть открытый возврат)
-							}
 						</option>
 					}
 				</select>
 			</div>
 
-			@if (selectedDocumentRecentRequests().length > 0) {
-				<div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-					<p class="font-medium">По этому УПД уже есть открытый возврат.</p>
-					<p class="mt-1">
-						При создании новой заявки предыдущие открытые возвраты по выбранному документу будут автоматически закрыты.
-					</p>
-					<ul class="mt-2 list-disc list-inside space-y-1">
-						@for (recent of selectedDocumentRecentRequests(); track recent.id) {
-							<li>
-								<a
-									class="text-blue-700 hover:underline"
-									[href]="'/layout/profile/refunds/' + recent.uid"
-									target="_blank"
-									rel="noreferrer"
-								>
-									Возврат #{{ recent.id }} от {{ formatDate(recent.date) }}
-								</a>
-							</li>
-						}
-					</ul>
+			@if (selectedDocumentLoading()) {
+				<div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+					Загрузка товаров документа из 1С OData…
 				</div>
 			}
 
-			@if (selectedDocument()) {
+			@if (selectedDocumentError()) {
+				<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+					{{ selectedDocumentError() }}
+				</div>
+			}
+
+			@if (selectedDocumentData()) {
 				<div class="space-y-2">
 					<label class="block text-sm font-medium text-gray-700">Причина возврата <span class="text-red-600">*</span></label>
 					<select
@@ -163,7 +149,7 @@
 									@for (item of productsForTable(); track itemKey(item); let i = $index) {
 										<tr class="border-t border-gray-100">
 											<td class="px-3 py-2">
-												{{ getItemBrand(item) }} {{ getItemArticle(item) }}
+												{{ getItemBrand(item) }} {{ getItemArticleDisplay(item) }}
 											</td>
 											<td class="px-3 py-2">{{ getItemName(item) }}</td>
 											<td class="px-3 py-2">{{ getItemQty(item) }}</td>
@@ -198,7 +184,7 @@
 		</div>
 	}
 
-	@if (selectedDocument() && productsForTable().length > 0 && canDownloadDocuments()) {
+	@if (selectedDocumentData() && productsForTable().length > 0 && canDownloadDocuments()) {
 		<div class="pt-4 space-y-4">
 			<div class="flex flex-wrap gap-2 items-center">
 				<button

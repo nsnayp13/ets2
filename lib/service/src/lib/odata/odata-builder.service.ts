@@ -26,6 +26,8 @@ export type iOdataEntity<T> = new (...args: any[]) => T;
 
 export enum OdataSource {
 	KA = 'ka',
+	/** Второй endpoint KA (боевой каталог `ka_www`): база URL = ONEC_ODATA_URL_KA_WWW; значение enum — только идентификатор источника, не путь из 1С. */
+	KA_WWW = 'ka_www',
 	ALFA = 'alfa',
 	KA_TEST_PEREHOD = 'ka_test_perehod',
 }
@@ -126,6 +128,24 @@ export class OdataBuilderServiceKATestPerehod extends OdataBuilderService {
 	}
 }
 
+/** OData к боевой базе `ka_www` (см. ONEC_ODATA_URL_KA_WWW); для возвратов и сопоставления с продуктивными GUID. */
+@Injectable()
+export class OdataBuilderServiceKAWww extends OdataBuilderService {
+	guidConst = {
+		organizationEts: 'e6a2139b-ebb5-11e7-80e4-00155d0a0c03',
+		rub: '74e2f18f-ccb9-11ee-9457-00155d0a0c11',
+		adminUser: '95e1f4c6-cf50-11ee-9458-00155d0a0c11',
+	};
+
+	constructor(httpService: HttpService, coreConfig: CoreConfig) {
+		super(httpService, coreConfig, OdataSource.KA_WWW);
+	}
+
+	getRepository<T>(name: ODATA_REPO_KA): OdataRepository<T> {
+		return new OdataRepository<T>(name, this.httpService, this.coreConfig, this.source);
+	}
+}
+
 @Injectable()
 export class OdataRepository<T> {
 	private logger = new Logger(OdataRepository.name);
@@ -153,6 +173,10 @@ export class OdataRepository<T> {
 		switch (source) {
 			case OdataSource.KA:
 				return this.coreConfig.ONEC_ODATA_URL_KA;
+			case OdataSource.KA_WWW: {
+				const url = this.coreConfig.ONEC_ODATA_URL_KA_WWW?.trim();
+				return url || this.coreConfig.ONEC_ODATA_URL_KA;
+			}
 			case OdataSource.KA_TEST_PEREHOD:
 				return this.coreConfig.ONEC_ODATA_URL_KA_TEST_PEREHOD;
 			case OdataSource.ALFA:
@@ -332,6 +356,50 @@ export class OdataRepository<T> {
 				this.logger.error(errorMsg);
 				throw error;
 			}
+		}
+	}
+
+	/**
+	 * Строки табличной части / навигации документа: Entity(guid'…')/ИмяТЧ — без $expand на одиночной сущности.
+	 * @param expand — необязательный OData $expand (например номенклатура в строке реализации).
+	 */
+	async getCollectionByNavigation(
+		refKey: string,
+		navigation: string,
+		expand?: string,
+	): Promise<any[]> {
+		const expandPart =
+			expand && expand.trim() !== '' ? `&$expand=${encodeURIComponent(expand.trim())}` : '';
+		const url = `${this.urlConnection}${this.name}(guid'${refKey}')/${navigation}?$format=${this.format}${expandPart}`;
+		try {
+			this.logger.debug(`OData навигация: ${url}`);
+			const response = await firstValueFrom(
+				this.httpService.get<unknown>(url, { auth: this.auth }),
+			);
+			const data = response.data as Record<string, unknown> | unknown[] | null | undefined;
+			if (Array.isArray(data)) {
+				return data;
+			}
+			if (data && Array.isArray((data as { value?: unknown[] }).value)) {
+				return (data as { value: any[] }).value;
+			}
+			return [];
+		} catch (error) {
+			if (error?.response?.status === 404) {
+				this.logger.debug(`Навигация ${navigation} для ${refKey}: пусто (404)`);
+				return [];
+			}
+			let errorMsg = `Ошибка OData (навигация ${navigation}): ${error?.message || error}`;
+			if (error?.response?.data && error.response.data['odata.error']) {
+				const odataError = error.response.data['odata.error'];
+				const code = odataError.code || '';
+				const message = odataError.message?.value || odataError.message || '';
+				errorMsg = `OData error (code: ${code}): ${message}`;
+				this.logger.error(errorMsg);
+				throw new Error(errorMsg);
+			}
+			this.logger.error(errorMsg);
+			throw error;
 		}
 	}
 

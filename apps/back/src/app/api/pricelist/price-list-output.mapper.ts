@@ -23,6 +23,7 @@ export class PriceListOutputMapper {
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,
+			autoLoadEmailSettings: entity.autoLoadEmailSettings,
 			uploadMapping: entity.uploadMapping,
 			onecId: entity.onecId,
 			// FK поля для DataLoaders

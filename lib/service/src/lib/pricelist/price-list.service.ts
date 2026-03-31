@@ -15,6 +15,18 @@ import { ContractorEntity } from '../entity/contractor.entity';
 import { PricelistOdataService } from '../odata/pricelist-odata.service';
 import { CoreConfig, Environments } from '@ets/config';
 import { DepartmentRepository } from '../department/department.repository';
+import {
+	AutoLoadEmailMatchType,
+	AutoLoadEmailRule,
+	AutoLoadEmailSettings,
+} from './pricelist.interface';
+
+const AUTO_LOAD_EMAIL_MATCH_TYPES: AutoLoadEmailMatchType[] = [
+	'contains',
+	'startsWith',
+	'endsWith',
+	'regex',
+];
 
 @Injectable()
 export class PriceListService {
@@ -30,6 +42,32 @@ export class PriceListService {
 		private readonly pricelistOdataService: PricelistOdataService,
 		private readonly coreConfig: CoreConfig,
 	) {}
+
+	private normalizeAutoLoadEmailRule(rule: AutoLoadEmailRule | null | undefined) {
+		if (!rule || typeof rule !== 'object') return null;
+		if (!AUTO_LOAD_EMAIL_MATCH_TYPES.includes(rule.type)) return null;
+
+		const value = typeof rule.value === 'string' ? rule.value.trim() : '';
+		if (!value) return null;
+
+		return {
+			type: rule.type,
+			value,
+		} satisfies AutoLoadEmailRule;
+	}
+
+	private normalizeAutoLoadEmailSettings(
+		settings: AutoLoadEmailSettings | null | undefined,
+	): AutoLoadEmailSettings | null {
+		if (!settings || typeof settings !== 'object') return null;
+
+		const normalized = {
+			title: this.normalizeAutoLoadEmailRule(settings.title),
+			fileName: this.normalizeAutoLoadEmailRule(settings.fileName),
+		} satisfies AutoLoadEmailSettings;
+
+		return normalized.title || normalized.fileName ? normalized : null;
+	}
 
 	async createPricelist(dto: PriceListCreateType): Promise<PriceListFields> {
 		// Получаем партнера
@@ -83,6 +121,7 @@ export class PriceListService {
 			autoLoadingFormulas: dto.autoLoadingFormulas,
 			autoLoadingEmail: dto.autoLoadingEmail,
 			autoLoadingEnabled: dto.autoLoadingEnabled,
+			autoLoadEmailSettings: this.normalizeAutoLoadEmailSettings(dto.autoLoadEmailSettings),
 			uploadMapping: dto.uploadMapping,
 			contractor: contractor,
 		});
@@ -229,6 +268,11 @@ export class PriceListService {
 		}
 		if (dto.autoLoadingEnabled !== undefined) {
 			priceList.autoLoadingEnabled = dto.autoLoadingEnabled;
+		}
+		if (dto.autoLoadEmailSettings !== undefined) {
+			priceList.autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
+				dto.autoLoadEmailSettings,
+			);
 		}
 		if (dto.uploadMapping !== undefined) {
 			priceList.uploadMapping = dto.uploadMapping;
@@ -380,6 +424,7 @@ export class PriceListService {
 			autoLoadingFormulas: entity.autoLoadingFormulas,
 			autoLoadingEmail: entity.autoLoadingEmail,
 			autoLoadingEnabled: entity.autoLoadingEnabled,
+			autoLoadEmailSettings: entity.autoLoadEmailSettings,
 			uploadMapping: entity.uploadMapping,
 			onecId: entity.onecId,
 			contractorId: entity.contractor?.id,

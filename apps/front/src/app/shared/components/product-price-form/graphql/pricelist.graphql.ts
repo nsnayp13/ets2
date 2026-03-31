@@ -31,6 +31,7 @@ export const GET_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			autoLoadEmailSettings
 			uploadMapping
 			onecId
 			contractorId
@@ -71,6 +72,7 @@ export const GET_PRICELISTS = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			autoLoadEmailSettings
 			uploadMapping
 			onecId
 			contractorId
@@ -126,6 +128,7 @@ export const CREATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			autoLoadEmailSettings
 			uploadMapping
 			onecId
 			contractorId
@@ -170,6 +173,7 @@ export const UPDATE_PRICELIST = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			autoLoadEmailSettings
 			uploadMapping
 			onecId
 			contractorId
@@ -205,6 +209,7 @@ export const CREATE_PRICELIST_IN_1C = gql`
 			autoLoadingFormulas
 			autoLoadingEmail
 			autoLoadingEnabled
+			autoLoadEmailSettings
 		}
 	}
 `;

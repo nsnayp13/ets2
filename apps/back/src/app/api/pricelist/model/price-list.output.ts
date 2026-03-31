@@ -1,4 +1,6 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
+import { GraphQLJSON } from 'graphql-type-json';
+import type { AutoLoadEmailSettings } from '@ets/service';
 
 @ObjectType()
 export class PriceListOutput {
@@ -72,6 +74,9 @@ export class PriceListOutput {
 
 	@Field(() => Boolean, { nullable: true })
 	autoLoadingEnabled?: boolean;
+
+	@Field(() => GraphQLJSON, { nullable: true })
+	autoLoadEmailSettings?: AutoLoadEmailSettings | null;
 
 	@Field(() => [Int], { nullable: true })
 	uploadMapping?: number[];

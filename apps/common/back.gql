@@ -2266,6 +2266,7 @@ input PriceListFilterInput {
 }
 
 type PriceListOutput {
+  autoLoadEmailSettings: JSON
   autoLoadingEmail: String
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
@@ -2300,6 +2301,7 @@ type PriceListOutput {
 }
 
 input PriceListUpdateInput {
+  autoLoadEmailSettings: JSON
   autoLoadingEmail: String
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]
@@ -2374,6 +2376,7 @@ type PriceTypeOutput {
 }
 
 input PricelistCreateInput {
+  autoLoadEmailSettings: JSON
   autoLoadingEmail: String
   autoLoadingEnabled: Boolean
   autoLoadingFormulas: [String!]

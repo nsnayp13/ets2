@@ -8,7 +8,12 @@ import {
 	UPDATE_PRICELIST,
 	CREATE_PRICELIST_IN_1C,
 } from '../graphql/pricelist.graphql';
-import { ProductPriceFormData } from '../product-price-form.interface';
+import {
+	AutoLoadEmailMatchType,
+	AutoLoadEmailRule,
+	AutoLoadEmailSettings,
+	ProductPriceFormData,
+} from '../product-price-form.interface';
 // Импортируем типы из common
 import {
 	PriceListOutput,
@@ -21,6 +26,12 @@ import {
 })
 export class PricelistBackendService {
 	private apollo = inject(Apollo);
+	private readonly autoLoadEmailMatchTypes: AutoLoadEmailMatchType[] = [
+		'contains',
+		'startsWith',
+		'endsWith',
+		'regex',
+	];
 
 	/**
 	 * Получение одного прайс-листа по ID
@@ -177,6 +188,42 @@ export class PricelistBackendService {
 		return Number.isNaN(num) ? null : num;
 	}
 
+	private normalizeAutoLoadEmailRule(rule: unknown): AutoLoadEmailRule | null {
+		if (!rule || typeof rule !== 'object') return null;
+
+		const candidate = rule as { type?: unknown; value?: unknown };
+		if (
+			typeof candidate.type !== 'string' ||
+			!this.autoLoadEmailMatchTypes.includes(candidate.type as AutoLoadEmailMatchType)
+		) {
+			return null;
+		}
+
+		const value = typeof candidate.value === 'string' ? candidate.value.trim() : '';
+		if (!value) return null;
+
+		return {
+			type: candidate.type as AutoLoadEmailMatchType,
+			value,
+		};
+	}
+
+	private normalizeAutoLoadEmailSettings(value: unknown): AutoLoadEmailSettings | null {
+		if (!value || typeof value !== 'object') return null;
+
+		const candidate = value as {
+			title?: unknown;
+			fileName?: unknown;
+		};
+
+		const normalized: AutoLoadEmailSettings = {
+			title: this.normalizeAutoLoadEmailRule(candidate.title),
+			fileName: this.normalizeAutoLoadEmailRule(candidate.fileName),
+		};
+
+		return normalized.title || normalized.fileName ? normalized : null;
+	}
+
 	/**
 	 * Преобразование данных из Backend в формат формы
 	 */
@@ -201,6 +248,9 @@ export class PricelistBackendService {
 			auto_loading_formulas: this.ensureStringArray(backend.autoLoadingFormulas),
 			auto_loading_email: backend.autoLoadingEmail || null,
 			auto_loading_enabled: backend.autoLoadingEnabled || false,
+			auto_load_email_settings: this.normalizeAutoLoadEmailSettings(
+				backend.autoLoadEmailSettings,
+			),
 			upload_mapping_art: backend.uploadMapping?.[0] ?? 1,
 			upload_mapping_brand: backend.uploadMapping?.[1] ?? 2,
 			upload_mapping_name: backend.uploadMapping?.[2] ?? 3,
@@ -245,6 +295,9 @@ export class PricelistBackendService {
 			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:
 				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
+			autoLoadEmailSettings: this.normalizeAutoLoadEmailSettings(
+				form.auto_load_email_settings,
+			),
 			uploadMapping: [
 				toInt(form.upload_mapping_art) ?? 1,
 				toInt(form.upload_mapping_brand) ?? 2,
@@ -289,6 +342,9 @@ export class PricelistBackendService {
 			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:
 				form.auto_loading_enabled === null ? null : form.auto_loading_enabled,
+			autoLoadEmailSettings: this.normalizeAutoLoadEmailSettings(
+				form.auto_load_email_settings,
+			),
 			uploadMapping: [
 				toInt(form.upload_mapping_art) ?? 1,
 				toInt(form.upload_mapping_brand) ?? 2,

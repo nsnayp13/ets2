@@ -17,7 +17,7 @@ import {
 import { CustomValidators } from '../form-base/validators/custom-validators';
 import { ApolloClient, gql } from '@apollo/client';
 import type { FieldController } from '../form-base/field-controller';
-import { ContractorOutput } from '@common/back-gql/graphql';
+import { ContractorOutput } from '../../../../../../common/back-gql/graphql';
 import { Apollo } from 'apollo-angular';
 import {
 	GET_CURRENCIES_CONSTRAINT_QUERY,
@@ -603,6 +603,11 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 	auto_loading_enabled: createBooleanField('Включить автозагрузку', {
 		placeholder: 'Включить автоматическую загрузку',
 		required: false,
+	}),
+	auto_load_email_settings: createStringField('Настройки темы письма и названия файла', {
+		required: false,
+		hidden: true,
+		defaultValue: null,
 	}),
 	upload_mapping_art: createNumberField('Маппинг: Артикул (№ колонки)', {
 		placeholder: '1',

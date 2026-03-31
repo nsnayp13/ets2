@@ -9,7 +9,20 @@ import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute 
 import { randomUUID } from 'crypto';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
-import { EmailWatcherStateEntity, PriceListEntity } from '@ets/service';
+import {
+	AutoLoadEmailMatchType,
+	AutoLoadEmailRule,
+	AutoLoadEmailSettings,
+	EmailWatcherStateEntity,
+	PriceListEntity,
+} from '@ets/service';
+
+const AUTO_LOAD_EMAIL_MATCH_TYPES: AutoLoadEmailMatchType[] = [
+	'contains',
+	'startsWith',
+	'endsWith',
+	'regex',
+];
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
@@ -62,20 +75,142 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		return trimmed;
 	}
 
+	private normalizeAutoLoadEmailRule(rule: unknown): AutoLoadEmailRule | null {
+		if (!rule || typeof rule !== 'object') return null;
+
+		const candidate = rule as { type?: unknown; value?: unknown };
+		if (
+			typeof candidate.type !== 'string' ||
+			!AUTO_LOAD_EMAIL_MATCH_TYPES.includes(candidate.type as AutoLoadEmailMatchType)
+		) {
+			return null;
+		}
+
+		const value = typeof candidate.value === 'string' ? candidate.value.trim() : '';
+		if (!value) return null;
+
+		return {
+			type: candidate.type as AutoLoadEmailMatchType,
+			value,
+		};
+	}
+
+	private normalizeAutoLoadEmailSettings(value: unknown): AutoLoadEmailSettings | null {
+		if (!value || typeof value !== 'object') return null;
+
+		const candidate = value as {
+			title?: unknown;
+			fileName?: unknown;
+		};
+
+		const normalized: AutoLoadEmailSettings = {
+			title: this.normalizeAutoLoadEmailRule(candidate.title),
+			fileName: this.normalizeAutoLoadEmailRule(candidate.fileName),
+		};
+
+		return normalized.title || normalized.fileName ? normalized : null;
+	}
+
+	private isRuleMatch(rule: AutoLoadEmailRule | null | undefined, value: string): boolean {
+		if (!rule) return true;
+
+		switch (rule.type) {
+			case 'contains':
+				return value.includes(rule.value);
+			case 'startsWith':
+				return value.startsWith(rule.value);
+			case 'endsWith':
+				return value.endsWith(rule.value);
+			case 'regex':
+				try {
+					return new RegExp(rule.value).test(value);
+				} catch (error) {
+					this.logger.warn(
+						`Invalid auto-load regex "${rule.value}": ${(error as Error).message}`,
+					);
+					return false;
+				}
+			default:
+				return false;
+		}
+	}
+
+	private getAutoLoadEmailSettingsSpecificity(
+		settings: AutoLoadEmailSettings | null | undefined,
+	): number {
+		if (!settings) return 0;
+		return Number(Boolean(settings.title)) + Number(Boolean(settings.fileName));
+	}
+
+	private matchesAutoLoadEmailSettings(
+		settings: AutoLoadEmailSettings | null | undefined,
+		subject: string,
+		attachmentFileNames: string[],
+	): boolean {
+		if (!settings) return true;
+
+		const isTitleMatch = this.isRuleMatch(settings.title, subject);
+		const isFileNameMatch =
+			!settings.fileName ||
+			attachmentFileNames.some(fileName => this.isRuleMatch(settings.fileName, fileName));
+
+		return isTitleMatch && isFileNameMatch;
+	}
+
 	/**
-	 * Ищет прайс-лист с autoLoadingEnabled=true для указанного email
+	 * Ищет подходящий прайс-лист с autoLoadingEnabled=true для указанного email,
+	 * темы письма и имени файла вложения.
 	 * @param email - email адрес
+	 * @param subject - тема письма
+	 * @param attachmentFileNames - имена файлов вложений
 	 * @returns найденный прайс-лист или null
 	 */
 	@CreateRequestContext()
-	private async findPriceListForAutoLoading(email: string): Promise<PriceListEntity | null> {
+	private async findPriceListForAutoLoading(
+		email: string,
+		subject: string,
+		attachmentFileNames: string[],
+	): Promise<PriceListEntity | null> {
 		try {
-			this.logger.debug(`[FIND_PRICELIST] Looking for email: "${email}"`);
+			this.logger.debug(
+				`[FIND_PRICELIST] Looking for email="${email}", subject="${subject}", attachments=${attachmentFileNames.join(', ')}`,
+			);
 
-			const priceList = await this.em.findOne(PriceListEntity, {
+			const priceLists = await this.em.find(PriceListEntity, {
 				autoLoadingEnabled: true,
 				autoLoadingEmail: email,
 			});
+
+			const matching = priceLists
+				.filter(priceList => {
+					const settings = this.normalizeAutoLoadEmailSettings(
+						priceList.autoLoadEmailSettings,
+					);
+					return this.matchesAutoLoadEmailSettings(
+						settings,
+						subject,
+						attachmentFileNames,
+					);
+				})
+				.sort((left, right) => {
+					const specificityDiff =
+						this.getAutoLoadEmailSettingsSpecificity(
+							this.normalizeAutoLoadEmailSettings(right.autoLoadEmailSettings),
+						) -
+						this.getAutoLoadEmailSettingsSpecificity(
+							this.normalizeAutoLoadEmailSettings(left.autoLoadEmailSettings),
+						);
+
+					return specificityDiff !== 0 ? specificityDiff : left.id - right.id;
+				});
+
+			const priceList = matching[0] ?? null;
+
+			if (matching.length > 1) {
+				this.logger.warn(
+					`[FIND_PRICELIST] Multiple matching price lists for email "${email}": ${matching.map(item => item.id).join(', ')}. Using ${matching[0].id}.`,
+				);
+			}
 
 			if (priceList) {
 				this.logger.debug(
@@ -363,12 +498,20 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 
 						// ⚠️ ИЗМЕНЕНИЕ: Сначала извлекаем email и проверяем наличие прайс-листа
 						const emailAddress = this.extractEmailAddress(from);
+						const subject = parsed.subject?.trim() ?? '';
+						const attachmentFileNames = (parsed.attachments || []).map(
+							attachment => attachment.filename || '',
+						);
 						this.logger.log(
-							`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}" for UID=${uid ?? 'unknown'}`,
+							`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}" for UID=${uid ?? 'unknown'}, subject="${subject}"`,
 						);
 
 						// Ищем прайс-лист с autoLoadingEnabled=true для этого email
-						const priceList = await this.findPriceListForAutoLoading(emailAddress);
+						const priceList = await this.findPriceListForAutoLoading(
+							emailAddress,
+							subject,
+							attachmentFileNames,
+						);
 
 						// Обновляем UID сразу после проверки прайс-листа, чтобы не обрабатывать письмо повторно
 						// Это важно, чтобы даже если произойдет ошибка дальше, письмо не обрабатывалось снова
@@ -388,6 +531,11 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 						this.logger.log(
 							`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}, processing attachments...`,
 						);
+
+						const autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
+							priceList.autoLoadEmailSettings,
+						);
+						const fileNameRule = autoLoadEmailSettings?.fileName ?? null;
 
 						// Теперь фильтруем вложения (только если прайс-лист найден)
 						const bannedExt = [
@@ -414,6 +562,9 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							if (ct.startsWith('image/') || ct.startsWith('video/')) return false;
 							const name = (a.filename || '').toLowerCase();
 							if (bannedExt.some(ext => name.endsWith(ext))) return false;
+							if (fileNameRule && !this.isRuleMatch(fileNameRule, a.filename || '')) {
+								return false;
+							}
 
 							// Проверяем размер вложения
 							const size = Buffer.isBuffer(a.content) ? a.content.length : 0;

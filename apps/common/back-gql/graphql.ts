@@ -2658,6 +2658,7 @@ export type PriceListFilterInput = {
 
 export type PriceListOutput = {
   __typename?: 'PriceListOutput';
+  autoLoadEmailSettings?: Maybe<Scalars['JSON']['output']>;
   autoLoadingEmail?: Maybe<Scalars['String']['output']>;
   autoLoadingEnabled?: Maybe<Scalars['Boolean']['output']>;
   autoLoadingFormulas?: Maybe<Array<Scalars['String']['output']>>;
@@ -2702,6 +2703,7 @@ export type PriceListOutputUploadsArgs = {
 };
 
 export type PriceListUpdateInput = {
+  autoLoadEmailSettings?: InputMaybe<Scalars['JSON']['input']>;
   autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
   autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -2777,6 +2779,7 @@ export type PriceTypeOutput = {
 };
 
 export type PricelistCreateInput = {
+  autoLoadEmailSettings?: InputMaybe<Scalars['JSON']['input']>;
   autoLoadingEmail?: InputMaybe<Scalars['String']['input']>;
   autoLoadingEnabled?: InputMaybe<Scalars['Boolean']['input']>;
   autoLoadingFormulas?: InputMaybe<Array<Scalars['String']['input']>>;

@@ -1,4 +1,16 @@
 // Интерфейс для формы (с подчеркиваниями, как в Hasura)
+export type AutoLoadEmailMatchType = 'contains' | 'startsWith' | 'endsWith' | 'regex';
+
+export interface AutoLoadEmailRule {
+	type: AutoLoadEmailMatchType;
+	value: string;
+}
+
+export interface AutoLoadEmailSettings {
+	title: AutoLoadEmailRule | null;
+	fileName: AutoLoadEmailRule | null;
+}
+
 export interface ProductPriceFormData {
 	id?: number;
 	name: string;
@@ -20,6 +32,7 @@ export interface ProductPriceFormData {
 	auto_loading_formulas: string[] | null;
 	auto_loading_email: string | null;
 	auto_loading_enabled: boolean | null;
+	auto_load_email_settings: AutoLoadEmailSettings | null;
 	/** Номер колонки в файле: Артикул (по умолчанию 1) */
 	upload_mapping_art?: number;
 	/** Номер колонки в файле: Бренд (по умолчанию 2) */

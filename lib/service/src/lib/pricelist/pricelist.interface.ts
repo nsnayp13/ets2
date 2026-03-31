@@ -6,6 +6,18 @@ import type { ContractorFields } from '../client/contractor/contractor.types';
 
 export type PriceListID = IDNumber;
 
+export type AutoLoadEmailMatchType = 'contains' | 'startsWith' | 'endsWith' | 'regex';
+
+export type AutoLoadEmailRule = {
+	type: AutoLoadEmailMatchType;
+	value: string;
+};
+
+export type AutoLoadEmailSettings = {
+	title: AutoLoadEmailRule | null;
+	fileName: AutoLoadEmailRule | null;
+};
+
 export type PriceListFields = {
 	id: PriceListID;
 	dateCreate: string;
@@ -30,6 +42,7 @@ export type PriceListFields = {
 	autoLoadingFormulas: string[];
 	autoLoadingEmail: string;
 	autoLoadingEnabled: boolean;
+	autoLoadEmailSettings?: AutoLoadEmailSettings | null;
 	uploadMapping?: number[] | null;
 	onecId: string | null;
 	contractorId?: number | null;

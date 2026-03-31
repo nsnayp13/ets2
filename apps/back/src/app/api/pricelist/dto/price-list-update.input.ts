@@ -1,6 +1,7 @@
 import { Field, InputType, Float, Int } from '@nestjs/graphql';
+import { GraphQLJSON } from 'graphql-type-json';
 import { IsString, IsNumber, Min, IsOptional, IsBoolean, IsArray, IsEmail } from 'class-validator';
-import { PriceListUpdateType } from '@ets/service';
+import { AutoLoadEmailSettings, PriceListUpdateType } from '@ets/service';
 
 @InputType()
 export class PriceListUpdateInput implements PriceListUpdateType {
@@ -102,6 +103,10 @@ export class PriceListUpdateInput implements PriceListUpdateType {
 	@IsOptional()
 	@IsBoolean()
 	autoLoadingEnabled?: boolean;
+
+	@Field(() => GraphQLJSON, { nullable: true })
+	@IsOptional()
+	autoLoadEmailSettings?: AutoLoadEmailSettings | null;
 
 	@Field(() => [Int], { nullable: true })
 	@IsOptional()

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EntityManager, CreateRequestContext } from '@mikro-orm/core';
+import { EntityManager, CreateRequestContext, QueryOrder } from '@mikro-orm/core';
 import { basename as pathBasename } from 'path';
 
 import { PriceListUploadStatus, PriceListUploadEntity, parseQuantity } from '@ets/service';
@@ -45,6 +45,15 @@ interface MappedRow {
 	qty: number;
 	price: number;
 	name: string;
+}
+
+interface MatchedRow extends MappedRow {
+	product_id: number;
+}
+
+interface PreviousUploadComparisonResult {
+	isValid: boolean;
+	message?: string;
 }
 
 @Injectable()
@@ -140,10 +149,214 @@ export class FileProcessingService {
 		return result[0]?.cnt ?? 0;
 	}
 
+	private async resolveMatchedRows(mapped: MappedRow[]): Promise<MatchedRow[]> {
+		if (mapped.length === 0) return [];
+
+		const sql = `
+			WITH payload AS (
+				SELECT t.brand_code, t.oem_code, t.qty, t.price, t.name
+				FROM json_to_recordset(?::json) AS t(
+					brand_code text, oem_code text, qty numeric, price numeric, name text
+				)
+			),
+			batch AS (
+				SELECT row_number() OVER () as idx, brand_code, oem_code, qty, price, name
+				FROM payload
+			)
+			SELECT DISTINCT ON (b.idx)
+				p.id AS product_id,
+				coalesce(floor(b.qty), 0)::bigint AS qty,
+				coalesce(b.price, 0::numeric) AS price,
+				b.name,
+				b.brand_code,
+				b.oem_code
+			FROM batch b
+			LEFT JOIN prdt.brand br ON upper(trim(br.code)) = upper(trim(b.brand_code))
+			LEFT JOIN prdt.brand brm ON brm.id = coalesce(br.main_id, br.id)
+			LEFT JOIN prdt.product p ON (p.brand_id = brm.id OR p.brand_id = br.id)
+				AND regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
+			WHERE p.id IS NOT NULL
+			ORDER BY b.idx, p.id
+		`;
+
+		return (await this.em
+			.getConnection()
+			.execute(sql, [JSON.stringify(mapped)])) as MatchedRow[];
+	}
+
+	private calculatePercentDiff(previous: number, current: number): number {
+		if (previous === current) return 0;
+		if (previous === 0) return current === 0 ? 0 : 100;
+		return Number(((Math.abs(current - previous) / previous) * 100).toFixed(2));
+	}
+
+	private async findPreviousSuccessfulUpload(
+		priceListId: number,
+		currentUploadId: number,
+		currentUploadDate: Date | null | undefined,
+	): Promise<{ id: number } | null> {
+		const effectiveDate = currentUploadDate ?? new Date();
+
+		const previousUpload = await this.em.findOne(
+			PriceListUploadEntity,
+			{
+				pricelist: priceListId,
+				status: PriceListUploadStatus.SUCCESS,
+				$or: [
+					{
+						dateCreate: {
+							$lt: effectiveDate,
+						},
+					},
+					{
+						dateCreate: effectiveDate,
+						id: {
+							$lt: currentUploadId,
+						},
+					},
+				],
+			},
+			{
+				fields: ['id'],
+				orderBy: {
+					dateCreate: QueryOrder.DESC,
+					id: QueryOrder.DESC,
+				},
+			},
+		);
+
+		return previousUpload ? { id: previousUpload.id } : null;
+	}
+
+	private async validateAgainstPreviousUpload(
+		options: FileProcessingOptions,
+		uploadEntity: PriceListUploadEntity,
+		matchedRows: MatchedRow[],
+	): Promise<PreviousUploadComparisonResult> {
+		const priceListId = uploadEntity.pricelist?.id;
+		if (!priceListId || matchedRows.length === 0) {
+			return { isValid: true };
+		}
+
+		const previousUpload = await this.findPreviousSuccessfulUpload(
+			priceListId,
+			uploadEntity.id,
+			uploadEntity.dateCreate,
+		);
+		if (!previousUpload) {
+			await this.log(
+				options,
+				'[ЭТАП 5] Предыдущая успешная загрузка не найдена - сравнение по истории пропускаем',
+			);
+			return { isValid: true };
+		}
+
+		const comparisonSql = `
+			WITH current_payload AS (
+				SELECT t.product_id, t.qty, t.price
+				FROM json_to_recordset(?::json) AS t(
+					product_id bigint, qty numeric, price numeric
+				)
+			),
+			current_agg AS (
+				SELECT
+					product_id,
+					sum(qty) AS qty_sum,
+					sum(price) AS price_sum
+				FROM current_payload
+				GROUP BY product_id
+			),
+			previous_agg AS (
+				SELECT
+					plup.product_id,
+					sum(plup.qty) AS qty_sum,
+					sum(plup.price) AS price_sum
+				FROM public.price_list_upload_product plup
+				WHERE plup.price_list_upload_id = ?
+				GROUP BY plup.product_id
+			),
+			intersection AS (
+				SELECT
+					c.product_id,
+					c.qty_sum AS current_qty,
+					c.price_sum AS current_price,
+					p.qty_sum AS previous_qty,
+					p.price_sum AS previous_price
+				FROM current_agg c
+				INNER JOIN previous_agg p ON p.product_id = c.product_id
+			)
+			SELECT
+				count(*)::int AS overlap_count,
+				coalesce(sum(previous_qty), 0)::numeric AS previous_qty_total,
+				coalesce(sum(current_qty), 0)::numeric AS current_qty_total,
+				coalesce(sum(previous_price), 0)::numeric AS previous_price_total,
+				coalesce(sum(current_price), 0)::numeric AS current_price_total
+			FROM intersection
+		`;
+
+		const [stats] = (await this.em.getConnection().execute(comparisonSql, [
+			JSON.stringify(
+				matchedRows.map(row => ({
+					product_id: row.product_id,
+					qty: row.qty,
+					price: row.price,
+				})),
+			),
+			previousUpload.id,
+		])) as Array<{
+			overlap_count: number;
+			previous_qty_total: number | string;
+			current_qty_total: number | string;
+			previous_price_total: number | string;
+			current_price_total: number | string;
+		}>;
+
+		const overlapCount = Number(stats?.overlap_count ?? 0);
+		if (overlapCount === 0) {
+			await this.log(
+				options,
+				`[ЭТАП 5] Предыдущая успешная загрузка #${previousUpload.id} найдена, но пересечений по товарам нет - сравнение пропускаем`,
+			);
+			return { isValid: true };
+		}
+
+		const previousQty = Number(stats.previous_qty_total ?? 0);
+		const currentQty = Number(stats.current_qty_total ?? 0);
+		const previousPrice = Number(stats.previous_price_total ?? 0);
+		const currentPrice = Number(stats.current_price_total ?? 0);
+
+		const qtyDiffPct = this.calculatePercentDiff(previousQty, currentQty);
+		const priceDiffPct = this.calculatePercentDiff(previousPrice, currentPrice);
+
+		await this.log(
+			options,
+			`[ЭТАП 5] Сравнение с предыдущей успешной загрузкой #${previousUpload.id}: пересечений ${overlapCount}, qty ${previousQty} -> ${currentQty} (${qtyDiffPct}%), price ${previousPrice} -> ${currentPrice} (${priceDiffPct}%)`,
+		);
+
+		if (qtyDiffPct > 30 || priceDiffPct > 30) {
+			return {
+				isValid: false,
+				message: PriceUploadErrors.previousUploadDeviation(
+					previousUpload.id,
+					overlapCount,
+					previousQty,
+					currentQty,
+					qtyDiffPct,
+					previousPrice,
+					currentPrice,
+					priceDiffPct,
+				),
+			};
+		}
+
+		return { isValid: true };
+	}
+
 	@CreateRequestContext()
 	async processFile(options: FileProcessingOptions): Promise<FileProcessingResult> {
 		const { uploadId, uploadEntity: passedUploadEntity, filePath } = options;
 		const finalName = pathBasename(filePath);
+		let uploadEntity: PriceListUploadEntity | null = passedUploadEntity ?? null;
 
 		await this.log(
 			options,
@@ -151,7 +364,6 @@ export class FileProcessingService {
 		);
 
 		try {
-			let uploadEntity: PriceListUploadEntity;
 			if (passedUploadEntity) {
 				uploadEntity = passedUploadEntity;
 				await this.log(options, '[ЭТАП 0] Используется переданная запись upload');
@@ -195,10 +407,7 @@ export class FileProcessingService {
 			);
 			const dataRows = nonEmptyAll.length > 0 ? nonEmptyAll.slice(1) : [];
 			const headerRow = nonEmptyAll.length > 0 ? nonEmptyAll[0] : [];
-			const colCount = Math.max(
-				...nonEmptyAll.slice(0, 100).map(r => (r ?? []).length),
-				0,
-			);
+			const colCount = Math.max(...nonEmptyAll.slice(0, 100).map(r => (r ?? []).length), 0);
 
 			const normalizeLabel = (s: string): string =>
 				s
@@ -604,7 +813,17 @@ export class FileProcessingService {
 									`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
 								);
 								const nextIdxs = nextIndexes;
-								const nextNonEmpty = rowsWithEnoughCols.filter(r =>
+								const nextMaxColIndex = Math.max(
+									nextIdxs.article,
+									nextIdxs.brand,
+									nextIdxs.name,
+									nextIdxs.qty,
+									nextIdxs.price,
+								);
+								const nextRowsWithEnoughCols = dataRows.filter(
+									r => r.length > nextMaxColIndex,
+								);
+								const nextNonEmpty = nextRowsWithEnoughCols.filter(r =>
 									[
 										nextIdxs.article,
 										nextIdxs.brand,
@@ -650,6 +869,32 @@ export class FileProcessingService {
 										`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${nextValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
 									);
 									if (retrySuccess) {
+										const retryMatchedRows =
+											await this.resolveMatchedRows(nextMapped);
+										const previousUploadValidation =
+											await this.validateAgainstPreviousUpload(
+												options,
+												uploadEntity,
+												retryMatchedRows,
+											);
+										if (!previousUploadValidation.isValid) {
+											const errorMessage =
+												previousUploadValidation.message ??
+												'Загрузка отклонена по сравнению с предыдущей успешной загрузкой';
+											await this.log(options, `[ОШИБКА] ${errorMessage}`);
+											await this.failUpload(
+												options,
+												uploadEntity,
+												errorMessage,
+											);
+											return this.failResult(errorMessage, {
+												originalRows: originalRowsCount,
+												jsonRows: nextValid.length,
+												matchedRows: retryMatched,
+												columnIndexes: nextIdxs,
+											});
+										}
+
 										await this.log(
 											options,
 											`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${nextValid.length} кандидатов) в БД`,
@@ -727,6 +972,26 @@ export class FileProcessingService {
 				}
 
 				if (success) {
+					const matchedRows = await this.resolveMatchedRows(mapped);
+					const previousUploadValidation = await this.validateAgainstPreviousUpload(
+						options,
+						uploadEntity,
+						matchedRows,
+					);
+					if (!previousUploadValidation.isValid) {
+						const errorMessage =
+							previousUploadValidation.message ??
+							'Загрузка отклонена по сравнению с предыдущей успешной загрузкой';
+						await this.log(options, `[ОШИБКА] ${errorMessage}`);
+						await this.failUpload(options, uploadEntity, errorMessage);
+						return this.failResult(errorMessage, {
+							originalRows: originalRowsCount,
+							jsonRows: validRows.length,
+							matchedRows: matchedCount,
+							columnIndexes: idxs,
+						});
+					}
+
 					await this.log(
 						options,
 						`[ЭТАП 5] Метод "${method.name}" успешен: загружаем ${matchedCount} валидных строк (${matchPct}% от ${validRows.length} кандидатов) в БД`,
@@ -784,8 +1049,26 @@ export class FileProcessingService {
 								options,
 								`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
 							);
-
-							const remapped: MappedRow[] = validRows.map(r => ({
+							const nextMaxColIndex = Math.max(
+								nextIndexes.article,
+								nextIndexes.brand,
+								nextIndexes.name,
+								nextIndexes.qty,
+								nextIndexes.price,
+							);
+							const nextRowsWithEnoughCols = dataRows.filter(
+								r => r.length > nextMaxColIndex,
+							);
+							const nextNonEmptyRows = nextRowsWithEnoughCols.filter(r =>
+								[
+									nextIndexes.article,
+									nextIndexes.brand,
+									nextIndexes.name,
+									nextIndexes.qty,
+									nextIndexes.price,
+								].every(i => String(r[i] ?? '').trim() !== ''),
+							);
+							const remapped: MappedRow[] = nextNonEmptyRows.map(r => ({
 								brand_code: this.normalizeBrand(
 									String(r[nextIndexes.brand]).trim(),
 								),
@@ -794,7 +1077,6 @@ export class FileProcessingService {
 								price: this.toNumber(r[nextIndexes.price]),
 								name: String(r[nextIndexes.name]).trim(),
 							}));
-							// При смене колонок (nextIndexes) значения qty/price могут стать 0 — исключаем
 							const remappedValid = remapped.filter(m => m.qty > 0 && m.price > 0);
 							if (remappedValid.length < remapped.length) {
 								await this.log(
@@ -832,6 +1114,28 @@ export class FileProcessingService {
 								`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${remappedValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
 							);
 							if (retrySuccess) {
+								const retryMatchedRows =
+									await this.resolveMatchedRows(remappedValid);
+								const previousUploadValidation =
+									await this.validateAgainstPreviousUpload(
+										options,
+										uploadEntity,
+										retryMatchedRows,
+									);
+								if (!previousUploadValidation.isValid) {
+									const errorMessage =
+										previousUploadValidation.message ??
+										'Загрузка отклонена по сравнению с предыдущей успешной загрузкой';
+									await this.log(options, `[ОШИБКА] ${errorMessage}`);
+									await this.failUpload(options, uploadEntity, errorMessage);
+									return this.failResult(errorMessage, {
+										originalRows: originalRowsCount,
+										jsonRows: remappedValid.length,
+										matchedRows: retryMatched,
+										columnIndexes: nextIndexes,
+									});
+								}
+
 								await this.log(
 									options,
 									`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${remappedValid.length} кандидатов) в БД`,
@@ -889,8 +1193,8 @@ export class FileProcessingService {
 		} catch (e) {
 			const msg = PriceUploadErrors.processingFailed((e as Error).message);
 			await this.log(options, `[ОШИБКА] ${msg}`);
-			if (passedUploadEntity) {
-				await this.failUpload(options, passedUploadEntity, msg);
+			if (uploadEntity) {
+				await this.failUpload(options, uploadEntity, msg);
 			}
 			return this.failResult(msg);
 		}
@@ -912,6 +1216,12 @@ export class FileProcessingService {
 			);
 		}
 
+		const pricelistCoef =
+			typeof uploadEntity.pricelist?.coef === 'number' &&
+			Number.isFinite(uploadEntity.pricelist.coef)
+				? uploadEntity.pricelist.coef
+				: 1;
+
 		let priceMarkupCase = 'null';
 		if (
 			uploadEntity.pricelist?.autoLoadingFormulas &&
@@ -925,7 +1235,7 @@ export class FileProcessingService {
 						.replace(/price/g, 'b.price')
 						.replace(/&&/g, ' AND ');
 					caseStatements.push(
-						`WHEN ${sqlCondition} THEN round(b.price * ${parsed.multiplier})`,
+						`WHEN ${sqlCondition} THEN round((b.price * ${parsed.multiplier} * ${pricelistCoef})::numeric)`,
 					);
 				}
 			}

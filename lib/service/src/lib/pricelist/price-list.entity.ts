@@ -7,6 +7,7 @@ import { DocumentOnecEntity } from '../entity/document-onec.entity';
 import { PriceListUploadEntity } from '../entity/price-list-upload.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { PriceListRepository } from './price-list.repository';
+import type { AutoLoadEmailSettings } from './pricelist.interface';
 
 @Entity({ schema: 'prdt', tableName: 'price', repository: () => PriceListRepository })
 export class PriceListEntity {
@@ -124,6 +125,13 @@ export class PriceListEntity {
 
 	@Property({ columnType: 'boolean', nullable: true, default: false })
 	autoLoadingEnabled?: boolean;
+
+	@Property({
+		columnType: 'jsonb',
+		nullable: true,
+		fieldName: 'auto_load_email_settings',
+	})
+	autoLoadEmailSettings?: AutoLoadEmailSettings | null;
 
 	@Property({ columnType: 'int2[]', nullable: true, fieldName: 'upload_mapping' })
 	uploadMapping?: number[];

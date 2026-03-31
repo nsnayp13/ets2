@@ -589,6 +589,116 @@
 											</div>
 										</lib-control>
 									</lib-control-wrap>
+									<lib-control-wrap
+										label="Auto Load Email Settings"
+										[editMode]="isFieldInEditMode('auto_load_email_settings')"
+										(editModeChange)="
+											onFieldEditModeChange('auto_load_email_settings', $event)
+										"
+									>
+										<lib-control-view>
+											<div #clickToEdit>
+												{{
+													getAutoLoadEmailSettingsDisplayValue() ||
+														'Не указано'
+												}}
+											</div>
+										</lib-control-view>
+										<lib-control>
+											<div class="flex flex-col gap-3">
+												<div class="flex flex-col gap-2">
+													<div class="text-sm font-medium">Тема письма</div>
+													<div class="flex items-center gap-2">
+														<p-select
+															[options]="autoLoadEmailModeOptions"
+															optionLabel="label"
+															optionValue="value"
+															[ngModel]="getAutoLoadEmailRuleMode('title')"
+															(ngModelChange)="
+																onAutoLoadEmailRuleModeChange(
+																	'title',
+																	$event
+																)
+															"
+															[ngModelOptions]="{ standalone: true }"
+															[appendTo]="'body'"
+															styleClass="w-18rem"
+														></p-select>
+														<input
+															*ngIf="
+																shouldShowAutoLoadEmailRuleValue('title')
+															"
+															pInputText
+															type="text"
+															[value]="
+																getAutoLoadEmailRule('title')?.value || ''
+															"
+															placeholder="Введите значение"
+															class="flex-1"
+															(input)="
+																onAutoLoadEmailRuleValueChange(
+																	'title',
+																	$event
+																)
+															"
+														/>
+													</div>
+												</div>
+												<div class="flex flex-col gap-2">
+													<div class="text-sm font-medium">Название файла</div>
+													<div class="flex items-center gap-2">
+														<p-select
+															[options]="autoLoadEmailModeOptions"
+															optionLabel="label"
+															optionValue="value"
+															[ngModel]="getAutoLoadEmailRuleMode('fileName')"
+															(ngModelChange)="
+																onAutoLoadEmailRuleModeChange(
+																	'fileName',
+																	$event
+																)
+															"
+															[ngModelOptions]="{ standalone: true }"
+															[appendTo]="'body'"
+															styleClass="w-18rem"
+														></p-select>
+														<input
+															*ngIf="
+																shouldShowAutoLoadEmailRuleValue(
+																	'fileName'
+																)
+															"
+															pInputText
+															type="text"
+															[value]="
+																getAutoLoadEmailRule('fileName')?.value ||
+																	''
+															"
+															placeholder="Введите значение"
+															class="flex-1"
+															(input)="
+																onAutoLoadEmailRuleValueChange(
+																	'fileName',
+																	$event
+																)
+															"
+														/>
+													</div>
+												</div>
+												<button
+													*ngIf="
+														isFieldInEditMode('auto_load_email_settings')
+													"
+													pButton
+													type="button"
+													icon="pi pi-times"
+													class="p-button-text p-button-sm self-start"
+													(click)="onFieldCancel('auto_load_email_settings')"
+													title="Отмена"
+												></button>
+											</div>
+										</lib-control>
+									</lib-control-wrap>
 									<div class="font-semibold mt-2 mb-1">
 										Маппинг колонок при загрузке прайса
 									</div>

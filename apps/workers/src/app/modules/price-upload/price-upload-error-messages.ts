@@ -17,6 +17,17 @@ export const PriceUploadErrors = {
 			: `Все способы определения колонок дали менее 50% совпадений. Лучший результат: ${bestPct}% (${bestMethod}). Валидных строк: ${valid}, сопоставлено: ${matched}`,
 	noValidRows: () =>
 		`Нет валидных строк после фильтрации (qty>0, price>0). Проверьте маппинг колонок или структуру файла.`,
+	previousUploadDeviation: (
+		previousUploadId: number,
+		overlapCount: number,
+		previousQty: number,
+		currentQty: number,
+		qtyDiffPct: number,
+		previousPrice: number,
+		currentPrice: number,
+		priceDiffPct: number,
+	) =>
+		`Загрузка отклонена по сравнению с предыдущей успешной загрузкой #${previousUploadId}. Совпадающих товаров: ${overlapCount}. Суммарное количество: было ${previousQty}, стало ${currentQty}, отклонение ${qtyDiffPct}%. Суммарная цена: была ${previousPrice}, стала ${currentPrice}, отклонение ${priceDiffPct}%. Допустимое отклонение: не более 30% по количеству и цене.`,
 	saveFailed: (reason: string) => `Ошибка сохранения: ${reason}`,
 	processingFailed: (reason: string) => `Ошибка обработки: ${reason}`,
 } as const;

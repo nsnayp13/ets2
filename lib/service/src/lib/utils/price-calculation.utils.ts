@@ -106,13 +106,21 @@ export function calculatePriceWithMarkup(originalPrice: number, formulas: string
  */
 export function calculateEmailUploadPriceWithMarkup(
 	originalPrice: number,
-	pricelist: { autoLoadingFormulas?: string[] },
+	pricelist: { autoLoadingFormulas?: string[]; coef?: number | null },
 ): number | null {
 	if (!pricelist?.autoLoadingFormulas || pricelist.autoLoadingFormulas.length === 0) {
 		return null;
 	}
 
-	return calculatePriceWithMarkup(originalPrice, pricelist.autoLoadingFormulas);
+	const calculatedPrice = calculatePriceWithMarkup(originalPrice, pricelist.autoLoadingFormulas);
+	if (calculatedPrice == null) {
+		return null;
+	}
+
+	const coef =
+		typeof pricelist.coef === 'number' && Number.isFinite(pricelist.coef) ? pricelist.coef : 1;
+
+	return Math.round(calculatedPrice * coef);
 }
 
 /**

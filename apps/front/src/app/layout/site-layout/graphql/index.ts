@@ -25,6 +25,7 @@ export { GET_ORDERS } from './orders.query';
 export { GET_REFUND_REQUESTS } from './refunds.query';
 export { GET_CONTRACTORS_ACCOUNT_CTX } from './contractors-account-ctx.query';
 export { FIND_UPDS } from './find-upds.query';
+export { FIND_UPD_DOCUMENT_BY_ONEC_ID } from './find-upd-document-by-number.query';
 export { GENERATE_REFUND_DOCUMENTS } from './generate-refund-documents.mutation';
 export { CREATE_REFUND_REQUEST } from './create-refund-request.mutation';
 export { GET_REFUND_REQUEST } from './refund-request.query';

@@ -14,6 +14,7 @@ export const GET_REALIZATIONS = gql`
 			authorId
 			contractorId
 			clientId
+			onecId
 			author {
 				id
 				shortName
@@ -41,6 +42,7 @@ export interface GetRealizationsQueryVariables {
 		period?: [string, string];
 		periodType?: string;
 		clientIds?: number[];
+		contractorIds?: number[];
 	};
 }
 
@@ -56,6 +58,7 @@ export interface RealizationRow {
 	authorId: number | null;
 	contractorId: number | null;
 	clientId: number | null;
+	onecId?: string | null;
 	authorName: string | null;
 	departmentTitle: string | null;
 	clientCompanyName: string | null;
@@ -75,6 +78,7 @@ export interface GetRealizationsQueryResult {
 		authorId?: number | null;
 		contractorId?: number | null;
 		clientId?: number | null;
+		onecId?: string | null;
 		author?: { id: number; shortName?: string | null } | null;
 		department?: { id: number; title?: string | null } | null;
 		client?: { id: number; company?: { name?: string | null } | null } | null;
@@ -95,6 +99,7 @@ export function mapRealizationToRow(r: GetRealizationsQueryResult['realizations'
 		authorId: r.authorId ?? null,
 		contractorId: r.contractorId ?? null,
 		clientId: r.clientId ?? null,
+		onecId: r.onecId ?? null,
 		authorName: r.author?.shortName ?? null,
 		departmentTitle: r.department?.title ?? null,
 		clientCompanyName: r.client?.company?.name ?? null,

@@ -16,6 +16,7 @@ import { Apollo } from 'apollo-angular';
 import {
 	GET_CONTRACTORS_ACCOUNT_CTX,
 	FIND_UPDS,
+	FIND_UPD_DOCUMENT_BY_ONEC_ID,
 	GENERATE_REFUND_DOCUMENTS,
 	CREATE_REFUND_REQUEST,
 } from '../../graphql';
@@ -122,7 +123,10 @@ export class CreateRefundFormComponent {
 	readonly updsError = signal<string | null>(null);
 
 	readonly selectedContact = signal<unknown>(null);
-	readonly selectedDocument = signal<unknown>(null);
+	readonly selectedDocumentOption = signal<RefundRequestUpdDocumentOutput | null>(null);
+	readonly selectedDocumentDetails = signal<RefundRequestUpdDocumentOutput | null>(null);
+	readonly selectedDocumentLoading = signal(false);
+	readonly selectedDocumentError = signal<string | null>(null);
 	readonly selectedReason = signal<string | null>(null);
 	readonly selectedBrand = signal<string | null>(null);
 	/** По индексу в productsForTable — количество к возврату */
@@ -142,13 +146,7 @@ export class CreateRefundFormComponent {
 		return Array.isArray(list) ? list : [];
 	});
 
-	readonly selectedDocumentData = computed(
-		() => this.selectedDocument() as RefundRequestUpdDocumentOutput | null,
-	);
-
-	readonly selectedDocumentRecentRequests = computed(
-		() => this.selectedDocumentData()?.recentRequestIds ?? [],
-	);
+	readonly selectedDocumentData = computed(() => this.selectedDocumentDetails());
 
 	readonly brandsList = computed(() => {
 		const doc = this.selectedDocumentData();
@@ -181,7 +179,7 @@ export class CreateRefundFormComponent {
 
 	/** Можно скачивать документы: выбраны документ, контакт, причина возврата и есть хотя бы одна позиция с qtyReturn > 0 */
 	readonly canDownloadDocuments = computed(() => {
-		if (!this.selectedDocument() || !this.selectedContact() || !this.selectedReason())
+		if (!this.selectedDocumentData() || !this.selectedContact() || !this.selectedReason())
 			return false;
 		const products = this.productsForTable();
 		const qty = this.productQuantities();
@@ -231,7 +229,9 @@ export class CreateRefundFormComponent {
 		this.updsData.set(null);
 		this.updsError.set(null);
 		this.selectedContact.set(null);
-		this.selectedDocument.set(null);
+		this.selectedDocumentOption.set(null);
+		this.selectedDocumentDetails.set(null);
+		this.selectedDocumentError.set(null);
 		this.selectedReason.set(null);
 		this.selectedBrand.set(null);
 		this.productQuantities.set({});
@@ -276,7 +276,9 @@ export class CreateRefundFormComponent {
 		this.updsError.set(null);
 		this.updsData.set(null);
 		this.selectedContact.set(null);
-		this.selectedDocument.set(null);
+		this.selectedDocumentOption.set(null);
+		this.selectedDocumentDetails.set(null);
+		this.selectedDocumentError.set(null);
 		this.selectedBrand.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
@@ -321,7 +323,8 @@ export class CreateRefundFormComponent {
 		const docs = data.updDocuments ?? [];
 		if (contacts[0]) this.selectedContact.set(contacts[0]);
 		if (docs[0]) {
-			this.selectedDocument.set(docs[0]);
+			this.selectedDocumentOption.set(docs[0]);
+			this.selectedDocumentDetails.set(docs[0]);
 			this.selectedReason.set('1');
 			this.selectedBrand.set(null);
 			this.productQuantities.set({ 0: 1 });
@@ -334,10 +337,51 @@ export class CreateRefundFormComponent {
 	}
 
 	onDocumentChange(value: unknown): void {
-		this.selectedDocument.set(value ?? null);
+		const doc = (value as RefundRequestUpdDocumentOutput | null) ?? null;
+		this.selectedDocumentOption.set(doc);
+		this.selectedDocumentDetails.set(null);
+		this.selectedDocumentError.set(null);
 		this.selectedBrand.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
+		this.selectedReason.set(null);
+		const onecId = doc?.onecId?.trim();
+		if (!onecId) {
+			this.selectedDocumentError.set(
+				'У реализации не заполнен идентификатор 1С (onecId). Обратитесь в поддержку.',
+			);
+			return;
+		}
+		if (this.selectedContractor()?.code1c) {
+			this.loadDocumentDetails(this.selectedContractor()!.code1c!, onecId);
+		}
+	}
+
+	private loadDocumentDetails(contractorCode: string, onecId: string): void {
+		this.selectedDocumentLoading.set(true);
+		this.selectedDocumentError.set(null);
+		this.apollo
+			.query<{ findUpdDocumentByOnecId: RefundRequestUpdDocumentOutput | null }>({
+				query: FIND_UPD_DOCUMENT_BY_ONEC_ID,
+				variables: { contractorCode, onecId },
+				fetchPolicy: 'network-only',
+			})
+			.pipe(takeUntilDestroyed(this.destroyRef))
+			.subscribe({
+				next: res => {
+					this.selectedDocumentLoading.set(false);
+					const doc = res.data?.findUpdDocumentByOnecId;
+					if (!doc) {
+						this.selectedDocumentError.set('Не удалось загрузить товары по выбранному документу');
+						return;
+					}
+					this.selectedDocumentDetails.set(doc);
+				},
+				error: (err: { message?: string }) => {
+					this.selectedDocumentLoading.set(false);
+					this.selectedDocumentError.set(err?.message ?? 'Ошибка загрузки данных документа');
+				},
+			});
 	}
 
 	contactLabel(contact: unknown): string {
@@ -360,9 +404,9 @@ export class CreateRefundFormComponent {
 
 	docKey(doc: unknown): string {
 		const d = doc as RefundRequestUpdDocumentOutput;
-		return (
-			[d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random())
-		);
+		const id = d?.onecId?.trim();
+		if (id) return id;
+		return [d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random());
 	}
 
 	getDocNumber(doc: unknown): string {
@@ -387,8 +431,16 @@ export class CreateRefundFormComponent {
 		return (item as RefundRequestUpdProductItemOutput)?.manufacturer ?? '';
 	}
 
+	/** OEM каталога — в заявку на возврат. */
 	getItemArticle(item: RefundRequestUpdProductItemOutput | unknown): string {
 		return (item as RefundRequestUpdProductItemOutput)?.article ?? '';
+	}
+
+	/** Артикул как в УПД (1С); если пусто — показываем article. */
+	getItemArticleDisplay(item: RefundRequestUpdProductItemOutput | unknown): string {
+		const i = item as RefundRequestUpdProductItemOutput;
+		const a = i?.onecArticle?.trim();
+		return a || i?.article || '';
 	}
 
 	getItemName(item: RefundRequestUpdProductItemOutput | unknown): string {
@@ -466,11 +518,12 @@ export class CreateRefundFormComponent {
 		const docDate = doc.documentDate ?? '';
 		const reasonId = reason === '2' ? 2 : 1;
 		const productPayload = products.map((item, i) => {
-			const qtyPurchased = this.getItemQty(item);
-			const qtyReturn = Math.min(qtyPurchased, qtyMap[i] ?? 0);
+			const qtyPurchasedRaw = this.getItemQty(item);
+			const qtyPurchased = Math.max(0, Math.floor(Number(qtyPurchasedRaw) || 0));
+			const qtyReturn = Math.min(qtyPurchased, Math.max(0, Math.floor(Number(qtyMap[i]) || 0)));
 			return {
-				article: this.getItemArticle(item) || undefined,
-				name: this.getItemName(item) || undefined,
+				article: this.getItemArticle(item).trim() || undefined,
+				name: this.getItemName(item).trim() || undefined,
 				qtyPurchased,
 				qtyReturn,
 				price: Number(this.getItemPrice(item)) || undefined,
@@ -588,9 +641,6 @@ export class CreateRefundFormComponent {
 									returnLetterFileName: returnLetterAttachment.fileName,
 									otherAttachmentIds: otherAttachments.map(file => file.id),
 									otherAttachments,
-									recentRequestIds: this.selectedDocumentRecentRequests().map(
-										item => item.id,
-									),
 								},
 							},
 						})

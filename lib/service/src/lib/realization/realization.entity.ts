@@ -71,6 +71,10 @@ export class RealizationEntity {
 	@ManyToOne({ entity: () => ContractorEntity, fieldName: 'contractor_id' })
 	contractor: ContractorEntity;
 
+	/** GUID документа реализации в 1С (Ref_Key). */
+	@Property({ length: 100, nullable: true, fieldName: 'onec_id', columnType: 'uuid' })
+	onecId?: string | null;
+
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client?: ClientEntity;
 

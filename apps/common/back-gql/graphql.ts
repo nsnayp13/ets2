@@ -2983,6 +2983,8 @@ export type Query = {
   discounts: Array<DiscountOutput>;
   /** Последний токен внешнего API (isApi) для текущего аккаунта. Только если у аккаунта включён apiEnabled; иначе null. */
   extApiToken?: Maybe<ExtApiTokenOutput>;
+  /** Детали документа возврата (товары/ГТД) из OData 1С по Ref_Key (guid) и коду контрагента. */
+  findUpdDocumentByOnecId?: Maybe<RefundRequestUpdDocumentOutput>;
   /** УПД и контакты по контрагенту (код 1С) и периоду. Для формы создания возврата. Контрагент должен относиться к клиенту текущего аккаунта. */
   findUpds: RefundRequestFindUpdsOutput;
   getCredit: GetCreditOutput;
@@ -3213,6 +3215,12 @@ export type QueryDepartmentMapsArgs = {
 
 export type QueryDiscountBrandsArgs = {
   accountId: Scalars['Int']['input'];
+};
+
+
+export type QueryFindUpdDocumentByOnecIdArgs = {
+  contractorCode: Scalars['String']['input'];
+  onecId: Scalars['String']['input'];
 };
 
 
@@ -3489,6 +3497,8 @@ export type RealizationFilterInput = {
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Contractor IDs */
+  contractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Department IDs */
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by document name */
@@ -3518,6 +3528,8 @@ export type RealizationFilterInputClientCtx = {
   authorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Brand IDs */
   brandIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by Contractor IDs */
+  contractorIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Department IDs */
   departmentIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by document name */
@@ -3558,6 +3570,7 @@ export type RealizationOutput = {
   docName?: Maybe<Scalars['String']['output']>;
   id: Scalars['BigInt']['output'];
   isPaid: Scalars['Boolean']['output'];
+  onecId?: Maybe<Scalars['String']['output']>;
   period: Scalars['DateTime']['output'];
 };
 
@@ -3857,6 +3870,7 @@ export type RefundRequestUpdDocumentOutput = {
   documentDate: Scalars['String']['output'];
   documentNumber: Scalars['String']['output'];
   hasBase?: Maybe<Scalars['Boolean']['output']>;
+  onecId?: Maybe<Scalars['String']['output']>;
   operationType?: Maybe<Scalars['String']['output']>;
   organization?: Maybe<Scalars['String']['output']>;
   products: RefundRequestUpdProductsOutput;
@@ -3874,6 +3888,8 @@ export type RefundRequestUpdProductItemOutput = {
   manufacturerCode?: Maybe<Scalars['String']['output']>;
   nomenclatureCode: Scalars['String']['output'];
   nomenclatureName: Scalars['String']['output'];
+  /** Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта). */
+  onecArticle?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
   quantity: Scalars['Float']['output'];
   sum?: Maybe<Scalars['Float']['output']>;

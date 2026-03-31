@@ -118,6 +118,9 @@ export class CoreConfig {
 	ONEC_ODATA_URL_KA: string = this.configService.get<string>('ONEC_ODATA_URL_KA') ?? '';
 
 	@IsNotEmpty()
+	ONEC_ODATA_URL_KA_WWW: string = this.configService.get<string>('ONEC_ODATA_URL_KA_WWW') ?? '';
+
+	@IsNotEmpty()
 	ONEC_ODATA_URL_KA_TEST_PEREHOD: string =
 		this.configService.get<string>('ONEC_ODATA_URL_KA_TEST_PEREHOD') ?? '';
 

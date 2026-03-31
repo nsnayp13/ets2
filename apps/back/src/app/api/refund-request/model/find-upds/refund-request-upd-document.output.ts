@@ -31,6 +31,10 @@ export class RefundRequestUpdDocumentOutput {
 	@Field(() => String)
 	documentNumber: string;
 
+	/** GUID документа реализации в 1С (Ref_Key); нужен для загрузки строк через OData. */
+	@Field(() => String, { nullable: true })
+	onecId?: string | null;
+
 	@Field(() => String)
 	documentDate: string;
 

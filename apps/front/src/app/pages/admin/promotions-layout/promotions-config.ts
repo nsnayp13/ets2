@@ -38,8 +38,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 8,
 			name: 'Сцепление для новых клиентов',
-			dateFrom: new Date('2026-03-01'),
-			dateTo: new Date('2026-03-31 23:59:59'),
+			dateFrom: new Date('2026-03-01T00:00:00'),
+			dateTo: new Date('2026-03-31T23:59:59'),
 			type: 'single_prizes',
 			places: [
 				{ place: 1, label: '1 место', reward: 'iPad Air 7 / Xiaomi Pad 7 Pro' },
@@ -64,7 +64,7 @@ export function getPromotionsConfig(): Promotion[] {
 					clientSummaryFilters: {
 						includeSummaryFilters: [
 							{
-								period: [new Date('2026-03-01'), new Date('2026-03-31')],
+								period: [new Date('2026-03-01T00:00:00'), new Date('2026-03-31T23:59:59')],
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],
@@ -72,7 +72,7 @@ export function getPromotionsConfig(): Promotion[] {
 						],
 						excludeSummaryFilters: [
 							{
-								period: [new Date('2020-01-01'), new Date('2026-02-29')],
+								period: [new Date('2020-01-01T00:00:00'), new Date('2026-02-28T23:59:59')],
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],
@@ -92,8 +92,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 1,
 			name: 'Максимум Сцепления',
-			dateFrom: new Date('2025-11-01'),
-			dateTo: new Date('2025-11-30 23:59:59'),
+			dateFrom: new Date('2025-11-01T00:00:00'),
+			dateTo: new Date('2025-11-30T23:59:59'),
 			type: 'single_prizes',
 			places: [
 				{ place: 1, label: '1 место', reward: 'доп. приз' },
@@ -131,8 +131,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 5,
 			name: 'Максимум Сцепления (фев 2026)',
-			dateFrom: new Date('2026-02-01'),
-			dateTo: new Date('2026-02-28 23:59:59'),
+			dateFrom: new Date('2026-02-01T00:00:00'),
+			dateTo: new Date('2026-02-28T23:59:59'),
 			type: 'single_prizes',
 			places: [
 				{ place: 1, label: '1 место', reward: 'доп. приз' },
@@ -170,8 +170,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 2,
 			name: 'Объемные slowmover (июль 2025)',
-			dateFrom: new Date('2025-07-01'),
-			dateTo: new Date('2025-07-31 23:59:59'),
+			dateFrom: new Date('2025-07-01T00:00:00'),
+			dateTo: new Date('2025-07-31T23:59:59'),
 			type: 'no_prizes',
 			description: `1) В акции участвует ограниченный ассортимент.<br>
 2) При достижении общего результата превышающего 3,8 млн призовой фонд 40 т.р. распределяется соразмерно вкладу.<br>
@@ -194,8 +194,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 4,
 			name: 'Акция по слабо-оборачиваемым товарам (фев 2026)',
-			dateFrom: new Date('2026-02-01'),
-			dateTo: new Date('2026-02-28 23:59:59'),
+			dateFrom: new Date('2026-02-01T00:00:00'),
+			dateTo: new Date('2026-02-28T23:59:59'),
 			type: 'no_prizes',
 			description: `Условия:<br>
 В акции участвует ограниченный ассортимент.<br>
@@ -224,8 +224,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 3,
 			name: 'Максимум Сцепления (июнь 2025)',
-			dateFrom: new Date('2025-06-01'),
-			dateTo: new Date('2025-06-30 23:59:59'),
+			dateFrom: new Date('2025-06-01T00:00:00'),
+			dateTo: new Date('2025-06-30T23:59:59'),
 			type: 'single_prizes',
 			places: [
 				{ place: 1, label: '1 место', reward: 'доп. приз' },
@@ -250,8 +250,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 6,
 			name: 'Клиент категории А',
-			dateFrom: new Date('2026-03-01'),
-			dateTo: new Date('2026-05-31 23:59:59'),
+			dateFrom: new Date('2026-03-01T00:00:00'),
+			dateTo: new Date('2026-05-31T23:59:59'),
 			type: 'single_prizes',
 			places: [
 				{ place: 1, label: '1 место', reward: 'MacBook Air M4' },
@@ -283,8 +283,8 @@ export function getPromotionsConfig(): Promotion[] {
 					groupBy: [GroupBy.Client, GroupBy.Month],
 				},
 				dataPeriod: {
-					dateFrom: new Date('2025-12-01'),
-					dateTo: new Date('2026-05-31 23:59:59'),
+					dateFrom: new Date('2025-12-01T00:00:00'),
+					dateTo: new Date('2026-05-31T23:59:59'),
 				},
 				mapper: 'clientCategoryA',
 			},
@@ -292,8 +292,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 7,
 			name: 'Акция по слабо-оборачиваемым товарам',
-			dateFrom: new Date('2026-03-01'),
-			dateTo: new Date('2026-03-31 23:59:59'),
+			dateFrom: new Date('2026-03-01T00:00:00'),
+			dateTo: new Date('2026-03-31T23:59:59'),
 			type: 'no_prizes',
 			description: `Условия:<br>
 В акции участвует ограниченный ассортимент.<br>
@@ -321,8 +321,8 @@ export function getPromotionsConfig(): Promotion[] {
 		{
 			id: 9,
 			name: 'Акция по слабо-оборачиваемым товарам (апрель 2026)',
-			dateFrom: new Date('2026-04-01'),
-			dateTo: new Date('2026-04-30 23:59:59'),
+			dateFrom: new Date('2026-04-01T00:00:00'),
+			dateTo: new Date('2026-04-30T23:59:59'),
 			type: 'no_prizes',
 			description: `Условия:<br>
 В акции участвует ограниченный ассортимент.<br>

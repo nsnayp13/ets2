@@ -86,6 +86,27 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 		return rows;
 	},
 
+	/** Слабо-оборачиваемые (план 7,1 млн): призовой фонд 60 т.р., превышение × 4% */
+	wirksamSlowmover71: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const total = summary.reduce((acc, s) => acc + (s.sum ?? 0), 0);
+		const prizePool = total <= 7_100_000 ? 0 : 60_000 + (total - 7_100_000) * 0.04;
+
+		const rows = summary.map(s => {
+			const sum = s.sum ?? 0;
+			const percent = total > 0 ? (sum / total) * 100 : 0;
+			const sumWin = total > 0 ? prizePool * (percent / 100) : 0;
+			return {
+				authorId: s.authorId ?? null,
+				authorName: s.author?.shortName ?? '',
+				percent: Math.round(percent * 100) / 100,
+				sumWin: Math.round(sumWin * 100) / 100,
+				sum,
+			};
+		});
+		rows.sort((a, b) => (Number(b.sum) > Number(a.sum) ? 1 : -1));
+		return rows;
+	},
+
 	/** Максимум Сцепления (июнь): только автор и сумма */
 	wirksamClutch: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		const rows = summary.map(s => ({

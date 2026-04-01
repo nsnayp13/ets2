@@ -114,8 +114,14 @@ export class PromotionDetailComponent {
 		if (!finished || places.length === 0 || data.length === 0) {
 			return places.map(place => ({ place }));
 		}
+		// Для акций с порогом (mapper может выставить passedThreshold) в призовые места
+		// попадают только прошедшие порог участники.
+		const hasThresholdFlag = data.some(row => typeof row['passedThreshold'] === 'boolean');
+		const sourceRows = hasThresholdFlag
+			? data.filter(row => row['passedThreshold'] === true)
+			: data;
 		return places.map((place, i) => {
-			const row = data[i];
+			const row = sourceRows[i];
 			if (!row) return { place };
 			const name = (row['authorName'] ?? row['responsibleName'] ?? row['clientName'] ?? row['user'] ?? '') as string;
 			const sum = typeof row['sum'] === 'number' ? row['sum'] : undefined;

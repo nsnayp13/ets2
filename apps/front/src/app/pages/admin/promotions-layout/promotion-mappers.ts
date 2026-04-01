@@ -168,6 +168,7 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			authorName: r.authorName,
 			clientCount: r.clientCount,
 			sum: r.sum,
+			passedThreshold: r.clientCount >= MIN_CLIENTS && r.sum >= MIN_SUM,
 			clientList: [...r.clientList.entries()]
 				.sort((a, b) => a[1].companyName.localeCompare(b[1].companyName))
 				.map(([companyId, { companyName, sum: companySum }]) => ({

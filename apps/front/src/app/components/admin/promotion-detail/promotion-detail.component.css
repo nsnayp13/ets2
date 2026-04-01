@@ -1,1 +1,18 @@
-/* Минимальные стили — всё через Tailwind */
+/* Popover со списком клиентов: фиксируем высоту и включаем вертикальный скролл */
+:host ::ng-deep .promotion-client-list-popover {
+	max-height: 320px;
+}
+
+:host ::ng-deep .promotion-client-list-popover .p-popover-content {
+	padding: 0;
+	max-height: 320px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+:host ::ng-deep .promotion-client-list-popover .promotion-client-list-scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}

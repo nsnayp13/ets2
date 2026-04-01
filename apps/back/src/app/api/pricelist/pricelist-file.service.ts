@@ -87,6 +87,7 @@ export class PricelistFileService {
 				{
 					uploadId: upload.id,
 					filePath, // Путь к файлу на диске
+					usePreviousUploadValidation: false,
 				},
 				{
 					jobId: PRICELIST_PROCESS_JOB_ID(upload.id),
@@ -182,7 +183,7 @@ export class PricelistFileService {
 
 		const job = await this.pricelistQueue.add(
 			BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
-			{ uploadId, filePath },
+			{ uploadId, filePath, usePreviousUploadValidation: false },
 			{ jobId },
 		);
 

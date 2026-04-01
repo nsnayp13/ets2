@@ -158,6 +158,67 @@ export class NasFilePreviewService {
 		return extracted;
 	}
 
+	/**
+	 * Извлекает поддерживаемые прайсы (.csv, .xlsx, .xls, .txt) из zip в destDir.
+	 * Архив не удаляет (для повторных прогонов задач и хранения оригинала).
+	 * Имена берутся только из basename(entry) — без zip-slip.
+	 */
+	async extractSupportedFilesFromZipToDirectory(
+		zipPath: string,
+		destDir: string,
+		options?: { maxFiles?: number },
+	): Promise<string[]> {
+		const maxFiles = options?.maxFiles ?? 50;
+		await fs.mkdir(destDir, { recursive: true });
+		const directory = await unzipper.Open.file(zipPath);
+		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const files = directory.files.filter(f => {
+			if (f.path.endsWith('/')) return false;
+			const norm = f.path.replace(/\\/g, '/');
+			if (norm.split('/').some(seg => seg === '..')) return false;
+			if (norm.includes('__MACOSX/')) return false;
+			const base = pathBasename(norm);
+			if (base.startsWith('._') || base === '.DS_Store') return false;
+			const lower = norm.toLowerCase();
+			return preferredExts.some(ext => lower.endsWith(ext));
+		});
+		if (files.length === 0) {
+			return [];
+		}
+		if (files.length > maxFiles) {
+			this.logger.warn(
+				`ZIP ${zipPath}: найдено ${files.length} подходящих файлов, извлекаем первые ${maxFiles}`,
+			);
+		}
+		const processEntries = files.slice(0, maxFiles);
+		const extracted: string[] = [];
+		for (const entry of processEntries) {
+			const innerBase = pathBasename(entry.path.replace(/\\/g, '/'));
+			const baseName = innerBase.replace(/\.[^.]+$/, '');
+			const ext = pathExtname(innerBase);
+			let candidate = pathJoin(destDir, innerBase);
+			let idx = 1;
+			while (true) {
+				try {
+					await fs.stat(candidate);
+					candidate = pathJoin(destDir, `${baseName}__${idx}${ext}`);
+					idx += 1;
+				} catch {
+					break;
+				}
+			}
+			await new Promise<void>((resolve, reject) => {
+				entry
+					.stream()
+					.pipe(createWriteStream(candidate))
+					.on('finish', () => resolve())
+					.on('error', err => reject(err));
+			});
+			extracted.push(candidate);
+		}
+		return extracted;
+	}
+
 	private async readRowsFromSpreadsheet(
 		filePath: string,
 		mode: 'first' | 'all',

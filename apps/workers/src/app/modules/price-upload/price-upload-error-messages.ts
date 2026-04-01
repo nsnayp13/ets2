@@ -27,7 +27,7 @@ export const PriceUploadErrors = {
 		currentPrice: number,
 		priceDiffPct: number,
 	) =>
-		`Загрузка отклонена по сравнению с предыдущей успешной загрузкой #${previousUploadId}. Совпадающих товаров: ${overlapCount}. Суммарное количество: было ${previousQty}, стало ${currentQty}, отклонение ${qtyDiffPct}%. Суммарная цена: была ${previousPrice}, стала ${currentPrice}, отклонение ${priceDiffPct}%. Допустимое отклонение: не более 30% по количеству и цене.`,
+		`Загрузка отклонена по сравнению с предыдущей успешной загрузкой #${previousUploadId}. Только пересекающиеся товары: ${overlapCount}. Сумма количеств: было ${previousQty}, стало ${currentQty}, отклонение ${qtyDiffPct}%. Сумма оригинальных цен из файла без наценки (не price_with_markup, не qty×price): было ${previousPrice}, стало ${currentPrice}, отклонение ${priceDiffPct}%. Допустимо не более 30% отдельно по количеству и по сумме цен.`,
 	saveFailed: (reason: string) => `Ошибка сохранения: ${reason}`,
 	processingFailed: (reason: string) => `Ошибка обработки: ${reason}`,
 } as const;

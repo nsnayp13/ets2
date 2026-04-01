@@ -10,10 +10,15 @@ import { CreateRequestContext } from '@mikro-orm/core';
 import { PriceListUploadEntity, PriceListUploadStatus, PriceListEntity } from '@ets/service';
 import {
 	basename as pathBasename,
+	dirname as pathDirname,
+	extname as pathExtname,
 	join as pathJoin,
+	relative as pathRelative,
 	resolve as pathResolve,
 	isAbsolute as pathIsAbsolute,
 } from 'path';
+import { randomUUID } from 'crypto';
+import { NasFilePreviewService } from './nas-file-preview.service';
 
 @Processor(BULL_QUEUES.PRICELIST_UPLOADS)
 export class PricelistFileQueueProcessor extends WorkerHost {
@@ -21,6 +26,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 	constructor(
 		private readonly fileProcessingService: FileProcessingService,
+		private readonly nasFilePreviewService: NasFilePreviewService,
 		private readonly em: EntityManager,
 		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private readonly queue: Queue,
@@ -59,9 +65,12 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 		throw new Error(`Unknown job: ${job.name}`);
 	}
 
+	private static readonly MAX_FILES_PER_ZIP = 50;
+
 	/**
 	 * Обработчик EMAIL_ATTACHMENT_SAVE
-	 * Создает запись в price_list_upload и запускает задачу PROCESS_PRICELIST_FILE
+	 * Создает запись в price_list_upload и запускает задачу PROCESS_PRICELIST_FILE.
+	 * Для .zip — распаковывает поддерживаемые файлы (csv/xlsx/xls/txt) и для каждого создаёт отдельную загрузку.
 	 */
 	@CreateRequestContext()
 	private async handleEmailAttachmentSave(
@@ -79,7 +88,6 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 		);
 
 		try {
-			// Находим прайс-лист
 			const priceList = await this.em.findOne(PriceListEntity, {
 				id: data.priceListId,
 			});
@@ -88,44 +96,91 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 				throw new Error(`PriceList with id ${data.priceListId} not found`);
 			}
 
-			// Создаем запись в price_list_upload
-			const upload = new PriceListUploadEntity();
-			upload.filename = data.originalFilename || pathBasename(data.filePath);
-			upload.filepath = data.dbFilePath || null;
-			upload.fromAddress = data.fromAddress || null;
-			upload.originalRowNumber = 0; // Будет обновлено при обработке файла
-			upload.validRows = null;
-			upload.status = PriceListUploadStatus.PROCESSING;
-			upload.jobId = jobId || null;
-			upload.pricelist = priceList;
-			upload.user = null; // Для email загрузки user = null
+			const baseFolder = this.coreConfig.folderNas;
+			const baseDir = pathIsAbsolute(baseFolder)
+				? baseFolder
+				: pathResolve(process.cwd(), baseFolder);
 
-			await this.em.persistAndFlush(upload);
+			const ext = pathExtname(data.filePath).toLowerCase();
 
-			this.logger.log(
-				`[EMAIL_ATTACHMENT_SAVE] Created price_list_upload record: id=${upload.id}, filename=${upload.filename}`,
-			);
+			if (ext === '.zip') {
+				const extractDir = pathJoin(
+					pathDirname(data.filePath),
+					`${pathBasename(data.filePath, '.zip')}_extract_${randomUUID()}`,
+				);
+				const extracted = await this.nasFilePreviewService.extractSupportedFilesFromZipToDirectory(
+					data.filePath,
+					extractDir,
+					{ maxFiles: PricelistFileQueueProcessor.MAX_FILES_PER_ZIP },
+				);
 
-			// Создаем задачу PROCESS_PRICELIST_FILE с uploadId (единый jobId для retry)
-			const processJob = await this.queue.add(
-				BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
-				{
-					uploadId: upload.id,
-					filePath: data.filePath,
-				},
-				{
-					jobId: PRICELIST_PROCESS_JOB_ID(upload.id),
-				},
-			);
+				if (extracted.length === 0) {
+					const upload = new PriceListUploadEntity();
+					upload.filename = data.originalFilename || pathBasename(data.filePath);
+					upload.filepath = data.dbFilePath || null;
+					upload.fromAddress = data.fromAddress || null;
+					upload.originalRowNumber = 0;
+					upload.validRows = null;
+					upload.status = PriceListUploadStatus.FAILED;
+					upload.errorMessage =
+						'В ZIP нет поддерживаемых файлов прайса (.csv, .xlsx, .xls, .txt) или архив пуст.';
+					upload.jobId = jobId || null;
+					upload.pricelist = priceList;
+					upload.user = null;
+					await this.em.persistAndFlush(upload);
+					this.logger.warn(
+						`[EMAIL_ATTACHMENT_SAVE] ZIP без подходящих файлов: ${data.filePath}, upload id=${upload.id}`,
+					);
+					return {
+						success: false,
+						uploadId: upload.id,
+						reason: 'zip_empty_or_no_supported_files',
+					};
+				}
 
-			this.logger.log(
-				`[EMAIL_ATTACHMENT_SAVE] Created PROCESS_PRICELIST_FILE job: ${processJob.id} for upload ${upload.id}`,
-			);
+				this.logger.log(
+					`[EMAIL_ATTACHMENT_SAVE] ZIP распакован в ${extracted.length} файл(ов), каталог: ${extractDir}`,
+				);
+
+				const uploadIds: number[] = [];
+				const processJobIds: string[] = [];
+				for (const absPath of extracted) {
+					const rel = pathRelative(baseDir, absPath).replace(/\\/g, '/');
+					const dbFilePath = rel.startsWith('..') ? null : `/${rel}`;
+					const r = await this.createEmailUploadAndProcessJob({
+						priceList,
+						filePath: absPath,
+						dbFilePath,
+						originalFilename: pathBasename(absPath),
+						fromAddress: data.fromAddress,
+						jobId: undefined,
+					});
+					uploadIds.push(r.uploadId);
+					processJobIds.push(String(r.processJobId));
+				}
+
+				return {
+					success: true,
+					expandedFromZip: true,
+					uploadIds,
+					processJobIds,
+					zipPath: data.filePath,
+				};
+			}
+
+			const r = await this.createEmailUploadAndProcessJob({
+				priceList,
+				filePath: data.filePath,
+				dbFilePath: data.dbFilePath ?? null,
+				originalFilename: data.originalFilename || pathBasename(data.filePath),
+				fromAddress: data.fromAddress,
+				jobId,
+			});
 
 			return {
 				success: true,
-				uploadId: upload.id,
-				processJobId: processJob.id,
+				uploadId: r.uploadId,
+				processJobId: r.processJobId,
 			};
 		} catch (error) {
 			this.logger.error(
@@ -136,6 +191,52 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 		}
 	}
 
+	private async createEmailUploadAndProcessJob(params: {
+		priceList: PriceListEntity;
+		filePath: string;
+		dbFilePath: string | null;
+		originalFilename: string;
+		fromAddress?: string;
+		jobId?: string | null;
+	}): Promise<{ uploadId: number; processJobId: string | number }> {
+		const { priceList, filePath, dbFilePath, originalFilename, fromAddress, jobId } = params;
+
+		const upload = new PriceListUploadEntity();
+		upload.filename = originalFilename;
+		upload.filepath = dbFilePath;
+		upload.fromAddress = fromAddress || null;
+		upload.originalRowNumber = 0;
+		upload.validRows = null;
+		upload.status = PriceListUploadStatus.PROCESSING;
+		upload.jobId = jobId ?? null;
+		upload.pricelist = priceList;
+		upload.user = null;
+
+		await this.em.persistAndFlush(upload);
+
+		this.logger.log(
+			`[EMAIL_ATTACHMENT_SAVE] Created price_list_upload record: id=${upload.id}, filename=${upload.filename}`,
+		);
+
+		const processJob = await this.queue.add(
+			BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE,
+			{
+				uploadId: upload.id,
+				filePath,
+				usePreviousUploadValidation: false,
+			},
+			{
+				jobId: PRICELIST_PROCESS_JOB_ID(upload.id),
+			},
+		);
+
+		this.logger.log(
+			`[EMAIL_ATTACHMENT_SAVE] Created PROCESS_PRICELIST_FILE job: ${processJob.id} for upload ${upload.id}`,
+		);
+
+		return { uploadId: upload.id, processJobId: processJob.id };
+	}
+
 	/**
 	 * Обработчик PROCESS_PRICELIST_FILE
 	 * Обрабатывает файл прайс-листа по uploadId
@@ -143,7 +244,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 	@CreateRequestContext()
 	private async handleProcessPricelistFile(
 		job: Job,
-		data: { uploadId: number; filePath?: string },
+		data: { uploadId: number; filePath?: string; usePreviousUploadValidation?: boolean },
 	) {
 		const log = (msg: string) => job.log(msg);
 
@@ -187,6 +288,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 				uploadId: upload.id,
 				uploadEntity: upload,
 				filePath,
+				usePreviousUploadValidation: data.usePreviousUploadValidation === true,
 				logFn: async msg => {
 					await job.log(msg);
 				},

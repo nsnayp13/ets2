@@ -364,10 +364,16 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 			if (id == null) {
 				throw new Error('Contractor id is required');
 			}
-			// Формируем label: title + ИНН (если есть)
-			let label = contractor.title ?? '';
+			// Формируем label: title -> fullName/ФИО -> ИНН -> fallback по ID
+			const fio = [contractor.lastName, contractor.firstName, contractor.secondName]
+				.filter(Boolean)
+				.join(' ');
+			let label = contractor.title ?? contractor.fullName ?? fio;
 			if (contractor.inn) {
 				label += label ? ` (ИНН: ${contractor.inn})` : `ИНН: ${contractor.inn}`;
+			}
+			if (!label) {
+				label = `Контрагент #${id}`;
 			}
 			return {
 				key: `contractor_${id}`,
@@ -407,13 +413,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 			event.action === 'create' &&
 			event.levelType === 'contact' &&
 			event.additionalData?.['clientId'] != null;
+		// Кнопка «+» у «Контрагенты»: открываем форму создания контрагента с clientId из additionalData
+		const isCreateContractor =
+			event.action === 'create' &&
+			event.levelType === 'contractor' &&
+			event.additionalData?.['clientId'] != null;
 		const componentName =
 			event.menuActionName ??
 			(isCreateAccount
 				? PANEL_COMPONENT_NAME.ACCOUNT_CREATE
 				: isCreateContact
 					? PANEL_COMPONENT_NAME.CONTACT_CREATE
-					: config?.defaultClick);
+					: isCreateContractor
+						? PANEL_COMPONENT_NAME.CONTRACTOR_CREATE
+						: config?.defaultClick);
 
 		if (!componentName) {
 			throw new Error(`No component configured for levelType: ${event.levelType}`);
@@ -428,6 +441,16 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		} else if (componentName === PANEL_COMPONENT_NAME.CONTACT_CREATE) {
 			props.clientId =
 				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else if (componentName === PANEL_COMPONENT_NAME.CONTRACTOR_CREATE) {
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ?? event.nodeId ?? undefined;
+		} else if (componentName === PANEL_COMPONENT_NAME.CONTRACTOR_FORM) {
+			if (event.action !== 'create' && event.nodeId !== undefined) {
+				props.id = event.nodeId;
+			}
+			props.clientId =
+				(event.additionalData?.['clientId'] as number) ??
+				(event.levelType === 'client' ? event.nodeId : undefined);
 		} else {
 			if (event.action !== 'create' && event.nodeId !== undefined) {
 				props.id = event.nodeId;

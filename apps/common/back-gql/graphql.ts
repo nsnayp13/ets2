@@ -1071,6 +1071,7 @@ export type ContactPhoneOutput = {
 export type ContractorCreateInput = {
   /** Адрес (передаётся в 1С при создании через SOAP) */
   address?: InputMaybe<Scalars['String']['input']>;
+  clientId?: InputMaybe<Scalars['Int']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   fullName?: InputMaybe<Scalars['String']['input']>;
   inn?: InputMaybe<Scalars['String']['input']>;

@@ -32,6 +32,7 @@ export class ContractorFormComponent implements TabbedComponent {
 	// Входные параметры компонента
 	readonly componentProps = input<{ id?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
+	readonly callback = input<(() => void) | undefined>(undefined);
 
 	// Проверка, находится ли форма в режиме создания
 	protected readonly isCreateMode = computed(() => {

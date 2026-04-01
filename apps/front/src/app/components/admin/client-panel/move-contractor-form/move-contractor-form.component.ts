@@ -19,9 +19,18 @@ import { DepartmentOutput } from '@common/back-gql/graphql';
 import {
 	GET_CLIENT_WITH_COMPANY,
 	GET_COMPANY_WITH_DEPARTMENTS,
+	MOVE_ACCOUNT_TO_CLIENT,
+	MOVE_ADDRESS_TO_CLIENT,
+	MOVE_CONTACT_TO_CLIENT,
 	MOVE_CONTRACTOR_TO_CLIENT,
 	GetClientWithCompanyResponse,
 	GetCompanyWithDepartmentsResponse,
+	MoveAccountToClientResponse,
+	MoveAccountToClientVariables,
+	MoveAddressToClientResponse,
+	MoveAddressToClientVariables,
+	MoveContactToClientResponse,
+	MoveContactToClientVariables,
 	MoveContractorToClientResponse,
 	MoveContractorToClientVariables,
 } from '../graphql/move-contractor.graphql';
@@ -76,9 +85,9 @@ export class MoveContractorFormComponent {
 		return this.entityType != null;
 	}
 
-	/** Поддерживается ли сохранение переноса на бэкенде (пока только контрагент) */
+	/** Поддерживается ли сохранение переноса на бэкенде */
 	get canSaveMove(): boolean {
-		return this.contractorId != null;
+		return this.entityType != null;
 	}
 
 	/** Заголовок типа сущности для отображения */
@@ -316,7 +325,7 @@ export class MoveContractorFormComponent {
 
 	async saveMoveContractor(): Promise<void> {
 		if (!this.canSaveMove) {
-			this.logger.warn('[MoveContractorForm] Save is only supported for contractor move');
+			this.logger.warn('[MoveContractorForm] Save is not supported for current entity type');
 			return;
 		}
 		const clientId = this.selectedTargetClientId();
@@ -325,45 +334,85 @@ export class MoveContractorFormComponent {
 			return;
 		}
 		const targetCompanyId = this.selectedTargetCompany()?.id;
-		const contractorId = this.contractorId!;
-		this.logger.info('[MoveContractorForm] Starting contractor move:', {
-			contractorId,
+		const entityType = this.entityType;
+		this.logger.info('[MoveContractorForm] Starting entity move:', {
+			entityType,
 			toClientId: clientId,
 			fromCompanyId: this.currentCompanyId,
 			toCompanyId: targetCompanyId,
 		});
 		this.isSavingMove.set(true);
 		try {
-			const result = await this.apollo
-				.mutate<MoveContractorToClientResponse, MoveContractorToClientVariables>({
-					mutation: MOVE_CONTRACTOR_TO_CLIENT,
-					variables: { contractorId, clientId },
-					fetchPolicy: 'network-only',
-					refetchQueries: [
-						...(targetCompanyId
-							? [
-									{
-										query: GET_COMPANY_BY_ID,
-										variables: { id: targetCompanyId },
-										fetchPolicy: 'network-only' as const,
-									},
-								]
-							: []),
-						...(this.currentCompanyId
-							? [
-									{
-										query: GET_COMPANY_BY_ID,
-										variables: { id: this.currentCompanyId },
-										fetchPolicy: 'network-only' as const,
-									},
-								]
-							: []),
-					],
-					awaitRefetchQueries: true,
-				})
-				.toPromise();
-			if (result?.data?.moveContractorToClient) {
-				this.logger.info('[MoveContractorForm] Contractor moved successfully');
+			const refetchQueries = [
+				...(targetCompanyId
+					? [
+							{
+								query: GET_COMPANY_BY_ID,
+								variables: { id: targetCompanyId },
+								fetchPolicy: 'network-only' as const,
+							},
+						]
+					: []),
+				...(this.currentCompanyId
+					? [
+							{
+								query: GET_COMPANY_BY_ID,
+								variables: { id: this.currentCompanyId },
+								fetchPolicy: 'network-only' as const,
+							},
+						]
+					: []),
+			];
+
+			let moved = false;
+			if (entityType === 'contractor' && this.contractorId != null) {
+				const result = await this.apollo
+					.mutate<MoveContractorToClientResponse, MoveContractorToClientVariables>({
+						mutation: MOVE_CONTRACTOR_TO_CLIENT,
+						variables: { contractorId: this.contractorId, clientId },
+						fetchPolicy: 'network-only',
+						refetchQueries,
+						awaitRefetchQueries: true,
+					})
+					.toPromise();
+				moved = !!result?.data?.moveContractorToClient;
+			} else if (entityType === 'account' && this.accountId != null) {
+				const result = await this.apollo
+					.mutate<MoveAccountToClientResponse, MoveAccountToClientVariables>({
+						mutation: MOVE_ACCOUNT_TO_CLIENT,
+						variables: { accountId: this.accountId, clientId },
+						fetchPolicy: 'network-only',
+						refetchQueries,
+						awaitRefetchQueries: true,
+					})
+					.toPromise();
+				moved = !!result?.data?.moveAccountToClient;
+			} else if (entityType === 'address' && this.addressId != null) {
+				const result = await this.apollo
+					.mutate<MoveAddressToClientResponse, MoveAddressToClientVariables>({
+						mutation: MOVE_ADDRESS_TO_CLIENT,
+						variables: { addressId: this.addressId, clientId },
+						fetchPolicy: 'network-only',
+						refetchQueries,
+						awaitRefetchQueries: true,
+					})
+					.toPromise();
+				moved = !!result?.data?.moveAddressToClient;
+			} else if (entityType === 'contact' && this.contactId != null) {
+				const result = await this.apollo
+					.mutate<MoveContactToClientResponse, MoveContactToClientVariables>({
+						mutation: MOVE_CONTACT_TO_CLIENT,
+						variables: { contactId: this.contactId, clientId },
+						fetchPolicy: 'network-only',
+						refetchQueries,
+						awaitRefetchQueries: true,
+					})
+					.toPromise();
+				moved = !!result?.data?.moveContactToClient;
+			}
+
+			if (moved) {
+				this.logger.info('[MoveContractorForm] Entity moved successfully');
 				this.moveContractorLink = '';
 				this.selectedTargetCompany.set(null);
 				this.selectedTargetDepartment.set(null);
@@ -374,7 +423,7 @@ export class MoveContractorFormComponent {
 				this.closed.emit();
 			}
 		} catch (error) {
-			this.logger.error('[MoveContractorForm] Error moving contractor:', error);
+			this.logger.error('[MoveContractorForm] Error moving entity:', error);
 		} finally {
 			this.isSavingMove.set(false);
 		}

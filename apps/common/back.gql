@@ -1054,6 +1054,9 @@ type ContactPhoneOutput {
 input ContractorCreateInput {
   """Адрес (передаётся в 1С при создании через SOAP)"""
   address: String
+
+  """ID клиента для первичной привязки контрагента"""
+  clientId: Int
   firstName: String
   fullName: String
   inn: String
@@ -1710,6 +1713,24 @@ input MeetingUpdateInput {
   wirksam: Int
 }
 
+type MoveAccountToClientOutput {
+  accountId: Int!
+  clientId: Int!
+  id: Int!
+}
+
+type MoveAddressToClientOutput {
+  addressId: Int!
+  clientId: Int!
+  id: Int!
+}
+
+type MoveContactToClientOutput {
+  clientId: Int!
+  contactId: Int!
+  id: Int!
+}
+
 type MoveContractorToClientOutput {
   """ID клиента"""
   clientId: Int!
@@ -1796,6 +1817,9 @@ type Mutation {
   generateRefundDocumentsByRequestId(refundRequestId: RefundRequestId!): RefundRequestGenerateDocumentOutput!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
   markRefundRequestChatAsRead(input: RefundRequestChatReadInput!): Boolean!
+  moveAccountToClient(accountId: Int!, clientId: Int!): MoveAccountToClientOutput!
+  moveAddressToClient(addressId: Int!, clientId: Int!): MoveAddressToClientOutput!
+  moveContactToClient(clientId: Int!, contactId: Int!): MoveContactToClientOutput!
   moveContractorToClient(clientId: Int!, contractorId: Int!): MoveContractorToClientOutput!
   orderCreate(basketId: Float!, comment: String): Order!
   patchAccount(input: AccountPatchInput!): AccountOutput!

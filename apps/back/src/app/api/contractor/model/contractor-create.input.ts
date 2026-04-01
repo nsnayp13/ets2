@@ -11,6 +11,11 @@ import { IsString, IsInt, IsOptional, Length } from 'class-validator';
  */
 @InputType()
 export class ContractorCreateInput implements ContractorCreateType {
+	@Field(() => Int, { nullable: true, description: 'ID клиента для первичной привязки контрагента' })
+	@IsOptional()
+	@IsInt()
+	clientId?: number;
+
 	@Field({ nullable: true })
 	@IsOptional()
 	@IsString()

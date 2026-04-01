@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { EntityManager, raw } from '@mikro-orm/postgresql';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { EntityManager, UniqueConstraintViolationException, raw } from '@mikro-orm/postgresql';
 import { ClientEntity } from '../entity/client.entity';
 import { ClientRepository } from './client.repository';
 import { AddressRepository } from '../entity/address.repository';
@@ -27,6 +27,11 @@ import { TypeServiceEntity } from './type-service.entity';
 import { CompanyStatusEntity } from '../company/company-status.entity';
 import { ClientContractorEntity } from '../entity/client-contractor.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
+import { ClientAccountEntity } from '../entity/client-account.entity';
+import { ClientAddressEntity } from '../entity/client-address.entity';
+import { ClientContactEntity } from '../entity/client-contact.entity';
+import { AddressEntity } from '../entity/address.entity';
+import { ContactEntity } from '../entity/contact.entity';
 
 @Injectable()
 export class ClientService {
@@ -41,6 +46,20 @@ export class ClientService {
 
 	getRepo(): ClientRepository {
 		return this.clientRepo;
+	}
+
+	/** persist + flush для переносов; UniqueConstraintViolation → ConflictException для API */
+	private async persistMoveLink(entity: object, subject: string): Promise<void> {
+		try {
+			await this.em.persistAndFlush(entity);
+		} catch (e) {
+			if (e instanceof UniqueConstraintViolationException) {
+				throw new ConflictException(
+					`Перенос невозможен: конфликт данных (${subject}). Проверьте целевого клиента и отсутствие дублирующей связи.`,
+				);
+			}
+			throw e;
+		}
 	}
 
 	async findOne(id: number): Promise<ClientEntity> {
@@ -495,7 +514,7 @@ export class ClientService {
 		if (existingLink) {
 			// Обновляем существующую связь на нового клиента
 			existingLink.client = client;
-			await this.em.persistAndFlush(existingLink);
+			await this.persistMoveLink(existingLink, 'контрагент');
 
 			// Проверяем, что связь обновилась
 			await this.em.refresh(existingLink);
@@ -512,7 +531,7 @@ export class ClientService {
 				client,
 			});
 
-			await this.em.persistAndFlush(newLink);
+			await this.persistMoveLink(newLink, 'контрагент');
 
 			// Проверяем, что связь создалась
 			await this.em.refresh(newLink, { populate: ['contractor', 'client'] });
@@ -523,5 +542,117 @@ export class ClientService {
 				clientId: clientId,
 			};
 		}
+	}
+
+	async moveAccountToClient(
+		accountId: number,
+		clientId: number,
+	): Promise<{ id: number; accountId: number; clientId: number }> {
+		const account = await this.em.findOne(AccountEntity, { id: accountId });
+		if (!account) {
+			throw new NotFoundException(`Account with ID ${accountId} not found`);
+		}
+
+		const client = await this.findOne(clientId);
+		const existingLink = await this.em.findOne(
+			ClientAccountEntity,
+			{ account: { id: accountId } },
+			{ populate: ['client', 'account'] },
+		);
+
+		if (existingLink) {
+			existingLink.client = client;
+			await this.persistMoveLink(existingLink, 'регистрация (аккаунт)');
+			await this.em.refresh(existingLink);
+			return {
+				id: existingLink.id,
+				accountId,
+				clientId,
+			};
+		}
+
+		const newLink = this.em.create(ClientAccountEntity, { account, client });
+		await this.persistMoveLink(newLink, 'регистрация (аккаунт)');
+		await this.em.refresh(newLink, { populate: ['account', 'client'] });
+		return {
+			id: newLink.id,
+			accountId,
+			clientId,
+		};
+	}
+
+	async moveAddressToClient(
+		addressId: number,
+		clientId: number,
+	): Promise<{ id: number; addressId: number; clientId: number }> {
+		const addressPk = String(addressId);
+		const address = await this.em.findOne(AddressEntity, { id: addressPk });
+		if (!address) {
+			throw new NotFoundException(`Address with ID ${addressId} not found`);
+		}
+
+		const client = await this.findOne(clientId);
+		const existingLink = await this.em.findOne(
+			ClientAddressEntity,
+			{ address: { id: addressPk } },
+			{ populate: ['client', 'address'] },
+		);
+
+		if (existingLink) {
+			existingLink.client = client;
+			await this.persistMoveLink(existingLink, 'адрес');
+			await this.em.refresh(existingLink);
+			return {
+				id: Number(existingLink.id),
+				addressId,
+				clientId,
+			};
+		}
+
+		const newLink = this.em.create(ClientAddressEntity, { address, client });
+		await this.persistMoveLink(newLink, 'адрес');
+		await this.em.refresh(newLink, { populate: ['address', 'client'] });
+		return {
+			id: Number(newLink.id),
+			addressId,
+			clientId,
+		};
+	}
+
+	async moveContactToClient(
+		contactId: number,
+		clientId: number,
+	): Promise<{ id: number; contactId: number; clientId: number }> {
+		const contact = await this.em.findOne(ContactEntity, { id: contactId });
+		if (!contact) {
+			throw new NotFoundException(`Contact with ID ${contactId} not found`);
+		}
+
+		const client = await this.findOne(clientId);
+		const existingLink = await this.em.findOne(
+			ClientContactEntity,
+			{ contact: { id: contactId } },
+			{ populate: ['client', 'contact'] },
+		);
+
+		if (existingLink) {
+			existingLink.client = client;
+			await this.persistMoveLink(existingLink, 'контакт');
+			await this.em.refresh(existingLink);
+			return {
+				id: Number(existingLink.id),
+				contactId,
+				clientId,
+			};
+		}
+
+		const newLink = this.em.create(ClientContactEntity, { contact, client });
+		await this.persistMoveLink(newLink, 'контакт');
+		await this.em.refresh(newLink, { populate: ['contact', 'client'] });
+		return {
+			id: Number(newLink.id),
+			contactId,
+			clientId,
+		};
 	}
 }

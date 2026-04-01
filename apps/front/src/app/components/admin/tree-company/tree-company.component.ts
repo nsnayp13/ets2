@@ -282,19 +282,13 @@ export class TreeAdminComponent {
 		// Эмитим событие с данными узла только если это новый узел
 		const nodeData = node.data as TreeNodeData;
 		if (nodeData && nodeData.id != null && nodeData.levelType) {
-			// Проверяем, не эмитили ли мы уже событие для этого узла
-			if (
-				this._lastEmittedId !== nodeData.id ||
-				this._lastEmittedLevelType !== nodeData.levelType
-			) {
-				this._lastEmittedId = nodeData.id;
-				this._lastEmittedLevelType = nodeData.levelType;
-				this.nodeClick.emit({
-					nodeId: nodeData.id,
-					levelType: nodeData.levelType,
-					action: 'click',
-				});
-			}
+			this._lastEmittedId = nodeData.id;
+			this._lastEmittedLevelType = nodeData.levelType;
+			this.nodeClick.emit({
+				nodeId: nodeData.id,
+				levelType: nodeData.levelType,
+				action: 'click',
+			});
 		}
 	}
 
@@ -518,20 +512,13 @@ export class TreeAdminComponent {
 
 		const nodeData = event.node.data as TreeNodeData;
 		if (nodeData && typeof nodeData.id === 'number' && nodeData.levelType) {
-			// Проверяем, не эмитили ли мы уже событие для этого узла
-			// (handleClick мог уже эмитить событие)
-			if (
-				this._lastEmittedId !== nodeData.id ||
-				this._lastEmittedLevelType !== nodeData.levelType
-			) {
-				this._lastEmittedId = nodeData.id;
-				this._lastEmittedLevelType = nodeData.levelType;
-				this.nodeClick.emit({
-					nodeId: nodeData.id,
-					levelType: nodeData.levelType,
-					action: 'click',
-				});
-			}
+			this._lastEmittedId = nodeData.id;
+			this._lastEmittedLevelType = nodeData.levelType;
+			this.nodeClick.emit({
+				nodeId: nodeData.id,
+				levelType: nodeData.levelType,
+				action: 'click',
+			});
 		}
 	}
 

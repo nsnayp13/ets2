@@ -1,6 +1,6 @@
 import { Query, Resolver, Args, Mutation, Int, ResolveField, Parent } from '@nestjs/graphql';
 import { Logger, BadRequestException, NotFoundException } from '@nestjs/common';
-import { ContractorService, StatusDebtEntity } from '@ets/service';
+import { ContractorService, StatusDebtEntity, ClientService } from '@ets/service';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { ContractorOutput } from './model/contractor.output';
 import { ContractorSearchFilterInput } from './model/contractor-search-filter.input';
@@ -26,6 +26,7 @@ export class ContractorResolver {
 
 	constructor(
 		private readonly contractorService: ContractorService,
+		private readonly clientService: ClientService,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
@@ -176,7 +177,11 @@ export class ContractorResolver {
 	@Mutation(() => ContractorOutput)
 	async createContractor(@Args('input') input: ContractorCreateInput): Promise<ContractorOutput> {
 		try {
-			const entity = await this.contractorService.createWith1c(input);
+			const { clientId, ...createInput } = input;
+			const entity = await this.contractorService.createWith1c(createInput);
+			if (clientId != null) {
+				await this.clientService.moveContractorToClient(entity.id, clientId);
+			}
 			return this.contractorOutputMapper.entityToOutput(entity);
 		} catch (error) {
 			// Ошибки уже обработаны на уровнях Service и 1C Service с указанием этапа

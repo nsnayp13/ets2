@@ -29,6 +29,7 @@ import { GqlFormConfig } from '../../../../../shared/components/base-gql-form/ba
 import { ContractorCreateInput, ContractorOutput } from '@common/back-gql/graphql';
 import { BaseGqlFormSignalsComponent } from '../../../../../shared/components/base-gql-form/base-gql-form-signals.component';
 import { FormBaseComponent } from '../../../../../shared/components/form-base/form-base.component';
+import { CompanyService } from '../../services/company.service';
 
 // Конфигурация полей формы для юридического лица (только для создания)
 const LegalEntityFormFieldsConfig: TypedFormConfig<ContractorFormData> = createFormConfig({
@@ -46,6 +47,21 @@ const LegalEntityFormFieldsConfig: TypedFormConfig<ContractorFormData> = createF
 const IndividualFormFieldsConfig: TypedFormConfig<ContractorFormData> = createFormConfig({
 	id: createNumberField('ID', {
 		hidden: true,
+	}),
+	title: createStringField('Название', {
+		placeholder: 'Введите название',
+		required: true,
+		maxLength: 255,
+	}),
+	inn: createStringField('ИНН', {
+		placeholder: 'Введите ИНН',
+		required: false,
+		maxLength: 20,
+	}),
+	kpp: createStringField('КПП', {
+		placeholder: 'Введите КПП',
+		required: false,
+		maxLength: 30,
 	}),
 	code1c: createStringField('Код контрагента в 1C ЦБ', {
 		placeholder: 'Введите код для поиска',
@@ -146,6 +162,9 @@ const IndividualFormFullConfig: GqlFormConfig<
 	mapper: {
 		backendToForm: (backend: ContractorOutput): ContractorFormData => ({
 			id: backend.id ?? null,
+			title: backend.title ?? null,
+			inn: backend.inn ?? null,
+			kpp: backend.kpp ?? null,
 			code1c: backend.code1c ?? null,
 			firstName: backend.firstName ?? null,
 			secondName: backend.secondName ?? null,
@@ -153,6 +172,10 @@ const IndividualFormFullConfig: GqlFormConfig<
 		}),
 
 		formToCreateInput: (form: ContractorFormData): ContractorCreateInput => ({
+			typeId: 3,
+			title: form.title ?? undefined,
+			inn: form.inn ?? undefined,
+			kpp: form.kpp ?? undefined,
 			firstName: form.firstName ?? undefined,
 			secondName: form.secondName ?? undefined,
 			lastName: form.lastName ?? undefined,
@@ -210,6 +233,7 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 > {
 	// Сервисы
 	private readonly logger = inject(LoggerService);
+	private readonly companyService = inject(CompanyService);
 
 	// Сигналы для управления состоянием
 	protected readonly contractorType = signal<ContractorType>(null);
@@ -231,14 +255,48 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 	protected override getConfig() {
 		const type = this.contractorType();
 		const baseConfig = type === 'legal' ? LegalEntityFormFullConfig : IndividualFormFullConfig;
+		const baseFormToCreateInput = baseConfig.mapper.formToCreateInput;
 
 		// Возвращаем конфигурацию с обёрткой для логирования
 		return {
 			...baseConfig,
 			mapper: {
 				...baseConfig.mapper,
+				formToCreateInput: (form: ContractorFormData): ContractorCreateInput => {
+					const baseInput = baseFormToCreateInput
+						? baseFormToCreateInput(form)
+						: ({} as ContractorCreateInput);
+					return {
+						...baseInput,
+						clientId: this.getCurrentClientId() ?? undefined,
+					};
+				},
 				extractGetResponse: (response: GetContractorResponse) =>
 					this.extractGetResponseWithLogging(response),
+			},
+			hooks: {
+				...baseConfig.hooks,
+				onAfterCreate: async (created: ContractorFormData) => {
+					if (created.id != null) {
+						const clientId = this.getCurrentClientId();
+						if (clientId != null) {
+							this.companyService.addContractorToClient(clientId, {
+								id: created.id,
+								title: created.title ?? undefined,
+								inn: created.inn ?? undefined,
+								kpp: created.kpp ?? undefined,
+								firstName: created.firstName ?? undefined,
+								secondName: created.secondName ?? undefined,
+								lastName: created.lastName ?? undefined,
+								fullName: created.fullName ?? undefined,
+								address: created.address ?? undefined,
+								typeId: created.typeId ?? undefined,
+								type: created.typeId ? ({ id: created.typeId } as never) : undefined,
+							} as ContractorOutput);
+						}
+						this.callback?.();
+					}
+				},
 			},
 		};
 	}
@@ -284,14 +342,43 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 		this.searchInn.set('');
 	}
 
-	// Создание и связывание контрагента
+	// Создание контрагента из результата поиска (без автопереноса)
 	async createAndLinkContractor(contractor?: ContractorOutput): Promise<void> {
 		const targetContractor = contractor || this.selectedContractor();
-		if (!targetContractor) {
-			return;
+		if (!targetContractor) return;
+		try {
+			const result = await this.apollo
+				.mutate<CreateContractorResponse, { input: ContractorCreateInput }>({
+					mutation: CREATE_CONTRACTOR,
+					variables: {
+						input: {
+							clientId: this.getCurrentClientId() ?? undefined,
+							inn: targetContractor.inn ?? undefined,
+							title: targetContractor.title ?? undefined,
+							kpp: targetContractor.kpp ?? undefined,
+							fullName: targetContractor.fullName ?? undefined,
+							address: targetContractor.address ?? undefined,
+							typeId: targetContractor.typeId ?? targetContractor.type?.id ?? undefined,
+						},
+					},
+					fetchPolicy: 'network-only',
+				})
+				.toPromise();
+			if (result?.data?.createContractor?.id != null) {
+				const clientId = this.getCurrentClientId();
+				if (clientId != null) {
+					this.companyService.addContractorToClient(clientId, result.data.createContractor);
+				}
+				this.callback?.();
+			}
+		} catch (error) {
+			this.logger.error('[ContractorCreateForm] create from search failed', error);
 		}
+	}
 
-		// TODO: Реализовать логику создания и связывания контрагента
+	private getCurrentClientId(): number | null {
+		const props = this.componentProps as { clientId?: number; id?: number };
+		return props?.clientId ?? null;
 	}
 
 	// Реакция на изменение ИИН для автоматического поиска и синхронизации с формой

@@ -4,6 +4,7 @@
 		*ngIf="isCreateMode()"
 		[componentProps]="componentProps()"
 		[isEditMode]="isEditMode()"
+		[callback]="callback()"
 		class="wh-full"
 	></ets-contractor-create-form>
 
@@ -12,6 +13,7 @@
 		*ngIf="!isCreateMode()"
 		[componentProps]="componentProps()"
 		[isEditMode]="isEditMode()"
+		[callback]="callback()"
 		class="wh-full"
 	></ets-contractor-view-form>
 </div>

@@ -8,6 +8,8 @@ import {
 	ClientService,
 	TypeServiceEntity,
 	ClientContractorEntity,
+	ClientAddressEntity,
+	ClientContactEntity,
 	RealizationService,
 } from '@ets/service';
 import { GroupBy } from '@ets/types/ts';
@@ -83,6 +85,9 @@ import { ClientResponsibleAssignedDateDataLoader } from './loaders/client-respon
 import { ClientPurchaseFrequencyDataLoader } from './loaders/client-purchase-frequency.loader';
 import { ClientHitManagerPercentDataLoader } from './loaders/client-hit-manager-percent.loader';
 import { MoveContractorToClientOutput } from './model/move-contractor.output';
+import { MoveAccountToClientOutput } from './model/move-account.output';
+import { MoveAddressToClientOutput } from './model/move-address.output';
+import { MoveContactToClientOutput } from './model/move-contact.output';
 
 /**
  * Client Resolver - Резолвер для работы с клиентами
@@ -1444,10 +1449,72 @@ export class ClientResolver {
 			this.contractorDataLoader.contractorsByClient().clear(oldClientId);
 		}
 		this.contractorDataLoader.contractorsByClient().clear(clientId);
+		this.contractorDataLoader.contractor().clear(contractorId);
 
 		return {
 			id: result.id,
 			contractorId: result.contractorId,
+			clientId: result.clientId,
+		};
+	}
+
+	@Mutation(() => MoveAccountToClientOutput)
+	async moveAccountToClient(
+		@Args('accountId', { type: () => Int }) accountId: number,
+		@Args('clientId', { type: () => Int }) clientId: number,
+	): Promise<MoveAccountToClientOutput> {
+		const result = await this.clientService.moveAccountToClient(accountId, clientId);
+		this.accountDataLoader.invalidateAfterAccountMove(accountId);
+		return {
+			id: result.id,
+			accountId: result.accountId,
+			clientId: result.clientId,
+		};
+	}
+
+	@Mutation(() => MoveAddressToClientOutput)
+	async moveAddressToClient(
+		@Args('addressId', { type: () => Int }) addressId: number,
+		@Args('clientId', { type: () => Int }) clientId: number,
+	): Promise<MoveAddressToClientOutput> {
+		const addressPk = String(addressId);
+		const existingLink = await this.em.findOne(
+			ClientAddressEntity,
+			{ address: { id: addressPk } },
+			{ populate: ['client'] },
+		);
+		const oldClientId = existingLink?.client?.id;
+		const result = await this.clientService.moveAddressToClient(addressId, clientId);
+		if (oldClientId && oldClientId !== clientId) {
+			this.addressDataLoader.addressesByClient().clear(oldClientId);
+		}
+		this.addressDataLoader.addressesByClient().clear(clientId);
+		return {
+			id: result.id,
+			addressId: result.addressId,
+			clientId: result.clientId,
+		};
+	}
+
+	@Mutation(() => MoveContactToClientOutput)
+	async moveContactToClient(
+		@Args('contactId', { type: () => Int }) contactId: number,
+		@Args('clientId', { type: () => Int }) clientId: number,
+	): Promise<MoveContactToClientOutput> {
+		const existingLink = await this.em.findOne(
+			ClientContactEntity,
+			{ contact: { id: contactId } },
+			{ populate: ['client'] },
+		);
+		const oldClientId = existingLink?.client?.id;
+		const result = await this.clientService.moveContactToClient(contactId, clientId);
+		if (oldClientId && oldClientId !== clientId) {
+			this.contactDataLoader.contactsByClient().clear(oldClientId);
+		}
+		this.contactDataLoader.contactsByClient().clear(clientId);
+		return {
+			id: result.id,
+			contactId: result.contactId,
 			clientId: result.clientId,
 		};
 	}

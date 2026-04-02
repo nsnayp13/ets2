@@ -1,5 +1,5 @@
 import { computed } from '@angular/core';
-import { AddressOutput, ClientOutput, CompanyOutput } from '@common/back-gql/graphql';
+import { AddressOutput, ClientOutput, CompanyOutput, ContractorOutput } from '@common/back-gql/graphql';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 
 interface CompanyState {
@@ -101,6 +101,46 @@ export const CompanyStore = signalStore(
 				patchState(store, {
 					items: updated,
 				});
+			}
+		},
+
+		/**
+		 * Локально добавляет нового контрагента к клиенту, чтобы он появился в дереве сразу.
+		 */
+		addContractorToClient(clientId: number, contractor: ContractorOutput) {
+			const current = store.items();
+			let hasChanges = false;
+			const updated = current.map(company => {
+				if (!company.clients) return company;
+
+				let companyHasChanges = false;
+				const updatedClients = company.clients.map((client: ClientOutput) => {
+					const numericClientId =
+						typeof client.id === 'string' ? parseInt(client.id, 10) : client.id;
+					if (numericClientId !== clientId) return client;
+
+					const existingContractors = client.contractors ?? [];
+					const contractorId = contractor.id;
+					const exists = existingContractors.some(c => c.id === contractorId);
+					if (exists) return client;
+
+					hasChanges = true;
+					companyHasChanges = true;
+					return {
+						...client,
+						contractors: [...existingContractors, contractor],
+					};
+				});
+
+				if (!companyHasChanges) return company;
+				return {
+					...company,
+					clients: updatedClients,
+				};
+			});
+
+			if (hasChanges) {
+				patchState(store, { items: updated });
 			}
 		},
 

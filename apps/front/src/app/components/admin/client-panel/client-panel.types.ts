@@ -27,6 +27,8 @@ export enum PANEL_COMPONENT_NAME {
 	TAB_CLIENT_RATING = 'tabClientRating',
 	/** Создание контакта для выбранного клиента (clientId в props, id нет) */
 	CONTACT_CREATE = 'contactCreate',
+	/** Создание контрагента для выбранного клиента (clientId в props, id нет) */
+	CONTRACTOR_CREATE = 'contractorCreate',
 	CONTACT_FORM = 'contactForm',
 	CONTRACTOR_FORM = 'contractorForm',
 	ADDRESS_FORM = 'addressForm',

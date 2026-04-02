@@ -94,4 +94,21 @@ export class AccountDataLoader {
 	accountsByClient() {
 		return this.accountsByClientLoader;
 	}
+
+	/**
+	 * Вызывать из мутации переноса аккаунта (регистрации) к другому клиенту.
+	 *
+	 * Зачем: DataLoader кэширует ответы в рамках одного HTTP/GraphQL-запроса. После смены `client`
+	 * у аккаунта списки `accounts` у старого и нового клиента и сам объект аккаунта должны
+	 * перечитаться из БД, а не отдаться из устаревшего кэша.
+	 *
+	 * `accountsByClient`: ключ составной (`clientId` + опциональный `filter`), поэтому точечный
+	 * `clear({ clientId })` не снимает все варианты кэша — используем `clearAll()` по этому лоадеру.
+	 *
+	 * `account`: сбрасываем кэш загрузки одного аккаунта по `accountId`, если он уже запрашивался.
+	 */
+	invalidateAfterAccountMove(accountId: number): void {
+		this.accountsByClientLoader.clearAll();
+		this.accountLoader.clear(accountId);
+	}
 }

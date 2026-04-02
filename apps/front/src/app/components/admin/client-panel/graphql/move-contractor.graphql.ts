@@ -49,6 +49,36 @@ export const MOVE_CONTRACTOR_TO_CLIENT = gql`
 	}
 `;
 
+export const MOVE_ACCOUNT_TO_CLIENT = gql`
+	mutation MoveAccountToClient($accountId: Int!, $clientId: Int!) {
+		moveAccountToClient(accountId: $accountId, clientId: $clientId) {
+			id
+			accountId
+			clientId
+		}
+	}
+`;
+
+export const MOVE_ADDRESS_TO_CLIENT = gql`
+	mutation MoveAddressToClient($addressId: Int!, $clientId: Int!) {
+		moveAddressToClient(addressId: $addressId, clientId: $clientId) {
+			id
+			addressId
+			clientId
+		}
+	}
+`;
+
+export const MOVE_CONTACT_TO_CLIENT = gql`
+	mutation MoveContactToClient($contactId: Int!, $clientId: Int!) {
+		moveContactToClient(contactId: $contactId, clientId: $clientId) {
+			id
+			contactId
+			clientId
+		}
+	}
+`;
+
 export interface GetClientWithCompanyResponse {
 	client: ClientOutput | null;
 }
@@ -67,5 +97,44 @@ export interface MoveContractorToClientResponse {
 
 export interface MoveContractorToClientVariables {
 	contractorId: number;
+	clientId: number;
+}
+
+export interface MoveAccountToClientResponse {
+	moveAccountToClient: {
+		id: number;
+		accountId: number;
+		clientId: number;
+	};
+}
+
+export interface MoveAccountToClientVariables {
+	accountId: number;
+	clientId: number;
+}
+
+export interface MoveAddressToClientResponse {
+	moveAddressToClient: {
+		id: number;
+		addressId: number;
+		clientId: number;
+	};
+}
+
+export interface MoveAddressToClientVariables {
+	addressId: number;
+	clientId: number;
+}
+
+export interface MoveContactToClientResponse {
+	moveContactToClient: {
+		id: number;
+		contactId: number;
+		clientId: number;
+	};
+}
+
+export interface MoveContactToClientVariables {
+	contactId: number;
 	clientId: number;
 }

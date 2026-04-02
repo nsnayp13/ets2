@@ -138,46 +138,52 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 
 	ngOnInit(): void {
 		this.initForm();
+		this.applyComponentProps();
 	}
 
 	ngOnChanges(changes: SimpleChanges): void {
 		if (changes['componentProps']) {
-			const id = this.componentProps?.id;
-			const clientId = this.componentProps?.clientId;
-			if (id != null) {
-				this.loadAccount(id);
-			} else if (clientId != null) {
-				// Режим создания: подставляем clientId, сбрасываем форму к пустой
-				this.originalPhone = null;
-				this.accountForm?.patchValue({
-					id: null,
-					clientId,
-					email: null,
-					phone: null,
-					name: null,
-					secondName: null,
-					lastName: null,
-					active: true,
-					apiEnabled: false,
-					complexEnabled: false,
-					hideCheap: false,
-					hideCheapValue: null,
-					maxHitCount: null,
-					minOrderSum: null,
-					branchId: null,
-					contractorDefaultId: null,
-				});
-				this.contractorOptions = [];
-				this.fieldEditModes = {};
-				this.originalValues = {};
-				this.cdr.markForCheck();
-			} else {
-				this.accountForm?.reset();
-				this.contractorOptions = [];
-				this.fieldEditModes = {};
-				this.originalValues = {};
-				this.cdr.markForCheck();
-			}
+			this.applyComponentProps();
+		}
+	}
+
+	private applyComponentProps(): void {
+		if (!this.accountForm) return;
+		const id = this.componentProps?.id;
+		const clientId = this.componentProps?.clientId;
+		if (id != null) {
+			this.loadAccount(id);
+		} else if (clientId != null) {
+			// Режим создания: подставляем clientId, сбрасываем форму к пустой
+			this.originalPhone = null;
+			this.accountForm.patchValue({
+				id: null,
+				clientId,
+				email: null,
+				phone: null,
+				name: null,
+				secondName: null,
+				lastName: null,
+				active: true,
+				apiEnabled: false,
+				complexEnabled: false,
+				hideCheap: false,
+				hideCheapValue: null,
+				maxHitCount: null,
+				minOrderSum: null,
+				branchId: null,
+				contractorDefaultId: null,
+			});
+			this.contractorOptions = [];
+			this.fieldEditModes = {};
+			this.originalValues = {};
+			this.cdr.markForCheck();
+		} else {
+			this.accountForm.reset();
+			this.contractorOptions = [];
+			this.fieldEditModes = {};
+			this.originalValues = {};
+			this.cdr.markForCheck();
 		}
 	}
 

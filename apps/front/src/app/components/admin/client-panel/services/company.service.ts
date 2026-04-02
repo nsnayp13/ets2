@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Apollo, QueryRef } from 'apollo-angular';
 import { distinctUntilChanged } from 'rxjs';
 import { CompanyStore } from './company.signal-store';
-import { AddressOutput, CompanyOutput } from '@common/back-gql/graphql';
+import { AddressOutput, CompanyOutput, ContractorOutput } from '@common/back-gql/graphql';
 import { GET_COMPANY_BY_ID } from '../graphql/company.graphql';
 import { logger } from 'nx/src/utils/logger';
 
@@ -93,6 +93,14 @@ export class CompanyService {
 	 */
 	addAddressToClient(clientId: number, address: AddressOutput) {
 		this.store.addAddressToClient(clientId, address);
+	}
+
+	/**
+	 * Локально добавляем созданного контрагента к клиенту в сторе,
+	 * чтобы он сразу появился в дереве.
+	 */
+	addContractorToClient(clientId: number, contractor: ContractorOutput) {
+		this.store.addContractorToClient(clientId, contractor);
 	}
 
 	/**

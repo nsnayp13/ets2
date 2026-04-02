@@ -417,6 +417,10 @@ import { Fancybox } from '@fancyapps/ui';
 							<p class="text-red-600 py-4">{{ catalogError() }}</p>
 						} @else {
 							<ets-catalog-tree
+								styleClass=""
+								treeStyleClass=""
+								catalogProductsStyleClass=""
+								panZoomStyleClass=""
 								[panelSizes]="[20, 25, 55]"
 								[catalogLevels]="catalogLevels()"
 								[products]="catalogProductsList()"
@@ -708,3 +712,4 @@ export class OfferPageComponent implements OnInit {
 		this.catalogMenuOpenId.set(this.catalogMenuOpenId() === num ? null : num);
 	}
 }
+

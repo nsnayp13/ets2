@@ -49,6 +49,10 @@ function normalizedActionType(value: unknown): string {
 /** Пропсы при открытии в popup: сервис передаёт один объект componentProps. */
 interface CatalogTreeComponentProps {
 	nodeClickCallback?: (nodeId: string | number | null) => void;
+	styleClass?: string;
+	treeStyleClass?: string;
+	catalogProductsStyleClass?: string;
+	panZoomStyleClass?: string;
 	[key: string]: unknown;
 }
 
@@ -72,6 +76,34 @@ interface CatalogTreeComponentProps {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CatalogTreeComponent {
+	/**
+	 * Задаёт фон, отступы, размеры и т.д. для всего блока каталога и внутренних панелей сплиттера.
+	 */
+	@Input() styleClass = '';
+
+	/**
+	 * Классы только для `lib-tree`. Если пусто — к дереву добавляется общий `styleClass`
+	 * Всегда дополняется `w-full p-0!`.
+	 */
+	@Input() treeStyleClass = '';
+
+	/** Классы для корня `ets-catalog-products` (список товаров). */
+	@Input() catalogProductsStyleClass = '';
+
+	/** Классы для frame `lib-pan-zoom` (зона схемы). */
+	@Input() panZoomStyleClass = '';
+
+	/** Итоговые классы для PrimeNG-tree внутри `lib-tree`. */
+	resolvedLibTreeStyleClass(): string {
+		const base = 'w-full p-0!';
+		const specific = this.treeStyleClass?.trim() ?? '';
+		if (specific) {
+			return `${specific} ${base}`;
+		}
+		const global = this.styleClass?.trim() ?? '';
+		return global ? `${global} ${base}` : base;
+	}
+
 	/** Опциональный callback при клике по узлу (для открытия в popup, когда (nodeClick) недоступен). */
 	@Input() nodeClickCallback?: (nodeId: string | number | null) => void;
 
@@ -80,6 +112,18 @@ export class CatalogTreeComponent {
 	@Input() set componentProps(v: CatalogTreeComponentProps | undefined) {
 		this.nodeClickCallbackFromProps =
 			typeof v?.nodeClickCallback === 'function' ? v.nodeClickCallback : undefined;
+		if (typeof v?.styleClass === 'string') {
+			this.styleClass = v.styleClass;
+		}
+		if (typeof v?.treeStyleClass === 'string') {
+			this.treeStyleClass = v.treeStyleClass;
+		}
+		if (typeof v?.catalogProductsStyleClass === 'string') {
+			this.catalogProductsStyleClass = v.catalogProductsStyleClass;
+		}
+		if (typeof v?.panZoomStyleClass === 'string') {
+			this.panZoomStyleClass = v.panZoomStyleClass;
+		}
 	}
 
 	@Output() nodeClick = new EventEmitter<string | number | null>();

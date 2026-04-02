@@ -1,6 +1,7 @@
 <div
   #frameElement
   class="pan-zoom-frame"
+  [ngClass]="styleClass() || null"
 >
     <div
       #panElement

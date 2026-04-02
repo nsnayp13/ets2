@@ -25,6 +25,8 @@ export class CatalogProductsComponent {
 	@Input() products: CatalogProductOutput[] = [];
 	@Input() activeId: number | null = null;
 	@Input() menuOpenId: number | null = null;
+	/** Дополнительные CSS-классы на корневом контейнере списка (как PrimeNG `styleClass`). */
+	@Input() styleClass = '';
 
 	@Output() activeToggle = new EventEmitter<number>();
 	@Output() menuToggle = new EventEmitter<number>();

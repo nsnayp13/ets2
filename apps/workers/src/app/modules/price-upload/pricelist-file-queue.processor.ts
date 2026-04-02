@@ -20,7 +20,18 @@ import {
 import { randomUUID } from 'crypto';
 import { NasFilePreviewService } from './nas-file-preview.service';
 
-@Processor(BULL_QUEUES.PRICELIST_UPLOADS)
+/**
+ * Долгая блокировка: парсинг xlsx/xls в @e965/xlsx синхронный и может занимать минуты на больших файлах,
+ * из‑за чего event loop не отдаёт управление и BullMQ не успевает продлить lock (дефолт ~30 с).
+ * Без увеличения lockDuration задачи на файлах от нескольких МБ стабильно уходят в stalled/повторы.
+ * Вызовы ChatGPT в цепочке — до 10 мин (см. chatgpt.service).
+ * Батчи в FileProcessingService дают await между чанками — lock продлевается. lockDuration — запас на один
+ * тяжёлый чанк + парсинг xlsx без yield (порядка ~350 строк/мин на вставке → 8000 строк < 30 мин).
+ */
+@Processor(BULL_QUEUES.PRICELIST_UPLOADS, {
+	lockDuration: 30 * 60 * 1000, // 30 мин
+	maxStalledCount: 5,
+})
 export class PricelistFileQueueProcessor extends WorkerHost {
 	private readonly logger = new Logger(PricelistFileQueueProcessor.name);
 

@@ -16,6 +16,9 @@ import { PriceUploadErrors, type ColumnDetectionMethod } from './price-upload-er
  */
 const MATCH_RATE_THRESHOLD = 0.5;
 
+/** Чтобы не держать гигантский JSON и один долгий INSERT; между батчами event loop отдаёт BullMQ продлить lock. */
+const PRICE_UPLOAD_INSERT_BATCH_SIZE = 8000;
+
 export interface FileProcessingResult {
 	success: boolean;
 	message: string;
@@ -140,10 +143,15 @@ export class FileProcessingService {
 				AND regexp_replace(upper(p.oem), '[^0-9A-ZА-ЯЁ]', '', 'g') = b.oem_code
 			WHERE p.id IS NOT NULL
 		`;
-		const result = (await this.em
-			.getConnection()
-			.execute(countSql, [JSON.stringify(mapped)])) as { cnt: number }[];
-		return result[0]?.cnt ?? 0;
+		let total = 0;
+		for (let offset = 0; offset < mapped.length; offset += PRICE_UPLOAD_INSERT_BATCH_SIZE) {
+			const chunk = mapped.slice(offset, offset + PRICE_UPLOAD_INSERT_BATCH_SIZE);
+			const result = (await this.em
+				.getConnection()
+				.execute(countSql, [JSON.stringify(chunk)])) as { cnt: number }[];
+			total += result[0]?.cnt ?? 0;
+		}
+		return total;
 	}
 
 	private calculatePercentDiff(previous: number, current: number): number {
@@ -1279,13 +1287,16 @@ export class FileProcessingService {
 
 		let matchedRows = 0;
 		if (toInsert.length > 0) {
-			const inserted = (await this.em
-				.getConnection()
-				.execute(insertSql, [JSON.stringify(toInsert)])) as Array<{
-				id: number;
-				price: number;
-			}>;
-			matchedRows = inserted.length;
+			for (let offset = 0; offset < toInsert.length; offset += PRICE_UPLOAD_INSERT_BATCH_SIZE) {
+				const chunk = toInsert.slice(offset, offset + PRICE_UPLOAD_INSERT_BATCH_SIZE);
+				const inserted = (await this.em
+					.getConnection()
+					.execute(insertSql, [JSON.stringify(chunk)])) as Array<{
+					id: number;
+					price: number;
+				}>;
+				matchedRows += inserted.length;
+			}
 		}
 
 		await this.em.nativeUpdate(

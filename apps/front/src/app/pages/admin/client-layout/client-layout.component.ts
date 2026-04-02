@@ -303,6 +303,10 @@ export class ClientLayoutComponent implements OnInit {
 				panelSizes: [20, 20, 60],
 				imageSrc: null,
 				analogue: false,
+				styleClass: '',
+				treeStyleClass: '',
+				catalogProductsStyleClass: '',
+				panZoomStyleClass: '',
 				activeId: this.activeCardId(),
 				menuOpenId: this.menuOpenForId(),
 				stateOptions: [],
@@ -1224,3 +1228,4 @@ export class ClientLayoutComponent implements OnInit {
 		}, 0);
 	}
 }
+

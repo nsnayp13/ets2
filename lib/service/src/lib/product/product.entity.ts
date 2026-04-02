@@ -95,7 +95,7 @@ export class ProductEntity {
 	@Property({ columnType: 'numeric', nullable: true })
 	weight?: string;
 
-	@Property({ columnType: 'jsonb', nullable: true })
+	@Property({ columnType: 'jsonb', nullable: true, persist: false })
 	dimensions?: ProductDimensions | null;
 	//
 	// @Index({name: 'product_idx'})

@@ -1,3 +1,4 @@
+import { NgClass } from '@angular/common';
 import {
 	AfterViewInit,
 	ChangeDetectionStrategy,
@@ -34,7 +35,7 @@ import {
 
 @Component({
 	selector: 'lib-pan-zoom',
-	imports: [],
+	imports: [NgClass],
 	templateUrl: './pan-zoom.component.html',
 	styleUrl: './pan-zoom.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +77,8 @@ export class PanZoomComponent
 	readonly noDragFromElementClass = input<string | undefined>();
 	readonly acceleratePan = input(true);
 	readonly dynamicContentDimensions = input(false);
+	/** Дополнительные CSS-классы на корневом frame (фон, размеры и т.д.). */
+	readonly styleClass = input<string>('');
 	readonly model = model<PanZoomModel>(undefined!); // this is used for incremental changes to the pan/zoom view during each animation frame.  Setting it will update the pan/zoom coordinates on the next call to updateDOM().  Not used during mouse drag.
 
 	private base: PanZoomModel = { zoomLevel: 0, pan: { x: 0, y: 0 } };

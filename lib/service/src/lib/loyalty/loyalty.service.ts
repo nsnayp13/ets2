@@ -464,37 +464,43 @@ export class LoyaltyService {
 			]),
 		);
 
-		return products.map(i => ({
-			name: i.name,
-			description: i.description,
-			basketProgramMinSum: i.basketProgramMinSum,
-			images:
+		return products.map(i => {
+			const imagesFromFiles =
 				i.fileIds && i.fileIds.length > 0
 					? i.fileIds
 							.map(fileId => filePathById.get(fileId))
 							.filter((path): path is string => Boolean(path))
 							.map(path => ({ path }))
-					: i.images.map(im => ({ path: im.path })),
-			loyaltyProductParams: i.loyaltyProductParams.map(lp => {
-				let srok = 0;
+					: [];
 
-				if (lp.product.loyaltyOffers.length === 1) {
-					if (lp.product.loyaltyOffers[0].department.id !== department.id) {
-						srok = srokFromMoscow as number;
+			const legacyImages = i.images.map(im => ({ path: im.path }));
+
+			return {
+				name: i.name,
+				description: i.description,
+				basketProgramMinSum: i.basketProgramMinSum,
+				images: legacyImages.length > 0 ? legacyImages : imagesFromFiles,
+				loyaltyProductParams: i.loyaltyProductParams.map(lp => {
+					let srok = 0;
+
+					if (lp.product.loyaltyOffers.length === 1) {
+						if (lp.product.loyaltyOffers[0].department.id !== department.id) {
+							srok = srokFromMoscow as number;
+						}
 					}
-				}
 
-				return {
-					srok: srok,
-					id: lp.id,
-					paramValue: lp.paramValue,
-					product: {
-						oem: lp.product.oem,
-						code: lp.product.brand.code,
-					},
-				};
-			}),
-		}));
+					return {
+						srok: srok,
+						id: lp.id,
+						paramValue: lp.paramValue,
+						product: {
+							oem: lp.product.oem,
+							code: lp.product.brand.code,
+						},
+					};
+				}),
+			};
+		});
 	}
 
 	async create(dto: LoyaltyCreateType): Promise<LoyaltyEntity> {

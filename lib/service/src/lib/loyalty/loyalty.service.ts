@@ -17,6 +17,7 @@ import { DepartmentMapEntity } from '../department/department-map/department-map
 import { LoyaltyOrderStatFlatInterface } from './loyalty.interface';
 import { ItemEntity } from '../item/item.entity';
 import { CompanyEntity } from '../entity/company.entity';
+import { FileEntity } from '../file/file.entity';
 import { LoyaltyCreateType, LoyaltyUpdateType, LoyaltyID } from './loyalty.types';
 import { LoyaltyRepository } from './loyalty.repository';
 
@@ -442,11 +443,38 @@ export class LoyaltyService {
 			.orderBy({ basketProgramMinSum: 'asc', images: { id: 'asc' } })
 			.getResult();
 
+		const fileIds = Array.from(
+			new Set(
+				products.flatMap(product =>
+					Array.isArray(product.fileIds)
+						? product.fileIds.filter((id): id is number => typeof id === 'number')
+						: [],
+				),
+			),
+		);
+		const files = fileIds.length
+			? await this.em.find(FileEntity, { id: { $in: fileIds } })
+			: [];
+		const filePathById = new Map(
+			files.map(file => [
+				file.id,
+				file.filepath.startsWith('/') || /^https?:\/\//i.test(file.filepath)
+					? file.filepath
+					: `/${file.filepath}`,
+			]),
+		);
+
 		return products.map(i => ({
 			name: i.name,
 			description: i.description,
 			basketProgramMinSum: i.basketProgramMinSum,
-			images: i.images.map(im => ({ path: im.path })),
+			images:
+				i.fileIds && i.fileIds.length > 0
+					? i.fileIds
+							.map(fileId => filePathById.get(fileId))
+							.filter((path): path is string => Boolean(path))
+							.map(path => ({ path }))
+					: i.images.map(im => ({ path: im.path })),
 			loyaltyProductParams: i.loyaltyProductParams.map(lp => {
 				let srok = 0;
 

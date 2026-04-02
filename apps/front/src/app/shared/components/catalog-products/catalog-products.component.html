@@ -1,4 +1,4 @@
-<div class="w-full p-2 space-y-2">
+<div class="w-full p-2 space-y-2" [ngClass]="styleClass || null">
 	<div
 		*ngFor="let p of products; trackBy: trackById"
 		[attr.data-product-id]="p?.id"

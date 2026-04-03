@@ -14,8 +14,6 @@ export class StatusDebtEntity {
 	@Property({ columnType: 'text', nullable: true })
 	description?: string | null;
 
-	// В части БД колонка priority отсутствует; держим поле как вычисляемое/временное,
-	// чтобы не включать его в SQL select и не ломать контракт output.
-	@Property({ persist: false, nullable: true })
+	@Property({ type: 'smallint', nullable: true })
 	priority?: number | null;
 }

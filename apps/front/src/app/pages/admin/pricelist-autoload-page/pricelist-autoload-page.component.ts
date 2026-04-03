@@ -32,33 +32,43 @@ import { PRICELIST_TYPE_PARTNER_ID } from './pricelist-autoload.constants';
 type Any = any;
 
 /**
- * Nest отдаёт имя члена enum (PascalCase): старые `UploadFailed` или новые `A1UploadFailed` после codegen.
+ * Старые wire-значения (строковые значения TS-enum Nest / SCREAMING_SNAKE) → член GraphQL enum в `graphql.ts`.
  */
-const UPLOAD_COMPOSITE_BY_GRAPHQL_KEY: Record<string, PricelistCompositeUploadStatus> = {
-	PricelistDisabled: PricelistCompositeUploadStatus.Z1PricelistDisabled,
-	NoUpdateInterval: PricelistCompositeUploadStatus.B0NoUpdateInterval,
-	UploadFailed: PricelistCompositeUploadStatus.A1UploadFailed,
-	UploadProcessing: PricelistCompositeUploadStatus.C1UploadProcessing,
-	Overdue: PricelistCompositeUploadStatus.A2Overdue,
-	UploadOk: PricelistCompositeUploadStatus.C0UploadOk,
-	A1UploadFailed: PricelistCompositeUploadStatus.A1UploadFailed,
-	A2Overdue: PricelistCompositeUploadStatus.A2Overdue,
-	B0NoUpdateInterval: PricelistCompositeUploadStatus.B0NoUpdateInterval,
-	Z1PricelistDisabled: PricelistCompositeUploadStatus.Z1PricelistDisabled,
-	C0UploadOk: PricelistCompositeUploadStatus.C0UploadOk,
-	C1UploadProcessing: PricelistCompositeUploadStatus.C1UploadProcessing,
+const UPLOAD_COMPOSITE_LEGACY_VALUE: Record<string, PricelistCompositeUploadStatus> = {
+	A1_UPLOAD_FAILED: PricelistCompositeUploadStatus.UploadFailed,
+	A2_OVERDUE: PricelistCompositeUploadStatus.Overdue,
+	B0_NO_UPDATE_INTERVAL: PricelistCompositeUploadStatus.NoUpdateInterval,
+	C0_UPLOAD_OK: PricelistCompositeUploadStatus.UploadOk,
+	C1_UPLOAD_PROCESSING: PricelistCompositeUploadStatus.UploadProcessing,
+	Z1_PRICELIST_DISABLED: PricelistCompositeUploadStatus.PricelistDisabled,
+	B1_PRICELIST_DISABLED: PricelistCompositeUploadStatus.PricelistDisabled,
+	PRICELIST_DISABLED: PricelistCompositeUploadStatus.PricelistDisabled,
+	NO_UPDATE_INTERVAL: PricelistCompositeUploadStatus.NoUpdateInterval,
+	UPLOAD_FAILED: PricelistCompositeUploadStatus.UploadFailed,
+	UPLOAD_PROCESSING: PricelistCompositeUploadStatus.UploadProcessing,
+	OVERDUE: PricelistCompositeUploadStatus.Overdue,
+	UPLOAD_OK: PricelistCompositeUploadStatus.UploadOk,
 };
 
-/** Старые wire-значения GraphQL до префиксов A/B/C. */
-const UPLOAD_COMPOSITE_LEGACY_VALUE: Record<string, PricelistCompositeUploadStatus> = {
-	B1_PRICELIST_DISABLED: PricelistCompositeUploadStatus.Z1PricelistDisabled,
-	PRICELIST_DISABLED: PricelistCompositeUploadStatus.Z1PricelistDisabled,
-	NO_UPDATE_INTERVAL: PricelistCompositeUploadStatus.B0NoUpdateInterval,
-	UPLOAD_FAILED: PricelistCompositeUploadStatus.A1UploadFailed,
-	UPLOAD_PROCESSING: PricelistCompositeUploadStatus.C1UploadProcessing,
-	OVERDUE: PricelistCompositeUploadStatus.A2Overdue,
-	UPLOAD_OK: PricelistCompositeUploadStatus.C0UploadOk,
+/**
+ * Порядок как на бэке: A1→A2→B0→C0→C1→Z1 (см. pricelist-composite-upload-status.enum.ts).
+ * Для сортировки грида — не алфавит имён GraphQL.
+ */
+const COMPOSITE_STATUS_SORT_RANK: Record<PricelistCompositeUploadStatus, number> = {
+	[PricelistCompositeUploadStatus.UploadFailed]: 0,
+	[PricelistCompositeUploadStatus.Overdue]: 1,
+	[PricelistCompositeUploadStatus.NoUpdateInterval]: 2,
+	[PricelistCompositeUploadStatus.UploadOk]: 3,
+	[PricelistCompositeUploadStatus.UploadProcessing]: 4,
+	[PricelistCompositeUploadStatus.PricelistDisabled]: 5,
 };
+
+function compositeStatusSortRank(code: PricelistCompositeUploadStatus | null): number {
+	if (code == null) {
+		return 999;
+	}
+	return COMPOSITE_STATUS_SORT_RANK[code] ?? 998;
+}
 
 function normalizeUploadCompositeStatus(
 	raw: string | PricelistCompositeUploadStatus | null | undefined,
@@ -67,10 +77,6 @@ function normalizeUploadCompositeStatus(
 		return null;
 	}
 	const s = String(raw);
-	const byKey = UPLOAD_COMPOSITE_BY_GRAPHQL_KEY[s];
-	if (byKey !== undefined) {
-		return byKey;
-	}
 	const legacy = UPLOAD_COMPOSITE_LEGACY_VALUE[s];
 	if (legacy !== undefined) {
 		return legacy;
@@ -224,25 +230,25 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 		}
 
 		switch (code) {
-			case PricelistCompositeUploadStatus.Z1PricelistDisabled:
+			case PricelistCompositeUploadStatus.PricelistDisabled:
 				return { text: 'Прайс выключен', badgeClass: '', plain: true };
-			case PricelistCompositeUploadStatus.B0NoUpdateInterval:
+			case PricelistCompositeUploadStatus.NoUpdateInterval:
 				return { text: '—', badgeClass: 'bg-gray-600' };
-			case PricelistCompositeUploadStatus.A1UploadFailed:
+			case PricelistCompositeUploadStatus.UploadFailed:
 				return {
 					text: 'Ошибка загрузки',
 					badgeClass: 'bg-red-600',
 					tooltip: row.lastUpload?.errorMessage ?? null,
 				};
-			case PricelistCompositeUploadStatus.C1UploadProcessing:
+			case PricelistCompositeUploadStatus.UploadProcessing:
 				return { text: 'Загружается', badgeClass: 'bg-blue-600' };
-			case PricelistCompositeUploadStatus.A2Overdue:
+			case PricelistCompositeUploadStatus.Overdue:
 				return {
 					text: 'Просрочен',
 					badgeClass: 'bg-red-600',
 					tooltip: row.uploadCompositeOverdueHint ?? null,
 				};
-			case PricelistCompositeUploadStatus.C0UploadOk:
+			case PricelistCompositeUploadStatus.UploadOk:
 				return { text: 'Успешно загружен', badgeClass: 'bg-green-600' };
 			default:
 				return { text: '—', badgeClass: 'bg-gray-600' };
@@ -273,18 +279,16 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				dataType: 'string',
 				dataField: 'uploadCompositeStatus',
 				name: 'compositeAutoloadStatus',
-				/** Порядок A… → Z… совпадает с приоритетом статусов на бэке. */
+				/** Числовой ранг A1→…→Z1 как на бэке, не алфавит имён enum. */
 				sortOrder: 'asc',
 				sortIndex: 0,
-				calculateSortValue: (row: PricelistAutoloadPageRow) => {
-					const c = normalizeUploadCompositeStatus(row.uploadCompositeStatus);
-					return c ?? '\uFFFF';
-				},
+				calculateSortValue: (row: PricelistAutoloadPageRow) =>
+					compositeStatusSortRank(normalizeUploadCompositeStatus(row.uploadCompositeStatus)),
 				cellTpl: this.compositeStatusTpl,
 				visible: true,
 			},
 			{
-				caption: 'Дата последней успешной загрузки',
+				caption: 'Дата последней загрузки',
 				dataType: 'datetime',
 				dataField: 'lastSuccessfulUpload.dateCreate',
 				visible: true,

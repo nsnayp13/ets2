@@ -130,7 +130,6 @@ export class PriceListEntity {
 		columnType: 'jsonb',
 		nullable: true,
 		fieldName: 'auto_load_email_settings',
-		persist: false,
 	})
 	autoLoadEmailSettings?: AutoLoadEmailSettings | null;
 
@@ -138,7 +137,6 @@ export class PriceListEntity {
 		columnType: 'int2[]',
 		nullable: true,
 		fieldName: 'upload_mapping',
-		persist: false,
 	})
 	uploadMapping?: number[];
 

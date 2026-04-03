@@ -28,7 +28,7 @@ interface CallAgg {
 export class SubordinateCallsReportService {
 	private readonly logger = new Logger(SubordinateCallsReportService.name);
 	/** Локальный час филиала руководителя (0–23), в течение которого отправляем отчёт; cron — раз в час */
-	private readonly targetHour = 18;
+	private readonly targetHour = 17;
 	private readonly sentKeys = new Set<string>();
 
 	constructor(

@@ -21,10 +21,10 @@ export class CallRepository extends EntityRepository<CallEntity> {
 
 		if (filter?.clientIds?.length) {
 			where.client = { id: { $in: filter.clientIds } };
-		}
-
-		if (filter?.clientIdNull === true) {
+		} else if (filter?.clientIdNull === true) {
 			where.client = { $eq: null };
+		} else if (filter?.clientRequired === true) {
+			where.client = { $ne: null };
 		}
 
 		// Период: фильтруем по dc (дата звонка) или date_create; в БД старые записи часто только в dc
@@ -94,6 +94,10 @@ export class CallRepository extends EntityRepository<CallEntity> {
 		// Если нужен лимит (например, последние 10)
 		if (filter?.limit) {
 			options.limit = filter.limit;
+		}
+
+		if (filter?.populateUser) {
+			options.populate = ['user'];
 		}
 
 		return this.find(where, options);

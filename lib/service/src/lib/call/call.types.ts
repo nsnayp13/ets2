@@ -29,6 +29,10 @@ export type CallFilterType = {
 	userIds?: UserID[];
 	clientIds?: ClientID[];
 	clientIdNull?: boolean; // Фильтр для звонков без привязанного клиента
+	/** Только звонки с привязкой к клиенту (client IS NOT NULL) */
+	clientRequired?: boolean;
+	/** Подгрузить связь user для агрегации по менеджеру */
+	populateUser?: boolean;
 	period?: [Date, Date];
 	durationMin?: number;
 	/** Минимальная длительность звонка в секундах (альтернатива durationMin) */

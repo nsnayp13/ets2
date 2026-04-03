@@ -445,6 +445,9 @@ input CallFilterInput {
   """Filter by Client IDs"""
   clientIds: [Int!]
 
+  """Filter by calls with linked client (client is not null)"""
+  clientRequired: Boolean
+
   """Filter by minimum duration in seconds"""
   durationMin: Int
 
@@ -473,6 +476,9 @@ input CallFilterInput {
 input CallFilterInputClientCtx {
   """Filter by calls without client (clientId is null)"""
   clientIdNull: Boolean
+
+  """Filter by calls with linked client (client is not null)"""
+  clientRequired: Boolean
 
   """Filter by minimum duration in seconds"""
   durationMin: Int

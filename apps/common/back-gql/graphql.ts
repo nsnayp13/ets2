@@ -460,6 +460,8 @@ export type CallFilterInput = {
   clientIdNull?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Filter by calls with linked client (client is not null) */
+  clientRequired?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by minimum duration in seconds */
   durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
@@ -481,6 +483,8 @@ export type CallFilterInput = {
 export type CallFilterInputClientCtx = {
   /** Filter by calls without client (clientId is null) */
   clientIdNull?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by calls with linked client (client is not null) */
+  clientRequired?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by minimum duration in seconds */
   durationMin?: InputMaybe<Scalars['Int']['input']>;
   /** Filter by Call IDs */
@@ -2822,14 +2826,12 @@ export type PriceListUploadProductOutput = {
 export type PriceListUploadProductPageFilterInput = {
   /** ID записи загрузки (price_list_upload.id), тот же id, что в списке priceListUploads / журнале импорта */
   priceListUploadId: Scalars['Int']['input'];
+  /** Точное совпадение с артикулом товара (product.oem), как в БД. Без подстроки и без ILIKE. Пусто — все строки загрузки. */
+  productOem?: InputMaybe<Scalars['String']['input']>;
   /** Смещение (OFFSET), по умолчанию 0 */
   skip?: InputMaybe<Scalars['Int']['input']>;
   /** Размер страницы (LIMIT), по умолчанию 500, максимум 500 */
   take?: InputMaybe<Scalars['Int']['input']>;
-  /**
-   * Точное совпадение с артикулом товара (product.oem), как в БД. Без подстроки. Пусто — все строки загрузки.
-   */
-  productOem?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Страница строк импорта прайса с общим количеством (серверная пагинация) */
@@ -2846,14 +2848,14 @@ export type PriceTypeOutput = {
   visible: Scalars['Boolean']['output'];
 };
 
-/** Сводный статус (A/B/C — порядок сортировки; Z1 — выключен последним). */
+/** Сводный статус загрузки прайслиста */
 export enum PricelistCompositeUploadStatus {
-  A1UploadFailed = 'A1_UPLOAD_FAILED',
-  A2Overdue = 'A2_OVERDUE',
-  B0NoUpdateInterval = 'B0_NO_UPDATE_INTERVAL',
-  C0UploadOk = 'C0_UPLOAD_OK',
-  C1UploadProcessing = 'C1_UPLOAD_PROCESSING',
-  Z1PricelistDisabled = 'Z1_PRICELIST_DISABLED'
+  NoUpdateInterval = 'NoUpdateInterval',
+  Overdue = 'Overdue',
+  PricelistDisabled = 'PricelistDisabled',
+  UploadFailed = 'UploadFailed',
+  UploadOk = 'UploadOk',
+  UploadProcessing = 'UploadProcessing'
 }
 
 export type PricelistCreateInput = {
@@ -3101,7 +3103,7 @@ export type Query = {
   partnerPeriodTypes: Array<PartnerPeriodTypeOutput>;
   /** Строки импорта (price_list_upload_product) по ID записи загрузки (price_list_upload.id, как в priceListUploads) */
   priceListUploadProducts: Array<PriceListUploadProductOutput>;
-  /** Страница строк импорта с totalCount для пагинации (без изменения priceListUploadProducts) */
+  /** Страница строк импорта с totalCount для пагинации (без изменения priceListUploadProducts). Порядок фиксирован: price_list_upload_product.id ASC — стабильные skip/take. */
   priceListUploadProductsPage: PriceListUploadProductPageOutput;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;

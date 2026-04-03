@@ -9,6 +9,7 @@ import { TelegramProcessor } from './telegram.processor';
 import { ServiceModule } from '@ets/service';
 import { HttpModule } from '@nestjs/axios';
 import { SalesNotifierService } from './sales-notifier.service';
+import { SubordinateCallsReportService } from './subordinate-calls-report.service';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TelegramConfigModule } from './config/telegram.config.module';
 import { TelegramConfig } from './config/telegram.config';
@@ -40,6 +41,7 @@ import { TelegramConfig } from './config/telegram.config';
 		TelegramUpdate,
 		TelegramProcessor,
 		SalesNotifierService,
+		SubordinateCallsReportService,
 	],
 	controllers: [],
 	exports: [TelegramService, TelegramProcessor],

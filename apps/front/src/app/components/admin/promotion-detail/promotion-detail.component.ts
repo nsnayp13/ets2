@@ -186,7 +186,17 @@ export class PromotionDetailComponent {
 						x != null && typeof (x as PromotionClientLinkItem).companyId === 'number',
 				)
 			: [];
-		this.popoverClientList.set(items);
+		const sorted = [...items].sort((a, b) => {
+			const na = a.sum != null && Number.isFinite(Number(a.sum)) ? Number(a.sum) : null;
+			const nb = b.sum != null && Number.isFinite(Number(b.sum)) ? Number(b.sum) : null;
+			if (na == null && nb == null) {
+				return (a.companyName ?? '').localeCompare(b.companyName ?? '', 'ru');
+			}
+			if (na == null) return 1;
+			if (nb == null) return -1;
+			return nb - na;
+		});
+		this.popoverClientList.set(sorted);
 		const target = (event?.currentTarget as HTMLElement) ?? undefined;
 		if (this.clientListPopover && target) {
 			this.clientListPopover.target = target;

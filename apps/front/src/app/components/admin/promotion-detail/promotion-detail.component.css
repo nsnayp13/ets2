@@ -1,18 +1,16 @@
-/* Popover со списком клиентов: фиксируем высоту и включаем вертикальный скролл */
+/* Popover: без тени/бордюра у оболочки PrimeNG и контента */
 :host ::ng-deep .promotion-client-list-popover {
-	max-height: 320px;
+	box-shadow: none !important;
+	border: none !important;
 }
 
 :host ::ng-deep .promotion-client-list-popover .p-popover-content {
 	padding: 0;
-	max-height: 320px;
-	overflow: hidden;
-	display: flex;
-	flex-direction: column;
+	overflow: visible;
+	box-shadow: none !important;
+	border: none !important;
 }
 
 :host ::ng-deep .promotion-client-list-popover .promotion-client-list-scroll {
-	flex: 1 1 auto;
-	min-height: 0;
-	overflow-y: auto;
+	-webkit-overflow-scrolling: touch;
 }

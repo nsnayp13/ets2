@@ -185,7 +185,7 @@ export class PricelistLayoutComponent implements OnInit {
 				visible: true,
 			},
 			{
-				caption: 'Статус',
+				caption: 'Показывать на сайте',
 				dataType: 'string',
 				dataField: 'status',
 				cellTpl: this.statusTpl,

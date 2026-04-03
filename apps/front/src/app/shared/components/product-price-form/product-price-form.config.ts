@@ -374,13 +374,13 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		//validators: [CustomValidators.validCode1C()],
 	}),
 	status: createConstraintField(
-		'Статус',
+		'Показывать на сайте',
 		[
 			{ value: 'Wk', label: 'Включен' },
 			{ value: 'CH', label: 'Выключен' },
 		],
 		{
-			placeholder: 'Выберите статус',
+			placeholder: 'Выберите вариант',
 			required: true,
 		},
 	),

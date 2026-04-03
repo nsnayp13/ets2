@@ -261,7 +261,7 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				visible: true,
 			},
 			{
-				caption: 'Статус',
+				caption: 'Показывать на сайте',
 				dataType: 'string',
 				dataField: 'status',
 				calculateDisplayValue: (row: PriceListOutput) =>

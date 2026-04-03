@@ -80,11 +80,12 @@ export class UserRepository extends EntityRepository<UserEntity> {
       FROM mngr."user" u
       INNER JOIN department_hierarchy dh ON u.department_id = dh.id
       WHERE u.id != ?
+        AND u.active = true
         AND NOT dh.is_cycle;
     `;
 
 			const connection = this.em.getConnection();
-			const result = await connection.execute(sql, [headUserId]);
+			const result = await connection.execute(sql, [headUserId, headUserId]);
 
 			const users = result.map((row: any) => this.em.map(UserEntity, row));
 

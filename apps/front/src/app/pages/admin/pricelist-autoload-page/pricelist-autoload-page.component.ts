@@ -256,7 +256,8 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				dataType: 'number',
 				dataField: 'id',
 				cellTpl: this.idTpl,
-				sortOrder: 'desc',
+				sortOrder: 'asc',
+				sortIndex: 1,
 				visible: true,
 			},
 			{
@@ -272,6 +273,9 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				dataType: 'string',
 				dataField: 'uploadCompositeStatus',
 				name: 'compositeAutoloadStatus',
+				/** Порядок A… → Z… совпадает с приоритетом статусов на бэке. */
+				sortOrder: 'asc',
+				sortIndex: 0,
 				calculateSortValue: (row: PricelistAutoloadPageRow) => {
 					const c = normalizeUploadCompositeStatus(row.uploadCompositeStatus);
 					return c ?? '\uFFFF';
@@ -294,6 +298,12 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				visible: true,
 			},
 			{
+				caption: 'Дней обновления',
+				dataType: 'number',
+				dataField: 'updateDays',
+				visible: true,
+			},
+			{
 				caption: 'Валюта',
 				dataType: 'string',
 				dataField: 'currencyId',
@@ -310,12 +320,6 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				dataType: 'number',
 				dataField: 'coef',
 				format: '#,##0.00',
-				visible: true,
-			},
-			{
-				caption: 'Дней обновления',
-				dataType: 'number',
-				dataField: 'updateDays',
 				visible: true,
 			},
 			{

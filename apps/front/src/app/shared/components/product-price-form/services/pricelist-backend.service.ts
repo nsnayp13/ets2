@@ -169,6 +169,22 @@ export class PricelistBackendService {
 		return t === '' ? null : t;
 	}
 
+	/**
+	 * Минимальная сумма: пусто / 0 / неположительное → явный null в variables (в БД NULL, не "0" и не 0).
+	 */
+	private optionalNullableMinSum(value: string | number | null | undefined): string | null {
+		if (value === null || value === undefined) return null;
+		if (typeof value === 'number') {
+			if (Number.isNaN(value) || value <= 0) return null;
+			return String(value);
+		}
+		const t = String(value).trim();
+		if (t === '') return null;
+		const n = Number(t.replace(',', '.'));
+		if (Number.isNaN(n) || n <= 0) return null;
+		return t;
+	}
+
 	/** Массив формул: null / пустой → null, чтобы сбросить в БД */
 	private optionalNullableStringArray(value: string[] | null | undefined): string[] | null {
 		if (value == null) return null;
@@ -290,7 +306,7 @@ export class PricelistBackendService {
 			trusted: form.trusted === null ? null : form.trusted,
 			deliveryProb: this.optionalNullableInt(form.delivery_prob),
 			deliveryProbId: this.optionalNullableInt(form.delivery_prob_id),
-			minSum: this.optionalNullableString(form.min_sum),
+			minSum: this.optionalNullableMinSum(form.min_sum),
 			autoLoadingFormulas: this.optionalNullableStringArray(form.auto_loading_formulas),
 			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:
@@ -337,7 +353,7 @@ export class PricelistBackendService {
 			trusted: form.trusted === null ? null : form.trusted,
 			deliveryProb: this.optionalNullableInt(form.delivery_prob),
 			deliveryProbId: this.optionalNullableInt(form.delivery_prob_id),
-			minSum: this.optionalNullableString(form.min_sum),
+			minSum: this.optionalNullableMinSum(form.min_sum),
 			autoLoadingFormulas: this.optionalNullableStringArray(form.auto_loading_formulas),
 			autoLoadingEmail: this.optionalNullableString(form.auto_loading_email),
 			autoLoadingEnabled:

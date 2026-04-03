@@ -2307,6 +2307,7 @@ type PriceListOutput {
   departmentId: Int
   id: Int!
   lastUpload(filter: PriceListUploadFilterInput): PriceListUploadOutput
+  lastUploadOverdue: Boolean
   minSum: String
   multiplicitySaleTemplate: MultiplicitySaleTemplateOutput
   multiplicitySaleTemplateId: Int
@@ -2320,6 +2321,8 @@ type PriceListOutput {
   type: PriceTypeOutput
   typeId: Int
   updateDays: Int
+  uploadCompositeOverdueHint: String
+  uploadCompositeStatus: PricelistCompositeUploadStatus
   uploadMapping: [Int!]
   uploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]
 }
@@ -2393,10 +2396,47 @@ type PriceListUploadProductOutput {
   qty: Int!
 }
 
+"""Фильтр постраничной выборки строк импорта (price_list_upload_product)"""
+input PriceListUploadProductPageFilterInput {
+  """
+  ID записи загрузки (price_list_upload.id), тот же id, что в списке priceListUploads / журнале импорта
+  """
+  priceListUploadId: Int!
+
+  """
+  Точное совпадение с артикулом товара (product.oem), как в БД. Без подстроки и без ILIKE. Пусто — все строки загрузки.
+  """
+  productOem: String
+
+  """Смещение (OFFSET), по умолчанию 0"""
+  skip: Int
+
+  """Размер страницы (LIMIT), по умолчанию 500, максимум 500"""
+  take: Int
+}
+
+"""
+Страница строк импорта прайса с общим количеством (серверная пагинация)
+"""
+type PriceListUploadProductPageOutput {
+  items: [PriceListUploadProductOutput!]!
+  totalCount: Int!
+}
+
 type PriceTypeOutput {
   id: Int!
   name: String
   visible: Boolean!
+}
+
+"""Сводный статус загрузки прайслиста"""
+enum PricelistCompositeUploadStatus {
+  NoUpdateInterval
+  Overdue
+  PricelistDisabled
+  UploadFailed
+  UploadOk
+  UploadProcessing
 }
 
 input PricelistCreateInput {
@@ -2659,6 +2699,11 @@ type Query {
   Строки импорта (price_list_upload_product) по ID записи загрузки (price_list_upload.id, как в priceListUploads)
   """
   priceListUploadProducts(filter: PriceListUploadProductFilterInput!): [PriceListUploadProductOutput!]!
+
+  """
+  Страница строк импорта с totalCount для пагинации (без изменения priceListUploadProducts). Порядок фиксирован: price_list_upload_product.id ASC — стабильные skip/take.
+  """
+  priceListUploadProductsPage(filter: PriceListUploadProductPageFilterInput!): PriceListUploadProductPageOutput!
 
   """Get price list uploads with optional filtering"""
   priceListUploads(filter: PriceListUploadFilterInput): [PriceListUploadOutput!]!

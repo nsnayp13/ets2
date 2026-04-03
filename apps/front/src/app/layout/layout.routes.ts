@@ -280,6 +280,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'pricelists-autoload',
+				canActivate: [componentRightGuard('pricelist_table_view')],
+				loadComponent: () =>
+					import(
+						'../pages/admin/pricelist-autoload-page/pricelist-autoload-page.component'
+					).then(m => m.PricelistAutoloadPageComponent),
+			},
+			{
 				path: 'pricelists/:id',
 				data: { hideAdminNav: true },
 				loadComponent: () =>

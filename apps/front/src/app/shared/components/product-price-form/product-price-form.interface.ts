@@ -28,7 +28,8 @@ export interface ProductPriceFormData {
 	trusted: boolean | null;
 	delivery_prob: number | null;
 	delivery_prob_id: number | null;
-	min_sum: string | null;
+	/** Сырой контрол (InputNumber может отдать number); в API уходит через optionalNullableMinSum → null в БД */
+	min_sum: string | number | null;
 	auto_loading_formulas: string[] | null;
 	auto_loading_email: string | null;
 	auto_loading_enabled: boolean | null;

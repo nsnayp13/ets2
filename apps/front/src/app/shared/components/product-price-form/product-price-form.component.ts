@@ -716,7 +716,8 @@ export class ProductPriceFormComponent implements OnInit, OnDestroy {
 		const formValue = this.pricelistForm.getRawValue();
 		const payload: ProductPriceFormData = {
 			...formValue,
-			min_sum: formValue.min_sum != null ? String(formValue.min_sum) : null,
+			// min_sum: оставляем как в форме (number | null); в GQL null уйдёт из optionalNullableMinSum
+			min_sum: formValue.min_sum,
 		};
 
 		this.isSaving.set(true);

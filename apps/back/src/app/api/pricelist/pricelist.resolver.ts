@@ -8,8 +8,10 @@ import {
 	PriceTypeEntity,
 	MultiplicitySaleTemplateEntity,
 	ContractorEntity,
+	PriceListUploadStatus,
 } from '@ets/service';
 import { PriceListOutput } from './model/price-list.output';
+import { PricelistCompositeUploadStatus } from './model/pricelist-composite-upload-status.enum';
 import { PriceListFilterInput } from './model/price-list-filter.input';
 import { PricelistCreateInput } from './dto/pricelist-create.input';
 import { PriceListUpdateInput } from './dto/price-list-update.input';
@@ -80,6 +82,135 @@ export class PricelistResolver {
 			filter,
 		});
 		return entity ? this.priceListUploadOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => Boolean, { nullable: true })
+	async lastUploadOverdue(@Parent() priceList: PriceListOutput): Promise<boolean | null> {
+		const updateDays = priceList.updateDays;
+		if (updateDays == null || updateDays < 0) {
+			return null;
+		}
+		const entity = await this.priceListUploadDataLoader.lastUpload().load({
+			priceListId: priceList.id,
+			filter: { status: PriceListUploadStatus.SUCCESS },
+		});
+		if (!entity?.dateCreate) {
+			return true;
+		}
+		const msPerDay = 86_400_000;
+		const daysSinceUpload = (Date.now() - entity.dateCreate.getTime()) / msPerDay;
+		return daysSinceUpload > updateDays;
+	}
+
+	@ResolveField(() => PricelistCompositeUploadStatus, { nullable: true })
+	async uploadCompositeStatus(
+		@Parent() priceList: PriceListOutput,
+	): Promise<PricelistCompositeUploadStatus | null> {
+		const enabled = priceList.status?.toUpperCase() === 'WK';
+		if (!enabled) {
+			return PricelistCompositeUploadStatus.PricelistDisabled;
+		}
+
+		const updateDays = priceList.updateDays;
+		if (updateDays == null || updateDays < 0) {
+			return PricelistCompositeUploadStatus.NoUpdateInterval;
+		}
+
+		const latestAny = await this.priceListUploadDataLoader.lastUpload().load({
+			priceListId: priceList.id,
+			filter: undefined,
+		});
+
+		if (latestAny?.status === PriceListUploadStatus.FAILED) {
+			return PricelistCompositeUploadStatus.UploadFailed;
+		}
+		if (latestAny?.status === PriceListUploadStatus.PROCESSING) {
+			return PricelistCompositeUploadStatus.UploadProcessing;
+		}
+
+		const successEntity =
+			latestAny?.status === PriceListUploadStatus.SUCCESS
+				? latestAny
+				: await this.priceListUploadDataLoader.lastUpload().load({
+						priceListId: priceList.id,
+						filter: { status: PriceListUploadStatus.SUCCESS },
+					});
+
+		if (!successEntity?.dateCreate) {
+			return PricelistCompositeUploadStatus.Overdue;
+		}
+
+		const msPerDay = 86_400_000;
+		const daysSinceUpload =
+			(Date.now() - successEntity.dateCreate.getTime()) / msPerDay;
+		return daysSinceUpload > updateDays
+			? PricelistCompositeUploadStatus.Overdue
+			: PricelistCompositeUploadStatus.UploadOk;
+	}
+
+	@ResolveField(() => String, { nullable: true })
+	async uploadCompositeOverdueHint(
+		@Parent() priceList: PriceListOutput,
+	): Promise<string | null> {
+		const enabled = priceList.status?.toUpperCase() === 'WK';
+		if (!enabled) {
+			return null;
+		}
+
+		const updateDays = priceList.updateDays;
+		if (updateDays == null || updateDays < 0) {
+			return null;
+		}
+
+		const latestAny = await this.priceListUploadDataLoader.lastUpload().load({
+			priceListId: priceList.id,
+			filter: undefined,
+		});
+
+		if (latestAny?.status === PriceListUploadStatus.FAILED) {
+			return null;
+		}
+		if (latestAny?.status === PriceListUploadStatus.PROCESSING) {
+			return null;
+		}
+
+		const successEntity =
+			latestAny?.status === PriceListUploadStatus.SUCCESS
+				? latestAny
+				: await this.priceListUploadDataLoader.lastUpload().load({
+						priceListId: priceList.id,
+						filter: { status: PriceListUploadStatus.SUCCESS },
+					});
+
+		if (!successEntity?.dateCreate) {
+			return 'Не было ни одной загрузки';
+		}
+
+		const msPerDay = 86_400_000;
+		const daysSinceUpload =
+			(Date.now() - successEntity.dateCreate.getTime()) / msPerDay;
+		if (daysSinceUpload <= updateDays) {
+			return null;
+		}
+
+		const fullDaysOver = Math.max(1, Math.ceil(daysSinceUpload - updateDays));
+		return this.formatOverdueDaysHint(fullDaysOver);
+	}
+
+	private formatOverdueDaysHint(n: number): string {
+		const mod10 = n % 10;
+		const mod100 = n % 100;
+		let word: string;
+		if (mod100 >= 11 && mod100 <= 14) {
+			word = 'дней';
+		} else if (mod10 === 1) {
+			word = 'день';
+		} else if (mod10 >= 2 && mod10 <= 4) {
+			word = 'дня';
+		} else {
+			word = 'дней';
+		}
+		return `Просрочено на ${n} ${word}`;
 	}
 
 	@ResolveField(() => [PriceListUploadOutput], { nullable: true })

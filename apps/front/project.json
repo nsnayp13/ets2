@@ -70,6 +70,9 @@
 				]
 			},
 				"development": {
+					"outputMode": "static",
+					"server": false,
+					"ssr": false,
 					"assets": [
 						"apps/front/src/assets",
 						"apps/front/src/manifest.webmanifest",

@@ -1,0 +1,60 @@
+<ng-template #idTpl let-data>
+	<div class="flex items-center gap-2">
+		<a
+			class="text-blue-600"
+			href="javascript:void(0)"
+			(click)="openProductPopup(data.id)"
+		>
+			{{ data.id }} - {{ data.name }}
+		</a>
+	</div>
+</ng-template>
+
+<ng-template #compositeStatusTpl let-data>
+	<ng-container *ngIf="getCompositeRowStatus(data) as st">
+		@if (st.plain) {
+			<span class="text-sm text-400">{{ st.text }}</span>
+		} @else {
+			<div
+				class="text-xs rounded text-white text-nowrap px-2 py-1 inline-block"
+				[class]="st.badgeClass"
+				[pTooltip]="st.tooltip || undefined"
+				[tooltipDisabled]="!st.tooltip"
+				tooltipPosition="top"
+			>
+				{{ st.text }}
+			</div>
+		}
+	</ng-container>
+</ng-template>
+
+<ng-template #lastSuccessfulValidRowsTpl let-data>
+	@let u = data.lastSuccessfulUpload;
+	@if (u?.validRows != null && u.validRows > 0 && u.id != null) {
+		<a
+			class="text-blue-600 hover:text-blue-800  cursor-pointer text-sm"
+			href="javascript:void(0)"
+			(click)="openLastSuccessfulUploadRowsPopup(data); $event.stopPropagation()"
+			pTooltip="Просмотр загруженных строк"
+		>
+			{{ u.validRows | number }}
+		</a>
+	} @else if (u?.validRows != null) {
+		<span class="text-sm">{{ u.validRows | number }}</span>
+	}
+</ng-template>
+
+<div class="h-full w-full flex flex-col">
+	<div class="h-full w-full flex-1 min-h-0">
+		<ets-dx-data-grid-extended
+			tableName="pricelist-autoload-table"
+			[size]="'lg'"
+			[showCalendar]="false"
+			[showStateManager]="true"
+			[loading]="(loading$ | async) ?? false"
+			[createButtonConfig]="createButtonConfig"
+			[refreshButtonConfig]="{ callback: refreshCallback }"
+			(dgInstance)="onDgInstance($event)"
+		></ets-dx-data-grid-extended>
+	</div>
+</div>

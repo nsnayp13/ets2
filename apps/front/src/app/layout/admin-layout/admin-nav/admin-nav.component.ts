@@ -75,6 +75,11 @@ const NAV_GROUPS: NavGroup[] = [
 				componentRight: 'pricelist_table_view',
 			},
 			{
+				label: 'Прайслисты автозагрузки',
+				path: '/layout/admin/pricelists-autoload',
+				componentRight: 'pricelist_table_view',
+			},
+			{
 				label: 'Загрузки прайслистов',
 				path: '/layout/admin/price-downloads-list',
 				componentRight: 'pricelist_upload_table',

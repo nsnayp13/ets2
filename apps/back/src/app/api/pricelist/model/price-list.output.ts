@@ -1,6 +1,7 @@
 import { Field, ObjectType, Int, Float } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
 import type { AutoLoadEmailSettings } from '@ets/service';
+import { PricelistCompositeUploadStatus } from './pricelist-composite-upload-status.enum';
 
 @ObjectType()
 export class PriceListOutput {
@@ -102,4 +103,18 @@ export class PriceListOutput {
 
 	// @Field(() => [PriceListUploadOutput], { nullable: true })
 	// priceListUploads?: PriceListUploadOutput[] | null;
+
+	/**
+	 * true — нет успешной загрузки или с последней успешной прошло больше суток, чем `updateDays`;
+	 * null — не задан `updateDays` (нельзя оценить интервал).
+	 */
+	@Field(() => Boolean, { nullable: true })
+	lastUploadOverdue?: boolean | null;
+
+	@Field(() => PricelistCompositeUploadStatus, { nullable: true })
+	uploadCompositeStatus?: PricelistCompositeUploadStatus | null;
+
+	/** Подсказка для просрочки: дней или «не было загрузки»; null если не актуально. */
+	@Field(() => String, { nullable: true })
+	uploadCompositeOverdueHint?: string | null;
 }

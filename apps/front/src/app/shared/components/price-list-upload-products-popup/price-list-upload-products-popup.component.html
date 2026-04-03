@@ -3,9 +3,8 @@
 		<ets-dx-data-grid-extended
 			tableName="price-list-upload-products-table"
 			[showCalendar]="false"
-			[showStateManager]="true"
+			[showStateManager]="false"
 			[loading]="(loading$ | async) ?? false"
-			[refreshButtonConfig]="{ callback: refreshCallback }"
 			(dgInstance)="onDgInstance($event)"
 		></ets-dx-data-grid-extended>
 	</div>

@@ -1071,6 +1071,7 @@ export type ContactPhoneOutput = {
 export type ContractorCreateInput = {
   /** Адрес (передаётся в 1С при создании через SOAP) */
   address?: InputMaybe<Scalars['String']['input']>;
+  /** ID клиента для первичной привязки контрагента */
   clientId?: InputMaybe<Scalars['Int']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
   fullName?: InputMaybe<Scalars['String']['input']>;
@@ -1704,6 +1705,27 @@ export type MeetingUpdateInput = {
   wirksam?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type MoveAccountToClientOutput = {
+  __typename?: 'MoveAccountToClientOutput';
+  accountId: Scalars['Int']['output'];
+  clientId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+};
+
+export type MoveAddressToClientOutput = {
+  __typename?: 'MoveAddressToClientOutput';
+  addressId: Scalars['Int']['output'];
+  clientId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+};
+
+export type MoveContactToClientOutput = {
+  __typename?: 'MoveContactToClientOutput';
+  clientId: Scalars['Int']['output'];
+  contactId: Scalars['Int']['output'];
+  id: Scalars['Int']['output'];
+};
+
 export type MoveContractorToClientOutput = {
   __typename?: 'MoveContractorToClientOutput';
   /** ID клиента */
@@ -1780,6 +1802,9 @@ export type Mutation = {
   generateRefundDocumentsByRequestId: RefundRequestGenerateDocumentOutput;
   invalidateSessions: Scalars['Boolean']['output'];
   markRefundRequestChatAsRead: Scalars['Boolean']['output'];
+  moveAccountToClient: MoveAccountToClientOutput;
+  moveAddressToClient: MoveAddressToClientOutput;
+  moveContactToClient: MoveContactToClientOutput;
   moveContractorToClient: MoveContractorToClientOutput;
   orderCreate: Order;
   patchAccount: AccountOutput;
@@ -2089,6 +2114,24 @@ export type MutationInvalidateSessionsArgs = {
 
 export type MutationMarkRefundRequestChatAsReadArgs = {
   input: RefundRequestChatReadInput;
+};
+
+
+export type MutationMoveAccountToClientArgs = {
+  accountId: Scalars['Int']['input'];
+  clientId: Scalars['Int']['input'];
+};
+
+
+export type MutationMoveAddressToClientArgs = {
+  addressId: Scalars['Int']['input'];
+  clientId: Scalars['Int']['input'];
+};
+
+
+export type MutationMoveContactToClientArgs = {
+  clientId: Scalars['Int']['input'];
+  contactId: Scalars['Int']['input'];
 };
 
 
@@ -2676,6 +2719,7 @@ export type PriceListOutput = {
   departmentId?: Maybe<Scalars['Int']['output']>;
   id: Scalars['Int']['output'];
   lastUpload?: Maybe<PriceListUploadOutput>;
+  lastUploadOverdue?: Maybe<Scalars['Boolean']['output']>;
   minSum?: Maybe<Scalars['String']['output']>;
   multiplicitySaleTemplate?: Maybe<MultiplicitySaleTemplateOutput>;
   multiplicitySaleTemplateId?: Maybe<Scalars['Int']['output']>;
@@ -2689,6 +2733,8 @@ export type PriceListOutput = {
   type?: Maybe<PriceTypeOutput>;
   typeId?: Maybe<Scalars['Int']['output']>;
   updateDays?: Maybe<Scalars['Int']['output']>;
+  uploadCompositeOverdueHint?: Maybe<Scalars['String']['output']>;
+  uploadCompositeStatus?: Maybe<PricelistCompositeUploadStatus>;
   uploadMapping?: Maybe<Array<Scalars['Int']['output']>>;
   uploads?: Maybe<Array<PriceListUploadOutput>>;
 };
@@ -2772,12 +2818,43 @@ export type PriceListUploadProductOutput = {
   qty: Scalars['Int']['output'];
 };
 
+/** Фильтр постраничной выборки строк импорта (price_list_upload_product) */
+export type PriceListUploadProductPageFilterInput = {
+  /** ID записи загрузки (price_list_upload.id), тот же id, что в списке priceListUploads / журнале импорта */
+  priceListUploadId: Scalars['Int']['input'];
+  /** Смещение (OFFSET), по умолчанию 0 */
+  skip?: InputMaybe<Scalars['Int']['input']>;
+  /** Размер страницы (LIMIT), по умолчанию 500, максимум 500 */
+  take?: InputMaybe<Scalars['Int']['input']>;
+  /**
+   * Точное совпадение с артикулом товара (product.oem), как в БД. Без подстроки. Пусто — все строки загрузки.
+   */
+  productOem?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Страница строк импорта прайса с общим количеством (серверная пагинация) */
+export type PriceListUploadProductPageOutput = {
+  __typename?: 'PriceListUploadProductPageOutput';
+  items: Array<PriceListUploadProductOutput>;
+  totalCount: Scalars['Int']['output'];
+};
+
 export type PriceTypeOutput = {
   __typename?: 'PriceTypeOutput';
   id: Scalars['Int']['output'];
   name?: Maybe<Scalars['String']['output']>;
   visible: Scalars['Boolean']['output'];
 };
+
+/** Сводный статус (A/B/C — порядок сортировки; Z1 — выключен последним). */
+export enum PricelistCompositeUploadStatus {
+  A1UploadFailed = 'A1_UPLOAD_FAILED',
+  A2Overdue = 'A2_OVERDUE',
+  B0NoUpdateInterval = 'B0_NO_UPDATE_INTERVAL',
+  C0UploadOk = 'C0_UPLOAD_OK',
+  C1UploadProcessing = 'C1_UPLOAD_PROCESSING',
+  Z1PricelistDisabled = 'Z1_PRICELIST_DISABLED'
+}
 
 export type PricelistCreateInput = {
   autoLoadEmailSettings?: InputMaybe<Scalars['JSON']['input']>;
@@ -3024,6 +3101,8 @@ export type Query = {
   partnerPeriodTypes: Array<PartnerPeriodTypeOutput>;
   /** Строки импорта (price_list_upload_product) по ID записи загрузки (price_list_upload.id, как в priceListUploads) */
   priceListUploadProducts: Array<PriceListUploadProductOutput>;
+  /** Страница строк импорта с totalCount для пагинации (без изменения priceListUploadProducts) */
+  priceListUploadProductsPage: PriceListUploadProductPageOutput;
   /** Get price list uploads with optional filtering */
   priceListUploads: Array<PriceListUploadOutput>;
   priceType?: Maybe<PriceTypeOutput>;
@@ -3353,6 +3432,11 @@ export type QueryPartnerPeriodMapsArgs = {
 
 export type QueryPriceListUploadProductsArgs = {
   filter: PriceListUploadProductFilterInput;
+};
+
+
+export type QueryPriceListUploadProductsPageArgs = {
+  filter: PriceListUploadProductPageFilterInput;
 };
 
 

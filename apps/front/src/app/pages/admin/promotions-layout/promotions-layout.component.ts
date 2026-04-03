@@ -15,6 +15,18 @@ import { getPromotionsConfig } from './promotions-config';
 import { promotionMappers } from './promotion-mappers';
 import { GET_CLIENTS_IDS, GET_REALIZATION_SUMMARY } from './promotions-layout.graphql';
 
+/** Время начала акции для сравнения; невалидная дата → 0 */
+function promotionDateFromMs(p: Promotion): number {
+	const d = typeof p.dateFrom === 'string' ? new Date(p.dateFrom) : p.dateFrom;
+	return d instanceof Date && !isNaN(d.getTime()) ? d.getTime() : 0;
+}
+
+/** Время окончания — для разрешения ничьих при одинаковом dateFrom */
+function promotionDateToMs(p: Promotion): number {
+	const d = typeof p.dateTo === 'string' ? new Date(p.dateTo) : p.dateTo;
+	return d instanceof Date && !isNaN(d.getTime()) ? d.getTime() : 0;
+}
+
 interface SummaryResponse {
 	summary: SaleSummary[];
 }
@@ -51,7 +63,11 @@ export class PromotionsLayoutComponent {
 	readonly tableData = signal<Record<string, unknown>[]>([]);
 	readonly loadingSummary = signal<boolean>(false);
 
-	/** Только текущий и прошлый месяц; если пусто — все. Свежие акции (по дате начала) — первые. */
+	/**
+	 * Только текущий и прошлый месяц; если пусто — все.
+	 * Порядок кнопок всегда по датам из конфига, а не по порядку объявления в getPromotionsConfig:
+	 * сначала более позднее начало (dateFrom), при равенстве — более поздний конец (dateTo), затем id.
+	 */
 	readonly visiblePromotions = computed(() => {
 		const list = this.allPromotions();
 		const now = new Date();
@@ -62,15 +78,20 @@ export class PromotionsLayoutComponent {
 
 		const filtered = list.filter(p => {
 			const d = typeof p.dateFrom === 'string' ? new Date(p.dateFrom) : p.dateFrom;
+			if (!(d instanceof Date) || isNaN(d.getTime())) return false;
 			const m = d.getMonth();
 			const y = d.getFullYear();
 			return (m === currentMonth && y === currentYear) || (m === prevMonth && y === prevYear);
 		});
 		const result = filtered.length > 0 ? filtered : list;
 		return [...result].sort((a, b) => {
-			const da = typeof a.dateFrom === 'string' ? new Date(a.dateFrom) : a.dateFrom;
-			const db = typeof b.dateFrom === 'string' ? new Date(b.dateFrom) : b.dateFrom;
-			return db.getTime() - da.getTime();
+			const fa = promotionDateFromMs(a);
+			const fb = promotionDateFromMs(b);
+			if (fb !== fa) return fb - fa;
+			const ta = promotionDateToMs(a);
+			const tb = promotionDateToMs(b);
+			if (tb !== ta) return tb - ta;
+			return (a.id ?? 0) - (b.id ?? 0);
 		});
 	});
 

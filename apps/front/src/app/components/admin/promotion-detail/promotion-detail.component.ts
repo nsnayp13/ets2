@@ -2,6 +2,7 @@ import {
 	ChangeDetectionStrategy,
 	Component,
 	computed,
+	effect,
 	inject,
 	input,
 	signal,
@@ -9,6 +10,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import { Apollo } from 'apollo-angular';
+import { forkJoin } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { Popover } from 'primeng/popover';
 import {
 	Promotion,
@@ -16,10 +20,25 @@ import {
 	PrizeGroup,
 	PrizePlace,
 	PromotionTableColumnConfig,
+	extractPromotionProductIds,
 	type PromotionClientLinkItem,
 } from './promotion.types';
+import {
+	GET_PROMOTION_PRODUCTS_BY_IDS,
+	type GetPromotionProductsByIdsResult,
+} from './promotion-detail.graphql';
 
 const COMPANY_FORM_URL = 'https://etsgroup.ru/companyForm?fullScreen=true&companyId=';
+
+const PROMOTION_PRODUCT_IDS_CHUNK = 200;
+
+export interface PromotionProductTableRow {
+	productId: number;
+	brandName: string;
+	oem: string;
+	name: string;
+	notFound?: boolean;
+}
 
 @Component({
 	selector: 'ets-promotion-detail',
@@ -31,6 +50,7 @@ const COMPANY_FORM_URL = 'https://etsgroup.ru/companyForm?fullScreen=true&compan
 })
 export class PromotionDetailComponent {
 	private readonly sanitizer = inject(DomSanitizer);
+	private readonly apollo = inject(Apollo);
 
 	@ViewChild('clientListPopover', { static: false }) clientListPopover?: Popover;
 
@@ -105,6 +125,71 @@ export class PromotionDetailComponent {
 		const totals = this.tableTotals();
 		return data.length > 0 && Object.keys(totals).length > 0;
 	});
+
+	readonly promotionProductIds = computed(() => extractPromotionProductIds(this.promotion()));
+	readonly promotionProducts = signal<PromotionProductTableRow[]>([]);
+	readonly promotionProductsLoading = signal(false);
+
+	constructor() {
+		effect(onCleanup => {
+			const ids = this.promotionProductIds();
+			if (!ids.length) {
+				this.promotionProducts.set([]);
+				this.promotionProductsLoading.set(false);
+				return;
+			}
+			this.promotionProductsLoading.set(true);
+			const chunks: number[][] = [];
+			for (let i = 0; i < ids.length; i += PROMOTION_PRODUCT_IDS_CHUNK) {
+				chunks.push(ids.slice(i, i + PROMOTION_PRODUCT_IDS_CHUNK));
+			}
+			const sub = forkJoin(
+				chunks.map(chunk =>
+					this.apollo
+						.query<GetPromotionProductsByIdsResult>({
+							query: GET_PROMOTION_PRODUCTS_BY_IDS,
+							variables: { filter: { ids: chunk } },
+							fetchPolicy: 'cache-first',
+						})
+						.pipe(map(r => r.data?.products ?? [])),
+				),
+			).subscribe({
+				next: arrays => {
+					const byId = new Map<number, PromotionProductTableRow>();
+					for (const arr of arrays) {
+						for (const prod of arr) {
+							const id = Number(prod.id);
+							if (!Number.isFinite(id)) continue;
+							byId.set(id, {
+								productId: id,
+								brandName: prod.brand?.name?.trim() ? prod.brand.name : '—',
+								oem: prod.oem?.trim() ? prod.oem : '—',
+								name: (prod.name ?? '').trim() ? String(prod.name).trim() : '—',
+							});
+						}
+					}
+					const rows: PromotionProductTableRow[] = ids.map(id => {
+						const row = byId.get(id);
+						if (row) return row;
+						return {
+							productId: id,
+							brandName: '—',
+							oem: '—',
+							name: '—',
+							notFound: true,
+						};
+					});
+					this.promotionProducts.set(rows);
+					this.promotionProductsLoading.set(false);
+				},
+				error: () => {
+					this.promotionProducts.set([]);
+					this.promotionProductsLoading.set(false);
+				},
+			});
+			onCleanup(() => sub.unsubscribe());
+		});
+	}
 
 	/** Победители: для каждого призового места — кто выиграл (из tableData, если акция завершена) */
 	readonly winners = computed((): Array<{ place: PrizePlace; winnerName?: string; winnerSum?: number }> => {

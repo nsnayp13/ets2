@@ -101,3 +101,31 @@ export interface Promotion {
 	/** Данные для таблицы (строки зависят от settings.tableColumns) */
 	tableData?: Record<string, unknown>[];
 }
+
+/**
+ * ID товаров из настроек акции: `settings.filter.productIds` или `settings.data.filter.productIds`.
+ * Порядок как в конфиге (для отображения таблицы ассортимента).
+ */
+export function extractPromotionProductIds(promotion: Promotion | null): number[] {
+	if (!promotion?.settings) return [];
+	const parseIds = (raw: unknown): number[] => {
+		if (!Array.isArray(raw) || raw.length === 0) return [];
+		return raw
+			.map(x => (typeof x === 'bigint' ? Number(x) : Number(x)))
+			.filter(n => Number.isFinite(n) && n > 0);
+	};
+	const legacy = promotion.settings.filter as { productIds?: unknown } | undefined;
+	if (legacy?.productIds != null) {
+		const ids = parseIds(legacy.productIds);
+		if (ids.length) return ids;
+	}
+	const data = promotion.settings.data;
+	if (data && (data.type === 'summary' || data.type === 'client')) {
+		const f = data.filter as { productIds?: unknown };
+		if (f?.productIds != null) {
+			const ids = parseIds(f.productIds);
+			if (ids.length) return ids;
+		}
+	}
+	return [];
+}

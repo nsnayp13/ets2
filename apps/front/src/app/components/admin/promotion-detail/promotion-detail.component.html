@@ -213,6 +213,45 @@
 				</p-popover>
 			</div>
 		}
+
+		@if (promotionProductIds().length > 0) {
+			<div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
+				<div class="px-3 py-2 border-b border-slate-200 bg-slate-50/50">
+					<h3 class="text-sm font-semibold text-slate-800 m-0">
+						Товары по списку акции
+						<span class="font-normal text-slate-500">({{ promotionProductIds().length }})</span>
+					</h3>
+				</div>
+				@if (promotionProductsLoading()) {
+					<div class="px-3 py-8 text-center text-slate-500 text-xs">Загрузка…</div>
+				} @else {
+					<div class="overflow-x-auto">
+						<table class="w-full text-xs">
+							<thead>
+								<tr class="bg-slate-100 border-b border-slate-200">
+									<th class="px-3 py-1.5 font-semibold text-slate-700 text-left">Бренд</th>
+									<th class="px-3 py-1.5 font-semibold text-slate-700 text-left">Артикул</th>
+									<th class="px-3 py-1.5 font-semibold text-slate-700 text-left">Наименование</th>
+								</tr>
+							</thead>
+							<tbody>
+								@for (row of promotionProducts(); track $index) {
+									<tr
+										class="border-b border-slate-100 transition-colors hover:bg-slate-50/50"
+										[class.bg-amber-50/40]="row.notFound"
+										[class.bg-slate-50/30]="$index % 2 === 1 && !row.notFound"
+									>
+										<td class="px-3 py-1.5 text-slate-700">{{ row.brandName }}</td>
+										<td class="px-3 py-1.5 text-slate-700 font-mono text-[11px]">{{ row.oem }}</td>
+										<td class="px-3 py-1.5 text-slate-700">{{ row.name }}</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+			</div>
+		}
 	</div>
 } @else {
 	<div class="flex flex-col items-center justify-center py-16 text-slate-500">

@@ -42,6 +42,11 @@ const NAV_GROUPS: NavGroup[] = [
 		items: [
 			{ label: 'Задачи', path: '/layout/admin/tasks' },
 			{ label: 'KPI', path: '/layout/admin/kpi', componentRight: 'statMonitorAccess' },
+			{
+				label: 'KPI New',
+				path: '/layout/admin/kpi-new',
+				componentRight: 'statMonitorAccess',
+			},
 			{ label: 'Звонки', path: '/layout/admin/calls', componentRight: 'manager_calls' },
 			{ label: 'Акции менеджеров', path: '/layout/admin/promotions' },
 		],

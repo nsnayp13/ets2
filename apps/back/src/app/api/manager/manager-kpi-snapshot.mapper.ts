@@ -1,0 +1,374 @@
+import { KPI_METRIC_NORM_PERCENT, PDZ_TO_SALES_PLAN_SHARE } from './manager-report.constants';
+import { ManagerKpiBaseOutput } from './model/manager-kpi-base.output';
+import { ManagerKpiCardStripOutput } from './model/manager-kpi-card-strip.output';
+import { ManagerKpiMetricValuesOutput } from './model/manager-kpi-metric-values.output';
+import { ManagerKpiMetricsOutput } from './model/manager-kpi-metrics.output';
+import { ManagerSalesPlanSnapshotOutput } from './model/manager-sales-plan-snapshot.output';
+
+function pctFactOverPlan(plan: number | null | undefined, fact: number): number | null {
+	const p = Number(plan);
+	if (!Number.isFinite(p) || p <= 0) {
+		return null;
+	}
+	return Math.round((fact / p) * 100);
+}
+
+function normMetHigher(normFact: number | null, threshold: number): boolean | null {
+	if (normFact == null) {
+		return null;
+	}
+	return normFact >= threshold;
+}
+
+function normMetLower(normFact: number | null, threshold: number): boolean | null {
+	if (normFact == null) {
+		return null;
+	}
+	return normFact <= threshold;
+}
+
+function metricFromPlanFact(
+	plan: number | null | undefined,
+	fact: number,
+	normPlanPct: number,
+	lowerIsBetter: boolean,
+	abc?: string | null,
+): ManagerKpiMetricValuesOutput {
+	const normFact = pctFactOverPlan(plan, fact);
+	const m = new ManagerKpiMetricValuesOutput();
+	m.planAmount = plan ?? null;
+	m.factAmount = fact;
+	m.normPlanPercent = normPlanPct;
+	m.normFactPercent = normFact;
+	m.factAbcBreakdown = abc ?? null;
+	m.normMet = lowerIsBetter
+		? normMetLower(normFact, normPlanPct)
+		: normMetHigher(normFact, normPlanPct);
+	return m;
+}
+
+function stubMetric(normPlanPct: number): ManagerKpiMetricValuesOutput {
+	const m = new ManagerKpiMetricValuesOutput();
+	m.planAmount = 0;
+	m.factAmount = 0;
+	m.normPlanPercent = normPlanPct;
+	m.normFactPercent = null;
+	m.factAbcBreakdown = null;
+	m.normMet = null;
+	return m;
+}
+
+function pdzMetric(row: ManagerSalesPlanSnapshotOutput): ManagerKpiMetricValuesOutput {
+	const salesPlan = row.salesPlanAmount;
+	const pdzPlan =
+		salesPlan != null && Number.isFinite(Number(salesPlan)) && Number(salesPlan) > 0
+			? Math.round(Number(salesPlan) * PDZ_TO_SALES_PLAN_SHARE)
+			: null;
+	const pdzFact = row.outstandingReceivablesCurrentAmount;
+	const markupFact = row.markupFactAmount;
+	const normFact =
+		Number.isFinite(markupFact) && markupFact > 0
+			? Math.round((pdzFact / markupFact) * 100)
+			: null;
+	const m = new ManagerKpiMetricValuesOutput();
+	m.planAmount = pdzPlan;
+	m.factAmount = pdzFact;
+	m.normPlanPercent = KPI_METRIC_NORM_PERCENT.PDZ_TO_MARKUP;
+	m.normFactPercent = normFact;
+	m.factAbcBreakdown = null;
+	m.normMet = normMetLower(normFact, KPI_METRIC_NORM_PERCENT.PDZ_TO_MARKUP);
+	return m;
+}
+
+export function buildManagerKpiBase(row: ManagerSalesPlanSnapshotOutput): ManagerKpiBaseOutput {
+	const b = new ManagerKpiBaseOutput();
+	b.salesMonthlyPlanAmount = row.salesPlanAmount ?? null;
+	b.salesMonthlyFactAmount = row.salesFactAmount;
+	b.salesFactTodayAmount = row.salesFactTodayAmount;
+	b.salesForecastAmount = row.salesForecastAmount;
+	b.salesDailyPlanAmount = row.salesDailyPlanAmount;
+	b.salesCatchUpTodayPlanAmount = row.salesCatchUpTodayPlanAmount;
+
+	b.markupMonthlyPlanAmount = row.markupPlanAmount ?? null;
+	b.markupMonthlyFactAmount = row.markupFactAmount;
+
+	b.stmSalesMonthlyPlanAmount = row.wirksamSalesPlanAmount ?? null;
+	b.stmSalesMonthlyFactAmount = row.wirksamSalesFactAmount;
+	b.stmSalesForecastAmount = row.wirksamSalesForecastAmount;
+
+	b.receivablesCurrentAmount = row.outstandingReceivablesCurrentAmount;
+	b.receivablesMonthStartAmount = row.outstandingReceivablesMonthStartAmount;
+
+	b.managedClientCount = row.managedClientCount;
+	b.managedPotentialSum = row.managedPotentialSum;
+	b.kpiClientsWithPotentialCount = row.kpiClientsWithPotentialCount;
+	b.kpiClientsWithPlanCount = row.kpiClientsWithPlanCount;
+	b.kpiClientsWithOrderCount = row.kpiClientsWithOrderCount;
+	b.managedPortfolioClientsAbcBreakdown = row.managedPortfolioClientsAbcBreakdown;
+
+	b.meetingsYearToDatePlanCount = row.meetingsYtdCumulativePlanCount;
+	b.meetingsYearToDateFactCount = row.meetingsYtdPortfolioFactCount;
+	b.meetingsYearToDateFactAbcBreakdown = row.meetingsYtdPortfolioFactAbcBreakdown;
+
+	b.meetingsCurrentMonthAbcPlanCount = row.meetingsCurrentMonthAbcPlanCount;
+	b.meetingsCurrentMonthAbcFactCount = row.meetingsCurrentMonthAbcFactCount;
+	b.meetingsCurrentMonthAbcFactAbcBreakdown = row.meetingsCurrentMonthAbcFactAbcBreakdown;
+
+	b.portfolioClientsWithoutMeetingsYearToDateCount =
+		row.meetingsYtdPortfolioClientsWithoutMeetingsCount;
+	b.portfolioClientsWithoutMeetingsAbcBreakdown =
+		row.meetingsYtdPortfolioClientsWithoutMeetingsAbcBreakdown;
+
+	b.callsCurrentBasePlanCount = row.callsCurrentBasePlanCount;
+	b.callsCurrentBaseFactCount = row.callsCurrentBaseFactCount;
+
+	b.conversionKbCategoryAPlanAmount = row.conversionKbCategoryAPlanAmount;
+	b.conversionKbCategoryAFactAmount = row.conversionKbCategoryAFactAmount;
+	b.conversionKbCategoryBPlanAmount = row.conversionKbCategoryBPlanAmount;
+	b.conversionKbCategoryBFactAmount = row.conversionKbCategoryBFactAmount;
+
+	b.workingKbCategoryAPlanCount = row.workingKbCategoryAPlanCount;
+	b.workingKbCategoryAFactCount = row.workingKbCategoryAFactCount;
+	b.workingKbCategoryBPlanCount = row.workingKbCategoryBPlanCount;
+	b.workingKbCategoryBFactCount = row.workingKbCategoryBFactCount;
+
+	b.fourMonthsPurchasePlanCount = row.fourMonthsPurchasePlanCount;
+	b.fourMonthsPurchaseFactCount = row.fourMonthsPurchaseFactCount;
+
+	b.potentialSalesCorrespondencePlanAmount = row.potentialSalesCorrespondencePlanAmount;
+	b.potentialSalesCorrespondenceFactAmount = row.potentialSalesCorrespondenceFactAmount;
+
+	b.clientInfoFillPlanCount = row.clientInfoFillPlanCount;
+	b.clientInfoFillFactCount = row.clientInfoFillFactCount;
+
+	b.crmTaskHandlingPlanCount = row.crmTaskHandlingPlanCount;
+	b.crmTaskHandlingFactCount = row.crmTaskHandlingFactCount;
+	return b;
+}
+
+export function buildManagerKpiMetrics(
+	row: ManagerSalesPlanSnapshotOutput,
+): ManagerKpiMetricsOutput {
+	const out = new ManagerKpiMetricsOutput();
+	const n95 = KPI_METRIC_NORM_PERCENT.EXECUTION;
+
+	out.salesMonthly = metricFromPlanFact(
+		row.salesPlanAmount ?? null,
+		row.salesFactAmount,
+		n95,
+		false,
+	);
+	out.markupMonthly = metricFromPlanFact(
+		row.markupPlanAmount ?? null,
+		row.markupFactAmount,
+		n95,
+		false,
+	);
+	out.receivablesVsSales = pdzMetric(row);
+	out.stmSalesMonthly = metricFromPlanFact(
+		row.wirksamSalesPlanAmount ?? null,
+		row.wirksamSalesFactAmount,
+		n95,
+		false,
+	);
+
+	out.callsCurrentBase = metricFromPlanFact(
+		row.callsCurrentBasePlanCount,
+		row.callsCurrentBaseFactCount,
+		n95,
+		false,
+	);
+	out.callsNewClients = stubMetric(n95);
+	out.callQuality = stubMetric(KPI_METRIC_NORM_PERCENT.CALL_QUALITY);
+
+	out.meetingsYearToDate = metricFromPlanFact(
+		row.meetingsYtdCumulativePlanCount,
+		row.meetingsYtdPortfolioFactCount,
+		n95,
+		false,
+		row.meetingsYtdPortfolioFactAbcBreakdown || null,
+	);
+	out.meetingsCurrentMonthAbc = metricFromPlanFact(
+		row.meetingsCurrentMonthAbcPlanCount,
+		row.meetingsCurrentMonthAbcFactCount,
+		n95,
+		false,
+		row.meetingsCurrentMonthAbcFactAbcBreakdown || null,
+	);
+
+	out.portfolioClientsWithoutMeetings = metricFromPlanFact(
+		row.managedClientCount,
+		row.meetingsYtdPortfolioClientsWithoutMeetingsCount,
+		KPI_METRIC_NORM_PERCENT.PORTFOLIO_WITHOUT_MEETINGS,
+		true,
+		row.meetingsYtdPortfolioClientsWithoutMeetingsAbcBreakdown || null,
+	);
+
+	out.salesNewClients = stubMetric(KPI_METRIC_NORM_PERCENT.NEW_CLIENT_SALES);
+	out.workingKbCategoryA = metricFromPlanFact(
+		row.workingKbCategoryAPlanCount,
+		row.workingKbCategoryAFactCount,
+		KPI_METRIC_NORM_PERCENT.WORKING_KB,
+		false,
+	);
+	out.conversionKbCategoryA = metricFromPlanFact(
+		row.conversionKbCategoryAPlanAmount,
+		row.conversionKbCategoryAFactAmount,
+		KPI_METRIC_NORM_PERCENT.WORKING_KB,
+		false,
+	);
+	out.workingKbCategoryB = metricFromPlanFact(
+		row.workingKbCategoryBPlanCount,
+		row.workingKbCategoryBFactCount,
+		KPI_METRIC_NORM_PERCENT.WORKING_KB,
+		false,
+	);
+	out.conversionKbCategoryB = metricFromPlanFact(
+		row.conversionKbCategoryBPlanAmount,
+		row.conversionKbCategoryBFactAmount,
+		KPI_METRIC_NORM_PERCENT.WORKING_KB,
+		false,
+	);
+	out.fourMonthPurchasing = metricFromPlanFact(
+		row.fourMonthsPurchasePlanCount,
+		row.fourMonthsPurchaseFactCount,
+		KPI_METRIC_NORM_PERCENT.FOUR_MONTH_PURCHASING,
+		false,
+	);
+
+	out.potentialVsSales = metricFromPlanFact(
+		row.potentialSalesCorrespondencePlanAmount,
+		row.salesFactAmount,
+		KPI_METRIC_NORM_PERCENT.POTENTIAL_SALES,
+		false,
+	);
+	out.clientCardFill = metricFromPlanFact(
+		row.clientInfoFillPlanCount,
+		row.clientInfoFillFactCount,
+		KPI_METRIC_NORM_PERCENT.CLIENT_INFO_FILL,
+		false,
+	);
+	out.crmTaskHandling = metricFromPlanFact(
+		row.crmTaskHandlingPlanCount,
+		row.crmTaskHandlingFactCount,
+		KPI_METRIC_NORM_PERCENT.CRM_TASKS,
+		false,
+	);
+
+	const dailyPlan = row.salesDailyPlanAmount;
+	const dailyFact = row.salesFactTodayAmount;
+	const dailyNormFact = pctFactOverPlan(dailyPlan, dailyFact);
+	out.salesDailyVsPlanDay = (() => {
+		const m = new ManagerKpiMetricValuesOutput();
+		m.planAmount = dailyPlan > 0 ? dailyPlan : null;
+		m.factAmount = dailyFact;
+		m.normPlanPercent = KPI_METRIC_NORM_PERCENT.SALES_DAILY;
+		m.normFactPercent = dailyNormFact;
+		m.factAbcBreakdown = null;
+		m.normMet = normMetHigher(dailyNormFact, KPI_METRIC_NORM_PERCENT.SALES_DAILY);
+		return m;
+	})();
+
+	const catchUpPlan = row.salesCatchUpTodayPlanAmount;
+	const catchUpNormFact = pctFactOverPlan(catchUpPlan, dailyFact);
+	out.salesCatchUpVsPlanDay = (() => {
+		const m = new ManagerKpiMetricValuesOutput();
+		m.planAmount = catchUpPlan > 0 ? catchUpPlan : null;
+		m.factAmount = dailyFact;
+		m.normPlanPercent = KPI_METRIC_NORM_PERCENT.SALES_DAILY;
+		m.normFactPercent = catchUpNormFact;
+		m.factAbcBreakdown = null;
+		m.normMet = normMetHigher(catchUpNormFact, KPI_METRIC_NORM_PERCENT.SALES_DAILY);
+		return m;
+	})();
+
+	return out;
+}
+
+export function buildManagerKpiCardStrip(
+	row: ManagerSalesPlanSnapshotOutput,
+): ManagerKpiCardStripOutput {
+	const plan = row.salesPlanAmount ?? 0;
+	const fact = row.salesFactAmount;
+	const forecast = row.salesForecastAmount;
+
+	const monthPlanCompletionPercent = plan > 0 && fact > 0 ? Math.round((fact / plan) * 100) : 0;
+
+	const marginToSalesPercent = fact > 0 ? Math.round((row.markupFactAmount / fact) * 100) : 0;
+
+	const pdzStart = row.outstandingReceivablesMonthStartAmount;
+	const pdzNow = row.outstandingReceivablesCurrentAmount;
+	let pdzArrowPercent = 50;
+	if (pdzStart === 0) {
+		pdzArrowPercent = pdzNow === 0 ? 50 : 100;
+	} else {
+		pdzArrowPercent = Math.round((pdzNow * 100) / (pdzStart * 2));
+	}
+
+	const forecastT = forecast;
+	const barFactShareOfForecastPercent = forecastT > 0 && fact > 0 ? (fact / forecastT) * 100 : 0;
+	const barForecastRemainderPercent = 100 - barFactShareOfForecastPercent;
+	const barForecastShareOfPlanPercent = plan > 0 && forecastT > 0 ? (forecastT / plan) * 100 : 0;
+
+	const stmPlan = row.wirksamSalesPlanAmount ?? 0;
+	const stmFact = row.wirksamSalesFactAmount;
+	const stmForecast = row.wirksamSalesForecastAmount;
+	const stmMonthPlanCompletionPercent =
+		stmPlan > 0 && stmFact > 0 ? Math.round((stmFact / stmPlan) * 100) : 0;
+	const stmForecastT = stmForecast;
+	const stmBarFactShareOfForecastPercent =
+		stmForecastT > 0 && stmFact > 0 ? (stmFact / stmForecastT) * 100 : 0;
+	const stmBarForecastRemainderPercent = 100 - stmBarFactShareOfForecastPercent;
+	const stmBarForecastShareOfPlanPercent =
+		stmPlan > 0 && stmForecastT > 0 ? (stmForecastT / stmPlan) * 100 : 0;
+
+	let percDeg = Math.round((180 * monthPlanCompletionPercent) / 100);
+	percDeg = Math.max(0, Math.min(180, percDeg));
+	let stmPercDeg = Math.round((180 * stmMonthPlanCompletionPercent) / 100);
+	stmPercDeg = Math.max(0, Math.min(180, stmPercDeg));
+
+	const planDay = Number(row.salesDailyPlanAmount);
+	const factToday = Number(row.salesFactTodayAmount);
+	let salesDailyPlanCompletionPercent = 0;
+	if (Number.isFinite(planDay) && planDay > 0 && Number.isFinite(factToday) && factToday >= 0) {
+		salesDailyPlanCompletionPercent = Math.round((factToday / planDay) * 100);
+	}
+	const salesDailyPlanBarWidthPercent = Math.max(
+		0,
+		Math.min(100, salesDailyPlanCompletionPercent),
+	);
+
+	const c = new ManagerKpiCardStripOutput();
+	c.clientsWithPotential = row.kpiClientsWithPotentialCount;
+	c.clientsWithPlan = row.kpiClientsWithPlanCount;
+	c.clientsWithOrder = row.kpiClientsWithOrderCount;
+	c.managedPotentialSum = row.managedPotentialSum;
+	c.salesMonthlyPlanAmount = plan;
+	c.salesMonthlyFactAmount = fact;
+	c.salesForecastAmount = forecast;
+	c.stmSalesMonthlyPlanAmount = stmPlan;
+	c.stmSalesMonthlyFactAmount = stmFact;
+	c.stmSalesForecastAmount = stmForecast;
+	c.outstandingReceivablesCurrentAmount = pdzNow;
+	c.monthPlanCompletionPercent = monthPlanCompletionPercent;
+	c.stmMonthPlanCompletionPercent = stmMonthPlanCompletionPercent;
+	c.marginToSalesPercent = marginToSalesPercent;
+	c.pdzArrowPercent = pdzArrowPercent;
+	c.barFactShareOfForecastPercent = barFactShareOfForecastPercent;
+	c.barForecastRemainderPercent = barForecastRemainderPercent;
+	c.barForecastShareOfPlanPercent = barForecastShareOfPlanPercent;
+	c.stmBarFactShareOfForecastPercent = stmBarFactShareOfForecastPercent;
+	c.stmBarForecastRemainderPercent = stmBarForecastRemainderPercent;
+	c.stmBarForecastShareOfPlanPercent = stmBarForecastShareOfPlanPercent;
+	c.gaugeNeedleDegrees = percDeg;
+	c.stmGaugeNeedleDegrees = stmPercDeg;
+	c.salesDailyPlanCompletionPercent = salesDailyPlanCompletionPercent;
+	c.salesDailyPlanBarWidthPercent = salesDailyPlanBarWidthPercent;
+	return c;
+}
+
+export function attachManagerKpiEnvelope(row: ManagerSalesPlanSnapshotOutput): void {
+	row.kpiBase = buildManagerKpiBase(row);
+	row.kpiMetrics = buildManagerKpiMetrics(row);
+	row.kpiCardStrip = buildManagerKpiCardStrip(row);
+}

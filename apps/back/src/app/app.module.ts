@@ -93,6 +93,7 @@ import { RefundRequestNotificationService } from './api/refund-request/refund-re
 import { RefundRequestOutputMapper } from './api/refund-request/mappers/refund-request-output.mapper';
 import { RefundRequestProductOutputMapper } from './api/refund-request/mappers/refund-request-product-output.mapper';
 import { RefundRequestProductsDataLoader } from './api/refund-request/loaders/refund-request-products.loader';
+import { ManagerReportResolver } from './api/manager/manager-report.resolver';
 import { ClientResolver } from './api/client/client.resolver';
 import { CompanyResolver } from './api/company/company.resolver';
 
@@ -543,6 +544,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RefundRequestProductsDataLoader,
 		RefundAttachmentUploadService,
 		RefundRequestNotificationService,
+		ManagerReportResolver,
 		ClientResolver,
 		CompanyResolver,
 		ContractorResolver,

@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { UserCreateType, UserUpdateType, UserID } from './user.interface';
+import { UserCreateType, UserUpdateType, UserID, UserFilterType } from './user.interface';
 import { UserEntity } from './user.entity';
 import { ClientRepository } from '../client/client.repository';
 import { AccountEntity } from '../account/account.entity';
@@ -33,6 +33,11 @@ export class UserService {
 		private readonly clientRepo: ClientRepository,
 		private readonly accountRepo: AccountRepository,
 	) {}
+
+	/** Выборка пользователей через UserRepository (роли модуля 5, active, ids и т.д.). */
+	async filterUsers(filter: UserFilterType): Promise<UserEntity[]> {
+		return this.userRepo.filter(filter);
+	}
 
 	async findUserResponsibleByAccount(account: AccountEntity): Promise<UserEntity> {
 		const client = await this.clientRepo.findClientByAccount(account);

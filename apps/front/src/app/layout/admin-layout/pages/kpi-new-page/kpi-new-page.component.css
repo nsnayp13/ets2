@@ -1,0 +1,623 @@
+.kpi-new {
+	padding: 10px 20px 24px;
+	max-width: 100%;
+	min-width: 0;
+	overflow-x: hidden;
+	box-sizing: border-box;
+}
+
+.kpi-new__company-row {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 16px 20px;
+	width: 100%;
+	margin-bottom: 14px;
+	flex-wrap: wrap;
+}
+
+.kpi-new__toolbar {
+	flex: 0 0 auto;
+	min-width: min(240px, 100%);
+	max-width: 320px;
+	padding: 10px 12px;
+	border: 1px solid #e4ecf5;
+	border-radius: 12px;
+	background: #fafbfd;
+	box-sizing: border-box;
+}
+
+.kpi-new__toolbar-block {
+	margin-bottom: 10px;
+}
+
+.kpi-new__toolbar-block:last-child {
+	margin-bottom: 0;
+}
+
+.kpi-new__toolbar-label {
+	display: block;
+	font-size: 0.68rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #6a7a8c;
+	margin-bottom: 6px;
+	line-height: 1.2;
+}
+
+.kpi-new__company-wrap {
+	display: flex;
+	justify-content: center;
+	flex: 1 1 280px;
+	min-width: 0;
+	margin-bottom: 0;
+}
+
+.kpi-new__company-metrics--two {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kpi-new__card-bar--stack {
+	margin-top: 8px;
+}
+
+.kpi-new__company-card {
+	max-width: min(560px, 100%);
+	width: 100%;
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.kpi-new__company-placeholder {
+	font-size: 1.05rem;
+	font-weight: 700;
+	color: #2f6fad;
+	background: linear-gradient(180deg, #e8f1fb 0%, #d4e4f4 100%);
+}
+
+.kpi-new__company-metrics {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px 8px;
+	margin-top: 12px;
+	padding: 10px 0;
+	width: 100%;
+	box-sizing: border-box;
+	background: #f7fafc;
+	border-radius: 10px;
+	border: 1px solid #e4ecf5;
+}
+
+.kpi-new__company-metric {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	text-align: center;
+	padding: 0 4px;
+	box-sizing: border-box;
+}
+
+/* Блок компании: без линии над полосой; отступ как у секций. */
+.kpi-new__company-command {
+	margin-top: 8px;
+}
+
+/* Факт / прогноз к плану: подписи как «Выполнение плана», цифры синие, целые %. */
+.kpi-new__company-fcst-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: flex-end;
+	gap: 0.2rem 0.45rem;
+	max-width: 100%;
+	line-height: 1.2;
+}
+
+.kpi-new__company-fcst-pair {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.2rem;
+}
+
+.kpi-new__company-fcst-num {
+	font-size: 0.68rem;
+	font-weight: 600;
+	color: #1e4d7a;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+	letter-spacing: 0.01em;
+}
+
+.kpi-new__company-fcst-sep {
+	font-size: 0.68rem;
+	font-weight: 600;
+	color: #6a7a8c;
+	opacity: 0.9;
+}
+
+.kpi-new__company-metric-label {
+	font-size: 0.62rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #6a7a8c;
+	line-height: 1.2;
+}
+
+.kpi-new__company-metric-value {
+	font-size: 0.92rem;
+	font-weight: 600;
+	color: #1e4d7a;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.3;
+	word-break: break-word;
+}
+
+.kpi-new__status {
+	margin: 0;
+	font-size: 0.95rem;
+}
+
+.kpi-new__status--error {
+	color: #c62828;
+}
+
+.kpi-new__empty {
+	margin: 16px 0 0;
+	color: #666;
+	font-size: 0.9rem;
+}
+
+.kpi-new__columns-board {
+	margin-bottom: 4px;
+	min-width: 0;
+}
+
+.kpi-new__columns-viewport {
+	position: relative;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.kpi-new__columns-scroller {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: 14px;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	overflow-x: auto;
+	overflow-y: hidden;
+	padding: 4px 2px 12px;
+	/* scroll-snap ломает программный scrollLeft — только ручной скролл и полоса */
+	scroll-snap-type: none;
+	scroll-behavior: auto;
+}
+
+.sec-col {
+	flex: 0 0 auto;
+	width: min(280px, 88vw);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.sec-col__title {
+	font-size: 0.82rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #4a5f75;
+	padding: 0 2px;
+	line-height: 1.3;
+}
+
+.sec-col__head-card {
+	cursor: pointer;
+	box-shadow: 0 1px 8px rgba(15, 35, 60, 0.07);
+	flex-direction: column;
+	align-items: stretch;
+	align-self: stretch;
+	outline: none;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.sec-col__head-card:hover {
+	border-color: #b8cce3;
+	box-shadow: 0 2px 10px rgba(15, 35, 60, 0.1);
+}
+
+.sec-col__head-card:focus-visible {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f6fad;
+}
+
+.sec-col__head-card--active {
+	border-color: #2f6fad;
+	box-shadow: 0 2px 12px rgba(47, 111, 173, 0.22);
+}
+
+.sec-col__head-top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	min-width: 0;
+}
+
+.sec-col__head-fact {
+	flex-shrink: 0;
+	text-align: right;
+}
+
+.sec-col__head-plan-bar {
+	margin-top: 6px;
+	margin-left: 0;
+	margin-right: 0;
+	width: 100%;
+	box-sizing: border-box;
+	min-height: 7px;
+	height: 7px;
+	border-radius: 3px;
+	background: #dfe8f2;
+}
+
+.sec-col__head-command {
+	margin-top: 10px;
+	padding: 10px 0 0;
+	margin-left: 0;
+	margin-right: 0;
+	border-top: 1px solid #e4ecf5;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	align-self: stretch;
+}
+
+/* Блок «команда / Σ факт» сразу под ФИО руководителя — без разделительной линии. */
+.sec-col__head-command--flush {
+	margin-top: 6px;
+	padding-top: 0;
+	border-top: none;
+}
+
+.sec-col__head-team-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+}
+
+.sec-col__head-team-label {
+	font-size: 0.68rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #6a7a8c;
+	line-height: 1.2;
+}
+
+.sec-col__head-fact--inline {
+	flex-shrink: 0;
+	text-align: right;
+}
+
+.sec-col__head-label {
+	font-size: 0.72rem !important;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #6a7a8c !important;
+	line-height: 1.25 !important;
+}
+
+/* Фамилия и имя руководителя в шапке столбца — чуть компактнее прежнего акцента. */
+.sec-col__head-name {
+	font-size: 0.92rem !important;
+	font-weight: 600 !important;
+	color: #1a2b3d !important;
+	line-height: 1.25 !important;
+	text-transform: none !important;
+	letter-spacing: normal !important;
+}
+
+.sec-col__members {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.sec-col__member {
+	display: flex;
+	flex-direction: column;
+	padding: 10px 12px;
+	background: #fff;
+	border: 1px solid #e0e8f0;
+	border-radius: 10px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+	cursor: pointer;
+	outline: none;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease;
+}
+
+.sec-col__member:hover {
+	border-color: #b8cce3;
+	box-shadow: 0 2px 8px rgba(15, 35, 60, 0.08);
+}
+
+.sec-col__member:focus-visible {
+	box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2f6fad;
+}
+
+.sec-col__member--active {
+	border-color: #2f6fad;
+	box-shadow: 0 2px 12px rgba(47, 111, 173, 0.22);
+}
+
+.kpi-new-drawer-body {
+	padding-right: 4px;
+}
+
+/* Кастомная шапка drawer: фото + имя; для команды — ещё строка с названием секции. */
+::ng-deep .kpi-new-drawer.p-drawer .p-drawer-header {
+	align-items: flex-start;
+	gap: 0.75rem;
+}
+
+.kpi-new-drawer-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex: 1;
+	min-width: 0;
+	padding-right: 0.25rem;
+}
+
+.kpi-new-drawer-head-photo {
+	flex-shrink: 0;
+}
+
+.kpi-new-drawer-head-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.kpi-new-drawer-head-title {
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #1a2b3d;
+	line-height: 1.25;
+}
+
+.kpi-new-drawer-head-sub {
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: #5c6c7d;
+	margin-top: 2px;
+	line-height: 1.3;
+}
+
+.org__section-card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 14px 16px;
+	margin: 0;
+	border: 1px solid #dbe4eF;
+	border-radius: 12px;
+	background: #fff;
+	box-shadow: 0 2px 10px rgba(15, 35, 60, 0.08);
+	cursor: pointer;
+	text-align: left;
+	transition:
+		border-color 0.15s ease,
+		box-shadow 0.15s ease,
+		background 0.15s ease;
+	font: inherit;
+	color: inherit;
+}
+
+.org__section-card:hover {
+	border-color: #8eb4e0;
+	box-shadow: 0 4px 14px rgba(15, 35, 60, 0.12);
+}
+
+.org__section-head-photo-wrap {
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #e8eef5;
+	border: 2px solid #fff;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.org__section-head-photo {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.org__section-head-placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 1.1rem;
+	font-weight: 600;
+	color: #5a6d82;
+	background: #dde6f0;
+}
+
+.org__section-text {
+	flex: 1;
+	min-width: 0;
+}
+
+.org__section-title {
+	font-weight: 600;
+	font-size: 0.95rem;
+	color: #1a2b3d;
+	line-height: 1.25;
+}
+
+.org__section-head-label {
+	font-size: 0.8rem;
+	color: #5c6c7d;
+	margin-top: 3px;
+	line-height: 1.2;
+}
+
+.org__member-row-top {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+
+.org__member-plan-bar {
+	height: 4px;
+	margin-top: 10px;
+	margin-left: -2px;
+	margin-right: -2px;
+	background: #e8eef5;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.org__member-plan-bar__fill {
+	height: 100%;
+	max-width: 100%;
+	background: linear-gradient(90deg, #5a9fd4, #2f6fad);
+	border-radius: 2px;
+	transition: width 0.28s ease;
+}
+
+/* Две доли: синий = факт/прогноз, жёлтый = до прогноза; внешняя ширина = прогноз/план (как kpiCardStrip). */
+.org__member-plan-bar--splittrack {
+	overflow: hidden;
+}
+
+.org__member-plan-bar__split-outer {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	height: 100%;
+	min-height: 4px;
+	gap: 0;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.org__member-plan-bar__fill--fact {
+	border-radius: 0;
+	background: linear-gradient(90deg, #5a9fd4, #2f6fad);
+}
+
+/* Сегмент прогноза (хвост до прогноза): прогноз/план > 100% — зелёный, иначе красный. */
+.org__member-plan-bar__fill--forecast-good {
+	border-radius: 0;
+	background: linear-gradient(90deg, #6fcf97, #2e9d4c);
+}
+
+.org__member-plan-bar__fill--forecast-warn {
+	border-radius: 0;
+	background: linear-gradient(90deg, #f09090, #c62828);
+}
+
+/* Шапка столбца KPI New: полосы заметнее, без отрицательных margin из карточки сотрудника. */
+.sec-col__head-card .org__member-plan-bar {
+	height: 7px;
+	min-height: 7px;
+	margin-left: 0;
+	margin-right: 0;
+}
+
+.sec-col__head-card .org__member-plan-bar__split-outer {
+	min-height: 7px;
+}
+
+.org__member-photo-wrap {
+	flex-shrink: 0;
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: #e8eef5;
+	border: 2px solid #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.org__member-photo {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.org__member-photo-placeholder {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: #5a6d82;
+	background: #dde6f0;
+}
+
+.org__member-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.org__member-name {
+	font-weight: 600;
+	font-size: 0.88rem;
+	color: #1a2b3d;
+	line-height: 1.25;
+}
+
+.org__member-fact {
+	flex-shrink: 0;
+	text-align: right;
+	min-width: 88px;
+}
+
+.org__member-fact-label {
+	display: block;
+	font-size: 0.65rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #8a9aaa;
+}
+
+.org__member-fact-value {
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: #1e4d7a;
+	font-variant-numeric: tabular-nums;
+}

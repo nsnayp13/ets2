@@ -62,7 +62,7 @@ export class MeetingResolver {
 		@Args('filter', { type: () => MeetingFilterInput, nullable: true })
 		filter?: MeetingFilterInput,
 	): Promise<MeetingOutput[]> {
-		const entities = await this.meetingRepo.filter(filter ?? {});
+		const entities = await this.meetingService.filter(filter ?? {});
 		return entities.map(entity => this.meetingOutputMapper.entityToOutput(entity));
 	}
 

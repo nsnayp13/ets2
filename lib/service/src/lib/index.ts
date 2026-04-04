@@ -70,6 +70,7 @@ export * from './client/stat/client-stat.interface';
 export * from './client/contractor/contractor.repository';
 export * from './client/client.repository';
 export * from './client/client.interface';
+export * from './client/client-potential-abc';
 export * from './client/contractor.interface';
 export * from './client/contractor/contractor.types';
 export * from './client/client-responsible-report.interface';

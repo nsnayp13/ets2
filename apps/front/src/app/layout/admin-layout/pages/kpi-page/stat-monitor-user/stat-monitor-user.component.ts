@@ -11,12 +11,13 @@ import {
 	ViewChild,
 } from '@angular/core';
 import { KPI_API_BASE } from '../constants';
-import type { IManager, UserDataStatMonitor } from '../models';
+import type { IManager, ManagerKpiCardStripGql, UserDataStatMonitor } from '../models';
 import { OLD_LAYOUT_URLS } from '../constants';
 import { environment } from '../../../../../../environments/environment';
 import { CommonModule } from '@angular/common';
 import { NumberFormatPipe } from '../number-format.pipe';
 import { DxDataGridExtendedComponent } from '../../../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
+import { KpiMetricsTableComponent } from '../kpi-metrics-table/kpi-metrics-table.component';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
@@ -39,8 +40,21 @@ export interface StatMonitorTableRow {
 @Component({
 	selector: 'ets-stat-monitor-user',
 	standalone: true,
-	imports: [CommonModule, NumberFormatPipe, DxDataGridExtendedComponent],
+	imports: [
+		CommonModule,
+		NumberFormatPipe,
+		DxDataGridExtendedComponent,
+		KpiMetricsTableComponent,
+	],
+	providers: [NumberFormatPipe],
 	templateUrl: './stat-monitor-user.component.html',
+	styles: [
+		`
+			.kpi-metrics-wrap {
+				width: 100%;
+			}
+		`,
+	],
 })
 export class StatMonitorUserComponent implements OnInit {
 	@Input() data!: UserDataStatMonitor;
@@ -60,10 +74,16 @@ export class StatMonitorUserComponent implements OnInit {
 
 	private readonly app = inject(ApplicationRef);
 	private readonly http = inject(HttpClient);
+	private readonly numberFormat = inject(NumberFormatPipe);
 
 	readonly avatarBase = OLD_LAYOUT_URLS.avatarBase;
 	readonly scaleImage = OLD_LAYOUT_URLS.scaleImage;
 	readonly arrowImage = OLD_LAYOUT_URLS.arrowImage;
+
+	/** Верхняя KPI-полоса с бэка (`kpiCardStrip`). */
+	get snapshotCard(): ManagerKpiCardStripGql | null {
+		return this.data?.salesPlanSnapshot?.kpiCardStrip ?? null;
+	}
 
 	/** Ссылка на карточку клиента на etsgroup.ru (открывается в новой вкладке) */
 	getClientLink(companyDepartmentId?: number | null): string {

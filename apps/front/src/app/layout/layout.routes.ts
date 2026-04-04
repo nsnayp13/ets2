@@ -168,6 +168,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'kpi-new',
+				canActivate: [componentRightGuard('statMonitorAccess')],
+				loadComponent: () =>
+					import('./admin-layout/pages/kpi-new-page/kpi-new-page.component').then(
+						m => m.KpiNewPageComponent,
+					),
+			},
+			{
 				path: 'clients-tables',
 				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>

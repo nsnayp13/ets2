@@ -80,11 +80,6 @@ export class TaskRepository extends EntityRepository<TaskEntity> {
 			}
 		}
 
-		// Защита от слишком больших выборок: лимит по умолчанию 1000 записей
-		// Если нужны все записи, используйте более специфичный фильтр
-		const MAX_RESULTS = 1000;
-		qb.limit(MAX_RESULTS);
-
 		return qb.getResultList();
 	}
 

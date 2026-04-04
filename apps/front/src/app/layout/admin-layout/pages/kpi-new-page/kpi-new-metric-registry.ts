@@ -1,0 +1,84 @@
+/**
+ * Единая конфигурация показателей KPI New: ранжирование, подписи, тип полосы.
+ * Добавляя метрику здесь, подключаем поля в {@link KPI_NEW_PAGE_DATA} и извлечение в {@link pickKpiTriple}.
+ */
+export type KpiNewMetricId = 'salesMonthly' | 'stmSalesMonthly';
+
+export type KpiNewTriple = {
+	plan: number | null;
+	fact: number | null;
+	forecast: number | null;
+};
+
+export type KpiNewMetricDefinition = {
+	readonly id: KpiNewMetricId;
+	/** Подпись в выпадающем списке «Ранжирование». */
+	readonly label: string;
+	/** Короткая подпись метрики (подписи в UI, aria). */
+	readonly shortBarLabel: string;
+	/** Верхняя строка справа: второй блок «Прогноз: …%». */
+	readonly showForecastInCompanyHeader: boolean;
+	/** Двухсегментная полоса (факт/прогноз); иначе одна доля факт/план. */
+	readonly useSplitProgressBar: boolean;
+};
+
+export const KPI_NEW_METRICS: readonly KpiNewMetricDefinition[] = [
+	{
+		id: 'salesMonthly',
+		label: 'План продаж',
+		shortBarLabel: 'План продаж',
+		showForecastInCompanyHeader: true,
+		useSplitProgressBar: true,
+	},
+	{
+		// Wirksam: kpiBase.stmSalesMonthlyPlanAmount / stmSalesMonthlyFactAmount
+		id: 'stmSalesMonthly',
+		label: 'ТМ Вирксам',
+		shortBarLabel: 'Вирксам',
+		showForecastInCompanyHeader: true,
+		useSplitProgressBar: true,
+	},
+] as const;
+
+export const KPI_NEW_METRIC_BY_ID: Record<KpiNewMetricId, KpiNewMetricDefinition> = {
+	salesMonthly: KPI_NEW_METRICS[0],
+	stmSalesMonthly: KPI_NEW_METRICS[1],
+};
+
+/** Сырые поля kpiBase страницы (фрагмент запроса). */
+export type KpiNewKpiBaseFragment = {
+	salesMonthlyPlanAmount?: number | null;
+	salesMonthlyFactAmount?: number | null;
+	salesForecastAmount?: number | null;
+	stmSalesMonthlyPlanAmount?: number | null;
+	stmSalesMonthlyFactAmount?: number | null;
+	stmSalesForecastAmount?: number | null;
+};
+
+export function pickKpiTriple(
+	kb: KpiNewKpiBaseFragment | null | undefined,
+	metricId: KpiNewMetricId,
+): KpiNewTriple {
+	if (!kb) {
+		return { plan: null, fact: null, forecast: null };
+	}
+	if (metricId === 'salesMonthly') {
+		return {
+			plan: kb.salesMonthlyPlanAmount ?? null,
+			fact: kb.salesMonthlyFactAmount ?? null,
+			forecast: kb.salesForecastAmount ?? null,
+		};
+	}
+	return {
+		plan: kb.stmSalesMonthlyPlanAmount ?? null,
+		fact: kb.stmSalesMonthlyFactAmount ?? null,
+		forecast: kb.stmSalesForecastAmount ?? null,
+	};
+}
+
+export function emptyMetricRecord(): Record<KpiNewMetricId, KpiNewTriple> {
+	return {
+		salesMonthly: { plan: null, fact: null, forecast: null },
+		stmSalesMonthly: { plan: null, fact: null, forecast: null },
+	};
+}

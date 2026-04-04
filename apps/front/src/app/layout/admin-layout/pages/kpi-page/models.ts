@@ -1,6 +1,21 @@
 /**
  * Типы для изолированного компонента StatMonitor (KPI), перенесённые из etsgroup9.
+ * Сущности GraphQL снимка менеджера — из `yarn generate:back-gql` → `@common/back-gql/graphql`.
  */
+import {
+	ManagerKpiBaseOutput,
+	ManagerKpiCardStripOutput,
+	ManagerKpiMetricValuesOutput,
+	ManagerKpiMetricsOutput,
+	ManagerSalesPlanSnapshotOutput,
+} from '../../../../../../../common/back-gql/graphql';
+
+/** Согласованы с `ManagerKpiMetricValuesOutput` и остальными `*Output` в back.gql. */
+export type ManagerKpiMetricValuesGql = ManagerKpiMetricValuesOutput;
+export type ManagerKpiBaseGql = ManagerKpiBaseOutput;
+export type ManagerKpiMetricsGql = ManagerKpiMetricsOutput;
+export type ManagerKpiCardStripGql = ManagerKpiCardStripOutput;
+export type ManagerSalesPlanSnapshotGql = ManagerSalesPlanSnapshotOutput;
 
 export interface IManager {
 	isSaleDepartment: boolean;
@@ -46,6 +61,26 @@ export interface UserRaw {
 	invoice_received_false: number;
 }
 
+/**
+ * Поля верхней KPI-полосы, выведенные из `ManagerSalesPlanSnapshotOutput` для сравнения со stat-monitor/all.
+ */
+export interface SnapshotKpiCardView {
+	readonly clientsWithPotential: number;
+	readonly clientsWithPlan: number;
+	readonly clientsWithOrder: number;
+	readonly potential: number;
+	readonly plan: number;
+	readonly fact: number;
+	readonly forecast: number;
+	readonly planDonePercent: number;
+	readonly pdzPercent: number;
+	readonly pdzNow: number;
+	readonly percents: [number, number, number];
+	readonly percDeg: number;
+	/** Доля наценки к объёму продаж, % (как legacy `percent` из sale_sum − cost). */
+	readonly marginToSalesPercent: number;
+}
+
 export interface UserDataStatMonitor extends UserRaw {
 	forecast: number;
 	planDay: number;
@@ -55,7 +90,10 @@ export interface UserDataStatMonitor extends UserRaw {
 	pdzPercent: number;
 	percents: number[];
 	percDeg: number;
+	/** Старый отчёт (HTTP) — больше не заполняется на KPI. */
 	reportResponsible?: ReportResponsible;
+	/** План/факт и портфель с бэка Nest (`managerSalesPlanSnapshots`). */
+	salesPlanSnapshot?: ManagerSalesPlanSnapshotGql | null;
 }
 
 export interface ReportResponsible {

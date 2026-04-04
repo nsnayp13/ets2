@@ -1641,6 +1641,191 @@ input LoyaltyUpdateInput {
   id: Int!
 }
 
+"""
+Базовые показатели снимка менеджера: агрегаты в рублях и штуках, из которых строятся KPI-метрики
+"""
+type ManagerKpiBaseOutput {
+  callsCurrentBaseFactCount: Int!
+  callsCurrentBasePlanCount: Int!
+  clientInfoFillFactCount: Int!
+  clientInfoFillPlanCount: Int!
+  conversionKbCategoryAFactAmount: Float!
+  conversionKbCategoryAPlanAmount: Float!
+  conversionKbCategoryBFactAmount: Float!
+  conversionKbCategoryBPlanAmount: Float!
+  crmTaskHandlingFactCount: Int!
+  crmTaskHandlingPlanCount: Int!
+  fourMonthsPurchaseFactCount: Int!
+  fourMonthsPurchasePlanCount: Int!
+  kpiClientsWithOrderCount: Int!
+  kpiClientsWithPlanCount: Int!
+  kpiClientsWithPotentialCount: Int!
+  managedClientCount: Int!
+  managedPortfolioClientsAbcBreakdown: String!
+  managedPotentialSum: Float!
+  markupMonthlyFactAmount: Float!
+  markupMonthlyPlanAmount: Float
+  meetingsCurrentMonthAbcFactAbcBreakdown: String!
+  meetingsCurrentMonthAbcFactCount: Int!
+  meetingsCurrentMonthAbcPlanCount: Int!
+  meetingsYearToDateFactAbcBreakdown: String!
+  meetingsYearToDateFactCount: Int!
+  meetingsYearToDatePlanCount: Int!
+  portfolioClientsWithoutMeetingsAbcBreakdown: String!
+  portfolioClientsWithoutMeetingsYearToDateCount: Int!
+  potentialSalesCorrespondenceFactAmount: Float!
+  potentialSalesCorrespondencePlanAmount: Float!
+  receivablesCurrentAmount: Float!
+  receivablesMonthStartAmount: Float!
+  salesCatchUpTodayPlanAmount: Float!
+  salesDailyPlanAmount: Float!
+  salesFactTodayAmount: Float!
+  salesForecastAmount: Float!
+  salesMonthlyFactAmount: Float!
+  salesMonthlyPlanAmount: Float
+  stmSalesForecastAmount: Float!
+  stmSalesMonthlyFactAmount: Float!
+  stmSalesMonthlyPlanAmount: Float
+  workingKbCategoryAFactCount: Int!
+  workingKbCategoryAPlanCount: Int!
+  workingKbCategoryBFactCount: Int!
+  workingKbCategoryBPlanCount: Int!
+}
+
+"""Верхняя полоса KPI-карточки stat-monitor"""
+type ManagerKpiCardStripOutput {
+  """Доля зелёного сегмента: факт/прогноз × 100"""
+  barFactShareOfForecastPercent: Float!
+
+  """Доля оранжевого сегмента: 100 − зелёный"""
+  barForecastRemainderPercent: Float!
+
+  """Ширина всей полосы: прогноз/план × 100"""
+  barForecastShareOfPlanPercent: Float!
+  clientsWithOrder: Int!
+  clientsWithPlan: Int!
+  clientsWithPotential: Int!
+
+  """Поворот стрелки на шкале, градусы"""
+  gaugeNeedleDegrees: Int!
+  managedPotentialSum: Float!
+
+  """% наценки к объёму продаж за месяц"""
+  marginToSalesPercent: Int!
+
+  """% выполнения месячного плана продаж"""
+  monthPlanCompletionPercent: Int!
+  outstandingReceivablesCurrentAmount: Float!
+
+  """Позиция стрелки ПДЗ на шкале (legacy-формула)"""
+  pdzArrowPercent: Int!
+
+  """min(100, salesDailyPlanCompletionPercent) для полосы"""
+  salesDailyPlanBarWidthPercent: Int!
+
+  """Факт за сегодня / дневной план × 100"""
+  salesDailyPlanCompletionPercent: Int!
+  salesForecastAmount: Float!
+  salesMonthlyFactAmount: Float!
+  salesMonthlyPlanAmount: Float!
+
+  """СТМ: доля зелёного сегмента: факт/прогноз × 100"""
+  stmBarFactShareOfForecastPercent: Float!
+
+  """СТМ: доля оранжевого сегмента: 100 − зелёный"""
+  stmBarForecastRemainderPercent: Float!
+
+  """СТМ: ширина всей полосы: прогноз/план × 100"""
+  stmBarForecastShareOfPlanPercent: Float!
+
+  """СТМ: поворот стрелки на шкале, градусы"""
+  stmGaugeNeedleDegrees: Int!
+
+  """% выполнения месячного плана продаж СТМ (Вирксам)"""
+  stmMonthPlanCompletionPercent: Int!
+  stmSalesForecastAmount: Float!
+  stmSalesMonthlyFactAmount: Float!
+  stmSalesMonthlyPlanAmount: Float!
+}
+
+"""План, факт и нормы по одному показателю KPI-таблицы"""
+type ManagerKpiMetricValuesOutput {
+  """Доп. разбивка ABC в строку, если есть"""
+  factAbcBreakdown: String
+
+  """Факт"""
+  factAmount: Float!
+
+  """норма/факт — расчётный % (null если база для расчёта не задана)"""
+  normFactPercent: Float
+
+  """Выполнение нормы (null если норма/факт не считается)"""
+  normMet: Boolean
+
+  """норма/план — пороговый %"""
+  normPlanPercent: Float!
+
+  """План (руб. или шт.; null если нет)"""
+  planAmount: Float
+}
+
+"""Набор KPI-метрик для таблицы план-факт"""
+type ManagerKpiMetricsOutput {
+  callQuality: ManagerKpiMetricValuesOutput!
+  callsCurrentBase: ManagerKpiMetricValuesOutput!
+  callsNewClients: ManagerKpiMetricValuesOutput!
+  clientCardFill: ManagerKpiMetricValuesOutput!
+  conversionKbCategoryA: ManagerKpiMetricValuesOutput!
+  conversionKbCategoryB: ManagerKpiMetricValuesOutput!
+  crmTaskHandling: ManagerKpiMetricValuesOutput!
+  fourMonthPurchasing: ManagerKpiMetricValuesOutput!
+  markupMonthly: ManagerKpiMetricValuesOutput!
+  meetingsCurrentMonthAbc: ManagerKpiMetricValuesOutput!
+  meetingsYearToDate: ManagerKpiMetricValuesOutput!
+  portfolioClientsWithoutMeetings: ManagerKpiMetricValuesOutput!
+  potentialVsSales: ManagerKpiMetricValuesOutput!
+  receivablesVsSales: ManagerKpiMetricValuesOutput!
+  salesCatchUpVsPlanDay: ManagerKpiMetricValuesOutput!
+  salesDailyVsPlanDay: ManagerKpiMetricValuesOutput!
+  salesMonthly: ManagerKpiMetricValuesOutput!
+  salesNewClients: ManagerKpiMetricValuesOutput!
+  stmSalesMonthly: ManagerKpiMetricValuesOutput!
+  workingKbCategoryA: ManagerKpiMetricValuesOutput!
+  workingKbCategoryB: ManagerKpiMetricValuesOutput!
+}
+
+"""
+Опционально userIds: тот же UserRepository.filter с roleIds 34/35 + active + ids. Без filter — все активные с этими ролями.
+"""
+input ManagerReportFilterInput {
+  """
+  Сузить список до этих id (вместе с фильтром по ролям 34/35 в UserRepository)
+  """
+  userIds: [Int!]
+}
+
+"""
+Снимок менеджера: базовые показатели (kpiBase), строки KPI-таблицы (kpiMetrics), готовая верхняя полоса (kpiCardStrip)
+"""
+type ManagerSalesPlanSnapshotOutput {
+  """Сырые показатели, на основе которых считаются метрики и полоса"""
+  kpiBase: ManagerKpiBaseOutput!
+
+  """
+  Производные от kpiBase для верхней полосы карточки (проценты, углы, сегменты) — без дубля всех полей снимка
+  """
+  kpiCardStrip: ManagerKpiCardStripOutput!
+
+  """Строки KPI-таблицы: план, факт, норма/план, норма/факт, normMet"""
+  kpiMetrics: ManagerKpiMetricsOutput!
+
+  """Пользователь (менеджер), по которому строка отчёта"""
+  manager: UserOutput!
+
+  """ID пользователя-менеджера (строка отчёта)"""
+  userId: Int!
+}
+
 input MeetingCreateInput {
   addressId: String!
   aggregate: Int
@@ -2684,6 +2869,11 @@ type Query {
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatOutput!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
+
+  """
+  Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential.
+  """
+  managerSalesPlanSnapshots(filter: ManagerReportFilterInput): [ManagerSalesPlanSnapshotOutput!]!
   meeting(id: Float!): MeetingOutput
   meetings(filter: MeetingFilterInput): [MeetingOutput!]!
   myRecentCallsWithoutClient: [CallOutput!]!
@@ -3263,8 +3453,11 @@ type SaleSummary {
 }
 
 type SectionOutput {
+  headUser: UserBaseOutput
   id: Int!
+  parentId: Int
   title: String
+  users: [UserOutput!]!
 }
 
 input SendOfferRequestMessageInput {

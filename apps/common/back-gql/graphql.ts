@@ -1636,6 +1636,167 @@ export type LoyaltyUpdateInput = {
   id: Scalars['Int']['input'];
 };
 
+/** Базовые показатели снимка менеджера: агрегаты в рублях и штуках, из которых строятся KPI-метрики */
+export type ManagerKpiBaseOutput = {
+  __typename?: 'ManagerKpiBaseOutput';
+  callsCurrentBaseFactCount: Scalars['Int']['output'];
+  callsCurrentBasePlanCount: Scalars['Int']['output'];
+  clientInfoFillFactCount: Scalars['Int']['output'];
+  clientInfoFillPlanCount: Scalars['Int']['output'];
+  conversionKbCategoryAFactAmount: Scalars['Float']['output'];
+  conversionKbCategoryAPlanAmount: Scalars['Float']['output'];
+  conversionKbCategoryBFactAmount: Scalars['Float']['output'];
+  conversionKbCategoryBPlanAmount: Scalars['Float']['output'];
+  crmTaskHandlingFactCount: Scalars['Int']['output'];
+  crmTaskHandlingPlanCount: Scalars['Int']['output'];
+  fourMonthsPurchaseFactCount: Scalars['Int']['output'];
+  fourMonthsPurchasePlanCount: Scalars['Int']['output'];
+  kpiClientsWithOrderCount: Scalars['Int']['output'];
+  kpiClientsWithPlanCount: Scalars['Int']['output'];
+  kpiClientsWithPotentialCount: Scalars['Int']['output'];
+  managedClientCount: Scalars['Int']['output'];
+  managedPortfolioClientsAbcBreakdown: Scalars['String']['output'];
+  managedPotentialSum: Scalars['Float']['output'];
+  markupMonthlyFactAmount: Scalars['Float']['output'];
+  markupMonthlyPlanAmount?: Maybe<Scalars['Float']['output']>;
+  meetingsCurrentMonthAbcFactAbcBreakdown: Scalars['String']['output'];
+  meetingsCurrentMonthAbcFactCount: Scalars['Int']['output'];
+  meetingsCurrentMonthAbcPlanCount: Scalars['Int']['output'];
+  meetingsYearToDateFactAbcBreakdown: Scalars['String']['output'];
+  meetingsYearToDateFactCount: Scalars['Int']['output'];
+  meetingsYearToDatePlanCount: Scalars['Int']['output'];
+  portfolioClientsWithoutMeetingsAbcBreakdown: Scalars['String']['output'];
+  portfolioClientsWithoutMeetingsYearToDateCount: Scalars['Int']['output'];
+  potentialSalesCorrespondenceFactAmount: Scalars['Float']['output'];
+  potentialSalesCorrespondencePlanAmount: Scalars['Float']['output'];
+  receivablesCurrentAmount: Scalars['Float']['output'];
+  receivablesMonthStartAmount: Scalars['Float']['output'];
+  salesCatchUpTodayPlanAmount: Scalars['Float']['output'];
+  salesDailyPlanAmount: Scalars['Float']['output'];
+  salesFactTodayAmount: Scalars['Float']['output'];
+  salesForecastAmount: Scalars['Float']['output'];
+  salesMonthlyFactAmount: Scalars['Float']['output'];
+  salesMonthlyPlanAmount?: Maybe<Scalars['Float']['output']>;
+  stmSalesForecastAmount: Scalars['Float']['output'];
+  stmSalesMonthlyFactAmount: Scalars['Float']['output'];
+  stmSalesMonthlyPlanAmount?: Maybe<Scalars['Float']['output']>;
+  workingKbCategoryAFactCount: Scalars['Int']['output'];
+  workingKbCategoryAPlanCount: Scalars['Int']['output'];
+  workingKbCategoryBFactCount: Scalars['Int']['output'];
+  workingKbCategoryBPlanCount: Scalars['Int']['output'];
+};
+
+/** Верхняя полоса KPI-карточки stat-monitor */
+export type ManagerKpiCardStripOutput = {
+  __typename?: 'ManagerKpiCardStripOutput';
+  /** Доля зелёного сегмента: факт/прогноз × 100 */
+  barFactShareOfForecastPercent: Scalars['Float']['output'];
+  /** Доля оранжевого сегмента: 100 − зелёный */
+  barForecastRemainderPercent: Scalars['Float']['output'];
+  /** Ширина всей полосы: прогноз/план × 100 */
+  barForecastShareOfPlanPercent: Scalars['Float']['output'];
+  clientsWithOrder: Scalars['Int']['output'];
+  clientsWithPlan: Scalars['Int']['output'];
+  clientsWithPotential: Scalars['Int']['output'];
+  /** Поворот стрелки на шкале, градусы */
+  gaugeNeedleDegrees: Scalars['Int']['output'];
+  managedPotentialSum: Scalars['Float']['output'];
+  /** % наценки к объёму продаж за месяц */
+  marginToSalesPercent: Scalars['Int']['output'];
+  /** % выполнения месячного плана продаж */
+  monthPlanCompletionPercent: Scalars['Int']['output'];
+  outstandingReceivablesCurrentAmount: Scalars['Float']['output'];
+  /** Позиция стрелки ПДЗ на шкале (legacy-формула) */
+  pdzArrowPercent: Scalars['Int']['output'];
+  /** min(100, salesDailyPlanCompletionPercent) для полосы */
+  salesDailyPlanBarWidthPercent: Scalars['Int']['output'];
+  /** Факт за сегодня / дневной план × 100 */
+  salesDailyPlanCompletionPercent: Scalars['Int']['output'];
+  salesForecastAmount: Scalars['Float']['output'];
+  salesMonthlyFactAmount: Scalars['Float']['output'];
+  salesMonthlyPlanAmount: Scalars['Float']['output'];
+  /** СТМ: доля зелёного сегмента: факт/прогноз × 100 */
+  stmBarFactShareOfForecastPercent: Scalars['Float']['output'];
+  /** СТМ: доля оранжевого сегмента: 100 − зелёный */
+  stmBarForecastRemainderPercent: Scalars['Float']['output'];
+  /** СТМ: ширина всей полосы: прогноз/план × 100 */
+  stmBarForecastShareOfPlanPercent: Scalars['Float']['output'];
+  /** СТМ: поворот стрелки на шкале, градусы */
+  stmGaugeNeedleDegrees: Scalars['Int']['output'];
+  /** % выполнения месячного плана продаж СТМ (Вирксам) */
+  stmMonthPlanCompletionPercent: Scalars['Int']['output'];
+  /** СТМ: прогноз на конец месяца, ₽ */
+  stmSalesForecastAmount: Scalars['Float']['output'];
+  /** СТМ: факт продаж за месяц, ₽ */
+  stmSalesMonthlyFactAmount: Scalars['Float']['output'];
+  /** СТМ (Вирксам): план продаж за месяц, ₽ */
+  stmSalesMonthlyPlanAmount: Scalars['Float']['output'];
+};
+
+/** План, факт и нормы по одному показателю KPI-таблицы */
+export type ManagerKpiMetricValuesOutput = {
+  __typename?: 'ManagerKpiMetricValuesOutput';
+  /** Доп. разбивка ABC в строку, если есть */
+  factAbcBreakdown?: Maybe<Scalars['String']['output']>;
+  /** Факт */
+  factAmount: Scalars['Float']['output'];
+  /** норма/факт — расчётный % (null если база для расчёта не задана) */
+  normFactPercent?: Maybe<Scalars['Float']['output']>;
+  /** Выполнение нормы (null если норма/факт не считается) */
+  normMet?: Maybe<Scalars['Boolean']['output']>;
+  /** норма/план — пороговый % */
+  normPlanPercent: Scalars['Float']['output'];
+  /** План (руб. или шт.; null если нет) */
+  planAmount?: Maybe<Scalars['Float']['output']>;
+};
+
+/** Набор KPI-метрик для таблицы план-факт */
+export type ManagerKpiMetricsOutput = {
+  __typename?: 'ManagerKpiMetricsOutput';
+  callQuality: ManagerKpiMetricValuesOutput;
+  callsCurrentBase: ManagerKpiMetricValuesOutput;
+  callsNewClients: ManagerKpiMetricValuesOutput;
+  clientCardFill: ManagerKpiMetricValuesOutput;
+  conversionKbCategoryA: ManagerKpiMetricValuesOutput;
+  conversionKbCategoryB: ManagerKpiMetricValuesOutput;
+  crmTaskHandling: ManagerKpiMetricValuesOutput;
+  fourMonthPurchasing: ManagerKpiMetricValuesOutput;
+  markupMonthly: ManagerKpiMetricValuesOutput;
+  meetingsCurrentMonthAbc: ManagerKpiMetricValuesOutput;
+  meetingsYearToDate: ManagerKpiMetricValuesOutput;
+  portfolioClientsWithoutMeetings: ManagerKpiMetricValuesOutput;
+  potentialVsSales: ManagerKpiMetricValuesOutput;
+  receivablesVsSales: ManagerKpiMetricValuesOutput;
+  salesCatchUpVsPlanDay: ManagerKpiMetricValuesOutput;
+  salesDailyVsPlanDay: ManagerKpiMetricValuesOutput;
+  salesMonthly: ManagerKpiMetricValuesOutput;
+  salesNewClients: ManagerKpiMetricValuesOutput;
+  stmSalesMonthly: ManagerKpiMetricValuesOutput;
+  workingKbCategoryA: ManagerKpiMetricValuesOutput;
+  workingKbCategoryB: ManagerKpiMetricValuesOutput;
+};
+
+/** Опционально userIds: тот же UserRepository.filter с roleIds 34/35 + active + ids. Без filter — все активные с этими ролями. */
+export type ManagerReportFilterInput = {
+  /** Сузить список до этих id (вместе с фильтром по ролям 34/35 в UserRepository) */
+  userIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+/** Снимок менеджера: базовые показатели (kpiBase), строки KPI-таблицы (kpiMetrics), готовая верхняя полоса (kpiCardStrip) */
+export type ManagerSalesPlanSnapshotOutput = {
+  __typename?: 'ManagerSalesPlanSnapshotOutput';
+  /** Сырые показатели, на основе которых считаются метрики и полоса */
+  kpiBase: ManagerKpiBaseOutput;
+  /** Производные от kpiBase для верхней полосы карточки (проценты, углы, сегменты) — без дубля всех полей снимка */
+  kpiCardStrip: ManagerKpiCardStripOutput;
+  /** Строки KPI-таблицы: план, факт, норма/план, норма/факт, normMet */
+  kpiMetrics: ManagerKpiMetricsOutput;
+  /** Пользователь (менеджер), по которому строка отчёта */
+  manager: UserOutput;
+  /** ID пользователя-менеджера (строка отчёта) */
+  userId: Scalars['Int']['output'];
+};
+
 export type MeetingCreateInput = {
   addressId: Scalars['String']['input'];
   aggregate?: InputMaybe<Scalars['Int']['input']>;
@@ -3086,6 +3247,8 @@ export type Query = {
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatOutput>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
+  /** Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential. */
+  managerSalesPlanSnapshots: Array<ManagerSalesPlanSnapshotOutput>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
   myRecentCallsWithoutClient: Array<CallOutput>;
@@ -3369,6 +3532,11 @@ export type QueryLoyaltyProductArgs = {
 
 export type QueryLoyaltyReportOrderStatArgs = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryManagerSalesPlanSnapshotsArgs = {
+  filter?: InputMaybe<ManagerReportFilterInput>;
 };
 
 
@@ -4049,8 +4217,11 @@ export type SaleSummary = {
 
 export type SectionOutput = {
   __typename?: 'SectionOutput';
+  headUser?: Maybe<UserBaseOutput>;
   id: Scalars['Int']['output'];
+  parentId?: Maybe<Scalars['Int']['output']>;
   title?: Maybe<Scalars['String']['output']>;
+  users: Array<UserOutput>;
 };
 
 export type SendOfferRequestMessageInput = {

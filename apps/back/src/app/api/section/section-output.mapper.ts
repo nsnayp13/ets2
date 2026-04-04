@@ -7,7 +7,8 @@ export class SectionOutputMapper {
 	entityToOutput(entity: SectionEntity): SectionOutput {
 		return {
 			id: entity.id,
-			title: entity.title,
+			title: entity.title ?? undefined,
+			parentId: entity.parent ? entity.parent.id : null,
 		};
 	}
 }

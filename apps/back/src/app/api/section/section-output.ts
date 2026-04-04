@@ -7,4 +7,8 @@ export class SectionOutput {
 
 	@Field({ nullable: true })
 	title?: string;
+
+	/** Родительская секция; `null` — корень иерархии. */
+	@Field(() => Int, { nullable: true })
+	parentId?: number | null;
 }

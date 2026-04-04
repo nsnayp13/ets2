@@ -1,0 +1,408 @@
+<div class="kpi-new">
+	@if (loading) {
+		<p class="kpi-new__status">Загрузка…</p>
+	} @else if (error) {
+		<p class="kpi-new__status kpi-new__status--error">{{ error }}</p>
+	} @else {
+		<div class="kpi-new__company-row">
+			<div
+				class="kpi-new__toolbar"
+				role="group"
+				aria-label="Ранжирование и показатели на карточках"
+				(click)="$event.stopPropagation()"
+				(keydown)="$event.stopPropagation()"
+			>
+				<div class="kpi-new__toolbar-block">
+					<label class="kpi-new__toolbar-label" for="kpi-new-rank-metric"
+						>Ранжирование колонок и сотрудников</label
+					>
+					<p-select
+						inputId="kpi-new-rank-metric"
+						[ngModel]="rankMetricId"
+						(ngModelChange)="onRankMetricIdChange($event)"
+						[options]="kpiMetricSelectOptions"
+						optionLabel="label"
+						optionValue="value"
+						[style]="{ minWidth: '200px', width: '100%' }"
+					/>
+				</div>
+			</div>
+			<div class="kpi-new__company-wrap">
+			<div
+				class="kpi-new__company-card org__section-card sec-col__head-card"
+				[class.sec-col__head-card--active]="selectedCompanyKpi"
+				role="button"
+				tabindex="0"
+				(click)="onCompanyHeadClick()"
+				(keydown.enter)="onCompanyHeadClick()"
+				(keydown.space)="$event.preventDefault(); onCompanyHeadClick()"
+			>
+				<div class="sec-col__head-top">
+					<div class="org__section-head-photo-wrap">
+						<div class="org__section-head-placeholder kpi-new__company-placeholder">К</div>
+					</div>
+					<div class="org__section-text">
+						<div class="org__section-title sec-col__head-label">Компания</div>
+						<div class="org__section-head-label">Σ по всем сотрудникам отчёта</div>
+					</div>
+				</div>
+				<div
+					class="kpi-new__company-metrics"
+					[class.kpi-new__company-metrics--two]="!rankMetricDef().showForecastInCompanyHeader"
+				>
+					<div class="kpi-new__company-metric">
+						<span class="kpi-new__company-metric-label">План, ₽</span>
+						<span class="kpi-new__company-metric-value">{{ formatCompanyPlan() }}</span>
+					</div>
+					<div class="kpi-new__company-metric">
+						<span class="kpi-new__company-metric-label">Факт, ₽</span>
+						<span class="kpi-new__company-metric-value">{{ formatCompanyFact() }}</span>
+					</div>
+					@if (rankMetricDef().showForecastInCompanyHeader) {
+						<div class="kpi-new__company-metric">
+							<span class="kpi-new__company-metric-label">Прогноз, ₽</span>
+							<span class="kpi-new__company-metric-value">{{ formatCompanyForecast() }}</span>
+						</div>
+					}
+				</div>
+				<div class="sec-col__head-command sec-col__head-command--flush kpi-new__company-command">
+					<div class="sec-col__head-team-row">
+						<span class="sec-col__head-team-label">Выполнение плана</span>
+						<div class="org__member-fact sec-col__head-fact sec-col__head-fact--inline kpi-new__company-plan-pct">
+							@if (companyHasPlanForPercentRow()) {
+								<div class="kpi-new__company-fcst-row">
+									<span class="kpi-new__company-fcst-pair">
+										<span class="sec-col__head-team-label">Факт:</span>
+										<span class="kpi-new__company-fcst-num">{{
+											companyFactToPlanPercentFloor()
+										}}%</span>
+									</span>
+									@if (rankMetricDef().showForecastInCompanyHeader) {
+										<span class="kpi-new__company-fcst-sep" aria-hidden="true">·</span>
+										<span class="kpi-new__company-fcst-pair">
+											<span class="sec-col__head-team-label">Прогноз:</span>
+											@if (companyForecastToPlanPercentFloor(); as fcPct) {
+												<span class="kpi-new__company-fcst-num">{{ fcPct }}%</span>
+											} @else {
+												<span class="sec-col__head-team-label">—</span>
+											}
+										</span>
+									}
+								</div>
+							} @else {
+								<span class="sec-col__head-team-label">—</span>
+							}
+						</div>
+					</div>
+					@for (barMid of cardBarMetricIds(); track barMid; let bi = $index) {
+						@if (metricPlanBarSplitCompany(barMid); as sp) {
+							<div
+								class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack"
+								[class.kpi-new__card-bar--stack]="bi > 0"
+								[attr.aria-label]="companyBarAriaLabel(barMid)"
+								role="progressbar"
+								[attr.aria-valuenow]="companyProgressPercent(barMid)"
+								aria-valuemin="0"
+								aria-valuemax="100"
+							>
+								<div
+									class="org__member-plan-bar__split-outer"
+									[style.width.%]="sp.forecastShareOfPlanPercent"
+								>
+									<div
+										class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+										[style.width.%]="sp.factShareOfForecastPercent"
+									></div>
+									<div
+										class="org__member-plan-bar__fill"
+										[ngClass]="companyForecastSegmentClass(barMid)"
+										[style.width.%]="sp.forecastRemainderPercent"
+									></div>
+								</div>
+							</div>
+						} @else {
+							<div
+								class="org__member-plan-bar sec-col__head-plan-bar"
+								[class.kpi-new__card-bar--stack]="bi > 0"
+								[attr.aria-label]="companyBarAriaLabel(barMid)"
+								role="progressbar"
+								[attr.aria-valuenow]="companyProgressPercent(barMid)"
+								aria-valuemin="0"
+								aria-valuemax="100"
+							>
+								<div
+									class="org__member-plan-bar__fill"
+									[style.width.%]="companyProgressPercent(barMid)"
+								></div>
+							</div>
+						}
+					}
+				</div>
+			</div>
+		</div>
+		</div>
+
+		<section class="kpi-new__columns-board" aria-label="Секции отчёта">
+			<div
+				class="kpi-new__columns-viewport"
+				(mousemove)="onColumnsViewportMouseMove($event)"
+				(mouseleave)="onColumnsViewportMouseLeave()"
+			>
+				<div class="kpi-new__columns-scroller">
+					@for (col of sectionColumns; track col.sectionId) {
+					<div class="sec-col">
+						<div class="sec-col__title">{{ col.title }}</div>
+						<div
+							class="sec-col__head org__section-card sec-col__head-card"
+							[class.sec-col__head-card--active]="
+								selectedTeamSectionId === col.sectionId
+							"
+							role="button"
+							tabindex="0"
+							(click)="onSectionColumnHeadClick(col)"
+							(keydown.enter)="onSectionColumnHeadClick(col)"
+							(keydown.space)="$event.preventDefault(); onSectionColumnHeadClick(col)"
+						>
+							<div class="sec-col__head-top">
+								<div class="org__section-head-photo-wrap">
+									@if (headPhotoUrl(col.headUser); as hUrl) {
+										<img
+											class="org__section-head-photo"
+											[src]="hUrl"
+											alt=""
+											decoding="async"
+										/>
+									} @else {
+										<div class="org__section-head-placeholder">
+											{{ headUserInitial(col.headUser) }}
+										</div>
+									}
+								</div>
+								<div class="org__section-text">
+									<div class="org__section-title sec-col__head-name">
+										{{ headLabel(col.headUser) }}
+									</div>
+								</div>
+							</div>
+							<div class="sec-col__head-command sec-col__head-command--flush">
+								<div class="sec-col__head-team-row">
+									<span class="sec-col__head-team-label"
+										>Команда · Σ {{ rankMetricDef().shortBarLabel }}</span
+									>
+									<div
+										class="org__member-fact sec-col__head-fact sec-col__head-fact--inline"
+									>
+										<span class="org__member-fact-value">
+											{{ formatSectionAggregateFact(col) }}
+										</span>
+									</div>
+								</div>
+								@for (barMid of cardBarMetricIds(); track barMid; let sbi = $index) {
+									@if (metricPlanBarSplitSection(col, barMid); as sp) {
+										<div
+											class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack"
+											[class.kpi-new__card-bar--stack]="sbi > 0"
+											[attr.aria-label]="sectionTeamBarAriaLabel(col, barMid)"
+											role="progressbar"
+											[attr.aria-valuenow]="sectionAggregateProgressPercent(col, barMid)"
+											aria-valuemin="0"
+											aria-valuemax="100"
+										>
+											<div
+												class="org__member-plan-bar__split-outer"
+												[style.width.%]="sp.forecastShareOfPlanPercent"
+											>
+												<div
+													class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+													[style.width.%]="sp.factShareOfForecastPercent"
+												></div>
+												<div
+													class="org__member-plan-bar__fill"
+													[ngClass]="sectionTeamForecastSegmentClass(col, barMid)"
+													[style.width.%]="sp.forecastRemainderPercent"
+												></div>
+											</div>
+										</div>
+									} @else {
+										<div
+											class="org__member-plan-bar sec-col__head-plan-bar"
+											[class.kpi-new__card-bar--stack]="sbi > 0"
+											[attr.aria-label]="sectionTeamBarAriaLabel(col, barMid)"
+											role="progressbar"
+											[attr.aria-valuenow]="sectionAggregateProgressPercent(col, barMid)"
+											aria-valuemin="0"
+											aria-valuemax="100"
+										>
+											<div
+												class="org__member-plan-bar__fill"
+												[style.width.%]="sectionAggregateProgressPercent(col, barMid)"
+											></div>
+										</div>
+									}
+								}
+							</div>
+						</div>
+						<ul class="sec-col__members">
+							@for (row of col.snapshots; track row.userId) {
+								@if (columnManagerUser(row.manager); as u) {
+									<li
+										class="sec-col__member"
+										[class.sec-col__member--active]="
+											selectedEmployeeUserId === row.userId
+										"
+										role="button"
+										tabindex="0"
+										(click)="
+											onEmployeeCardClick(row.userId, u, col.title);
+											$event.stopPropagation()
+										"
+										(keydown.enter)="onEmployeeCardClick(row.userId, u, col.title)"
+										(keydown.space)="
+											$event.preventDefault();
+											onEmployeeCardClick(row.userId, u, col.title)
+										"
+									>
+										<div class="org__member-row-top">
+											<div class="org__member-photo-wrap">
+												@if (userPhotoUrl(u); as uUrl) {
+													<img
+														class="org__member-photo"
+														[src]="uUrl"
+														alt=""
+														decoding="async"
+													/>
+												} @else {
+													<div class="org__member-photo-placeholder">
+														{{ userInitial(u) }}
+													</div>
+												}
+											</div>
+											<div class="org__member-main">
+												<div class="org__member-name">
+													{{ userDisplayName(u) }}
+												</div>
+											</div>
+											<div class="org__member-fact">
+												<span class="org__member-fact-label">Факт</span>
+												<span class="org__member-fact-value">
+													{{ formatSalesFact(row.userId) }}
+												</span>
+											</div>
+										</div>
+										@for (barMid of cardBarMetricIds(); track barMid; let mi = $index) {
+											@if (metricPlanBarSplitUser(row.userId, barMid); as sp) {
+												<div
+													class="org__member-plan-bar org__member-plan-bar--splittrack"
+													[class.kpi-new__card-bar--stack]="mi > 0"
+													[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+													role="progressbar"
+													[attr.aria-valuenow]="
+														planProgressPercentForUser(row.userId, barMid)
+													"
+													aria-valuemin="0"
+													aria-valuemax="100"
+												>
+													<div
+														class="org__member-plan-bar__split-outer"
+														[style.width.%]="sp.forecastShareOfPlanPercent"
+													>
+														<div
+															class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+															[style.width.%]="sp.factShareOfForecastPercent"
+														></div>
+														<div
+															class="org__member-plan-bar__fill"
+															[ngClass]="
+																forecastSegmentClassForUser(row.userId, barMid)
+															"
+															[style.width.%]="sp.forecastRemainderPercent"
+														></div>
+													</div>
+												</div>
+											} @else {
+												<div
+													class="org__member-plan-bar"
+													[class.kpi-new__card-bar--stack]="mi > 0"
+													[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+													role="progressbar"
+													[attr.aria-valuenow]="
+														planProgressPercentForUser(row.userId, barMid)
+													"
+													aria-valuemin="0"
+													aria-valuemax="100"
+												>
+													<div
+														class="org__member-plan-bar__fill"
+														[style.width.%]="
+															planProgressPercentForUser(row.userId, barMid)
+														"
+													></div>
+												</div>
+											}
+										}
+									</li>
+								}
+							}
+						</ul>
+					</div>
+					}
+				</div>
+			</div>
+			@if (sectionColumns.length === 0) {
+				<p class="kpi-new__empty">В отчёте нет строк с секцией или отчёт пустой.</p>
+			}
+		</section>
+
+		<p-drawer
+			[visible]="detailDrawerVisible"
+			position="right"
+			styleClass="!w-full sm:!w-[min(90vw,40rem)] kpi-new-drawer"
+			[modal]="true"
+			[dismissible]="true"
+			(visibleChange)="onDetailDrawerVisibleChange($event)"
+		>
+			<ng-template pTemplate="header">
+				<div class="kpi-new-drawer-head">
+					@if (detailDrawerMode === 'company') {
+						<div class="org__section-head-photo-wrap kpi-new-drawer-head-photo">
+							<div class="org__section-head-placeholder kpi-new__company-placeholder">К</div>
+						</div>
+						<div class="kpi-new-drawer-head-text">
+							<div class="kpi-new-drawer-head-title">{{ drawerHeadLastFirstLine() }}</div>
+							<div class="kpi-new-drawer-head-sub">{{ drawerSectionSummaryLine() }}</div>
+						</div>
+					} @else {
+						<div class="org__section-head-photo-wrap kpi-new-drawer-head-photo">
+							@if (detailDrawerMode === 'team') {
+								@if (headPhotoUrl(drawerTeamHeadUser); as hUrl) {
+									<img class="org__section-head-photo" [src]="hUrl" alt="" decoding="async" />
+								} @else {
+									<div class="org__section-head-placeholder">
+										{{ headUserInitial(drawerTeamHeadUser) }}
+									</div>
+								}
+							} @else if (drawerEmployeeUser; as du) {
+								@if (userPhotoUrl(du); as uUrl) {
+									<img class="org__section-head-photo" [src]="uUrl" alt="" decoding="async" />
+								} @else {
+									<div class="org__section-head-placeholder">{{ userInitial(du) }}</div>
+								}
+							}
+						</div>
+						<div class="kpi-new-drawer-head-text">
+							<div class="kpi-new-drawer-head-title">{{ drawerHeadLastFirstLine() }}</div>
+							<div class="kpi-new-drawer-head-sub">{{ drawerSectionSummaryLine() }}</div>
+						</div>
+					}
+				</div>
+			</ng-template>
+			<div class="kpi-new-drawer-body">
+				@if (detailLoading) {
+					<p class="kpi-new__status">Загрузка показателей…</p>
+				} @else {
+					<ets-kpi-metrics-table [snapshot]="detailSnapshot" />
+				}
+			</div>
+		</p-drawer>
+	}
+</div>

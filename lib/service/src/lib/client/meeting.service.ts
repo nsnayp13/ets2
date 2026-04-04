@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { MeetingEntity } from './meeting.entity';
 import { MeetingRepository } from './meeting.repository';
-import { MeetingCreateType, MeetingUpdateType } from './meeting.types';
+import { MeetingCreateType, MeetingFilterType, MeetingUpdateType } from './meeting.types';
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
 import { UserEntity } from '../user/user.entity';
@@ -21,6 +21,11 @@ export class MeetingService {
 		private readonly em: EntityManager,
 		private readonly meetingRepo: MeetingRepository,
 	) {}
+
+	/** Фильтрация встреч (делегирование в репозиторий). */
+	async filter(filter: MeetingFilterType = {}): Promise<MeetingEntity[]> {
+		return this.meetingRepo.filter(filter);
+	}
 
 	/**
 	 * Создание новой встречи

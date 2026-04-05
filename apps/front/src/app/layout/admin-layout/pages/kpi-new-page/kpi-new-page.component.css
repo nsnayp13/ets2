@@ -1,9 +1,14 @@
 .kpi-new {
-	padding: 10px 20px 24px;
+	padding: 10px 0 0;
 	max-width: 100%;
 	min-width: 0;
 	overflow-x: hidden;
 	box-sizing: border-box;
+}
+
+/* Сообщения до основной вёрстки — отступы как раньше у страницы */
+.kpi-new > .kpi-new__status {
+	padding: 0 20px;
 }
 
 .kpi-new__company-row {
@@ -14,7 +19,9 @@
 	gap: 16px 20px;
 	width: 100%;
 	margin-bottom: 14px;
+	padding: 0 20px;
 	flex-wrap: wrap;
+	box-sizing: border-box;
 }
 
 .kpi-new__toolbar {
@@ -45,6 +52,84 @@
 	color: #6a7a8c;
 	margin-bottom: 6px;
 	line-height: 1.2;
+}
+
+.kpi-new__toolbar-block--tiles-toggle {
+	margin-bottom: 0;
+	margin-top: 4px;
+	padding-top: 8px;
+	border-top: 1px solid #e4ecf5;
+}
+
+.kpi-new__toolbar-checkbox-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.kpi-new__toolbar-checkbox-label {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: #1a2b3d;
+	cursor: pointer;
+	line-height: 1.25;
+}
+
+/* Шесть квадратов 40×40: наценка → СТМ → потенциал → 4 мес. → звонки → встречи. */
+.kpi-new__tiles {
+	display: grid;
+	grid-template-columns: repeat(6, 40px);
+	grid-auto-rows: 40px;
+	gap: 0;
+	margin-top: 8px;
+	width: max-content;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.kpi-new__tile {
+	width: 40px;
+	height: 40px;
+	min-width: 40px;
+	min-height: 40px;
+	max-width: 40px;
+	max-height: 40px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	border-radius: 0;
+	border: none;
+	font-size: 9px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	line-height: 1;
+	cursor: default;
+	box-sizing: border-box;
+	color: #1a1a1a;
+	background: #fff;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Как .kpi-norm--ok / .kpi-norm--bad в ets-kpi-metrics-table */
+.kpi-new__tile--ok {
+	background: #c8e6c9;
+}
+
+.kpi-new__tile--bad {
+	background: #ffe0b2;
+}
+
+/* Многострочный текст в pTooltip (createTextNode + \n) */
+::ng-deep .p-tooltip.kpi-new__tile-tooltip .p-tooltip-text {
+	white-space: pre-line;
+	text-align: left;
+	max-width: min(320px, 92vw);
+	line-height: 1.45;
 }
 
 .kpi-new__company-wrap {
@@ -167,13 +252,15 @@
 
 .kpi-new__empty {
 	margin: 16px 0 0;
+	padding: 0 20px;
 	color: #666;
 	font-size: 0.9rem;
 }
 
 .kpi-new__columns-board {
-	margin-bottom: 4px;
+	margin-bottom: 0;
 	min-width: 0;
+	width: 100%;
 }
 
 .kpi-new__columns-viewport {
@@ -195,7 +282,7 @@
 	box-sizing: border-box;
 	overflow-x: auto;
 	overflow-y: hidden;
-	padding: 4px 2px 12px;
+	padding: 0 16px;
 	/* scroll-snap ломает программный scrollLeft — только ручной скролл и полоса */
 	scroll-snap-type: none;
 	scroll-behavior: auto;
@@ -215,7 +302,7 @@
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	color: #4a5f75;
-	padding: 0 2px;
+	padding: 0;
 	line-height: 1.3;
 }
 

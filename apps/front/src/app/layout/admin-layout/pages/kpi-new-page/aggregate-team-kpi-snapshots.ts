@@ -33,6 +33,22 @@ function sumOptionalPlans(values: (number | null | undefined)[]): number | null 
 	return any ? sum : null;
 }
 
+/** Свод норма/факт по команде для «обычных» строк KPI (факт/план × 100). */
+export function mergeStandardKpiMetricRows(
+	rows: ManagerKpiMetricValuesOutput[],
+	lowerIsBetter: boolean,
+): ManagerKpiMetricValuesOutput {
+	return metricMergeStandard(rows, lowerIsBetter);
+}
+
+/** ПДЗ по команде: ΣПДЗ / Σфакт наценки × 100, норма из {@link KPI_TABLE_NORM}. */
+export function mergeReceivablesPdzTeam(
+	snaps: ManagerSalesPlanSnapshotOutput[],
+	perUserReceivablesRows: ManagerKpiMetricValuesOutput[],
+): ManagerKpiMetricValuesOutput {
+	return metricReceivablesTeam(snaps, perUserReceivablesRows);
+}
+
 function metricMergeStandard(
 	rows: ManagerKpiMetricValuesOutput[],
 	lowerIsBetter: boolean,

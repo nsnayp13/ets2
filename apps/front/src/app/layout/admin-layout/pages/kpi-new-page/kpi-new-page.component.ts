@@ -6,7 +6,15 @@ import { catchError, map } from 'rxjs/operators';
 import { of } from 'rxjs';
 import { DrawerModule } from 'primeng/drawer';
 import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
+import { TooltipModule } from 'primeng/tooltip';
 import { KPI_NEW_PAGE_DATA } from './kpi-new-page.query';
+import {
+	kpiTilesForTeamRows,
+	kpiTilesForUserRow,
+	type KpiNewKpiMetricsTileBlock,
+	type KpiNewTileView,
+} from './kpi-new-tiles';
 import { MANAGER_SALES_PLAN_SNAPSHOTS } from '../kpi-page/manager-sales-plan-snapshots.query';
 import type { ManagerSalesPlanSnapshotGql } from '../kpi-page/models';
 import { KpiMetricsTableComponent } from '../kpi-page/kpi-metrics-table/kpi-metrics-table.component';
@@ -28,6 +36,7 @@ import {
 export type KpiNewPageSnapshot = {
 	userId: number;
 	kpiBase?: KpiNewKpiBaseFragment | null;
+	kpiMetrics?: KpiNewKpiMetricsTileBlock | null;
 	manager?: KpiNewPageManager | null;
 };
 
@@ -70,7 +79,15 @@ function snapshotHasPositiveMonthlySalesPlan(row: KpiNewPageSnapshot): boolean {
 @Component({
 	selector: 'ets-kpi-new-page',
 	standalone: true,
-	imports: [CommonModule, FormsModule, DrawerModule, SelectModule, KpiMetricsTableComponent],
+	imports: [
+		CommonModule,
+		FormsModule,
+		DrawerModule,
+		SelectModule,
+		CheckboxModule,
+		TooltipModule,
+		KpiMetricsTableComponent,
+	],
 	templateUrl: './kpi-new-page.component.html',
 	styleUrl: './kpi-new-page.component.css',
 })
@@ -100,6 +117,17 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** По какой метрике сортируем столбцы и сотрудников, цифры в шапке карточек и единственная полоса прогресса. */
 	rankMetricId: KpiNewMetricId = 'salesMonthly';
 	readonly kpiMetricSelectOptions = KPI_NEW_METRICS.map(m => ({ label: m.label, value: m.id }));
+
+	/** Панель «Показывать показатели на плитке»: норма/факт по показателям под полосами прогресса. */
+	showKpiTiles = false;
+
+	/**
+	 * Кэш плитки (те же значения, что колонка «норма/факт» в таблице drawer),
+	 * пересчитывается в {@link applyPageData} / {@link applyRankingOnly}.
+	 */
+	private readonly kpiTileGridByUserId = new Map<number, KpiNewTileView[]>();
+	private readonly kpiTileGridBySectionId = new Map<number, KpiNewTileView[]>();
+	private kpiTileGridCompany: KpiNewTileView[] = [];
 
 	sectionColumns: KpiNewSectionColumn[] = [];
 	/** Сводная таблица в drawer открыта для «Компании» (агрегация всех userIds отчёта). */
@@ -264,11 +292,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			snapshots: this.sortSnapshotsByRankMetric(col.snapshots),
 		}));
 		this.sectionColumns = this.sortSectionColumnsByRankMetric(columnsAll);
+		this.rebuildKpiTileCache();
 	}
 
 	private applyRankingOnly(): void {
 		if (this.reportRows.length === 0) {
 			this.sectionColumns = [];
+			this.clearKpiTileCache();
 			this.cdr.markForCheck();
 			return;
 		}
@@ -277,7 +307,27 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			snapshots: this.sortSnapshotsByRankMetric(col.snapshots),
 		}));
 		this.sectionColumns = this.sortSectionColumnsByRankMetric(columnsAll);
+		this.rebuildKpiTileCache();
 		this.cdr.markForCheck();
+	}
+
+	private clearKpiTileCache(): void {
+		this.kpiTileGridByUserId.clear();
+		this.kpiTileGridBySectionId.clear();
+		this.kpiTileGridCompany = [];
+	}
+
+	/** Данные для плитки совпадают с подмножеством строк KPI-таблицы в drawer (норма/факт, normMet). */
+	private rebuildKpiTileCache(): void {
+		this.kpiTileGridByUserId.clear();
+		for (const row of this.reportRows) {
+			this.kpiTileGridByUserId.set(row.userId, kpiTilesForUserRow(row));
+		}
+		this.kpiTileGridBySectionId.clear();
+		for (const col of this.sectionColumns) {
+			this.kpiTileGridBySectionId.set(col.sectionId, kpiTilesForTeamRows(col.snapshots));
+		}
+		this.kpiTileGridCompany = kpiTilesForTeamRows(this.reportRows);
 	}
 
 	onRankMetricIdChange(id: KpiNewMetricId): void {
@@ -685,6 +735,18 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			return n.charAt(0).toUpperCase();
 		}
 		return '?';
+	}
+
+	kpiTilesForMember(row: KpiNewPageSnapshot): KpiNewTileView[] {
+		return this.kpiTileGridByUserId.get(row.userId) ?? [];
+	}
+
+	kpiTilesForSection(col: KpiNewSectionColumn): KpiNewTileView[] {
+		return this.kpiTileGridBySectionId.get(col.sectionId) ?? [];
+	}
+
+	kpiTilesForCompany(): KpiNewTileView[] {
+		return this.kpiTileGridCompany;
 	}
 
 	formatSalesFact(userId: number): string {

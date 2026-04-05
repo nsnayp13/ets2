@@ -324,7 +324,6 @@ export class ManagerReportResolver {
 		const [
 			planByUserId,
 			kpiPlanClientCounts,
-			factRows,
 			factTodayRows,
 			factWirksamRows,
 			clientMonthSalesRows,
@@ -338,11 +337,6 @@ export class ManagerReportResolver {
 		] = await Promise.all([
 			this.managerService.getPlansByUserIdForMonth(month[0]),
 			kpiClientsWithPlanCountByUserId(this.em, ids, planMonthKey),
-			this.realizationService.summary({
-				authorIds: ids,
-				period: month,
-				groupBy: [GroupBy.AUTHOR],
-			}),
 			this.realizationService.summary({
 				authorIds: ids,
 				period: todayPeriod,
@@ -493,19 +487,7 @@ export class ManagerReportResolver {
 			list.push(c);
 		}
 
-		const salesFactByAuthorId = new Map<number, number>();
 		const salesFactTodayByAuthorId = new Map<number, number>();
-		const markupFactByAuthorId = new Map<number, number>();
-		for (const row of factRows) {
-			if (row.authorId == null) {
-				continue;
-			}
-			const sum = row.sum ?? 0;
-			const costsum = (row as { costsum?: number }).costsum ?? 0;
-			const profit = (row as { profit?: number }).profit ?? sum - costsum;
-			salesFactByAuthorId.set(row.authorId, sum);
-			markupFactByAuthorId.set(row.authorId, profit);
-		}
 		for (const row of factTodayRows) {
 			if (row.authorId != null) {
 				salesFactTodayByAuthorId.set(row.authorId, row.sum ?? 0);
@@ -519,11 +501,36 @@ export class ManagerReportResolver {
 			}
 		}
 
+		/**
+		 * Продажи и наценка за месяц по текущей КБ менеджера (реализации по clientIds портфеля),
+		 * как docs/sales-plan-indicators-tz.md §1–2 — не по author_id (иначе ПДЗ/наценка в Excel и CRM расходятся).
+		 */
+		const salesFactPortfolioByUserId = new Map<number, number>();
+		const markupFactPortfolioByUserId = new Map<number, number>();
 		const clientIdsWithPurchaseInMonth = new Set<number>();
 		for (const r of clientMonthSalesRows) {
-			if (r.clientId != null && (r.sum ?? 0) > 0) {
-				clientIdsWithPurchaseInMonth.add(r.clientId);
+			const cid = r.clientId;
+			if (cid == null) {
+				continue;
 			}
+			const rid = clientIdToResponsibleId.get(cid);
+			if (rid == null || !managerIdSet.has(rid)) {
+				continue;
+			}
+			const sum = Number(r.sum ?? 0);
+			if (sum > 0) {
+				clientIdsWithPurchaseInMonth.add(cid);
+			}
+			const costsum = Number((r as { costsum?: number }).costsum ?? 0);
+			const profit =
+				(r as { profit?: number }).profit != null
+					? Number((r as { profit?: number }).profit)
+					: sum - costsum;
+			salesFactPortfolioByUserId.set(rid, (salesFactPortfolioByUserId.get(rid) ?? 0) + sum);
+			markupFactPortfolioByUserId.set(
+				rid,
+				(markupFactPortfolioByUserId.get(rid) ?? 0) + profit,
+			);
 		}
 
 		const kpiClientsWithOrderCountByUserId = new Map<number, number>();
@@ -552,7 +559,7 @@ export class ManagerReportResolver {
 				planRaw == null ? null : Number.isFinite(Number(planRaw)) ? Number(planRaw) : null;
 			row.userId = userId;
 			row.salesPlanAmount = plan;
-			row.salesFactAmount = salesFactByAuthorId.get(userId) ?? 0;
+			row.salesFactAmount = salesFactPortfolioByUserId.get(userId) ?? 0;
 			row.salesFactTodayAmount = salesFactTodayByAuthorId.get(userId) ?? 0;
 			row.salesForecastAmount = monthlySalesForecastAmount(
 				this.periodService,
@@ -569,7 +576,7 @@ export class ManagerReportResolver {
 			row.outstandingReceivablesMonthStartAmount = pdzMonthStartByUserId.get(userId) ?? 0;
 			row.outstandingReceivablesCurrentAmount = pdzCurrentByUserId.get(userId) ?? 0;
 			row.markupPlanAmount = plan != null ? plan * MARKUP_PLAN_SHARE : null;
-			row.markupFactAmount = markupFactByAuthorId.get(userId) ?? 0;
+			row.markupFactAmount = markupFactPortfolioByUserId.get(userId) ?? 0;
 			row.wirksamSalesPlanAmount = plan != null ? plan * STM_SALES_PLAN_SHARE : null;
 			row.wirksamSalesFactAmount = wirksamFactByAuthorId.get(userId) ?? 0;
 			row.wirksamSalesForecastAmount = monthlySalesForecastAmount(

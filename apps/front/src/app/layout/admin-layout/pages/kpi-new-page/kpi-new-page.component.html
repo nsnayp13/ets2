@@ -4,6 +4,23 @@
 	} @else if (error) {
 		<p class="kpi-new__status kpi-new__status--error">{{ error }}</p>
 	} @else {
+		<ng-template #kpiNewTilesTpl let-tiles="tiles">
+			@if (showKpiTiles && tiles.length) {
+				<div class="kpi-new__tiles" role="list" aria-label="Норма/факт по показателям KPI">
+					@for (t of tiles; track t.key) {
+						<span
+							class="kpi-new__tile"
+							[class.kpi-new__tile--ok]="t.state === 'ok'"
+							[class.kpi-new__tile--bad]="t.state === 'bad'"
+							[pTooltip]="t.tooltip"
+							tooltipStyleClass="kpi-new__tile-tooltip"
+							tooltipPosition="top"
+							role="listitem"
+						>{{ t.percentLabel }}</span>
+					}
+				</div>
+			}
+		</ng-template>
 		<div class="kpi-new__company-row">
 			<div
 				class="kpi-new__toolbar"
@@ -25,6 +42,19 @@
 						optionValue="value"
 						[style]="{ minWidth: '200px', width: '100%' }"
 					/>
+				</div>
+				<div class="kpi-new__toolbar-block kpi-new__toolbar-block--tiles-toggle">
+					<div class="kpi-new__toolbar-checkbox-row">
+						<p-checkbox
+							inputId="kpi-new-show-tiles"
+							[binary]="true"
+							[(ngModel)]="showKpiTiles"
+							[ngModelOptions]="{ standalone: true }"
+						></p-checkbox>
+						<label class="kpi-new__toolbar-checkbox-label" for="kpi-new-show-tiles"
+							>Показывать показатели на плитке</label
+						>
+					</div>
 				</div>
 			</div>
 			<div class="kpi-new__company-wrap">
@@ -137,6 +167,9 @@
 							</div>
 						}
 					}
+					<ng-container
+						*ngTemplateOutlet="kpiNewTilesTpl; context: { tiles: kpiTilesForCompany() }"
+					></ng-container>
 				</div>
 			</div>
 		</div>
@@ -240,6 +273,9 @@
 										</div>
 									}
 								}
+								<ng-container
+									*ngTemplateOutlet="kpiNewTilesTpl; context: { tiles: kpiTilesForSection(col) }"
+								></ng-container>
 							</div>
 						</div>
 						<ul class="sec-col__members">
@@ -340,6 +376,12 @@
 												</div>
 											}
 										}
+										<ng-container
+											*ngTemplateOutlet="
+												kpiNewTilesTpl;
+												context: { tiles: kpiTilesForMember(row) }
+											"
+										></ng-container>
 									</li>
 								}
 							}

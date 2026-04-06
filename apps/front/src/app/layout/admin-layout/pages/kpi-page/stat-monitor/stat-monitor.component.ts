@@ -218,49 +218,49 @@ export class StatMonitorComponent implements OnInit {
 		const rows: UserDataStatMonitor[] = this.managers
 			.filter(m => this.snapshotsByUserId.has(m.id))
 			.map(manager => {
-			const s = this.snapshotsByUserId.get(manager.id) ?? null;
-			const planNum =
-				s?.kpiBase?.salesMonthlyPlanAmount != null
-					? Number(s.kpiBase.salesMonthlyPlanAmount)
-					: 0;
-			const fact = s?.kpiBase?.salesMonthlyFactAmount ?? 0;
-			const planDonePercent =
-				Number.isFinite(planNum) && planNum > 0 && fact > 0
-					? Math.round((fact / planNum) * 100)
-					: 0;
-			let percDeg = Math.round((180 * planDonePercent) / 100);
-			if (percDeg < 0) {
-				percDeg = 0;
-			}
-			if (percDeg > 180) {
-				percDeg = 180;
-			}
+				const s = this.snapshotsByUserId.get(manager.id) ?? null;
+				const planNum =
+					s?.kpiBase?.salesMonthlyPlanAmount != null
+						? Number(s.kpiBase.salesMonthlyPlanAmount)
+						: 0;
+				const fact = s?.kpiBase?.salesMonthlyFactAmount ?? 0;
+				const planDonePercent =
+					Number.isFinite(planNum) && planNum > 0 && fact > 0
+						? Math.round((fact / planNum) * 100)
+						: 0;
+				let percDeg = Math.round((180 * planDonePercent) / 100);
+				if (percDeg < 0) {
+					percDeg = 0;
+				}
+				if (percDeg > 180) {
+					percDeg = 180;
+				}
 
-			return {
-				userId: manager.id,
-				potential: 0,
-				plan: 0,
-				fact: 0,
-				factToday: 0,
-				clientsWithPotential: 0,
-				clientsWithPlan: 0,
-				clientsWithOrder: 0,
-				pdzStart: 0,
-				pdzNow: 0,
-				percent: 0,
-				invoice_received: 0,
-				invoice_received_false: 0,
-				forecast: 0,
-				planDay: 0,
-				planTodayDonePercent: 0,
-				planDonePercent,
-				pdzPercent: 50,
-				manager,
-				percents: [0, 100, 0],
-				percDeg,
-				salesPlanSnapshot: s,
-			};
-		});
+				return {
+					userId: manager.id,
+					potential: 0,
+					plan: 0,
+					fact: 0,
+					factToday: 0,
+					clientsWithPotential: 0,
+					clientsWithPlan: 0,
+					clientsWithOrder: 0,
+					pdzStart: 0,
+					pdzNow: 0,
+					percent: 0,
+					invoice_received: 0,
+					invoice_received_false: 0,
+					forecast: 0,
+					planDay: 0,
+					planTodayDonePercent: 0,
+					planDonePercent,
+					pdzPercent: 50,
+					manager,
+					percents: [0, 100, 0],
+					percDeg,
+					salesPlanSnapshot: s,
+				};
+			});
 		this.calculatedData = rows;
 		this.filterUsers(rows);
 	}

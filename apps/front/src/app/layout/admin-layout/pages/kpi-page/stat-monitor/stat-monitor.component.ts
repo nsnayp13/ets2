@@ -18,6 +18,11 @@ import {
 } from './stat-monitor.mappers';
 import { GET_SECTIONS_QUERY, type SectionForStatMonitor } from '../sections.query';
 
+function snapshotHasSalesPlan(s: ManagerSalesPlanSnapshotGql): boolean {
+	const plan = s?.kpiBase?.salesMonthlyPlanAmount;
+	return plan != null && Number(plan) > 0;
+}
+
 const workDays: Record<string, string> = {
 	'2022': '11111111100000110000011000001100000110000011000001100100110000001110001100000110000011000001100000110000011000001100000111100011110001100000110000011000001100000111000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001100001110000011000001100000110000011000001100000110000011000001',
 	'2023': '11111111000001100000110000011000001100000110000011000101100000110010011000001100000110000011000001100000110000011000001110000110100011000001100000110000011000001110000110000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001100000110000011000001110000110000011000001100000110000011000001100000110000011',
@@ -210,7 +215,9 @@ export class StatMonitorComponent implements OnInit {
 			this.me = this.managers[0];
 		}
 
-		const rows: UserDataStatMonitor[] = this.managers.map(manager => {
+		const rows: UserDataStatMonitor[] = this.managers
+			.filter(m => this.snapshotsByUserId.has(m.id))
+			.map(manager => {
 			const s = this.snapshotsByUserId.get(manager.id) ?? null;
 			const planNum =
 				s?.kpiBase?.salesMonthlyPlanAmount != null
@@ -280,7 +287,7 @@ export class StatMonitorComponent implements OnInit {
 				fetchPolicy: 'network-only',
 			})
 			.pipe(
-				map(r => r.data?.managerSalesPlanSnapshots ?? []),
+				map(r => (r.data?.managerSalesPlanSnapshots ?? []).filter(snapshotHasSalesPlan)),
 				catchError(() => of([])),
 			)
 			.subscribe({

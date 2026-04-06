@@ -11,7 +11,12 @@ import {
 	ViewChild,
 } from '@angular/core';
 import { KPI_API_BASE } from '../constants';
-import type { IManager, ManagerKpiCardStripGql, UserDataStatMonitor } from '../models';
+import type {
+	IManager,
+	ManagerKpiCardStripGql,
+	ManagerSalesPlanSnapshotGql,
+	UserDataStatMonitor,
+} from '../models';
 import { OLD_LAYOUT_URLS } from '../constants';
 import { environment } from '../../../../../../environments/environment';
 import { CommonModule } from '@angular/common';
@@ -83,6 +88,11 @@ export class StatMonitorUserComponent implements OnInit {
 	/** Верхняя KPI-полоса с бэка (`kpiCardStrip`). */
 	get snapshotCard(): ManagerKpiCardStripGql | null {
 		return this.data?.salesPlanSnapshot?.kpiCardStrip ?? null;
+	}
+
+	/** Снимок для раскрываемой таблицы метрик (шаблон — явный тип для strictTemplates). */
+	get salesPlanSnapshotForMetrics(): ManagerSalesPlanSnapshotGql | null | undefined {
+		return this.data.salesPlanSnapshot;
 	}
 
 	/** Ссылка на карточку клиента на etsgroup.ru (открывается в новой вкладке) */

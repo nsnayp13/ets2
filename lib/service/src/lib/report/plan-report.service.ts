@@ -58,7 +58,7 @@ export class PlanReportService {
 			period: [new Date('2025-01-01'), new Date()],
 		});
 		const companySum = salesByDepartment[0].sum;
-		const companyPlan = 3855300000;
+		const companyPlan = 3800000000;
 		return { ...this.calculatePlanProgress(companySum, companyPlan), ...{ sum: companySum } };
 	}
 
@@ -67,47 +67,47 @@ export class PlanReportService {
 			{
 				title: 'Дивизион 1',
 				ids: [16],
-				plan: 713000000,
+				plan: 710000000,
 			},
 			{
 				title: 'Дивизион 2',
 				ids: [17],
-				plan: 770000000,
+				plan: 705000000,
 			},
 			{
 				title: 'Екатеринбург + Челябинск',
 				ids: [25, 6],
-				plan: 343000000,
+				plan: 338000000,
 			},
 			{
 				title: 'Санкт-Петербург',
 				ids: [13],
-				plan: 298300000,
+				plan: 280000000,
 			},
 			{
 				title: 'Ростов-на-Дону',
 				ids: [12],
-				plan: 260000000,
+				plan: 253000000,
 			},
 			{
 				title: 'Краснодар',
 				ids: [9],
-				plan: 168000000,
+				plan: 170000000,
 			},
 			{
 				title: 'Красноярск',
 				ids: [14],
-				plan: 764000000,
+				plan: 760000000,
 			},
 			{
 				title: 'Хабаровск',
 				ids: [8],
-				plan: 189000000,
+				plan: 222000000,
 			},
 			{
 				title: 'Новосибирск + Новокузнецк',
 				ids: [7, 22],
-				plan: 350000000,
+				plan: 362000000,
 			},
 		];
 

@@ -37,8 +37,16 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 	@Input() rulesMessageVisible = true;
 	@Input() label!: string;
 	@Input() description!: string;
-	/** Пометить поле как обязательное (звёздочка у label) */
+	/** Пометить поле как обязательное (показывает индикатор "!" у label) */
 	@Input() required = false;
+	/** Скрыть индикатор "!" возле label даже для required-полей */
+	@Input() hideRequiredIndicator = false;
+	/** Показать tooltip-текст при наведении на индикатор "!" */
+	@Input() showRequiredIndicatorText = false;
+	/** Кастомный текст tooltip для индикатора "!" */
+	@Input() requiredIndicatorText = 'Обязательное поле';
+	/** Скрыть строку ошибки "обязательное поле" под контролом (по умолчанию скрыта глобально) */
+	@Input() hideRequiredErrorMessage = true;
 	@Output() editModeChange = new EventEmitter<boolean>();
 	@Input() infoText!: string;
 	@Input() labelTooltip?: string;
@@ -152,5 +160,22 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 			this.subscribeToControls(this.getControls(controls));
 		});
 		this.subscribeToControls(this.getControls(this.controls));
+	}
+
+	isHiddenRequiredMessage(item: { key: unknown; value: unknown } | null | undefined): boolean {
+		if (!this.hideRequiredErrorMessage) {
+			return false;
+		}
+
+		if (item?.key === 'required') {
+			return true;
+		}
+
+		if (typeof item?.value !== 'string') {
+			return false;
+		}
+
+		const normalizedMessage = item.value.trim().toLowerCase();
+		return normalizedMessage === 'обязательное поле';
 	}
 }

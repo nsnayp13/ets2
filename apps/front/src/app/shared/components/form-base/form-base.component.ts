@@ -53,6 +53,7 @@ import { BooleanFieldComponent } from './components/boolean-field/boolean-field.
 import { StringArrayFieldComponent } from './components/string-array-field/string-array-field.component';
 import { ArrayFieldComponent } from './components/array-field/array-field.component';
 import { PhotoUploadFieldComponent } from './components/photo-upload-field/photo-upload-field.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 
 export interface FormBaseConfig<T = Record<string, unknown>> {
 	formConfig: TypedFormConfig<T>;
@@ -98,6 +99,7 @@ export type FormSubmitData<T = Record<string, unknown>> = FormSubmitEvent<T>;
 		SelectModule,
 		ToggleSwitchModule,
 		ToastModule,
+		FormActionsComponent,
 		// Новые микро-компоненты
 		StringFieldComponent,
 		ConstraintFieldComponent,

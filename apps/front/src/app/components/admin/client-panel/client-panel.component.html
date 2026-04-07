@@ -72,7 +72,7 @@
 				[style]="{ width: '100%', height: '100%' }"
 			>
 				<ets-tree-company
-					class="w-full px-4"
+					styleClass="px-4"
 					[treeData]="treeData()"
 					[showIds]="showIdsInTree()"
 					(nodeClick)="onTreeNodeClick($event)"
@@ -139,7 +139,7 @@
 					styleClass="custom-scrollpanel"
 					[style]="{ width: '100%', height: '100%' }"
 				>
-					<div class="form-container">
+					<div class="form-container form-container-no-top">
 						<ets-account-form
 							class="wh-full"
 							[isEditMode]="false"
@@ -238,9 +238,9 @@
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<div class="flex flex-col gap-3 p-4 max-w-[550px]">
+									<div class="form-container">
 										<div
-											class="widgets-container flex flex-col gap-3"
+											class="widgets-container form-stack"
 											*ngIf="salesSummaryProps()"
 										>
 											<!-- <ets-client-analys-widget
@@ -265,7 +265,7 @@
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<div class="form-container flex flex-col gap-2">
+									<div class="form-container form-stack-sm">
 										<ets-client-meets
 											[componentProps]="panelProps()"
 										></ets-client-meets>
@@ -281,7 +281,7 @@
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<div class="form-container flex flex-col gap-2">
+									<div class="form-container form-stack-sm">
 										<ets-client-history
 											[componentProps]="panelProps()"
 										></ets-client-history>
@@ -297,7 +297,7 @@
 									styleClass="custom-scrollpanel"
 									[style]="{ width: '100%', height: '100%' }"
 								>
-									<div class="form-container flex flex-col gap-2">
+									<div class="form-container form-stack-sm">
 										<ets-bonus-program
 											[companyId]="company()?.id ?? null"
 											[clientId]="panelProps()?.id ?? null"
@@ -336,11 +336,12 @@
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
 					>
-						<div class="form-container">
+						<div class="form-container form-container-no-top">
 							<ets-contact-form
 								class="wh-full"
 								[isEditMode]="false"
 								[componentProps]="panelProps()"
+								[callback]="onContactFormCallback()"
 							></ets-contact-form>
 						</div>
 					</p-scrollpanel>
@@ -357,7 +358,7 @@
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
 					>
-						<div class="form-container">
+						<div class="form-container form-container-no-top">
 							<ets-contractor-form
 								class="wh-full"
 								[isEditMode]="false"
@@ -373,7 +374,7 @@
 						styleClass="custom-scrollpanel"
 						[style]="{ width: '100%', height: '100%' }"
 					>
-						<div class="form-container">
+						<div class="form-container form-container-no-top">
 							<ets-address-form
 								class="wh-full"
 								[isEditMode]="false"
@@ -407,3 +408,4 @@
 		</div>
 	</ng-template>
 </p-splitter>
+

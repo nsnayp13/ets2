@@ -52,6 +52,7 @@ export interface GqlFormConfig<
 		canCreate?: boolean; // Поддерживается ли создание (по умолчанию false)
 		canUpdate?: boolean; // Поддерживается ли обновление (по умолчанию true)
 		canDelete?: boolean; // Поддерживается ли удаление (по умолчанию false)
+		showAutoToast?: boolean; // Показывать ли авто-тосты успеха/ошибки при submit
 		emptyFormData: () => TFormData; // Функция для создания пустой формы
 	};
 

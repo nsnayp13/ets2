@@ -870,6 +870,11 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 		return () => this.service.refetch();
 	}
 
+	/** Callback после создания контакта — обновить дерево */
+	onContactFormCallback(): () => void {
+		return () => this.service.refetch(true);
+	}
+
 	/**
 	 * Открытие/закрытие контекстного меню компании (рядом с названием)
 	 */

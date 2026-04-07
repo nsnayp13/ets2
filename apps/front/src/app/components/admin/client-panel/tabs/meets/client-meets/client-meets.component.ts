@@ -15,11 +15,12 @@ import { ButtonModule } from 'primeng/button';
 import { GET_MEETINGS, GetMeetingsResponse, GetMeetingsVariables } from '../meets-form.graphql';
 import { MeetingOutput } from '@common/back-gql/graphql';
 import { ClientMeetsFormComponent } from './client-meets-form/client-meets-form.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 
 @Component({
 	selector: 'ets-client-meets',
 	standalone: true,
-	imports: [CommonModule, ButtonModule, ClientMeetsFormComponent],
+	imports: [CommonModule, ButtonModule, ClientMeetsFormComponent, ButtonComponent],
 	templateUrl: './client-meets.component.html',
 	styleUrls: ['./client-meets.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,

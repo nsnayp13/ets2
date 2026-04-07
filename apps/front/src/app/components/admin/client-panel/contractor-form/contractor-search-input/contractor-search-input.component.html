@@ -54,14 +54,14 @@
 				</div>
 				<!-- Кнопка создания и связывания контрагента -->
 				<div class="px-2 pb-2">
-					<button
-						pButton
-						type="button"
+					<lib-button
+						nativeType="button"
+						type="primary"
+						size="md"
+						iconLeft="pi pi-check"
 						label="Создать и связать контрагента"
-						[class.p-button-primary]="true"
-						(click)="onCreateAndLink(contractor, $event)"
-						class="w-full"
-					></button>
+						(buttonClicked)="onCreateAndLink(contractor)"
+					></lib-button>
 				</div>
 			</div>
 		</ng-template>

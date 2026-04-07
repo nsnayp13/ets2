@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { type AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { SEARCH_CONTRACTORS, SearchContractorsResponse } from '../contractor-form.graphql';
@@ -24,7 +25,7 @@ import { LoggerService } from '../../../../../core/services/logger.service';
 @Component({
 	selector: 'ets-contractor-search-input',
 	standalone: true,
-	imports: [CommonModule, FormsModule, AutoCompleteModule, ButtonModule],
+	imports: [CommonModule, FormsModule, AutoCompleteModule, ButtonModule, ButtonComponent],
 	templateUrl: './contractor-search-input.component.html',
 	styleUrl: './contractor-search-input.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,8 +130,8 @@ export class ContractorSearchInputComponent implements AfterViewInit, OnDestroy 
 	}
 
 	// Создание и связывание контрагента
-	onCreateAndLink(contractor: ContractorOutput, event: Event): void {
-		event.stopPropagation();
+	onCreateAndLink(contractor: ContractorOutput, event?: Event): void {
+		event?.stopPropagation();
 		this.contractorLink.emit(contractor);
 	}
 

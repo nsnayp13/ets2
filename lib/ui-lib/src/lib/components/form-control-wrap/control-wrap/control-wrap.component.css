@@ -1,10 +1,14 @@
-:host{
-  display: flex;
-  min-width: 230px;
+:host {
+	display: flex;
+	min-width: 230px;
+	overflow: visible;
+}
 
-  .messages {
-    position: absolute;
-  }
+:host .messages {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	right: 0;
 }
 
 .headerControl {
@@ -70,10 +74,6 @@
 	overflow: visible;
 }
 
-:host {
-	overflow: visible;
-}
-
 /* Стили для выпадающих панелей PrimeNG - чтобы они не наследовали opacity от анимации */
 .controlWrapBody ::ng-deep .p-datepicker-panel,
 .controlWrapBody ::ng-deep .p-select-panel,
@@ -89,7 +89,7 @@
 
 /* Стили для tooltip PrimeNG */
 ::ng-deep .p-tooltip {
-	z-index: 1200 !important;
+	z-index: 2200 !important;
 }
 
 .headerControl label [labelSuffix] {
@@ -103,15 +103,31 @@
 	cursor: help;
 }
 
-.slideInDown {
-	/* width: 100%;
-	float: left;
-	-webkit-animation-name: slideInDown;
-	animation-name: slideInDown;
-	-webkit-animation-duration: 0.3s;
-	animation-duration: 0.3s;
-	-webkit-animation-fill-mode: both;
-	animation-fill-mode: both; */
+.required-indicator {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 14px;
+	height: 14px;
+	margin-left: 4px;
+	border-radius: 999px;
+	background: var(--color-ets-dark, #0f172a);
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.message-block {
+	color: var(--ets-form-message-color, #dc2626);
+	line-height: 0;
+	padding: 0;
+	margin-top: 0;
+}
+
+.message-text {
+	font-size: var(--ets-form-message-font-size, 11px);
+	line-height: 1.1;
 }
 
 /* Исключаем выпадающие панели из анимации opacity */

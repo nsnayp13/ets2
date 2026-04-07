@@ -84,6 +84,7 @@ const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAc
 })
 export class TreeAdminComponent {
 	treeData = input<ClientTreeNode[]>([]); // Массив клиентов (первый уровень)
+	styleClass = input<string>('');
 
 	// Отображать ли ID элементов рядом с их названием
 	showIds = input<boolean>(false);

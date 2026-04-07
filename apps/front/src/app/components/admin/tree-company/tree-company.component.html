@@ -1,6 +1,6 @@
 <p-tree
 	[value]="internalTreeData()"
-	styleClass="clickable-tree w-full"
+	[styleClass]="'clickable-tree w-full ' + styleClass()"
 	(onNodeSelect)="onNodeSelect($event)"
 >
 	<!-- clientTmpl -->

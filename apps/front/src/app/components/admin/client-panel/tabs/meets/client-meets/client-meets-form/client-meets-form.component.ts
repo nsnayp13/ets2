@@ -4,12 +4,14 @@ import {
 	ChangeDetectorRef,
 	Component,
 	Directive,
+	EventEmitter,
 	HostListener,
 	inject,
 	Input,
 	OnChanges,
 	OnDestroy,
 	OnInit,
+	Output,
 	SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -41,7 +43,6 @@ import { MeetingCreateInput, MeetingOutput, MeetingUpdateInput } from '@common/b
 import { GET_CLIENT, GetClientResponse } from '../../../../client-form/client-form.graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../../../core/services/logger.service';
-import { UserSignalStore } from '../../../../../../../shared/signal-store/user.signal-store';
 import { FileEntity, PhotoUploadService } from '@ets/shared';
 import { TruncatePipe } from '../../../../../../../shared/pipes/truncate.pipe';
 import { Fancybox } from '@fancyapps/ui';
@@ -71,7 +72,6 @@ export abstract class AbstractClientMeetsForm
 	private readonly apollo = inject(Apollo);
 	private readonly notificationService = inject(NotificationToastService);
 	private readonly logger = inject(LoggerService);
-	private readonly userStore = inject(UserSignalStore);
 	private readonly photoUploadService = inject(PhotoUploadService);
 	public readonly cdr = inject(ChangeDetectorRef);
 
@@ -208,8 +208,11 @@ export abstract class AbstractClientMeetsForm
 		const value = this.meetsForm?.get('addressId')?.value;
 		// 0 здесь не используется, поэтому достаточно проверки на null/undefined/пустую строку
 		if (value === null || value === undefined || value === '') return '';
+		// Пока адреса не загружены, не показываем fallback с ID.
+		if (!this.addressOptions?.length) return '';
 		// адрес может приходить числом или строкой, поэтому сравниваем по строке
-		const option = this.addressOptions.find(opt => String(opt.value) === String(value));
+		const normalizedValue = String(value).trim();
+		const option = this.addressOptions.find(opt => String(opt.value).trim() === normalizedValue);
 		// если не нашли в справочнике (например, адрес уже не в списке) — показываем ID
 		return option?.label || `Адрес ID: ${value}`;
 	}
@@ -595,7 +598,13 @@ export abstract class AbstractClientMeetsForm
 				map(client => {
 					if (!client?.addresses) return [];
 					return client.addresses.map(addr => ({
-						label: addr.addressString || addr.addressCustom || `Адрес ${addr.id}`,
+						label:
+							addr.addressString ||
+							addr.addressCustom ||
+							addr.city ||
+							addr.settlement ||
+							addr.region ||
+							`Адрес ${addr.id}`,
 						value: addr.id,
 					}));
 				}),
@@ -603,6 +612,7 @@ export abstract class AbstractClientMeetsForm
 			.subscribe({
 				next: options => {
 					this.addressOptions = options;
+					this.cdr.markForCheck();
 				},
 				error: (error: ApolloError) => {
 					this.logger.error('Ошибка загрузки адресов', error);
@@ -663,22 +673,6 @@ export abstract class AbstractClientMeetsForm
 		}
 
 		const formValue = this.meetsForm.value;
-		const currentUser = this.userStore.user();
-
-		if (!currentUser) {
-			this.logger.error('Пользователь не найден в store');
-			this.notificationService.addToast('Пользователь не авторизован', 'error');
-			return;
-		}
-
-		// userId может быть null, используем id как fallback (для клиентов id = accountId)
-		// Для встреч нужен userId (ID пользователя UserEntity), но если его нет, используем id
-		const userId = currentUser.userId ?? currentUser.id;
-		if (!userId) {
-			this.logger.error('ID пользователя не найден', { currentUser });
-			this.notificationService.addToast('ID пользователя не найден', 'error');
-			return;
-		}
 
 		this.isLoading = true;
 
@@ -837,13 +831,6 @@ export abstract class AbstractClientMeetsForm
 		}
 
 		const formValue = this.meetsForm.value;
-		const currentUser = this.userStore.user();
-
-		if (!currentUser) {
-			this.logger.error('Пользователь не найден в store');
-			this.notificationService.addToast('Пользователь не авторизован', 'error');
-			return;
-		}
 
 		this.isLoading = true;
 
@@ -1042,6 +1029,7 @@ export abstract class AbstractClientMeetsForm
 export class ClientMeetsFormComponent extends AbstractClientMeetsForm implements OnInit, OnChanges {
 	@Input() clientId!: number;
 	@Input() override meetingId: string | null = null;
+	@Output() cancelCreate = new EventEmitter<void>();
 
 	/**
 	 * Режим создания новой встречи:
@@ -1073,5 +1061,15 @@ export class ClientMeetsFormComponent extends AbstractClientMeetsForm implements
 		}
 		// meetingId обрабатывается базовым классом через @Input() meetingId
 		super.ngOnChanges(changes);
+	}
+
+	override onCancel(): void {
+		// В режиме создания отмена должна вернуть к списку встреч,
+		// а не оставлять пустую невалидную форму.
+		if (this.createMode) {
+			this.cancelCreate.emit();
+			return;
+		}
+		super.onCancel();
 	}
 }

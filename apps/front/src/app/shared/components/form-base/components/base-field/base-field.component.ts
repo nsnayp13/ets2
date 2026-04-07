@@ -20,12 +20,14 @@ import { FieldComputedData } from '../../types/field.types';
 			[label]="dynamicLabel || fieldData?.config?.label || ''"
 			[description]="fieldData?.config?.placeholder || ''"
 			[editMode]="editMode"
+			[required]="fieldData?.config?.required || false"
 			[errors]="fieldData?.hasError ? { message: fieldData?.errorMessage } : null"
+			[hideRequiredErrorMessage]="true"
 			class="field-control-wrap"
 		>
 			<!-- View режим (отображение значения) -->
 			<lib-control-view>
-				<div #clickToEdit [class.required]="fieldData?.config?.required">
+				<div #clickToEdit>
 					<ng-content select="[slot=view]"></ng-content>
 				</div>
 			</lib-control-view>
@@ -38,16 +40,6 @@ import { FieldComputedData } from '../../types/field.types';
 	`,
 	styles: [
 		`
-			.required {
-				position: relative;
-			}
-
-			.required::after {
-				content: '*';
-				color: var(--danger-color, #dc3545);
-				margin-left: 4px;
-			}
-
 			.placeholder-text {
 				color: var(--text-muted, #6c757d);
 			}

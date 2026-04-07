@@ -3,7 +3,6 @@
 	flex-direction: column;
 	height: 100%;
 	width: 100%;
-	background: #ffffff;
 }
 
 .map-container {
@@ -16,12 +15,6 @@
 	overflow: hidden; /* чтобы карта не “рвала” скругления */
 }
 
-.info-card.p-card.p-component {
-	overflow: hidden;
-  border-radius: 8px;
-}
-
-/* Скругление для самой карты внутри контейнера */
 .map-container ::ng-deep > div {
 	border-radius: 8px;
 	height: 100%;
@@ -29,31 +22,6 @@
 
 .map-container.hidden {
 	display: none;
-}
-
-.info-card ::ng-deep .p-card {
-	border: 0.5px solid rgba(0, 0, 0, 0.1);
-	border-radius: 2px;
-	box-shadow:
-		0 4px 6px -1px rgba(0, 0, 0, 0.1),
-		0 2px 4px -1px rgba(0, 0, 0, 0.06);
-}
-
-.info-card ::ng-deep .p-card-header {
-	background: #bae6fd;
-	padding: 1rem;
-	border-bottom: 0.5px solid rgba(0, 0, 0, 0.1);
-}
-
-.info-card ::ng-deep .p-card-body {
-	background: #e0f2fe;
-	padding: 0.75rem;
-}
-
-.card-header {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
 }
 
 .card-content {
@@ -67,4 +35,15 @@
 
 :host ::ng-deep .p-inputtext {
 	width: 100%;
+}
+
+/* Внутри scrollpanel тень карточки может подрезаться по краям. */
+.scroll-content {
+	padding: 4px;
+}
+
+:host ::ng-deep .info-card .p-card {
+	border-radius: 10px;
+	box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+	overflow: visible;
 }

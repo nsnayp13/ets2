@@ -50,8 +50,8 @@
 					},
 					{
 						"type": "anyComponentStyle",
-						"maximumWarning": "10kb",
-						"maximumError": "12kb"
+						"maximumWarning": "14kb",
+						"maximumError": "18kb"
 					}
 				],
 				"outputHashing": "all",
@@ -106,11 +106,11 @@
 							"maximumWarning": "500kb",
 							"maximumError": "2.25mb"
 						},
-						{
-							"type": "anyComponentStyle",
-							"maximumWarning": "10kb",
-							"maximumError": "12kb"
-						}
+					{
+						"type": "anyComponentStyle",
+						"maximumWarning": "14kb",
+						"maximumError": "18kb"
+					}
 					],
 					"outputHashing": "all",
 					"optimization": {

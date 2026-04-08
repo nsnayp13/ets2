@@ -257,7 +257,11 @@ export * from './realization-product/realization-product.entity';
 export * from './realization-product/realization-product.service';
 export * from './realization-product/realization-product-filter.interface';
 
+// Manager KPI aggregate (KPI New team/company, pure functions)
+export * from './manager-kpi-aggregate';
+
 // Report module
+export * from './report/plan-year-sales-config';
 export * from './report/plan-report.service';
 
 // Rights module
@@ -359,6 +363,7 @@ export * from './user-ext/user-ext.interface';
 
 // Utils
 export * from './utils/period.service';
+export * from './utils/yearly-sales-kpi.util';
 
 // User Table Filter
 export * from './user-table-filter';

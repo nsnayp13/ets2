@@ -1,6 +1,6 @@
 /**
  * Единая конфигурация показателей KPI New: ранжирование, подписи, тип полосы.
- * Добавляя метрику здесь, подключаем поля в {@link KPI_NEW_PAGE_DATA} и извлечение в {@link pickKpiTriple}.
+ * Добавляя метрику здесь, подключаем поля в {@link KPI_NEW_TEAM_REPORT} (`kpi-new-page.query.ts`) и {@link pickKpiTriple}.
  */
 export type KpiNewMetricId = 'salesMonthly' | 'stmSalesMonthly';
 

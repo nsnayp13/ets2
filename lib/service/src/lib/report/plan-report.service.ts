@@ -2,6 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { RealizationService } from '../realization/realization.service';
 import { GroupBy } from '@ets/types/ts';
 import { UserRepository } from '../user/user.repository';
+import {
+	PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT,
+	PLAN_REPORT_SECTION_YEARLY_ROWS,
+	planReportAuthorIdsForSectionFromUsers,
+	planReportFindSectionYearlyRow,
+	type PlanReportSectionYearlyRow,
+} from './plan-year-sales-config';
 
 @Injectable()
 export class PlanReportService {
@@ -20,6 +27,7 @@ export class PlanReportService {
 	private calculatePlanProgress(
 		sum: number,
 		plan: number,
+		referenceDate: Date,
 	): {
 		currentDayOfYear: number;
 		daysInYear: number;
@@ -27,19 +35,15 @@ export class PlanReportService {
 		forecastCompletion: number;
 		forecastPercent: number;
 	} {
-		const today = new Date();
-		const currentDayOfYear = this.getDayOfYear(today);
+		const currentDayOfYear = this.getDayOfYear(referenceDate);
 
-		// Проверяем, високосный ли год
 		const isLeapYear =
-			(today.getFullYear() % 4 === 0 && today.getFullYear() % 100 !== 0) ||
-			today.getFullYear() % 400 === 0;
+			(referenceDate.getFullYear() % 4 === 0 && referenceDate.getFullYear() % 100 !== 0) ||
+			referenceDate.getFullYear() % 400 === 0;
 		const daysInYear = isLeapYear ? 366 : 365;
 
-		// Процент выполнения плана на сегодня
 		const percentCompleted = Math.round((sum / plan) * 100);
 
-		// Прогноз выполнения плана до конца года
 		const dailyAverage = Math.round(sum / currentDayOfYear);
 		const forecastCompletion = dailyAverage * daysInYear;
 		const forecastPercent = Math.round((forecastCompletion / plan) * 100);
@@ -53,94 +57,143 @@ export class PlanReportService {
 		};
 	}
 
-	async planYearCompanyReport() {
-		const salesByDepartment = await this.realService.summary({
-			period: [new Date('2025-01-01'), new Date()],
-		});
-		const companySum = salesByDepartment[0].sum;
-		const companyPlan = 3800000000;
-		return { ...this.calculatePlanProgress(companySum, companyPlan), ...{ sum: companySum } };
+	yearToDatePeriod(endDate: Date): [Date, Date] {
+		const y = endDate.getFullYear();
+		return [new Date(y, 0, 1, 0, 0, 0, 0), endDate];
 	}
 
-	async planYearDepartmentReport() {
-		let items: any[] = [
-			{
-				title: 'Дивизион 1',
-				ids: [16],
-				plan: 710000000,
-			},
-			{
-				title: 'Дивизион 2',
-				ids: [17],
-				plan: 705000000,
-			},
-			{
-				title: 'Екатеринбург + Челябинск',
-				ids: [25, 6],
-				plan: 338000000,
-			},
-			{
-				title: 'Санкт-Петербург',
-				ids: [13],
-				plan: 280000000,
-			},
-			{
-				title: 'Ростов-на-Дону',
-				ids: [12],
-				plan: 253000000,
-			},
-			{
-				title: 'Краснодар',
-				ids: [9],
-				plan: 170000000,
-			},
-			{
-				title: 'Красноярск',
-				ids: [14],
-				plan: 760000000,
-			},
-			{
-				title: 'Хабаровск',
-				ids: [8],
-				plan: 222000000,
-			},
-			{
-				title: 'Новосибирск + Новокузнецк',
-				ids: [7, 22],
-				plan: 362000000,
-			},
+	/** Утверждённый годовой план продаж по компании (см. `PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT`). */
+	getCompanyYearlySalesPlanAmount(): number {
+		return PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT;
+	}
+
+	/** Строка годового плана по id секции пользователя (как в `planYearDepartmentReport`). */
+	findSectionYearlySalesPlanRow(sectionId: number): PlanReportSectionYearlyRow | undefined {
+		return planReportFindSectionYearlyRow(sectionId);
+	}
+
+	/** Факт продаж YTD по компании (как `planYearCompanyReport`, без фильтра клиентов). */
+	async getCompanyYearlySalesFactToDate(endDate: Date): Promise<number> {
+		const rows = await this.realService.summary({ period: this.yearToDatePeriod(endDate) });
+		return Number(rows[0]?.sum ?? 0);
+	}
+
+	/** Все пользователи с связью `section` (для батча дивизионов KPI / план отчёта). */
+	findAllUsersWithSectionForPlanReport(): Promise<
+		Array<{ id: number; section: { id: number } | null | undefined }>
+	> {
+		return this.userRepo.findAll({ populate: ['section'] });
+	}
+
+	/** Сумма продаж YTD по списку авторов (реализации). */
+	async sumSalesByAuthorsYearToDate(authorIds: number[], endDate: Date): Promise<number> {
+		if (authorIds.length === 0) {
+			return 0;
+		}
+		const salesByAuthor = await this.realService.summary({
+			period: this.yearToDatePeriod(endDate),
+			groupBy: [GroupBy.AUTHOR],
+		});
+		return salesByAuthor
+			.filter(s => s.authorId != null && authorIds.includes(s.authorId))
+			.reduce((acc, item) => acc + Number(item.sum ?? 0), 0);
+	}
+
+	/**
+	 * Факт YTD по дивизиону: авторы — пользователи, у которых `section.id` входит в ту же группу,
+	 * что и переданный `sectionId` (как в `planYearDepartmentReport`).
+	 */
+	async getSectionYearlySalesFactToDate(
+		sectionId: number,
+		endDate: Date,
+		preloadedUsers?: Array<{ id: number; section: { id: number } | null | undefined }>,
+	): Promise<number> {
+		const users =
+			preloadedUsers ?? (await this.findAllUsersWithSectionForPlanReport());
+		const authorIds = planReportAuthorIdsForSectionFromUsers(users, sectionId);
+		return this.sumSalesByAuthorsYearToDate(authorIds, endDate);
+	}
+
+	/** Помесячный ряд продаж YTD без фильтра авторов (вся компания). */
+	async getCompanyMonthlySalesSeries(
+		endDate: Date,
+	): Promise<Array<{ month: string; sum: number }>> {
+		const rows = await this.realService.summary({
+			period: this.yearToDatePeriod(endDate),
+			groupBy: [GroupBy.MONTH],
+		});
+		return PlanReportService.normalizeMonthSeriesRows(rows);
+	}
+
+	/** Помесячный ряд продаж YTD по авторам (дивизион / отчёт). */
+	async getMonthlySalesSeriesForAuthorIds(
+		authorIds: number[],
+		endDate: Date,
+	): Promise<Array<{ month: string; sum: number }>> {
+		if (authorIds.length === 0) {
+			return [];
+		}
+		const rows = await this.realService.summary({
+			period: this.yearToDatePeriod(endDate),
+			groupBy: [GroupBy.MONTH],
+			authorIds,
+		});
+		return PlanReportService.normalizeMonthSeriesRows(rows);
+	}
+
+	private static normalizeMonthSeriesRows(
+		rows: Array<{ month?: unknown; sum?: unknown }>,
+	): Array<{ month: string; sum: number }> {
+		const out = rows
+			.map(r => {
+				const m = r.month;
+				let monthStr = '';
+				if (m instanceof Date) {
+					monthStr = m.toISOString().slice(0, 10);
+				} else if (typeof m === 'string') {
+					monthStr = m.length >= 10 ? m.slice(0, 10) : m;
+				}
+				return { month: monthStr, sum: Number(r.sum ?? 0) };
+			})
+			.filter(r => r.month.length > 0);
+		out.sort((a, b) => a.month.localeCompare(b.month));
+		return out;
+	}
+
+	async planYearCompanyReport(endDate: Date = new Date()) {
+		const companySum = await this.getCompanyYearlySalesFactToDate(endDate);
+		const companyPlan = PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT;
+		return {
+			...this.calculatePlanProgress(companySum, companyPlan, endDate),
+			sum: companySum,
+		};
+	}
+
+	async planYearDepartmentReport(endDate: Date = new Date()) {
+		let items: Array<PlanReportSectionYearlyRow & Record<string, unknown>> = [
+			...PLAN_REPORT_SECTION_YEARLY_ROWS,
 		];
 
-		const users = await this.userRepo.findAll({ populate: ['department'] });
+		const users = await this.userRepo.findAll({ populate: ['section'] });
 		const salesByAuthor = await this.realService.summary({
-			period: [new Date('2025-01-01'), new Date()],
+			period: this.yearToDatePeriod(endDate),
 			groupBy: [GroupBy.AUTHOR],
 		});
 
 		items = items
 			.map(i => {
-				// const departments = this.common
-				// 	.getDepartmentList()
-				// 	.filter(d => i.ids.includes(d.id));
 				const departmentUsers = users.filter(
-					u => u.section && i.ids.includes(u.section.id),
+					u => u.section != null && i.ids.includes(u.section.id),
 				);
 
 				const sum = salesByAuthor
 					.filter(s => departmentUsers.map(u => u.id).includes(s.authorId))
 					.reduce((acc, item) => acc + +item.sum, 0);
 
-				//i.departments = departments;
-
-				i.sum = sum;
-
-				return { ...i, ...this.calculatePlanProgress(sum, i.plan) };
+				return { ...i, sum, ...this.calculatePlanProgress(sum, i.plan, endDate) };
 			})
 			.sort((a, b) => (a.percentCompleted > b.percentCompleted ? -1 : 1));
 
 		return items;
-
-		// this.companySales = this.calculatePlanProgress(companySum, companyPlan);
-		// console.log(this.items, this.companySales);
 	}
 }

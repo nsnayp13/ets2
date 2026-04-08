@@ -1642,6 +1642,14 @@ input LoyaltyUpdateInput {
 }
 
 """
+Сводные kpiBase + kpiMetrics без привязки к одному менеджеру (команда / компания)
+"""
+type ManagerKpiAggregatedReportOutput {
+  kpiBase: ManagerKpiBaseOutput!
+  kpiMetrics: ManagerKpiMetricsOutput!
+}
+
+"""
 Базовые показатели снимка менеджера: агрегаты в рублях и штуках, из которых строятся KPI-метрики
 """
 type ManagerKpiBaseOutput {
@@ -1804,6 +1812,79 @@ type ManagerKpiMetricsOutput {
   stmSalesMonthly: ManagerKpiMetricValuesOutput!
   workingKbCategoryA: ManagerKpiMetricValuesOutput!
   workingKbCategoryB: ManagerKpiMetricValuesOutput!
+}
+
+type ManagerKpiMonthlySalesPointOutput {
+  """Первое число месяца в формате ISO date (YYYY-MM-DD)"""
+  month: String!
+  sum: Float!
+}
+
+"""Компания: год / текущий месяц KPI / помесячные продажи YTD"""
+type ManagerKpiNewCompanyBlockOutput {
+  """Агрегат KPI по менеджерам отчёта за текущий месяц"""
+  currentMonth: ManagerKpiAggregatedReportOutput!
+
+  """
+  Продажи по месяцам с начала года (все реализации компании, как годовой факт в PlanReport)
+  """
+  monthly: [ManagerKpiMonthlySalesPointOutput!]!
+  yearly: ManagerKpiYearlySalesPlanOutput!
+}
+
+type ManagerKpiNewSectionOutput {
+  """Агрегация KPI команды секции за текущий месяц"""
+  currentMonth: ManagerKpiAggregatedReportOutput!
+  headUser: UserOutput
+
+  """
+  Продажи по месяцам YTD; авторы — те же, что в годовом факте секции (группа плана дивизиона)
+  """
+  monthly: [ManagerKpiMonthlySalesPointOutput!]!
+  sectionId: Int!
+  sectionTitle: String!
+  users: [ManagerKpiNewSectionUserOutput!]!
+  yearly: ManagerKpiYearlySalesPlanOutput!
+}
+
+type ManagerKpiNewSectionUserOutput {
+  """KPI менеджера за текущий месяц (без полного снимка)"""
+  currentMonth: ManagerKpiAggregatedReportOutput!
+  user: UserOutput!
+}
+
+type ManagerKpiNewTeamReportOutput {
+  company: ManagerKpiNewCompanyBlockOutput!
+
+  """Рабочие дни месяца и года на дату отчёта (прошло / осталось)"""
+  reportWorkDays: ManagerKpiReportWorkDaysOutput!
+  sections: [ManagerKpiNewSectionOutput!]!
+}
+
+type ManagerKpiReportWorkDaysOutput {
+  month: ManagerKpiWorkDaysCountOutput!
+  year: ManagerKpiWorkDaysCountOutput!
+}
+
+"""Пара «прошло / осталось» по рабочим дням (производственный календарь)"""
+type ManagerKpiWorkDaysCountOutput {
+  passed: Int!
+  remaining: Int!
+}
+
+"""
+Годовые продажи: план (сумма месячных), факт YTD, прогноз на конец года по рабочим дням
+"""
+type ManagerKpiYearlySalesPlanOutput {
+  executionPercent: Float
+  factAmount: Float!
+  forecastAmount: Float!
+
+  """Прогноз к году относительно плана, %"""
+  forecastPercent: Float
+
+  """Сумма месячных планов за год; null если 0 / нет плана"""
+  planAmount: Float
 }
 
 """
@@ -2881,6 +2962,11 @@ type Query {
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatOutput!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
+
+  """
+  KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0
+  """
+  managerKpiNewTeamReport(filter: ManagerReportFilterInput): ManagerKpiNewTeamReportOutput!
 
   """
   Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential.

@@ -2,21 +2,39 @@ import { Args, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
 import { NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
+	aggregateManagerKpiReport,
 	ClientEntity,
 	ClientRepository,
+	emptyManagerKpiAggregatedReport,
 	getClientPotentialAbcClass,
 	ManagerService,
+	managerKpiReportWorkDays,
 	PeriodService,
+	planReportAuthorIdsForSectionFromUsers,
 	RealizationService,
+	yearlyForecastSalesByWorkDays,
 	TaskEntity,
 	TaskRepository,
 	UserEntity,
 	MeetingService,
+	PlanReportService,
 	UserFilterType,
 	UserService,
 } from '@ets/service';
 import { GroupBy, Period } from '@ets/types/ts';
 import { attachManagerKpiEnvelope } from './manager-kpi-snapshot.mapper';
+import {
+	managerKpiAggregatedReportToOutput,
+	snapshotHasPositiveMonthlySalesPlan,
+} from './manager-kpi-new-team-report.mapper';
+import { ManagerKpiMonthlySalesPointOutput } from './model/manager-kpi-monthly-sales-point.output';
+import { ManagerKpiNewCompanyBlockOutput } from './model/manager-kpi-new-company-block.output';
+import { ManagerKpiNewSectionOutput } from './model/manager-kpi-new-section.output';
+import { ManagerKpiNewSectionUserOutput } from './model/manager-kpi-new-section-user.output';
+import { ManagerKpiNewTeamReportOutput } from './model/manager-kpi-new-team-report.output';
+import { ManagerKpiReportWorkDaysOutput } from './model/manager-kpi-report-work-days.output';
+import { ManagerKpiWorkDaysCountOutput } from './model/manager-kpi-work-days-count.output';
+import { ManagerKpiYearlySalesPlanOutput } from './model/manager-kpi-yearly-sales-plan.output';
 import { ManagerReportFilterInput } from './model/manager-report-filter.input';
 import { ManagerSalesPlanSnapshotOutput } from './model/manager-sales-plan-snapshot.output';
 import { UserOutput } from '../users/model/user.output';
@@ -221,6 +239,42 @@ function mapUserIdCountRows(raw: unknown): Map<number, number> {
 	return m;
 }
 
+function mapManagerKpiReportWorkDaysToOutput(
+	shape: ReturnType<typeof managerKpiReportWorkDays>,
+): ManagerKpiReportWorkDaysOutput {
+	const out = new ManagerKpiReportWorkDaysOutput();
+	out.month = Object.assign(new ManagerKpiWorkDaysCountOutput(), shape.month);
+	out.year = Object.assign(new ManagerKpiWorkDaysCountOutput(), shape.year);
+	return out;
+}
+
+function mapMonthlySalesPointsToOutput(
+	points: Array<{ month: string; sum: number }>,
+): ManagerKpiMonthlySalesPointOutput[] {
+	return points.map(p => {
+		const o = new ManagerKpiMonthlySalesPointOutput();
+		o.month = p.month;
+		o.sum = p.sum;
+		return o;
+	});
+}
+
+function buildManagerKpiYearlySalesPlanOutput(
+	periodService: PeriodService,
+	planSum: number,
+	factAmount: number,
+	now: Date,
+): ManagerKpiYearlySalesPlanOutput {
+	const forecastAmount = yearlyForecastSalesByWorkDays(periodService, factAmount, now);
+	const o = new ManagerKpiYearlySalesPlanOutput();
+	o.planAmount = planSum > 0 ? planSum : null;
+	o.factAmount = factAmount;
+	o.forecastAmount = forecastAmount;
+	o.executionPercent = planSum > 0 ? Math.round((factAmount / planSum) * 100) : null;
+	o.forecastPercent = planSum > 0 ? Math.round((forecastAmount / planSum) * 100) : null;
+	return o;
+}
+
 /**
  * Число подразделений с утверждённым планом на месяц — как `clientsWithPlan` / plan_count в stat-monitor/all.
  */
@@ -295,6 +349,7 @@ export class ManagerReportResolver {
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly taskRepository: TaskRepository,
 		private readonly meetingService: MeetingService,
+		private readonly planReportService: PlanReportService,
 	) {}
 
 	@Query(() => [ManagerSalesPlanSnapshotOutput], {
@@ -304,6 +359,149 @@ export class ManagerReportResolver {
 	})
 	async managerSalesPlanSnapshots(
 		@Args('filter', { type: () => ManagerReportFilterInput, nullable: true })
+		filter?: ManagerReportFilterInput,
+	): Promise<ManagerSalesPlanSnapshotOutput[]> {
+		return this.buildManagerSalesPlanSnapshots(filter);
+	}
+
+	@Query(() => ManagerKpiNewTeamReportOutput, {
+		name: 'managerKpiNewTeamReport',
+		description:
+			'KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0',
+	})
+	async managerKpiNewTeamReport(
+		@Args('filter', { type: () => ManagerReportFilterInput, nullable: true })
+		filter?: ManagerReportFilterInput,
+	): Promise<ManagerKpiNewTeamReportOutput> {
+		const now = new Date();
+		const allSnapshots = await this.buildManagerSalesPlanSnapshots(filter);
+		const filtered = allSnapshots.filter(snapshotHasPositiveMonthlySalesPlan);
+
+		const out = new ManagerKpiNewTeamReportOutput();
+		out.reportWorkDays = mapManagerKpiReportWorkDaysToOutput(
+			managerKpiReportWorkDays(this.periodService, now),
+		);
+
+		const companyBlock = new ManagerKpiNewCompanyBlockOutput();
+		const companyPlanAmount = this.planReportService.getCompanyYearlySalesPlanAmount();
+		const companyFactYearly = await this.planReportService.getCompanyYearlySalesFactToDate(now);
+		companyBlock.yearly = buildManagerKpiYearlySalesPlanOutput(
+			this.periodService,
+			companyPlanAmount,
+			companyFactYearly,
+			now,
+		);
+
+		const companyAgg =
+			filtered.length === 0
+				? emptyManagerKpiAggregatedReport()
+				: aggregateManagerKpiReport(filtered);
+		companyBlock.currentMonth = managerKpiAggregatedReportToOutput(companyAgg);
+
+		const companyMonthly = await this.planReportService.getCompanyMonthlySalesSeries(now);
+		companyBlock.monthly = mapMonthlySalesPointsToOutput(companyMonthly);
+		out.company = companyBlock;
+
+		if (filtered.length === 0) {
+			out.sections = [];
+			return out;
+		}
+
+		const uniqueUserIds = [...new Set(filtered.map(s => s.userId))];
+		const [users, planUsers] = await Promise.all([
+			this.em.find(UserEntity, { id: { $in: uniqueUserIds } }, {
+				populate: ['section.userHead', 'account', 'department', 'photoFile'],
+			}),
+			this.planReportService.findAllUsersWithSectionForPlanReport(),
+		]);
+
+		const userById = new Map(users.map(u => [u.id, u]));
+
+		type SectionAcc = {
+			sectionId: number;
+			sectionTitle: string;
+			headEntity: UserEntity | null;
+			snapshots: ManagerSalesPlanSnapshotOutput[];
+		};
+		const bySectionId = new Map<number, SectionAcc>();
+		const sectionFirstSeenOrder: number[] = [];
+
+		for (const snap of filtered) {
+			const userEntity = userById.get(snap.userId);
+			const sec = userEntity?.section;
+			if (sec == null || sec.id == null) {
+				continue;
+			}
+			const sid = sec.id;
+			let acc = bySectionId.get(sid);
+			if (acc == null) {
+				const title = sec.title?.trim() || `Секция ${sid}`;
+				const head = sec.userHead ?? null;
+				acc = {
+					sectionId: sid,
+					sectionTitle: title,
+					headEntity: head,
+					snapshots: [],
+				};
+				bySectionId.set(sid, acc);
+				sectionFirstSeenOrder.push(sid);
+			} else if (acc.headEntity == null && sec.userHead != null) {
+				acc.headEntity = sec.userHead;
+			}
+			acc.snapshots.push(snap);
+		}
+
+		const sections: ManagerKpiNewSectionOutput[] = [];
+		for (const sid of sectionFirstSeenOrder) {
+			const acc = bySectionId.get(sid);
+			if (acc == null) {
+				continue;
+			}
+			const teamAgg = aggregateManagerKpiReport(acc.snapshots);
+			const sectionOut = new ManagerKpiNewSectionOutput();
+			sectionOut.sectionId = acc.sectionId;
+			sectionOut.sectionTitle = acc.sectionTitle;
+			sectionOut.headUser =
+				acc.headEntity != null
+					? this.userOutputMapper.entityToOutput(acc.headEntity)
+					: null;
+			sectionOut.currentMonth = managerKpiAggregatedReportToOutput(teamAgg);
+
+			const sectionPlanRow = this.planReportService.findSectionYearlySalesPlanRow(acc.sectionId);
+			const sectionPlanAmount = sectionPlanRow?.plan ?? 0;
+			const divisionAuthorIds = planReportAuthorIdsForSectionFromUsers(planUsers, acc.sectionId);
+			const [sectionFactYearly, sectionMonthlySeries] = await Promise.all([
+				this.planReportService.sumSalesByAuthorsYearToDate(divisionAuthorIds, now),
+				this.planReportService.getMonthlySalesSeriesForAuthorIds(divisionAuthorIds, now),
+			]);
+			sectionOut.yearly = buildManagerKpiYearlySalesPlanOutput(
+				this.periodService,
+				sectionPlanAmount,
+				sectionFactYearly,
+				now,
+			);
+			sectionOut.monthly = mapMonthlySalesPointsToOutput(sectionMonthlySeries);
+
+			sectionOut.users = acc.snapshots.map(snap => {
+				const row = new ManagerKpiNewSectionUserOutput();
+				const u = userById.get(snap.userId);
+				if (u == null) {
+					throw new NotFoundException(`User ${snap.userId} not found for KPI section row`);
+				}
+				row.user = this.userOutputMapper.entityToOutput(u);
+				row.currentMonth = managerKpiAggregatedReportToOutput(
+					aggregateManagerKpiReport([snap]),
+				);
+				return row;
+			});
+			sections.push(sectionOut);
+		}
+
+		out.sections = sections;
+		return out;
+	}
+
+	private async buildManagerSalesPlanSnapshots(
 		filter?: ManagerReportFilterInput,
 	): Promise<ManagerSalesPlanSnapshotOutput[]> {
 		const userFilter: UserFilterType = {

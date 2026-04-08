@@ -1636,6 +1636,13 @@ export type LoyaltyUpdateInput = {
   id: Scalars['Int']['input'];
 };
 
+/** Сводные kpiBase + kpiMetrics без привязки к одному менеджеру (команда / компания) */
+export type ManagerKpiAggregatedReportOutput = {
+  __typename?: 'ManagerKpiAggregatedReportOutput';
+  kpiBase: ManagerKpiBaseOutput;
+  kpiMetrics: ManagerKpiMetricsOutput;
+};
+
 /** Базовые показатели снимка менеджера: агрегаты в рублях и штуках, из которых строятся KPI-метрики */
 export type ManagerKpiBaseOutput = {
   __typename?: 'ManagerKpiBaseOutput';
@@ -1775,6 +1782,76 @@ export type ManagerKpiMetricsOutput = {
   stmSalesMonthly: ManagerKpiMetricValuesOutput;
   workingKbCategoryA: ManagerKpiMetricValuesOutput;
   workingKbCategoryB: ManagerKpiMetricValuesOutput;
+};
+
+export type ManagerKpiMonthlySalesPointOutput = {
+  __typename?: 'ManagerKpiMonthlySalesPointOutput';
+  /** Первое число месяца в формате ISO date (YYYY-MM-DD) */
+  month: Scalars['String']['output'];
+  sum: Scalars['Float']['output'];
+};
+
+/** Компания: год / текущий месяц KPI / помесячные продажи YTD */
+export type ManagerKpiNewCompanyBlockOutput = {
+  __typename?: 'ManagerKpiNewCompanyBlockOutput';
+  /** Агрегат KPI по менеджерам отчёта за текущий месяц */
+  currentMonth: ManagerKpiAggregatedReportOutput;
+  /** Продажи по месяцам с начала года (все реализации компании, как годовой факт в PlanReport) */
+  monthly: Array<ManagerKpiMonthlySalesPointOutput>;
+  yearly: ManagerKpiYearlySalesPlanOutput;
+};
+
+export type ManagerKpiNewSectionOutput = {
+  __typename?: 'ManagerKpiNewSectionOutput';
+  /** Агрегация KPI команды секции за текущий месяц */
+  currentMonth: ManagerKpiAggregatedReportOutput;
+  headUser?: Maybe<UserOutput>;
+  /** Продажи по месяцам YTD; авторы — те же, что в годовом факте секции (группа плана дивизиона) */
+  monthly: Array<ManagerKpiMonthlySalesPointOutput>;
+  sectionId: Scalars['Int']['output'];
+  sectionTitle: Scalars['String']['output'];
+  users: Array<ManagerKpiNewSectionUserOutput>;
+  yearly: ManagerKpiYearlySalesPlanOutput;
+};
+
+export type ManagerKpiNewSectionUserOutput = {
+  __typename?: 'ManagerKpiNewSectionUserOutput';
+  /** KPI менеджера за текущий месяц (без полного снимка) */
+  currentMonth: ManagerKpiAggregatedReportOutput;
+  user: UserOutput;
+};
+
+export type ManagerKpiNewTeamReportOutput = {
+  __typename?: 'ManagerKpiNewTeamReportOutput';
+  company: ManagerKpiNewCompanyBlockOutput;
+  /** Рабочие дни месяца и года на дату отчёта (прошло / осталось) */
+  reportWorkDays: ManagerKpiReportWorkDaysOutput;
+  sections: Array<ManagerKpiNewSectionOutput>;
+};
+
+export type ManagerKpiReportWorkDaysOutput = {
+  __typename?: 'ManagerKpiReportWorkDaysOutput';
+  month: ManagerKpiWorkDaysCountOutput;
+  year: ManagerKpiWorkDaysCountOutput;
+};
+
+/** Пара «прошло / осталось» по рабочим дням (производственный календарь) */
+export type ManagerKpiWorkDaysCountOutput = {
+  __typename?: 'ManagerKpiWorkDaysCountOutput';
+  passed: Scalars['Int']['output'];
+  remaining: Scalars['Int']['output'];
+};
+
+/** Годовые продажи: план (сумма месячных), факт YTD, прогноз на конец года по рабочим дням */
+export type ManagerKpiYearlySalesPlanOutput = {
+  __typename?: 'ManagerKpiYearlySalesPlanOutput';
+  executionPercent?: Maybe<Scalars['Float']['output']>;
+  factAmount: Scalars['Float']['output'];
+  forecastAmount: Scalars['Float']['output'];
+  /** Прогноз к году относительно плана, % */
+  forecastPercent?: Maybe<Scalars['Float']['output']>;
+  /** Сумма месячных планов за год; null если 0 / нет плана */
+  planAmount?: Maybe<Scalars['Float']['output']>;
 };
 
 /** Опционально userIds: тот же UserRepository.filter с roleIds 34/35 + active + ids. Без filter — все активные с этими ролями. */
@@ -3248,6 +3325,8 @@ export type Query = {
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatOutput>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
+  /** KPI New: строки отчёта с фильтром по месячному плану продаж, секции с агрегатами команды и агрегат компании */
+  managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput;
   /** Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential. */
   managerSalesPlanSnapshots: Array<ManagerSalesPlanSnapshotOutput>;
   meeting?: Maybe<MeetingOutput>;
@@ -3533,6 +3612,11 @@ export type QueryLoyaltyProductArgs = {
 
 export type QueryLoyaltyReportOrderStatArgs = {
   period?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
+export type QueryManagerKpiNewTeamReportArgs = {
+  filter?: InputMaybe<ManagerReportFilterInput>;
 };
 
 

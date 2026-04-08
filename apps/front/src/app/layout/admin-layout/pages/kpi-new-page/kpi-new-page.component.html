@@ -56,6 +56,30 @@
 							>Показывать показатели на плитке</label
 						>
 					</div>
+					<div class="kpi-new__toolbar-checkbox-row">
+						<p-checkbox
+							inputId="kpi-new-show-card-sums"
+							[binary]="true"
+							[(ngModel)]="showCardSums"
+							[ngModelOptions]="{ standalone: true }"
+						></p-checkbox>
+						<label class="kpi-new__toolbar-checkbox-label" for="kpi-new-show-card-sums"
+							>Показывать суммы на карточках</label
+						>
+					</div>
+					<div class="kpi-new__toolbar-checkbox-row">
+						<p-checkbox
+							inputId="kpi-new-highlight-forecast-cards"
+							[binary]="true"
+							[(ngModel)]="highlightCardsByForecast"
+							[ngModelOptions]="{ standalone: true }"
+						></p-checkbox>
+						<label
+							class="kpi-new__toolbar-checkbox-label"
+							for="kpi-new-highlight-forecast-cards"
+							>Подсвечивать карточки по прогнозу</label
+						>
+					</div>
 				</div>
 			</div>
 			<div class="kpi-new__company-wrap">
@@ -79,125 +103,301 @@
 						<div class="org__section-head-label">Σ по всем сотрудникам отчёта</div>
 					</div>
 				</div>
-				<div
-					class="kpi-new__company-metrics"
-					[class.kpi-new__company-metrics--two]="!rankMetricDef().showForecastInCompanyHeader"
-				>
-					<div class="kpi-new__company-metric">
-						<span class="kpi-new__company-metric-label">План, ₽</span>
-						<span class="kpi-new__company-metric-value"
-							><ets-kpi-animated-metric-value
-								[numeric]="companyPlanSumNumber()"
-								[resetSignal]="rankMetricId"
-								mode="money0" /></span
-						>
-					</div>
-					<div class="kpi-new__company-metric">
-						<span class="kpi-new__company-metric-label">Факт, ₽</span>
-						<span class="kpi-new__company-metric-value"
-							><ets-kpi-animated-metric-value
-								[numeric]="companyFactSumNumber()"
-								[resetSignal]="rankMetricId"
-								mode="money0" /></span
-						>
-					</div>
-					@if (rankMetricDef().showForecastInCompanyHeader) {
+				@if (showCardSums) {
+					<div
+						class="kpi-new__company-metrics"
+						[class.kpi-new__company-metrics--two]="
+							!rankMetricDef().showForecastInCompanyHeader
+						"
+					>
 						<div class="kpi-new__company-metric">
-							<span class="kpi-new__company-metric-label">Прогноз, ₽</span>
+							<span class="kpi-new__company-metric-label">План, ₽</span>
 							<span class="kpi-new__company-metric-value"
 								><ets-kpi-animated-metric-value
-									[numeric]="companyForecastSumNumber()"
+									[numeric]="companyPlanSumNumber()"
 									[resetSignal]="rankMetricId"
 									mode="money0" /></span
 							>
 						</div>
-					}
-				</div>
+						<div class="kpi-new__company-metric">
+							<span class="kpi-new__company-metric-label">Факт, ₽</span>
+							<span class="kpi-new__company-metric-value"
+								><ets-kpi-animated-metric-value
+									[numeric]="companyFactSumNumber()"
+									[resetSignal]="rankMetricId"
+									mode="money0" /></span
+							>
+						</div>
+						@if (rankMetricDef().showForecastInCompanyHeader) {
+							<div class="kpi-new__company-metric">
+								<span class="kpi-new__company-metric-label">Прогноз, ₽</span>
+								<span class="kpi-new__company-metric-value"
+									><ets-kpi-animated-metric-value
+										[numeric]="companyForecastSumNumber()"
+										[resetSignal]="rankMetricId"
+										mode="money0" /></span
+								>
+							</div>
+						}
+					</div>
+				}
 				<div class="sec-col__head-command sec-col__head-command--flush kpi-new__company-command">
-					<div class="sec-col__head-team-row">
-						<span class="sec-col__head-team-label">Выполнение плана</span>
-						<div class="org__member-fact sec-col__head-fact sec-col__head-fact--inline kpi-new__company-plan-pct">
-							@if (companyHasPlanForPercentRow()) {
-								<div class="kpi-new__company-fcst-row">
-									<span class="kpi-new__company-fcst-pair">
-										<span class="sec-col__head-team-label">Факт:</span>
-										<span class="kpi-new__company-fcst-num"
-											><ets-kpi-animated-metric-value
-												[numeric]="companyFactToPlanRawPercent()"
-												[resetSignal]="rankMetricId"
-												mode="percentFloor" /></span
-										>
-									</span>
-									@if (rankMetricDef().showForecastInCompanyHeader) {
-										<span class="kpi-new__company-fcst-sep" aria-hidden="true">·</span>
+					<div
+						class="kpi-new__card-metric-popover-host"
+						[pTooltip]="companyMonthlyCardBlockTooltip()"
+						tooltipPosition="top"
+						tooltipStyleClass="kpi-new__tile-tooltip"
+					>
+						<div class="sec-col__head-team-row">
+							<span class="sec-col__head-team-label">Выполнение плана</span>
+							<div
+								class="org__member-fact sec-col__head-fact sec-col__head-fact--inline kpi-new__company-plan-pct"
+							>
+								@if (companyHasPlanForPercentRow()) {
+									<div class="kpi-new__company-fcst-row">
 										<span class="kpi-new__company-fcst-pair">
-											<span class="sec-col__head-team-label">Прогноз:</span>
-											@if (companyForecastToPlanRawPercent() != null) {
+											<span class="sec-col__head-team-label">Факт:</span>
+											<span class="kpi-new__company-fcst-num"
+												><ets-kpi-animated-metric-value
+													[numeric]="companyFactToPlanRawPercent()"
+													[resetSignal]="rankMetricId"
+													mode="percentFloor" /></span
+											>
+										</span>
+										@if (rankMetricDef().showForecastInCompanyHeader) {
+											<span class="kpi-new__company-fcst-sep" aria-hidden="true">·</span>
+											<span class="kpi-new__company-fcst-pair">
+												<span class="sec-col__head-team-label">Прогноз:</span>
+												@if (companyForecastToPlanRawPercent() != null) {
+													<span class="kpi-new__company-fcst-num"
+														><ets-kpi-animated-metric-value
+															[numeric]="companyForecastToPlanRawPercent()"
+															[resetSignal]="rankMetricId"
+															mode="percentFloor" /></span
+													>
+												} @else {
+													<span class="sec-col__head-team-label">—</span>
+												}
+											</span>
+										}
+									</div>
+								} @else {
+									<span class="sec-col__head-team-label">—</span>
+								}
+							</div>
+						</div>
+						@for (barMid of cardBarMetricIds(); track barMid; let bi = $index) {
+							@if (metricPlanBarSplitCompany(barMid); as sp) {
+								<div
+									class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack"
+									[class.kpi-new__card-bar--stack]="bi > 0"
+									[attr.aria-label]="companyBarAriaLabel(barMid)"
+									role="progressbar"
+									[attr.aria-valuenow]="companyProgressPercent(barMid)"
+									aria-valuemin="0"
+									aria-valuemax="100"
+								>
+									<div
+										class="org__member-plan-bar__split-outer"
+										[style.width.%]="sp.forecastShareOfPlanPercent"
+									>
+										<div
+											class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+											[style.width.%]="sp.factShareOfForecastPercent"
+										></div>
+										<div
+											class="org__member-plan-bar__fill"
+											[ngClass]="companyForecastSegmentClass(barMid)"
+											[style.width.%]="sp.forecastRemainderPercent"
+										></div>
+									</div>
+								</div>
+							} @else {
+								<div
+									class="org__member-plan-bar sec-col__head-plan-bar"
+									[class.kpi-new__card-bar--stack]="bi > 0"
+									[attr.aria-label]="companyBarAriaLabel(barMid)"
+									role="progressbar"
+									[attr.aria-valuenow]="companyProgressPercent(barMid)"
+									aria-valuemin="0"
+									aria-valuemax="100"
+								>
+									<div
+										class="org__member-plan-bar__fill"
+										[style.width.%]="companyProgressPercent(barMid)"
+									></div>
+								</div>
+							}
+						}
+					</div>
+					@if (companyYearlyHasPlan()) {
+						<div
+							class="kpi-new__card-metric-popover-host"
+							[pTooltip]="companyYearlyCardBlockTooltip()"
+							tooltipPosition="top"
+							tooltipStyleClass="kpi-new__tile-tooltip"
+						>
+							<div class="sec-col__head-team-row kpi-new__section-yearly-metrics-row">
+								<span class="sec-col__head-team-label">Выполнение годового плана</span>
+								<div
+									class="org__member-fact sec-col__head-fact sec-col__head-fact--inline kpi-new__company-plan-pct"
+								>
+									@if (companyYearlyFactToPlanRawPercent() != null) {
+										<div class="kpi-new__company-fcst-row">
+											<span class="kpi-new__company-fcst-pair">
+												<span class="sec-col__head-team-label">Факт:</span>
 												<span class="kpi-new__company-fcst-num"
 													><ets-kpi-animated-metric-value
-														[numeric]="companyForecastToPlanRawPercent()"
+														[numeric]="companyYearlyFactToPlanRawPercent()"
 														[resetSignal]="rankMetricId"
 														mode="percentFloor" /></span
 												>
-											} @else {
-												<span class="sec-col__head-team-label">—</span>
+											</span>
+											@if (rankMetricDef().showForecastInCompanyHeader) {
+												<span class="kpi-new__company-fcst-sep" aria-hidden="true">·</span>
+												<span class="kpi-new__company-fcst-pair">
+													<span class="sec-col__head-team-label">Прогноз:</span>
+													@if (companyYearlyForecastToPlanRawPercent() != null) {
+														<span class="kpi-new__company-fcst-num"
+															><ets-kpi-animated-metric-value
+																[numeric]="companyYearlyForecastToPlanRawPercent()"
+																[resetSignal]="rankMetricId"
+																mode="percentFloor" /></span
+														>
+													} @else {
+														<span class="sec-col__head-team-label">—</span>
+													}
+												</span>
 											}
-										</span>
+										</div>
+									} @else {
+										<span class="sec-col__head-team-label">—</span>
 									}
 								</div>
-							} @else {
-								<span class="sec-col__head-team-label">—</span>
-							}
-						</div>
-					</div>
-					@for (barMid of cardBarMetricIds(); track barMid; let bi = $index) {
-						@if (metricPlanBarSplitCompany(barMid); as sp) {
-							<div
-								class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack"
-								[class.kpi-new__card-bar--stack]="bi > 0"
-								[attr.aria-label]="companyBarAriaLabel(barMid)"
-								role="progressbar"
-								[attr.aria-valuenow]="companyProgressPercent(barMid)"
-								aria-valuemin="0"
-								aria-valuemax="100"
-							>
+							</div>
+							@if (companyYearlyPlanBarSplit(); as cysp) {
 								<div
-									class="org__member-plan-bar__split-outer"
-									[style.width.%]="sp.forecastShareOfPlanPercent"
+									class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack kpi-new__section-yearly-bar"
+									[class.kpi-new__card-bar--stack]="true"
+									[attr.aria-label]="companyYearlyBarAriaLabel()"
+									role="progressbar"
+									[attr.aria-valuenow]="companyYearlyProgressPercent()"
+									aria-valuemin="0"
+									aria-valuemax="100"
 								>
 									<div
-										class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
-										[style.width.%]="sp.factShareOfForecastPercent"
-									></div>
+										class="org__member-plan-bar__split-outer"
+										[style.width.%]="cysp.forecastShareOfPlanPercent"
+									>
+										<div
+											class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+											[style.width.%]="cysp.factShareOfForecastPercent"
+										></div>
+										<div
+											class="org__member-plan-bar__fill"
+											[ngClass]="companyYearlyForecastSegmentClass()"
+											[style.width.%]="cysp.forecastRemainderPercent"
+										></div>
+									</div>
+								</div>
+							} @else {
+								<div
+									class="org__member-plan-bar sec-col__head-plan-bar kpi-new__section-yearly-bar"
+									[class.kpi-new__card-bar--stack]="true"
+									[attr.aria-label]="companyYearlyBarAriaLabel()"
+									role="progressbar"
+									[attr.aria-valuenow]="companyYearlyProgressPercent()"
+									aria-valuemin="0"
+									aria-valuemax="100"
+								>
 									<div
 										class="org__member-plan-bar__fill"
-										[ngClass]="companyForecastSegmentClass(barMid)"
-										[style.width.%]="sp.forecastRemainderPercent"
+										[style.width.%]="companyYearlyProgressPercent()"
 									></div>
 								</div>
-							</div>
-						} @else {
-							<div
-								class="org__member-plan-bar sec-col__head-plan-bar"
-								[class.kpi-new__card-bar--stack]="bi > 0"
-								[attr.aria-label]="companyBarAriaLabel(barMid)"
-								role="progressbar"
-								[attr.aria-valuenow]="companyProgressPercent(barMid)"
-								aria-valuemin="0"
-								aria-valuemax="100"
-							>
-								<div
-									class="org__member-plan-bar__fill"
-									[style.width.%]="companyProgressPercent(barMid)"
-								></div>
-							</div>
-						}
+							}
+						</div>
 					}
 					<ng-container
 						*ngTemplateOutlet="kpiNewTilesTpl; context: { tiles: kpiTilesForCompany() }"
 					></ng-container>
 				</div>
 			</div>
+			@if (reportWorkDays && companyYearlySales) {
+				<aside class="kpi-new__yearly-panel" aria-label="Годовые планы и рабочие дни">
+					<div class="kpi-new__yearly-block">
+						<h3 class="kpi-new__yearly-title">Рабочие дни</h3>
+						<dl class="kpi-new__yearly-dl">
+							<dt>Месяц</dt>
+							<dd>
+								прошло {{ reportWorkDays.month.passed }}, осталось
+								{{ reportWorkDays.month.remaining }}
+							</dd>
+							<dt>Год</dt>
+							<dd>
+								прошло {{ reportWorkDays.year.passed }}, осталось
+								{{ reportWorkDays.year.remaining }}
+							</dd>
+						</dl>
+					</div>
+					<!--
+					<div class="kpi-new__yearly-block">
+						<h3 class="kpi-new__yearly-title">Годовой план, компания</h3>
+						<dl class="kpi-new__yearly-dl kpi-new__yearly-dl--grid">
+							<dt>План, ₽</dt>
+							<dd>
+								{{
+									companyYearlySales.planAmount != null
+										? formatRub(companyYearlySales.planAmount)
+										: '—'
+								}}
+							</dd>
+							<dt>Факт, ₽</dt>
+							<dd>{{ formatRub(companyYearlySales.factAmount) }}</dd>
+							<dt>Прогноз, ₽</dt>
+							<dd>{{ formatRub(companyYearlySales.forecastAmount) }}</dd>
+							<dt>Выполнение</dt>
+							<dd>{{ formatYearlyPercent(companyYearlySales.executionPercent) }}</dd>
+							<dt>Прогноз к плану</dt>
+							<dd>{{ formatYearlyPercent(companyYearlySales.forecastPercent) }}</dd>
+						</dl>
+					</div>
+					@if (companyMonthlySales.length > 0) {
+						<div class="kpi-new__yearly-block kpi-new__chart-block" #companyChartWrap>
+							<h3 class="kpi-new__yearly-title">Продажи по месяцам (компания, YTD)</h3>
+							<div class="kpi-new__chart-canvas-wrap">
+								<canvas
+									#companyMonthlyChart
+									class="kpi-new__company-chart"
+									role="img"
+									[attr.aria-label]="companyMonthlyChartAriaLabel()"
+								></canvas>
+							</div>
+						</div>
+					}
+					-->
+					<!--
+					@if (sectionColumns.length) {
+						<div class="kpi-new__yearly-block">
+							<h3 class="kpi-new__yearly-title">По секциям</h3>
+							<ul class="kpi-new__yearly-section-list">
+								@for (col of sectionColumns; track col.sectionId) {
+									<li class="kpi-new__yearly-section-row">
+										<span class="kpi-new__yearly-sec-name">{{ col.title }}</span>
+										<span class="kpi-new__yearly-sec-metrics">
+											факт {{ formatRub(col.yearlySales.factAmount) }} · прогноз
+											{{ formatRub(col.yearlySales.forecastAmount) }}, к плану
+											{{ formatYearlyPercent(col.yearlySales.forecastPercent) }} · выполн.
+											{{ formatYearlyPercent(col.yearlySales.executionPercent) }}
+										</span>
+									</li>
+								}
+							</ul>
+						</div>
+					}
+					-->
+				</aside>
+			}
 		</div>
 		</div>
 
@@ -210,9 +410,6 @@
 				<div class="kpi-new__columns-scroller">
 					@for (col of sectionColumns; track col.sectionId) {
 					<div class="sec-col">
-						<div class="sec-col__title" [attr.data-kpi-flip-id]="'t-' + col.sectionId">
-							{{ col.title }}
-						</div>
 						<div
 							class="sec-col__head org__section-card sec-col__head-card"
 							[ngClass]="sectionCardForecastSurfaceClass(col)"
@@ -227,91 +424,111 @@
 							(keydown.space)="$event.preventDefault(); onSectionColumnHeadClick(col)"
 						>
 							<div class="sec-col__head-top">
-								<div class="org__section-head-photo-wrap">
-									@if (headPhotoUrl(col.headUser); as hUrl) {
-										<img
-											class="org__section-head-photo"
-											[src]="hUrl"
-											alt=""
-											decoding="async"
-										/>
-									} @else {
-										<div class="org__section-head-placeholder">
-											{{ headUserInitial(col.headUser) }}
+								<div class="sec-col__head-top-main">
+									<div class="org__section-head-photo-wrap">
+										@if (headPhotoUrl(col.headUser); as hUrl) {
+											<img
+												class="org__section-head-photo"
+												[src]="hUrl"
+												alt=""
+												decoding="async"
+											/>
+										} @else {
+											<div class="org__section-head-placeholder">
+												{{ headUserInitial(col.headUser) }}
+											</div>
+										}
+									</div>
+									<div class="org__section-text">
+										<div class="org__section-title sec-col__head-name">
+											{{ headLabel(col.headUser) }}
 										</div>
-									}
-								</div>
-								<div class="org__section-text">
-									<div class="org__section-title sec-col__head-name">
-										{{ headLabel(col.headUser) }}
+										<div
+											class="sec-col__title sec-col__title--in-head"
+											[attr.data-kpi-flip-id]="'t-' + col.sectionId"
+										>
+											{{ col.title }}
+										</div>
 									</div>
 								</div>
+								@if (sectionYearlyForecastShowsGoldAccents(col)) {
+									<i
+										class="pi pi-crown kpi-new__yearly-crown kpi-new__yearly-crown--head"
+										aria-hidden="true"
+									></i>
+								}
 							</div>
 							<div class="sec-col__head-command sec-col__head-command--flush">
 								<div
-									class="sec-col__head-team-row sec-col__head-team-row--exec-fcst"
-									[class.sec-col__head-team-row--exec-only]="
-										!rankMetricDef().showForecastInCompanyHeader
-									"
+									class="kpi-new__card-metric-popover-host"
+									[pTooltip]="sectionMonthlyCardBlockTooltip(col)"
+									tooltipPosition="top"
+									tooltipStyleClass="kpi-new__tile-tooltip"
 								>
-									<div class="kpi-new__section-head-exec">
-										<div
-											class="kpi-new__section-head-exec-inner"
-											[class.kpi-new__section-head-exec-inner--fact-tone]="
-												sectionHasPlanForPercentRow(col)
-											"
-										>
-											@if (sectionHasPlanForPercentRow(col)) {
-												<span
-													class="kpi-new__company-fcst-num kpi-new__section-head-pct"
-													[pTooltip]="sectionKpiCardPercentTooltip(col)"
-													tooltipPosition="top"
-													tooltipStyleClass="kpi-new__tile-tooltip"
-													><ets-kpi-animated-metric-value
-														[numeric]="sectionFactToPlanRawPercent(col)"
-														[resetSignal]="rankMetricId"
-														mode="percentFloor" /></span
-												>
-												<div class="kpi-new__section-head-sum">
-													<ets-kpi-animated-metric-value
-														[numeric]="sectionAggregateFactNumber(col)"
-														[resetSignal]="rankMetricId"
-														mode="money0"
-													/>
-												</div>
-											} @else {
-												<span class="kpi-new__section-head-empty">—</span>
-											}
-										</div>
-									</div>
-									@if (rankMetricDef().showForecastInCompanyHeader) {
-										<div class="kpi-new__section-head-fcst">
+									<div
+										class="sec-col__head-team-row sec-col__head-team-row--exec-fcst"
+										[class.sec-col__head-team-row--exec-only]="
+											!rankMetricDef().showForecastInCompanyHeader
+										"
+									>
+										<div class="kpi-new__section-head-exec">
 											<div
-												class="kpi-new__section-head-fcst-inner"
-												[ngClass]="sectionHeadForecastTextClass(col)"
+												class="kpi-new__section-head-exec-inner"
+												[class.kpi-new__section-head-exec-inner--fact-tone]="
+													sectionHasPlanForPercentRow(col)
+												"
 											>
-												@if (sectionForecastToPlanRawPercent(col) != null) {
+												@if (sectionHasPlanForPercentRow(col)) {
+													@if (showCardSums) {
+														<div class="kpi-new__section-head-sum">
+															<ets-kpi-animated-metric-value
+																[numeric]="sectionAggregateFactNumber(col)"
+																[resetSignal]="rankMetricId"
+																mode="compactMoney"
+															/>
+														</div>
+													}
 													<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
 														><ets-kpi-animated-metric-value
-															[numeric]="sectionForecastToPlanRawPercent(col)"
+															[numeric]="sectionFactToPlanRawPercent(col)"
 															[resetSignal]="rankMetricId"
 															mode="percentFloor" /></span
 													>
-													<div class="kpi-new__section-head-sum">
-														<ets-kpi-animated-metric-value
-															[numeric]="sectionAggregateForecastNumber(col)"
-															[resetSignal]="rankMetricId"
-															mode="money0"
-														/>
-													</div>
 												} @else {
 													<span class="kpi-new__section-head-empty">—</span>
 												}
 											</div>
 										</div>
-									}
-								</div>
-								@for (barMid of cardBarMetricIds(); track barMid; let sbi = $index) {
+										@if (rankMetricDef().showForecastInCompanyHeader) {
+											<div class="kpi-new__section-head-fcst">
+												<div
+													class="kpi-new__section-head-fcst-inner"
+													[ngClass]="sectionHeadForecastTextClass(col)"
+												>
+													@if (sectionForecastToPlanRawPercent(col) != null) {
+														@if (showCardSums) {
+															<div class="kpi-new__section-head-sum">
+																<ets-kpi-animated-metric-value
+																	[numeric]="sectionAggregateForecastNumber(col)"
+																	[resetSignal]="rankMetricId"
+																	mode="compactMoney"
+																/>
+															</div>
+														}
+														<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
+															><ets-kpi-animated-metric-value
+																[numeric]="sectionForecastToPlanRawPercent(col)"
+																[resetSignal]="rankMetricId"
+																mode="percentFloor" /></span
+														>
+													} @else {
+														<span class="kpi-new__section-head-empty">—</span>
+													}
+												</div>
+											</div>
+										}
+									</div>
+									@for (barMid of cardBarMetricIds(); track barMid; let sbi = $index) {
 									@if (metricPlanBarSplitSection(col, barMid); as sp) {
 										<div
 											class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack"
@@ -353,6 +570,113 @@
 											></div>
 										</div>
 									}
+									}
+								</div>
+								@if (sectionYearlyHasPlan(col)) {
+									<div
+										class="kpi-new__card-metric-popover-host"
+										[pTooltip]="sectionYearlyCardBlockTooltip(col)"
+										tooltipPosition="top"
+										tooltipStyleClass="kpi-new__tile-tooltip"
+									>
+										<div
+											class="sec-col__head-team-row sec-col__head-team-row--exec-fcst kpi-new__section-yearly-metrics-row"
+											[class.sec-col__head-team-row--exec-only]="
+												!rankMetricDef().showForecastInCompanyHeader
+											"
+										>
+											<div class="kpi-new__section-head-exec">
+												<div
+													class="kpi-new__section-head-exec-inner kpi-new__section-head-exec-inner--fact-tone"
+												>
+													@if (showCardSums) {
+														<div class="kpi-new__section-head-sum">
+															<ets-kpi-animated-metric-value
+																[numeric]="col.yearlySales.factAmount"
+																[resetSignal]="rankMetricId"
+																mode="compactMoney"
+															/>
+														</div>
+													}
+													<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
+														><ets-kpi-animated-metric-value
+															[numeric]="sectionYearlyFactToPlanRawPercent(col)"
+															[resetSignal]="rankMetricId"
+															mode="percentFloor" /></span
+													>
+												</div>
+											</div>
+											@if (rankMetricDef().showForecastInCompanyHeader) {
+												<div class="kpi-new__section-head-fcst">
+													<div
+														class="kpi-new__section-head-fcst-inner"
+														[ngClass]="sectionYearlyHeadForecastTextClass(col)"
+													>
+														@if (sectionYearlyForecastToPlanRawPercent(col) != null) {
+															@if (showCardSums) {
+																<div class="kpi-new__section-head-sum">
+																	<ets-kpi-animated-metric-value
+																		[numeric]="col.yearlySales.forecastAmount"
+																		[resetSignal]="rankMetricId"
+																		mode="compactMoney"
+																	/>
+																</div>
+															}
+															<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
+																><ets-kpi-animated-metric-value
+																	[numeric]="sectionYearlyForecastToPlanRawPercent(col)"
+																	[resetSignal]="rankMetricId"
+																	mode="percentFloor" /></span
+																>
+														} @else {
+															<span class="kpi-new__section-head-empty">—</span>
+														}
+													</div>
+												</div>
+											}
+										</div>
+										@if (sectionYearlyPlanBarSplit(col); as ysp) {
+											<div
+												class="org__member-plan-bar sec-col__head-plan-bar org__member-plan-bar--splittrack kpi-new__section-yearly-bar"
+												[class.kpi-new__card-bar--stack]="true"
+												[attr.aria-label]="sectionYearlyBarAriaLabel(col)"
+												role="progressbar"
+												[attr.aria-valuenow]="sectionYearlyProgressPercent(col)"
+												aria-valuemin="0"
+												aria-valuemax="100"
+											>
+												<div
+													class="org__member-plan-bar__split-outer"
+													[style.width.%]="ysp.forecastShareOfPlanPercent"
+												>
+													<div
+														class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+														[style.width.%]="ysp.factShareOfForecastPercent"
+													></div>
+													<div
+														class="org__member-plan-bar__fill"
+														[ngClass]="sectionYearlyForecastSegmentClass(col)"
+														[style.width.%]="ysp.forecastRemainderPercent"
+													></div>
+												</div>
+											</div>
+										} @else {
+											<div
+												class="org__member-plan-bar sec-col__head-plan-bar kpi-new__section-yearly-bar"
+												[class.kpi-new__card-bar--stack]="true"
+												[attr.aria-label]="sectionYearlyBarAriaLabel(col)"
+												role="progressbar"
+												[attr.aria-valuenow]="sectionYearlyProgressPercent(col)"
+												aria-valuemin="0"
+												aria-valuemax="100"
+											>
+												<div
+													class="org__member-plan-bar__fill"
+													[style.width.%]="sectionYearlyProgressPercent(col)"
+												></div>
+											</div>
+										}
+									</div>
 								}
 								<ng-container
 									*ngTemplateOutlet="kpiNewTilesTpl; context: { tiles: kpiTilesForSection(col) }"
@@ -401,90 +725,136 @@
 													{{ userDisplayName(u) }}
 												</div>
 											</div>
-											<div class="org__member-fact">
-												<span
-													class="org__member-fact-label"
-													[class.org__member-fact-label--pair]="
-														memberCardShowsForecastPercentPair(row.userId)
-													"
-													[pTooltip]="memberKpiCardPercentTooltip(row.userId)"
-													tooltipPosition="top"
-													tooltipStyleClass="kpi-new__tile-tooltip"
-												>
-													<ets-kpi-animated-metric-value
-														[numeric]="rankMetricRatioPercentForUser(row.userId)"
-														[resetSignal]="rankMetricId"
-														mode="percent1"
-													/>
-													@if (memberCardShowsForecastPercentPair(row.userId)) {
-														<span class="org__member-fact-pair-sep" aria-hidden="true">
-															&nbsp;/&nbsp;</span
-														>
-														<span class="org__member-fact-pair-suffix">{{
-															memberForecastPercentPairSuffix(row.userId)
-														}}</span>
-													}
-												</span>
-												<span class="org__member-fact-value">
-													<ets-kpi-animated-metric-value
-														[numeric]="salesFactNumber(row.userId)"
-														[resetSignal]="rankMetricId"
-														mode="money0"
-													/>
-												</span>
-											</div>
 										</div>
-										@for (barMid of cardBarMetricIds(); track barMid; let mi = $index) {
-											@if (metricPlanBarSplitUser(row.userId, barMid); as sp) {
+										<div
+											class="kpi-new__card-metric-popover-host"
+											[pTooltip]="memberMonthlyCardBlockTooltip(row.userId)"
+											tooltipPosition="top"
+											tooltipStyleClass="kpi-new__tile-tooltip"
+										>
+											<div class="kpi-new__member-month-block">
 												<div
-													class="org__member-plan-bar org__member-plan-bar--splittrack"
-													[class.kpi-new__card-bar--stack]="mi > 0"
-													[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
-													role="progressbar"
-													[attr.aria-valuenow]="
-														planProgressPercentForUser(row.userId, barMid)
+													class="sec-col__head-team-row sec-col__head-team-row--exec-fcst"
+													[class.sec-col__head-team-row--exec-only]="
+														!rankMetricDef().showForecastInCompanyHeader
 													"
-													aria-valuemin="0"
-													aria-valuemax="100"
 												>
-													<div
-														class="org__member-plan-bar__split-outer"
-														[style.width.%]="sp.forecastShareOfPlanPercent"
-													>
+													<div class="kpi-new__section-head-exec">
 														<div
-															class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
-															[style.width.%]="sp.factShareOfForecastPercent"
-														></div>
-														<div
-															class="org__member-plan-bar__fill"
-															[ngClass]="
-																forecastSegmentClassForUser(row.userId, barMid)
+															class="kpi-new__section-head-exec-inner"
+															[class.kpi-new__section-head-exec-inner--fact-tone]="
+																memberHasPlanForPercentRow(row.userId)
 															"
-															[style.width.%]="sp.forecastRemainderPercent"
-														></div>
+														>
+															@if (memberHasPlanForPercentRow(row.userId)) {
+																@if (showCardSums) {
+																	<div class="kpi-new__section-head-sum">
+																		<ets-kpi-animated-metric-value
+																			[numeric]="salesFactNumber(row.userId)"
+																			[resetSignal]="rankMetricId"
+																			mode="money0"
+																		/>
+																	</div>
+																}
+																<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
+																	><ets-kpi-animated-metric-value
+																		[numeric]="memberFactToPlanRawPercent(row.userId)"
+																		[resetSignal]="rankMetricId"
+																		mode="percentFloor" /></span
+																>
+															} @else {
+																<span class="kpi-new__section-head-empty">—</span>
+															}
+														</div>
 													</div>
+													@if (rankMetricDef().showForecastInCompanyHeader) {
+														<div class="kpi-new__section-head-fcst">
+															<div
+																class="kpi-new__section-head-fcst-inner"
+																[ngClass]="memberHeadForecastTextClass(row.userId)"
+															>
+																@if (memberForecastToPlanRawPercent(row.userId) != null) {
+																	@if (showCardSums) {
+																		<div class="kpi-new__section-head-sum">
+																			<ets-kpi-animated-metric-value
+																				[numeric]="
+																					memberForecastSumNumber(row.userId)
+																				"
+																				[resetSignal]="rankMetricId"
+																				mode="money0"
+																			/>
+																		</div>
+																	}
+																	<span class="kpi-new__company-fcst-num kpi-new__section-head-pct"
+																		><ets-kpi-animated-metric-value
+																			[numeric]="
+																				memberForecastToPlanRawPercent(
+																					row.userId
+																				)
+																			"
+																			[resetSignal]="rankMetricId"
+																			mode="percentFloor" /></span
+																	>
+																} @else {
+																	<span class="kpi-new__section-head-empty">—</span>
+																}
+															</div>
+														</div>
+													}
 												</div>
-											} @else {
-												<div
-													class="org__member-plan-bar"
-													[class.kpi-new__card-bar--stack]="mi > 0"
-													[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
-													role="progressbar"
-													[attr.aria-valuenow]="
-														planProgressPercentForUser(row.userId, barMid)
-													"
-													aria-valuemin="0"
-													aria-valuemax="100"
-												>
+											</div>
+											@for (barMid of cardBarMetricIds(); track barMid; let mi = $index) {
+												@if (metricPlanBarSplitUser(row.userId, barMid); as sp) {
 													<div
-														class="org__member-plan-bar__fill"
-														[style.width.%]="
+														class="org__member-plan-bar org__member-plan-bar--splittrack"
+														[class.kpi-new__card-bar--stack]="mi > 0"
+														[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+														role="progressbar"
+														[attr.aria-valuenow]="
 															planProgressPercentForUser(row.userId, barMid)
 														"
-													></div>
-												</div>
+														aria-valuemin="0"
+														aria-valuemax="100"
+													>
+														<div
+															class="org__member-plan-bar__split-outer"
+															[style.width.%]="sp.forecastShareOfPlanPercent"
+														>
+															<div
+																class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+																[style.width.%]="sp.factShareOfForecastPercent"
+															></div>
+															<div
+																class="org__member-plan-bar__fill"
+																[ngClass]="
+																	forecastSegmentClassForUser(row.userId, barMid)
+																"
+																[style.width.%]="sp.forecastRemainderPercent"
+															></div>
+														</div>
+													</div>
+												} @else {
+													<div
+														class="org__member-plan-bar"
+														[class.kpi-new__card-bar--stack]="mi > 0"
+														[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+														role="progressbar"
+														[attr.aria-valuenow]="
+															planProgressPercentForUser(row.userId, barMid)
+														"
+														aria-valuemin="0"
+														aria-valuemax="100"
+													>
+														<div
+															class="org__member-plan-bar__fill"
+															[style.width.%]="
+																planProgressPercentForUser(row.userId, barMid)
+															"
+														></div>
+													</div>
+												}
 											}
-										}
+										</div>
 										<ng-container
 											*ngTemplateOutlet="
 												kpiNewTilesTpl;
@@ -558,9 +928,16 @@
 				</div>
 			</ng-template>
 			<div class="kpi-new-drawer-body" #detailDrawerBodyRef>
+				@if (drawerPlanBarVisible() || drawerYearlyRankVisible()) {
+					<div
+						class="kpi-new-drawer-ranks"
+						[class.kpi-new-drawer-ranks--two]="
+							drawerPlanBarVisible() && drawerYearlyRankVisible()
+						"
+					>
 				@if (drawerPlanBarVisible()) {
-					<div class="kpi-new-drawer-rank">
-						<div class="kpi-new-drawer-rank__title">{{ rankMetricDef().label }}</div>
+					<div class="kpi-new-drawer-rank kpi-new-drawer-rank--col">
+						<div class="kpi-new-drawer-rank__title">{{ drawerMonthlyRankTitle() }}</div>
 						<div class="kpi-new-drawer-rank__legend">
 							<div class="kpi-new-drawer-rank__legend-row">
 								<span class="kpi-new-drawer-rank__legend-label">Факт</span>
@@ -623,6 +1000,77 @@
 							</div>
 						}
 					</div>
+				}
+				@if (drawerYearlyRankVisible()) {
+					<div class="kpi-new-drawer-rank kpi-new-drawer-rank--yearly kpi-new-drawer-rank--col">
+						<div class="kpi-new-drawer-rank__title">План продаж Годовой</div>
+						<div class="kpi-new-drawer-rank__legend">
+							<div class="kpi-new-drawer-rank__legend-row">
+								<span class="kpi-new-drawer-rank__legend-label">Факт</span>
+								<span class="kpi-new-drawer-rank__legend-value">{{
+									drawerYearlyFormatFactAmount()
+								}}</span>
+								<span class="kpi-new-drawer-rank__legend-pct">{{
+									drawerYearlyFactToPlanPercentDisplay()
+								}}</span>
+							</div>
+							@if (rankMetricDef().showForecastInCompanyHeader) {
+								<div class="kpi-new-drawer-rank__legend-row">
+									<span class="kpi-new-drawer-rank__legend-label">Прогноз</span>
+									<span class="kpi-new-drawer-rank__legend-value">{{
+										drawerYearlyFormatForecastAmount()
+									}}</span>
+									<span class="kpi-new-drawer-rank__legend-pct">{{
+										drawerYearlyForecastToPlanPercentDisplay()
+									}}</span>
+								</div>
+							}
+						</div>
+						@if (drawerYearlyPlanBarSplit(); as dysp) {
+							<div
+								class="org__member-plan-bar org__member-plan-bar--splittrack kpi-new-drawer-rank__bar"
+								[attr.aria-label]="drawerYearlyRankBarAriaLabel()"
+								role="progressbar"
+								[attr.aria-valuenow]="drawerYearlySimplePlanProgressPercent()"
+								aria-valuemin="0"
+								aria-valuemax="100"
+							>
+								<div
+									class="org__member-plan-bar__split-outer"
+									[style.width.%]="dysp.forecastShareOfPlanPercent"
+								>
+									<div
+										class="org__member-plan-bar__fill org__member-plan-bar__fill--fact"
+										[style.width.%]="dysp.factShareOfForecastPercent"
+									></div>
+									<div
+										class="org__member-plan-bar__fill"
+										[ngClass]="drawerYearlyForecastSegmentClass()"
+										[style.width.%]="dysp.forecastRemainderPercent"
+									></div>
+								</div>
+							</div>
+						} @else {
+							<div
+								class="org__member-plan-bar kpi-new-drawer-rank__bar"
+								[attr.aria-label]="drawerYearlyRankBarAriaLabel()"
+								role="progressbar"
+								[attr.aria-valuenow]="drawerYearlySimplePlanProgressPercent()"
+								aria-valuemin="0"
+								aria-valuemax="100"
+							>
+								<div
+									class="org__member-plan-bar__fill"
+									[style.width.%]="drawerYearlySimplePlanProgressPercent()"
+								></div>
+							</div>
+						}
+					</div>
+				}
+					</div>
+				}
+				@if (drawerTeamYearlyCatchUpText(); as catchUpLine) {
+					<p class="kpi-new-drawer-catchup" role="note">{{ catchUpLine }}</p>
 				}
 				@if (detailLoading) {
 					<p class="kpi-new__status">Загрузка показателей…</p>

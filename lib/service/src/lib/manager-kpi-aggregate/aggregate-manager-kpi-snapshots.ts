@@ -1,20 +1,16 @@
 /**
- * Сводный снимок «команда по секции» для KPI New: агрегация полных managerSalesPlanSnapshots
- * без нового API. План/факт по строкам таблицы — суммы по сотрудникам; «норма/факт» — как у бэка
- * для типовых строк (факт/план×100), для ПДЗ — ΣПДЗ/Σ(план продаж×5%)×100,
- * для «без встреч YTD» — охват со встречей по суммарному портфелю.
- *
- * Ограничения: ABC по команде — сумма счётчиков A/B/C/N по сотрудникам, вывод построчно; дневные «догнать план» — сумма дневных планов/фактов команды;
- * заглушки (новые клиенты, качество звонков) дают нули — как у одного сотрудника.
+ * Сводный KPI по списку снимков менеджеров (команда / компания) — та же математика, что
+ * `apps/front/.../aggregate-team-kpi-snapshots.ts`, без Nest/GraphQL.
  */
-import {
-	ManagerKpiBaseOutput,
-	ManagerKpiMetricValuesOutput,
-	ManagerKpiMetricsOutput,
-	ManagerSalesPlanSnapshotOutput,
-} from '../../../../../../../common/back-gql/graphql';
-import { mergeAbcBreakdownStrings } from '../kpi-page/abc-breakdown.util';
-import { KPI_TABLE_NORM } from '../kpi-page/constants';
+import { mergeAbcBreakdownStrings } from './abc-breakdown-merge';
+import { KPI_TABLE_NORM } from './kpi-table-norm';
+import type {
+	ManagerKpiAggregatedReport,
+	ManagerKpiBaseLike,
+	ManagerKpiMetricsLike,
+	ManagerKpiMetricValuesLike,
+	ManagerSalesPlanSnapshotForAggregate,
+} from './manager-kpi-gql-shapes';
 
 const N = KPI_TABLE_NORM;
 
@@ -30,26 +26,10 @@ function sumOptionalPlans(values: (number | null | undefined)[]): number | null 
 	return any ? sum : null;
 }
 
-/** Свод норма/факт по команде для «обычных» строк KPI (факт/план × 100). */
-export function mergeStandardKpiMetricRows(
-	rows: ManagerKpiMetricValuesOutput[],
-	lowerIsBetter: boolean,
-): ManagerKpiMetricValuesOutput {
-	return metricMergeStandard(rows, lowerIsBetter);
-}
-
-/** ПДЗ по команде: ΣПДЗ / Σ денежного плана ПДЗ × 100, норма из {@link KPI_TABLE_NORM}. */
-export function mergeReceivablesPdzTeam(
-	snaps: ManagerSalesPlanSnapshotOutput[],
-	perUserReceivablesRows: ManagerKpiMetricValuesOutput[],
-): ManagerKpiMetricValuesOutput {
-	return metricReceivablesTeam(snaps, perUserReceivablesRows);
-}
-
 function metricMergeStandard(
-	rows: ManagerKpiMetricValuesOutput[],
+	rows: ManagerKpiMetricValuesLike[],
 	lowerIsBetter: boolean,
-): ManagerKpiMetricValuesOutput {
+): ManagerKpiMetricValuesLike {
 	const normPlan = rows[0]?.normPlanPercent ?? N.executionPercent;
 	let planSum = 0;
 	let planAny = false;
@@ -71,7 +51,7 @@ function metricMergeStandard(
 	const forecastFact = forecastFactAny ? forecastFactSum : null;
 	const forecastPercent =
 		forecastFact != null && planAny && planSum > 0
-			? Math.round(((forecastFact / planSum) * 100) * 10) / 10
+			? Math.round((forecastFact / planSum) * 100 * 10) / 10
 			: null;
 	const normMet =
 		normFact == null ? null : lowerIsBetter ? normFact <= normPlan : normFact >= normPlan;
@@ -88,10 +68,18 @@ function metricMergeStandard(
 	};
 }
 
+/** Свод норма/факт по команде для «обычных» строк KPI (факт/план × 100). */
+export function mergeStandardKpiMetricRows(
+	rows: ManagerKpiMetricValuesLike[],
+	lowerIsBetter: boolean,
+): ManagerKpiMetricValuesLike {
+	return metricMergeStandard(rows, lowerIsBetter);
+}
+
 function metricReceivablesTeam(
-	snaps: ManagerSalesPlanSnapshotOutput[],
-	perUser: ManagerKpiMetricValuesOutput[],
-): ManagerKpiMetricValuesOutput {
+	snaps: ManagerSalesPlanSnapshotForAggregate[],
+	perUser: ManagerKpiMetricValuesLike[],
+): ManagerKpiMetricValuesLike {
 	const pdzSum = snaps.reduce(
 		(s, x) => s + (Number(x.kpiBase?.receivablesCurrentAmount) || 0),
 		0,
@@ -110,11 +98,19 @@ function metricReceivablesTeam(
 	};
 }
 
+/** ПДЗ по команде: ΣПДЗ / Σ денежного плана ПДЗ × 100, норма из {@link KPI_TABLE_NORM}. */
+export function mergeReceivablesPdzTeam(
+	snaps: ManagerSalesPlanSnapshotForAggregate[],
+	perUserReceivablesRows: ManagerKpiMetricValuesLike[],
+): ManagerKpiMetricValuesLike {
+	return metricReceivablesTeam(snaps, perUserReceivablesRows);
+}
+
 /** Свод «без встреч YTD»: план 0, факт Σ без встреч, норма/факт = охват со встречей по Σ портфеля. */
 function metricPortfolioClientsWithoutMeetingsTeam(
-	snaps: ManagerSalesPlanSnapshotOutput[],
-	perUserRows: ManagerKpiMetricValuesOutput[],
-): ManagerKpiMetricValuesOutput {
+	snaps: ManagerSalesPlanSnapshotForAggregate[],
+	perUserRows: ManagerKpiMetricValuesLike[],
+): ManagerKpiMetricValuesLike {
 	let totalClients = 0;
 	let withoutSum = 0;
 	for (const s of snaps) {
@@ -140,11 +136,11 @@ function metricPortfolioClientsWithoutMeetingsTeam(
 	};
 }
 
-function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiBaseOutput {
-	const bases = snaps.map(s => s.kpiBase).filter((b): b is ManagerKpiBaseOutput => b != null);
-	const field = (getter: (b: ManagerKpiBaseOutput) => number): number =>
+function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotForAggregate[]): ManagerKpiBaseLike {
+	const bases = snaps.map(s => s.kpiBase).filter((b): b is ManagerKpiBaseLike => b != null);
+	const field = (getter: (b: ManagerKpiBaseLike) => number): number =>
 		bases.reduce((s, b) => s + (Number(getter(b)) || 0), 0);
-	const opt = (getter: (b: ManagerKpiBaseOutput) => number | null | undefined): number | null =>
+	const opt = (getter: (b: ManagerKpiBaseLike) => number | null | undefined): number | null =>
 		sumOptionalPlans(bases.map(getter));
 
 	return {
@@ -171,7 +167,8 @@ function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiBa
 		markupMonthlyFactAmount: field(b => b.markupMonthlyFactAmount),
 		markupMonthlyPlanAmount: opt(b => b.markupMonthlyPlanAmount),
 		meetingsCurrentMonthAbcFactAbcBreakdown:
-			mergeAbcBreakdownStrings(bases.map(b => b.meetingsCurrentMonthAbcFactAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(bases.map(b => b.meetingsCurrentMonthAbcFactAbcBreakdown)) ??
+			'',
 		meetingsCurrentMonthAbcFactCount: field(b => b.meetingsCurrentMonthAbcFactCount),
 		meetingsCurrentMonthAbcPlanCount: field(b => b.meetingsCurrentMonthAbcPlanCount),
 		meetingsYearToDateFactAbcBreakdown:
@@ -179,7 +176,9 @@ function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiBa
 		meetingsYearToDateFactCount: field(b => b.meetingsYearToDateFactCount),
 		meetingsYearToDatePlanCount: field(b => b.meetingsYearToDatePlanCount),
 		portfolioClientsWithoutMeetingsAbcBreakdown:
-			mergeAbcBreakdownStrings(bases.map(b => b.portfolioClientsWithoutMeetingsAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(
+				bases.map(b => b.portfolioClientsWithoutMeetingsAbcBreakdown),
+			) ?? '',
 		portfolioClientsWithoutMeetingsYearToDateCount: field(
 			b => b.portfolioClientsWithoutMeetingsYearToDateCount,
 		),
@@ -207,12 +206,12 @@ function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiBa
 	};
 }
 
-function aggregateKpiMetrics(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiMetricsOutput {
-	const m = snaps.map(s => s.kpiMetrics).filter((x): x is ManagerKpiMetricsOutput => x != null);
+function aggregateKpiMetrics(snaps: ManagerSalesPlanSnapshotForAggregate[]): ManagerKpiMetricsLike {
+	const m = snaps.map(s => s.kpiMetrics).filter((x): x is ManagerKpiMetricsLike => x != null);
 	if (m.length === 0) {
 		throw new Error('aggregateKpiMetrics: no kpiMetrics');
 	}
-	const pick = (fn: (x: ManagerKpiMetricsOutput) => ManagerKpiMetricValuesOutput) => m.map(fn);
+	const pick = (fn: (x: ManagerKpiMetricsLike) => ManagerKpiMetricValuesLike) => m.map(fn);
 
 	return {
 		__typename: 'ManagerKpiMetricsOutput',
@@ -303,22 +302,137 @@ function aggregateKpiMetrics(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKp
 	};
 }
 
-/**
- * Собирает один псевдо-снимок для таблицы KPI по списку полных снимков сотрудников секции.
- */
-export function aggregateTeamKpiSnapshots(
-	snaps: ManagerSalesPlanSnapshotOutput[],
-	sectionId: number,
-): ManagerSalesPlanSnapshotOutput {
-	if (snaps.length === 0) {
-		throw new Error('aggregateTeamKpiSnapshots: empty snaps');
-	}
-	const kpiBase = aggregateKpiBase(snaps);
-	const kpiMetrics = aggregateKpiMetrics(snaps);
+function emptyKpiMetricValues(): ManagerKpiMetricValuesLike {
 	return {
-		__typename: 'ManagerSalesPlanSnapshotOutput',
-		userId: -Math.abs(sectionId),
+		__typename: 'ManagerKpiMetricValuesOutput',
+		planAmount: null,
+		factAmount: 0,
+		forecastFact: null,
+		forecastPercent: null,
+		normPlanPercent: N.executionPercent,
+		normFactPercent: null,
+		factAbcBreakdown: null,
+		normMet: null,
+	};
+}
+
+function emptyKpiBaseLike(): ManagerKpiBaseLike {
+	return {
+		__typename: 'ManagerKpiBaseOutput',
+		callsCurrentBaseFactCount: 0,
+		callsCurrentBasePlanCount: 0,
+		clientInfoFillFactCount: 0,
+		clientInfoFillPlanCount: 0,
+		conversionKbCategoryAFactAmount: 0,
+		conversionKbCategoryAPlanAmount: 0,
+		conversionKbCategoryBFactAmount: 0,
+		conversionKbCategoryBPlanAmount: 0,
+		crmTaskHandlingFactCount: 0,
+		crmTaskHandlingPlanCount: 0,
+		fourMonthsPurchaseFactCount: 0,
+		fourMonthsPurchasePlanCount: 0,
+		kpiClientsWithOrderCount: 0,
+		kpiClientsWithPlanCount: 0,
+		kpiClientsWithPotentialCount: 0,
+		managedClientCount: 0,
+		managedPortfolioClientsAbcBreakdown: '',
+		managedPotentialSum: 0,
+		markupMonthlyFactAmount: 0,
+		markupMonthlyPlanAmount: null,
+		meetingsCurrentMonthAbcFactAbcBreakdown: '',
+		meetingsCurrentMonthAbcFactCount: 0,
+		meetingsCurrentMonthAbcPlanCount: 0,
+		meetingsYearToDateFactAbcBreakdown: '',
+		meetingsYearToDateFactCount: 0,
+		meetingsYearToDatePlanCount: 0,
+		portfolioClientsWithoutMeetingsAbcBreakdown: '',
+		portfolioClientsWithoutMeetingsYearToDateCount: 0,
+		potentialSalesCorrespondenceFactAmount: 0,
+		potentialSalesCorrespondencePlanAmount: 0,
+		receivablesCurrentAmount: 0,
+		receivablesMonthStartAmount: 0,
+		salesCatchUpTodayPlanAmount: 0,
+		salesDailyPlanAmount: 0,
+		salesFactTodayAmount: 0,
+		salesForecastAmount: 0,
+		salesMonthlyFactAmount: 0,
+		salesMonthlyPlanAmount: null,
+		stmSalesMonthlyFactAmount: 0,
+		stmSalesMonthlyPlanAmount: null,
+		stmSalesForecastAmount: 0,
+		workingKbCategoryAFactCount: 0,
+		workingKbCategoryAPlanCount: 0,
+		workingKbCategoryBFactCount: 0,
+		workingKbCategoryBPlanCount: 0,
+	};
+}
+
+function emptyKpiMetricsLike(): ManagerKpiMetricsLike {
+	const z = emptyKpiMetricValues();
+	const portfolioZ: ManagerKpiMetricValuesLike = {
+		...z,
+		normPlanPercent: N.portfolioWithoutMeetingsMaxPercent,
+	};
+	const pdzZ: ManagerKpiMetricValuesLike = {
+		...z,
+		normPlanPercent: N.pdzNormPlanTargetPercent,
+	};
+	return {
+		__typename: 'ManagerKpiMetricsOutput',
+		salesMonthly: { ...z },
+		markupMonthly: { ...z },
+		receivablesVsSales: { ...pdzZ },
+		stmSalesMonthly: { ...z },
+		callsCurrentBase: { ...z },
+		callsNewClients: { ...z },
+		callQuality: { ...z },
+		meetingsYearToDate: { ...z },
+		meetingsCurrentMonthAbc: { ...z },
+		portfolioClientsWithoutMeetings: { ...portfolioZ },
+		salesNewClients: { ...z },
+		workingKbCategoryA: { ...z },
+		conversionKbCategoryA: { ...z },
+		workingKbCategoryB: { ...z },
+		conversionKbCategoryB: { ...z },
+		fourMonthPurchasing: { ...z },
+		potentialVsSales: { ...z },
+		clientCardFill: { ...z },
+		crmTaskHandling: { ...z },
+		salesDailyVsPlanDay: { ...z },
+		salesCatchUpVsPlanDay: { ...z },
+	};
+}
+
+/** Пустой агрегат (например нет строк после фильтра по плану продаж). */
+export function emptyManagerKpiAggregatedReport(): ManagerKpiAggregatedReport {
+	return {
+		__typename: 'ManagerKpiAggregatedReportOutput',
+		kpiBase: emptyKpiBaseLike(),
+		kpiMetrics: emptyKpiMetricsLike(),
+	};
+}
+
+/**
+ * Агрегирует полные снимки менеджеров в структуру уровня `ManagerKpiAggregatedReportOutput`.
+ *
+ * @throws Error если `snaps` пустой или ни у одной строки нет `kpiMetrics`
+ */
+export function aggregateManagerKpiReport(
+	snaps: ReadonlyArray<ManagerSalesPlanSnapshotForAggregate>,
+): ManagerKpiAggregatedReport {
+	if (snaps.length === 0) {
+		throw new Error('aggregateManagerKpiReport: empty snaps');
+	}
+	const kpiBase = aggregateKpiBase([...snaps]);
+	const kpiMetrics = aggregateKpiMetrics([...snaps]);
+	return {
+		__typename: 'ManagerKpiAggregatedReportOutput',
 		kpiBase,
 		kpiMetrics,
-	} as ManagerSalesPlanSnapshotOutput;
+	};
+}
+
+/** Псевдо-userId для строки «команда по секции» в UI (как на фронте). */
+export function pseudoUserIdForKpiSection(sectionId: number): number {
+	return -Math.abs(sectionId);
 }

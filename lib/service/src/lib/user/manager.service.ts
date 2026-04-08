@@ -36,4 +36,5 @@ left join mngr.manager_plan_month mp on mp.user_id = u.id and mp.period= '${firs
 		const m = String(mo + 1).padStart(2, '0');
 		return `${y}-${m}-01`;
 	}
+
 }

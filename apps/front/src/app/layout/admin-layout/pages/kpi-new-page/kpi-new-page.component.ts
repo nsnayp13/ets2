@@ -19,53 +19,38 @@ import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
-import { KPI_NEW_PAGE_DATA } from './kpi-new-page.query';
+import { KPI_NEW_TEAM_REPORT } from './kpi-new-page.query';
 import {
-	kpiTilesForTeamRows,
 	kpiTilesForUserRow,
-	type KpiNewKpiMetricsTileBlock,
+	kpiTilesFromAggregatedMetrics,
 	type KpiNewTileView,
 } from './kpi-new-tiles';
 import { MANAGER_SALES_PLAN_SNAPSHOTS } from '../kpi-page/manager-sales-plan-snapshots.query';
 import type { ManagerSalesPlanSnapshotGql } from '../kpi-page/models';
 import { KpiMetricsTableComponent } from '../kpi-page/kpi-metrics-table/kpi-metrics-table.component';
-import { UserBaseOutput, UserOutput } from '../../../../../../../common/back-gql/graphql';
+import {
+	ManagerKpiAggregatedReportOutput,
+	ManagerKpiMonthlySalesPointOutput,
+	ManagerKpiNewSectionUserOutput,
+	ManagerKpiNewTeamReportOutput,
+	ManagerKpiReportWorkDaysOutput,
+	ManagerKpiYearlySalesPlanOutput,
+	UserOutput,
+} from '@common/back-gql/graphql';
 import { environment } from '../../../../../environments/environment';
-import { aggregateTeamKpiSnapshots } from './aggregate-team-kpi-snapshots';
 import {
 	emptyMetricRecord,
 	KPI_NEW_METRICS,
 	KPI_NEW_METRIC_BY_ID,
 	pickKpiTriple,
-	type KpiNewKpiBaseFragment,
 	type KpiNewMetricDefinition,
 	type KpiNewMetricId,
 	type KpiNewTriple,
 } from './kpi-new-metric-registry';
 import { KpiAnimatedMetricValueComponent } from './kpi-animated-metric-value.component';
 
-/** Строка отчёта KPI New (фрагмент одного запроса). */
-export type KpiNewPageSnapshot = {
-	userId: number;
-	kpiBase?: KpiNewKpiBaseFragment | null;
-	kpiMetrics?: KpiNewKpiMetricsTileBlock | null;
-	manager?: KpiNewPageManager | null;
-};
-
-type KpiNewPageManager = {
-	id: number;
-	shortName?: string | null;
-	lastName?: string | null;
-	name?: string | null;
-	email?: string | null;
-	photoFile?: { filepath?: string | null } | null;
-	section?: {
-		id: number;
-		title?: string | null;
-		parentId?: number | null;
-		headUser?: UserBaseOutput | null;
-	} | null;
-};
+/** Строка отчёта KPI New — псевдо-снимок из `sections[].users` (`user` + `currentMonth`) для карточек и ранжирования. */
+export type KpiNewPageSnapshot = ManagerSalesPlanSnapshotGql;
 
 /** Доли двухсегментной полосы (как `kpiCardStrip` на бэке). */
 export type KpiNewPlanBarSplit = {
@@ -78,14 +63,14 @@ export type KpiNewPlanBarSplit = {
 export interface KpiNewSectionColumn {
 	sectionId: number;
 	title: string;
-	headUser: UserBaseOutput | null;
+	headUser: UserOutput | null;
+	/** Агрегат по секции с бэка (шапка, плитки, drawer «по команде»). */
+	teamAggregated: ManagerKpiAggregatedReportOutput;
+	/** Годовой план/факт/прогноз по секции (`managerKpiNewTeamReport`). */
+	yearlySales: ManagerKpiYearlySalesPlanOutput;
+	/** Помесячные продажи YTD (авторы дивизиона плана), для графика. */
+	monthlySales: ManagerKpiMonthlySalesPointOutput[];
 	snapshots: KpiNewPageSnapshot[];
-}
-
-/** Строка участвует в колонках KPI New только при заданном месячном плане продаж > 0. */
-function snapshotHasPositiveMonthlySalesPlan(row: KpiNewPageSnapshot): boolean {
-	const p = row.kpiBase?.salesMonthlyPlanAmount;
-	return p != null && Number.isFinite(Number(p)) && Number(p) > 0;
 }
 
 @Component({
@@ -115,6 +100,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private detailDrawerHeadRef?: ElementRef<HTMLElement>;
 	@ViewChild('detailDrawerBodyRef', { read: ElementRef })
 	private detailDrawerBodyRef?: ElementRef<HTMLElement>;
+	@ViewChild('companyMonthlyChart', { read: ElementRef })
+	private companyMonthlyChart?: ElementRef<HTMLCanvasElement>;
+	@ViewChild('companyChartWrap', { read: ElementRef })
+	private companyChartWrap?: ElementRef<HTMLElement>;
+
+	private companyChartResizeObs: ResizeObserver | null = null;
+	private companyChartRedrawScheduled = false;
 
 	/** Край скролла столбцов: левый (-1), нет (0), правый (1). */
 	private columnsScrollDir: -1 | 0 | 1 = 0;
@@ -131,6 +123,16 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	error: string | null = null;
 	/** Последняя загрузка отчёта (для пересортировки при смене метрики ранжирования). */
 	private reportRows: KpiNewPageSnapshot[] = [];
+	/** Сырые секции с бэка — порядок и состав без клиентской сортировки. */
+	private lastReportSections: ManagerKpiNewTeamReportOutput['sections'] = [];
+	/** Агрегат «Компания» с бэка. */
+	private companyAggregated: ManagerKpiAggregatedReportOutput | null = null;
+	/** Рабочие дни месяца/года на дату отчёта (только `managerKpiNewTeamReport`). */
+	reportWorkDays: ManagerKpiReportWorkDaysOutput | null = null;
+	/** Годовые продажи по компании из того же запроса. */
+	companyYearlySales: ManagerKpiYearlySalesPlanOutput | null = null;
+	/** Помесячные продажи YTD по компании (все реализации), для графика. */
+	companyMonthlySales: ManagerKpiMonthlySalesPointOutput[] = [];
 	/**
 	 * Показатели по пользователю: по каждой метрике из {@link KPI_NEW_METRICS} тройка план/факт/прогноз.
 	 */
@@ -141,6 +143,12 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Панель «Показывать показатели на плитке»: норма/факт по показателям под полосами прогресса. */
 	showKpiTiles = false;
+
+	/** План / факт / прогноз в ₽ на карточках компании, секций и сотрудников. */
+	showCardSums = true;
+
+	/** Фон карточек по прогнозу (красный / золото при годовом ≥100%). */
+	highlightCardsByForecast = false;
 
 	/**
 	 * Кэш плитки (те же значения, что колонка «норма/факт» в таблице drawer),
@@ -163,7 +171,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** Шапка drawer для сотрудника (фото и имя с карточки). */
 	drawerEmployeeUser: UserOutput | null = null;
 	/** Шапка drawer для команды — руководитель секции. */
-	drawerTeamHeadUser: UserBaseOutput | null = null;
+	drawerTeamHeadUser: UserOutput | null = null;
 	/** Подзаголовок в шапке drawer при открытии команды (название секции). */
 	drawerSectionTitle = '';
 	selectedEmployeeUserId: number | null = null;
@@ -176,7 +184,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		maximumFractionDigits: 0,
 	});
 
-	/** Не пересекается с реальными section id — для {@link aggregateTeamKpiSnapshots}. */
+	/** Псевдо userId псевдо-снимка «Компания» в drawer (отрицательный, не пересекается с реальными id). */
 	private readonly companyKpiPseudoSectionId = 9_000_001;
 
 	/** Интервал фонового обновления отчёта на странице. */
@@ -184,32 +192,30 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	ngOnInit(): void {
 		this.apollo
-			.watchQuery<{ managerSalesPlanSnapshots: KpiNewPageSnapshot[] }>({
-				query: KPI_NEW_PAGE_DATA,
+			.watchQuery<{ managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput }>({
+				query: KPI_NEW_TEAM_REPORT,
 				variables: { filter: null },
 				fetchPolicy: 'network-only',
 				pollInterval: KpiNewPageComponent.POLL_INTERVAL_MS,
 			})
 			.valueChanges.pipe(
 				takeUntilDestroyed(this.destroyRef),
-				filter(r => !r.loading && r.data != null),
-				map(r =>
-					(r.data?.managerSalesPlanSnapshots ?? []).filter(
-						snapshotHasPositiveMonthlySalesPlan,
-					),
+				filter((r): r is typeof r & { data: { managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput } } =>
+					!r.loading && r.data != null,
 				),
+				map(r => r.data.managerKpiNewTeamReport),
 				catchError(() => {
 					if (this.reportRows.length === 0) {
-						this.error = 'Не удалось загрузить managerSalesPlanSnapshots.';
+						this.error = 'Не удалось загрузить managerKpiNewTeamReport.';
 						this.loading = false;
 					}
 					return EMPTY;
 				}),
 			)
 			.subscribe({
-				next: report => {
+				next: payload => {
 					const isRefresh = this.reportRows.length > 0;
-					this.applyPageData(report, { animateLayout: isRefresh });
+					this.applyPageData(payload, { animateLayout: isRefresh });
 					this.loading = false;
 					this.error = null;
 					this.cdr.markForCheck();
@@ -220,6 +226,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	ngOnDestroy(): void {
 		this.stopColumnsAutoScroll();
 		this.columnsViewportEl = null;
+		this.companyChartResizeObs?.disconnect();
+		this.companyChartResizeObs = null;
 	}
 
 	/**
@@ -302,7 +310,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	}
 
 	private applyPageData(
-		report: KpiNewPageSnapshot[],
+		payload: ManagerKpiNewTeamReportOutput,
 		options?: { animateLayout?: boolean },
 	): void {
 		const animateLayout =
@@ -311,9 +319,18 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const prevRects =
 			animateLayout && root != null ? this.captureFlipRects(root) : null;
 
-		this.reportRows = report;
+		this.companyAggregated = payload.company.currentMonth;
+		this.reportWorkDays = payload.reportWorkDays;
+		this.companyYearlySales = payload.company.yearly;
+		this.companyMonthlySales = payload.company.monthly ?? [];
+		if (this.companyMonthlySales.length === 0) {
+			this.companyChartResizeObs?.disconnect();
+			this.companyChartResizeObs = null;
+		}
+		this.lastReportSections = payload.sections;
+		this.reportRows = this.flattenSectionUsersToSnapshots(payload.sections);
 		const map = new Map<number, Record<KpiNewMetricId, KpiNewTriple>>();
-		for (const row of report) {
+		for (const row of this.reportRows) {
 			const rec = emptyMetricRecord();
 			for (const m of KPI_NEW_METRICS) {
 				rec[m.id] = pickKpiTriple(row.kpiBase, m.id);
@@ -322,7 +339,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		this.kpiValuesByUserId = map;
 
-		const columnsAll = this.buildSectionColumns(report).map(col => ({
+		const columnsAll = this.buildSectionColumnsFromApi().map(col => ({
 			...col,
 			snapshots: this.sortSnapshotsByRankMetric(col.snapshots),
 		}));
@@ -333,6 +350,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			this.cdr.detectChanges();
 			this.scheduleLayoutFlip(root, prevRects);
 		}
+
+		window.setTimeout(() => this.scheduleCompanyMonthlyChartRedraw(), 0);
 	}
 
 	private applyRankingOnly(options?: { animateLayout?: boolean }): void {
@@ -348,7 +367,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const prevRects =
 			animateLayout && root != null ? this.captureFlipRects(root) : null;
 
-		const columnsAll = this.buildSectionColumns(this.reportRows).map(col => ({
+		const columnsAll = this.buildSectionColumnsFromApi().map(col => ({
 			...col,
 			snapshots: this.sortSnapshotsByRankMetric(col.snapshots),
 		}));
@@ -447,9 +466,14 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		this.kpiTileGridBySectionId.clear();
 		for (const col of this.sectionColumns) {
-			this.kpiTileGridBySectionId.set(col.sectionId, kpiTilesForTeamRows(col.snapshots));
+			this.kpiTileGridBySectionId.set(
+				col.sectionId,
+				kpiTilesFromAggregatedMetrics(col.teamAggregated.kpiMetrics),
+			);
 		}
-		this.kpiTileGridCompany = kpiTilesForTeamRows(this.reportRows);
+		this.kpiTileGridCompany = kpiTilesFromAggregatedMetrics(
+			this.companyAggregated?.kpiMetrics,
+		);
 	}
 
 	onRankMetricIdChange(id: KpiNewMetricId): void {
@@ -482,8 +506,14 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return t.fact;
 	}
 
-	/** Доля факт/план, %, для анимации подписи на карточке сотрудника. */
-	rankMetricRatioPercentForUser(userId: number): number | null {
+	/** Есть план > 0 по выбранной метрике — блок факт/прогноз на карточке сотрудника. */
+	memberHasPlanForPercentRow(userId: number): boolean {
+		const t = this.getTriple(userId, this.rankMetricId);
+		return (t.plan ?? 0) > 0;
+	}
+
+	/** % факт/план по менеджеру (как {@link sectionFactToPlanRawPercent} для секции). */
+	memberFactToPlanRawPercent(userId: number): number | null {
 		const t = this.getTriple(userId, this.rankMetricId);
 		if (t.plan == null || t.plan <= 0 || t.fact == null) {
 			return null;
@@ -491,34 +521,37 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return (t.fact / t.plan) * 100;
 	}
 
-	/** Доля прогноз/план, % (сырое), вторая часть пары «факт% / прогноз%». */
-	rankMetricForecastRatioPercentForUser(userId: number): number | null {
+	/** % прогноз/план по менеджеру. */
+	memberForecastToPlanRawPercent(userId: number): number | null {
 		const t = this.getTriple(userId, this.rankMetricId);
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			t.plan == null ||
+			t.plan <= 0 ||
+			t.forecast == null ||
+			t.forecast <= 0
+		) {
 			return null;
 		}
 		return (t.forecast / t.plan) * 100;
 	}
 
-	/** На карточке сотрудника — две доли через «/», когда есть split-полоса прогноза. */
-	memberCardShowsForecastPercentPair(userId: number): boolean {
-		return (
-			this.rankMetricDef().showForecastInCompanyHeader &&
-			this.metricPlanBarSplitUser(userId, this.rankMetricId) != null
-		);
+	/** Сумма прогноза по метрике ранжирования (карточка сотрудника). */
+	memberForecastSumNumber(userId: number): number | null {
+		return this.getTriple(userId, this.rankMetricId).forecast;
 	}
 
-	/**
-	 * Вторая доля в «факт% / прогноз%» на карточке сотрудника — одно число, формат как у percent1.
-	 */
-	memberForecastPercentPairSuffix(userId: number): string {
-		const raw = this.rankMetricForecastRatioPercentForUser(userId);
-		if (raw == null) {
-			return '—';
-		}
-		const rounded = Math.round(raw * 10) / 10;
-		const s = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-		return `${s}%`;
+	/** Цвет подписи прогноза в месячном блоке карточки сотрудника. */
+	memberHeadForecastTextClass(userId: number): Record<string, boolean> {
+		const show = this.memberForecastToPlanRawPercent(userId) != null;
+		const good =
+			show &&
+			this.forecastSegmentClassForUser(userId, this.rankMetricId) ===
+				'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__section-head-fcst--good': good,
+			'kpi-new__section-head-fcst--warn': show && !good,
+		};
 	}
 
 	/** Σ факт по метрике ранжирования для анимации суммы на карточке секции. */
@@ -594,6 +627,111 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return forecastSum;
 	}
 
+	/** Годовой план продаж компании (есть числовой план > 0). */
+	companyYearlyHasPlan(): boolean {
+		const y = this.companyYearlySales;
+		if (y == null) {
+			return false;
+		}
+		const p = y.planAmount;
+		return p != null && Number.isFinite(Number(p)) && Number(p) > 0;
+	}
+
+	companyYearlyFactToPlanRawPercent(): number | null {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return null;
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const fact = this.companyYearlySales.factAmount;
+		return (fact / plan) * 100;
+	}
+
+	companyYearlyForecastToPlanRawPercent(): number | null {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return null;
+		}
+		if (!this.rankMetricDef().showForecastInCompanyHeader) {
+			return null;
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const forecast = this.companyYearlySales.forecastAmount;
+		if (plan <= 0 || forecast <= 0) {
+			return null;
+		}
+		return (forecast / plan) * 100;
+	}
+
+	/** Всплывашка на годовой блок (проценты + полоса) у карточки «Компания». */
+	companyYearlyCardBlockTooltip(): string {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return '';
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const fact = this.companyYearlySales.factAmount;
+		const forecast = this.companyYearlySales.forecastAmount;
+		const exec =
+			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
+		const fc =
+			plan <= 0 || forecast <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(forecast, plan);
+		let s = `Годовой план продаж\nФакт выполнения: ${exec}`;
+		if (this.rankMetricDef().showForecastInCompanyHeader) {
+			s += `\nПрогноз: ${fc}`;
+		}
+		return s;
+	}
+
+	companyYearlyPlanBarSplit(): KpiNewPlanBarSplit | null {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return null;
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		return this.buildPlanBarSplit(
+			plan,
+			this.companyYearlySales.factAmount,
+			this.companyYearlySales.forecastAmount,
+		);
+	}
+
+	companyYearlyProgressPercent(): number {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return 0;
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const fact = this.companyYearlySales.factAmount;
+		const raw = (fact / plan) * 100;
+		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+	}
+
+	companyYearlyForecastSegmentClass(): string {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const forecast = this.companyYearlySales.forecastAmount;
+		if (plan <= 0 || forecast <= 0) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		return (forecast / plan) * 100 > 100
+			? 'org__member-plan-bar__fill--forecast-good'
+			: 'org__member-plan-bar__fill--forecast-warn';
+	}
+
+	companyYearlyBarAriaLabel(): string {
+		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+			return 'Годовой план продаж';
+		}
+		const plan = this.companyYearlySales.planAmount ?? 0;
+		const forecast = this.companyYearlySales.forecastAmount;
+		const factP = this.companyYearlyProgressPercent();
+		if (this.companyYearlyPlanBarSplit() != null && plan > 0 && forecast > 0) {
+			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
+			return `Годовой план продаж: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+		}
+		return `Годовой план продаж: выполнение ${factP}%`;
+	}
+
 	/** Сырое % факт/план по компании (как в строке «Факт: N%»). */
 	companyFactToPlanRawPercent(): number | null {
 		const { planSum, factSum } = this.companyTripleSums(this.rankMetricId);
@@ -619,22 +757,12 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		col: KpiNewSectionColumn,
 		metricId: KpiNewMetricId,
 	): { planSum: number; factSum: number; forecastSum: number } {
-		let planSum = 0;
-		let factSum = 0;
-		let forecastSum = 0;
-		for (const s of col.snapshots) {
-			const t = this.getTriple(s.userId, metricId);
-			if (t.plan != null) {
-				planSum += t.plan;
-			}
-			if (t.fact != null) {
-				factSum += t.fact;
-			}
-			if (t.forecast != null) {
-				forecastSum += t.forecast;
-			}
-		}
-		return { planSum, factSum, forecastSum };
+		const t = pickKpiTriple(col.teamAggregated.kpiBase, metricId);
+		return {
+			planSum: t.plan ?? 0,
+			factSum: t.fact ?? 0,
+			forecastSum: t.forecast ?? 0,
+		};
 	}
 
 	companyTripleSums(metricId: KpiNewMetricId): {
@@ -642,70 +770,196 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		factSum: number;
 		forecastSum: number;
 	} {
-		let planSum = 0;
-		let factSum = 0;
-		let forecastSum = 0;
-		for (const [, rec] of this.kpiValuesByUserId) {
-			const t = rec[metricId];
-			if (t.plan != null) {
-				planSum += t.plan;
-			}
-			if (t.fact != null) {
-				factSum += t.fact;
-			}
-			if (t.forecast != null) {
-				forecastSum += t.forecast;
-			}
+		if (this.companyAggregated == null) {
+			return { planSum: 0, factSum: 0, forecastSum: 0 };
 		}
-		return { planSum, factSum, forecastSum };
+		const t = pickKpiTriple(this.companyAggregated.kpiBase, metricId);
+		return {
+			planSum: t.plan ?? 0,
+			factSum: t.fact ?? 0,
+			forecastSum: t.forecast ?? 0,
+		};
 	}
 
-	/**
-	 * Группировка по section из отчёта. Порядок столбцов — в {@link sortSectionColumnsByTeamAggregateCompletion}.
-	 * Сортировка сотрудников внутри столбца — в {@link sortSnapshotsByPlanCompletion}.
-	 */
-	private buildSectionColumns(snapshots: KpiNewPageSnapshot[]): KpiNewSectionColumn[] {
-		const bySec = new Map<
-			number,
-			{ title: string; headUser: UserBaseOutput | null; snapshots: KpiNewPageSnapshot[] }
-		>();
-		const firstSeenOrder: number[] = [];
-		for (const s of snapshots) {
-			const sec = s.manager?.section;
-			if (!sec?.id) {
-				continue;
-			}
-			if (!bySec.has(sec.id)) {
-				bySec.set(sec.id, {
-					title: sec.title?.trim() || `Секция ${sec.id}`,
-					headUser: sec.headUser ?? null,
-					snapshots: [],
-				});
-				firstSeenOrder.push(sec.id);
-			} else {
-				const existing = bySec.get(sec.id);
-				if (existing != null && existing.headUser == null && sec.headUser) {
-					existing.headUser = sec.headUser;
-				}
-			}
-			const blockForSnapshot = bySec.get(sec.id);
-			if (blockForSnapshot != null) {
-				blockForSnapshot.snapshots.push(s);
+	/** Колонки секций из ответа `managerKpiNewTeamReport.sections` (порядок как на бэке). */
+	private buildSectionColumnsFromApi(): KpiNewSectionColumn[] {
+		return this.lastReportSections.map(s => ({
+			sectionId: s.sectionId,
+			title: s.sectionTitle.trim() || `Секция ${s.sectionId}`,
+			headUser: s.headUser ?? null,
+			teamAggregated: s.currentMonth,
+			yearlySales: s.yearly,
+			monthlySales: s.monthly ?? [],
+			snapshots: s.users.map(u => this.sectionUserRowToSnapshot(u)),
+		}));
+	}
+
+	private flattenSectionUsersToSnapshots(
+		sections: ManagerKpiNewTeamReportOutput['sections'],
+	): KpiNewPageSnapshot[] {
+		const rows: KpiNewPageSnapshot[] = [];
+		for (const s of sections) {
+			for (const u of s.users) {
+				rows.push(this.sectionUserRowToSnapshot(u));
 			}
 		}
-		const columns: KpiNewSectionColumn[] = [];
-		for (const sectionId of firstSeenOrder) {
-			const v = bySec.get(sectionId);
-			if (v != null) {
-				columns.push({
-					sectionId,
-					title: v.title,
-					headUser: v.headUser,
-					snapshots: v.snapshots,
-				});
-			}
+		return rows;
+	}
+
+	private sectionUserRowToSnapshot(u: ManagerKpiNewSectionUserOutput): KpiNewPageSnapshot {
+		return {
+			__typename: 'ManagerSalesPlanSnapshotOutput',
+			userId: u.user.id,
+			kpiBase: u.currentMonth.kpiBase,
+			kpiMetrics: u.currentMonth.kpiMetrics,
+			manager: u.user,
+		} as KpiNewPageSnapshot;
+	}
+
+	/** Подпись для screen readers: месяц и сумма по каждой точке. */
+	companyMonthlyChartAriaLabel(): string {
+		if (this.companyMonthlySales.length === 0) {
+			return 'Нет данных по месяцам';
 		}
-		return columns;
+		const sorted = [...this.companyMonthlySales].sort((a, b) => a.month.localeCompare(b.month));
+		return sorted
+			.map(p => `${this.formatChartMonthLabel(p.month)}: ${this.formatRub(p.sum)} ₽`)
+			.join('; ');
+	}
+
+	private scheduleCompanyMonthlyChartRedraw(): void {
+		if (this.companyChartRedrawScheduled) {
+			return;
+		}
+		this.companyChartRedrawScheduled = true;
+		requestAnimationFrame(() => {
+			this.companyChartRedrawScheduled = false;
+			this.drawCompanyMonthlySalesChart();
+		});
+	}
+
+	private ensureCompanyChartResizeObserver(wrap: HTMLElement): void {
+		if (this.companyChartResizeObs != null || typeof ResizeObserver === 'undefined') {
+			return;
+		}
+		this.companyChartResizeObs = new ResizeObserver(() => {
+			this.scheduleCompanyMonthlyChartRedraw();
+		});
+		this.companyChartResizeObs.observe(wrap);
+	}
+
+	private formatChartMonthLabel(iso: string): string {
+		const d = new Date(`${iso}T12:00:00`);
+		if (Number.isNaN(d.getTime())) {
+			return iso.length >= 7 ? iso.slice(0, 7) : iso;
+		}
+		return d.toLocaleDateString('ru-RU', { month: 'short' });
+	}
+
+	private formatChartAxisRub(n: number): string {
+		if (!Number.isFinite(n) || n <= 0) {
+			return '0';
+		}
+		if (n >= 1_000_000) {
+			const m = n / 1_000_000;
+			const s = Number.isInteger(m) ? String(m) : m.toFixed(1).replace('.', ',');
+			return `${s} млн`;
+		}
+		if (n >= 1000) {
+			return `${Math.round(n / 1000)} тыс`;
+		}
+		return String(Math.round(n));
+	}
+
+	private drawCompanyMonthlySalesChart(): void {
+		const canvas = this.companyMonthlyChart?.nativeElement;
+		const wrap = this.companyChartWrap?.nativeElement;
+		if (!canvas || !wrap || this.companyMonthlySales.length === 0) {
+			return;
+		}
+
+		this.ensureCompanyChartResizeObserver(wrap);
+
+		const sorted = [...this.companyMonthlySales].sort((a, b) => a.month.localeCompare(b.month));
+		const sums = sorted.map(p => p.sum);
+		const maxVal = Math.max(...sums, 1);
+
+		const cssH = 168;
+		let cssW = wrap.clientWidth;
+		if (cssW < 120) {
+			cssW = 120;
+		}
+
+		const dpr = Math.min(2, window.devicePixelRatio || 1);
+		canvas.style.width = `${cssW}px`;
+		canvas.style.height = `${cssH}px`;
+		canvas.width = Math.floor(cssW * dpr);
+		canvas.height = Math.floor(cssH * dpr);
+
+		const ctx = canvas.getContext('2d');
+		if (!ctx) {
+			return;
+		}
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, cssW, cssH);
+
+		const padL = 48;
+		const padR = 10;
+		const padT = 8;
+		const padB = 26;
+		const chartW = Math.max(20, cssW - padL - padR);
+		const chartH = cssH - padT - padB;
+		const n = sorted.length;
+
+		ctx.fillStyle = '#f8fafc';
+		ctx.fillRect(padL, padT, chartW, chartH);
+
+		ctx.strokeStyle = '#c5d4e3';
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(padL, padT);
+		ctx.lineTo(padL, padT + chartH);
+		ctx.lineTo(padL + chartW, padT + chartH);
+		ctx.stroke();
+
+		ctx.fillStyle = '#5a6d7e';
+		ctx.font = '600 10px system-ui,Segoe UI,sans-serif';
+		ctx.textAlign = 'right';
+		ctx.textBaseline = 'middle';
+		ctx.fillText(this.formatChartAxisRub(maxVal), padL - 6, padT + 4);
+		ctx.textBaseline = 'bottom';
+		ctx.fillText('0', padL - 6, padT + chartH + 2);
+
+		const barSlot = chartW / n;
+		const barW = Math.max(3, Math.min(28, barSlot * 0.55));
+
+		ctx.fillStyle = '#2f6fad';
+		for (let i = 0; i < n; i++) {
+			const sh = (sums[i] / maxVal) * chartH;
+			const x = padL + i * barSlot + (barSlot - barW) / 2;
+			const y = padT + chartH - sh;
+			ctx.fillRect(x, y, barW, sh);
+		}
+
+		ctx.fillStyle = '#3d5266';
+		ctx.font = '600 9px system-ui,Segoe UI,sans-serif';
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'top';
+		for (let i = 0; i < n; i++) {
+			const cx = padL + i * barSlot + barSlot / 2;
+			ctx.fillText(this.formatChartMonthLabel(sorted[i].month), cx, padT + chartH + 4);
+		}
+	}
+
+	formatRub(n: number): string {
+		return this.salesFactFormatter.format(Math.round(n));
+	}
+
+	formatYearlyPercent(n: number | null | undefined): string {
+		if (n == null || !Number.isFinite(Number(n))) {
+			return '—';
+		}
+		return `${Math.round(Number(n))}%`;
 	}
 
 	/** Левее — секции с большим Σфакт / Σплан по выбранной метрике ранжирования. */
@@ -744,14 +998,14 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	}
 
 	/** Менеджер из строки отчёта в формате UserOutput для шаблона (фото, shortName). */
-	columnManagerUser(m: KpiNewPageManager | null | undefined): UserOutput | null {
+	columnManagerUser(m: UserOutput | null | undefined): UserOutput | null {
 		if (!m) {
 			return null;
 		}
 		return this.snapshotManagerToUserOutput(m);
 	}
 
-	private snapshotManagerToUserOutput(m: KpiNewPageManager): UserOutput {
+	private snapshotManagerToUserOutput(m: UserOutput): UserOutput {
 		return {
 			__typename: 'UserOutput',
 			id: m.id,
@@ -781,8 +1035,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Клик по шапке столбца (руководитель + блок команды): таблица KPI с агрегацией по сотрудникам секции. */
 	onSectionColumnHeadClick(col: KpiNewSectionColumn): void {
-		const userIds = [...new Set(col.snapshots.map(s => s.userId))];
-		if (userIds.length === 0) {
+		if (col.snapshots.length === 0) {
 			return;
 		}
 		this.selectedCompanyKpi = false;
@@ -792,16 +1045,20 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.drawerEmployeeUser = null;
 		this.drawerTeamHeadUser = col.headUser;
 		this.drawerSectionTitle = col.title.trim();
-		this.detailDrawerTitle = `${this.drawerSectionTitle} · команда`;
+		const sec = this.drawerSectionTitle.trim();
+		this.detailDrawerTitle = sec ? `${sec} · по команде` : 'По команде';
 		this.detailDrawerVisible = true;
-		this.loadAggregatedKpiSnapshot(userIds, col.sectionId);
+		this.detailSnapshot = this.aggregatedToDetailSnapshot(
+			col.teamAggregated,
+			-Math.abs(col.sectionId),
+		);
+		this.detailLoading = false;
 		this.cdr.markForCheck();
 	}
 
 	/** Блок «Компания»: те же Σ план/факт/прогноз и таблица KPI по сумме всех сотрудников отчёта. */
 	onCompanyHeadClick(): void {
-		const userIds = [...this.kpiValuesByUserId.keys()];
-		if (userIds.length === 0) {
+		if (this.reportRows.length === 0 || this.companyAggregated == null) {
 			return;
 		}
 		this.selectedCompanyKpi = true;
@@ -813,7 +1070,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.drawerSectionTitle = '';
 		this.detailDrawerTitle = 'Компания';
 		this.detailDrawerVisible = true;
-		this.loadAggregatedKpiSnapshot(userIds, this.companyKpiPseudoSectionId);
+		this.detailSnapshot = this.aggregatedToDetailSnapshot(
+			this.companyAggregated,
+			-Math.abs(this.companyKpiPseudoSectionId),
+		);
+		this.detailLoading = false;
 		this.cdr.markForCheck();
 	}
 
@@ -896,7 +1157,31 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}, 150);
 	}
 
+	private findCachedSnapshotForUser(userId: number): ManagerSalesPlanSnapshotGql | null {
+		const row = this.reportRows.find(r => r.userId === userId);
+		return row ?? null;
+	}
+
+	private aggregatedToDetailSnapshot(
+		agg: ManagerKpiAggregatedReportOutput,
+		pseudoUserId: number,
+	): ManagerSalesPlanSnapshotGql {
+		return {
+			__typename: 'ManagerSalesPlanSnapshotOutput',
+			userId: pseudoUserId,
+			kpiBase: agg.kpiBase,
+			kpiMetrics: agg.kpiMetrics,
+		} as ManagerSalesPlanSnapshotGql;
+	}
+
 	private loadEmployeeDetailSnapshot(userId: number): void {
+		const cached = this.findCachedSnapshotForUser(userId);
+		if (cached != null) {
+			this.detailSnapshot = cached;
+			this.detailLoading = false;
+			this.cdr.markForCheck();
+			return;
+		}
 		this.detailLoading = true;
 		this.detailSnapshot = null;
 		this.apollo
@@ -920,41 +1205,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			});
 	}
 
-	private loadAggregatedKpiSnapshot(userIds: number[], pseudoSectionId: number): void {
-		this.detailLoading = true;
-		this.detailSnapshot = null;
-		this.apollo
-			.query<{ managerSalesPlanSnapshots: ManagerSalesPlanSnapshotGql[] }>({
-				query: MANAGER_SALES_PLAN_SNAPSHOTS,
-				variables: { filter: { userIds } },
-				fetchPolicy: 'network-only',
-			})
-			.pipe(map(r => r.data?.managerSalesPlanSnapshots ?? []))
-			.subscribe({
-				next: snaps => {
-					try {
-						this.detailSnapshot =
-							snaps.length > 0
-								? (aggregateTeamKpiSnapshots(
-										snaps,
-										pseudoSectionId,
-									) as ManagerSalesPlanSnapshotGql)
-								: null;
-					} catch {
-						this.detailSnapshot = null;
-					}
-					this.detailLoading = false;
-					this.cdr.markForCheck();
-				},
-				error: () => {
-					this.detailSnapshot = null;
-					this.detailLoading = false;
-					this.cdr.markForCheck();
-				},
-			});
-	}
-
-	headPhotoUrl(head: UserBaseOutput | null | undefined): string | null {
+	headPhotoUrl(head: UserOutput | null | undefined): string | null {
 		const fp = head?.photoFile?.filepath?.trim();
 		if (!fp) {
 			return null;
@@ -1001,7 +1252,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			return false;
 		}
 		if (this.detailDrawerMode === 'company') {
-			return this.kpiValuesByUserId.size > 0;
+			return this.companyAggregated != null && this.reportRows.length > 0;
 		}
 		if (this.detailDrawerMode === 'team') {
 			return this.selectedTeamSectionId != null;
@@ -1009,19 +1260,17 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.selectedEmployeeUserId != null;
 	}
 
-	/** План / факт / прогноз для drawer (кэш страницы, без ожидания detailSnapshot). */
+	/** План / факт / прогноз для drawer (кэш страницы; компания/команда — из серверных агрегатов). */
 	drawerRankTriple(): KpiNewTriple {
-		if (this.detailDrawerMode === 'company') {
-			const s = this.companyTripleSums(this.rankMetricId);
-			return { plan: s.planSum, fact: s.factSum, forecast: s.forecastSum };
+		if (this.detailDrawerMode === 'company' && this.companyAggregated != null) {
+			return pickKpiTriple(this.companyAggregated.kpiBase, this.rankMetricId);
 		}
 		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
 			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
 			if (col == null) {
 				return { plan: null, fact: null, forecast: null };
 			}
-			const s = this.sectionTripleSums(col, this.rankMetricId);
-			return { plan: s.planSum, fact: s.factSum, forecast: s.forecastSum };
+			return pickKpiTriple(col.teamAggregated.kpiBase, this.rankMetricId);
 		}
 		if (this.selectedEmployeeUserId != null) {
 			return this.getTriple(this.selectedEmployeeUserId, this.rankMetricId);
@@ -1105,6 +1354,207 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return `${name}: выполнение плана ${factP}%`;
 	}
 
+	/** Заголовок блока ранжирования в drawer: для продаж месяца — явно «месячный». */
+	drawerMonthlyRankTitle(): string {
+		if (this.rankMetricId === 'salesMonthly') {
+			return 'План продаж Месячный';
+		}
+		return this.rankMetricDef().label;
+	}
+
+	/** Годовой план продаж в drawer — только компания и команда (секция). */
+	drawerYearlySales(): ManagerKpiYearlySalesPlanOutput | null {
+		if (this.detailDrawerMode === 'company') {
+			return this.companyYearlySales;
+		}
+		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
+			return (
+				this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId)?.yearlySales ??
+				null
+			);
+		}
+		return null;
+	}
+
+	drawerYearlyHasPlan(): boolean {
+		const y = this.drawerYearlySales();
+		if (y == null) {
+			return false;
+		}
+		const p = y.planAmount;
+		return p != null && Number.isFinite(Number(p)) && Number(p) > 0;
+	}
+
+	drawerYearlyRankVisible(): boolean {
+		if (!this.detailDrawerVisible) {
+			return false;
+		}
+		if (this.detailDrawerMode !== 'company' && this.detailDrawerMode !== 'team') {
+			return false;
+		}
+		return this.drawerYearlyHasPlan();
+	}
+
+	drawerYearlyTriple(): KpiNewTriple {
+		const y = this.drawerYearlySales();
+		if (y == null || !this.drawerYearlyHasPlan()) {
+			return { plan: null, fact: null, forecast: null };
+		}
+		return {
+			plan: y.planAmount ?? null,
+			fact: y.factAmount,
+			forecast: y.forecastAmount,
+		};
+	}
+
+	drawerYearlyFormatFactAmount(): string {
+		const t = this.drawerYearlyTriple();
+		if (t.fact == null) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.fact);
+	}
+
+	drawerYearlyFormatForecastAmount(): string {
+		const t = this.drawerYearlyTriple();
+		if (t.forecast == null || t.forecast <= 0) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.forecast);
+	}
+
+	drawerYearlyFactToPlanPercentDisplay(): string {
+		const t = this.drawerYearlyTriple();
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(t.fact, t.plan);
+	}
+
+	drawerYearlyForecastToPlanPercentDisplay(): string {
+		const t = this.drawerYearlyTriple();
+		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(t.forecast, t.plan);
+	}
+
+	drawerYearlyPlanBarSplit(): KpiNewPlanBarSplit | null {
+		if (!this.drawerYearlyHasPlan()) {
+			return null;
+		}
+		const y = this.drawerYearlySales()!;
+		const plan = y.planAmount ?? 0;
+		return this.buildPlanBarSplit(plan, y.factAmount, y.forecastAmount);
+	}
+
+	drawerYearlySimplePlanProgressPercent(): number {
+		const t = this.drawerYearlyTriple();
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return 0;
+		}
+		const raw = (t.fact / t.plan) * 100;
+		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+	}
+
+	drawerYearlyForecastSegmentClass(): string {
+		const y = this.drawerYearlySales();
+		if (y == null || !this.drawerYearlyHasPlan()) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
+		if (plan <= 0 || forecast <= 0) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		return (forecast / plan) * 100 > 100
+			? 'org__member-plan-bar__fill--forecast-good'
+			: 'org__member-plan-bar__fill--forecast-warn';
+	}
+
+	drawerYearlyRankBarAriaLabel(): string {
+		const t = this.drawerYearlyTriple();
+		const factP =
+			t.plan != null && t.plan > 0 && t.fact != null
+				? Math.max(0, Math.min(100, Math.round(((t.fact / t.plan) * 100) * 10) / 10))
+				: 0;
+		if (this.drawerYearlyPlanBarSplit() != null) {
+			const frc =
+				t.plan != null && t.plan > 0 && t.forecast != null && t.forecast > 0
+					? Math.round(((t.forecast / t.plan) * 100) * 10) / 10
+					: 0;
+			return `План продаж годовой: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+		}
+		return `План продаж годовой: выполнение ${factP}%`;
+	}
+
+	/**
+	 * Подсказка над таблицей в drawer секции: оставшиеся рабочие дни года и средний дневной ориентир
+	 * догона годового плана — округление (план − факт YTD) / оставшиеся рабочие дни (как месячный догон
+	 * в резолвере); в подписи формула не выводится. Показ только если «отстаём по году»:
+	 * прогноз к году ниже 100% плана (если прогноз есть), иначе — факт ниже плана.
+	 */
+	drawerTeamYearlyCatchUpText(): string | null {
+		if (!this.detailDrawerVisible || this.detailDrawerMode !== 'team') {
+			return null;
+		}
+		if (!this.drawerYearlyHasPlan()) {
+			return null;
+		}
+		const remainingWd = this.reportWorkDays?.year?.remaining;
+		if (
+			remainingWd == null ||
+			!Number.isFinite(Number(remainingWd)) ||
+			Number(remainingWd) <= 0
+		) {
+			return null;
+		}
+		const y = this.drawerYearlySales()!;
+		const plan = Number(y.planAmount);
+		if (!Number.isFinite(plan) || plan <= 0) {
+			return null;
+		}
+		const useForecast = this.rankMetricDef().showForecastInCompanyHeader;
+		const forecast = Number(y.forecastAmount);
+		const fact = Number(y.factAmount);
+		const f = Number.isFinite(fact) ? fact : 0;
+		const laggingByYear =
+			useForecast && Number.isFinite(forecast) && forecast > 0
+				? forecast < plan
+				: f < plan;
+		if (!laggingByYear || f >= plan) {
+			return null;
+		}
+		const gap = plan - f;
+		if (gap <= 0) {
+			return null;
+		}
+		const wd = Number(remainingWd);
+		const daily = Math.round(gap / wd);
+		if (daily <= 0) {
+			return null;
+		}
+		const daysLabel = this.formatRuWorkingDaysLabel(wd);
+		const rub = this.formatRub(daily);
+		return `Осталось ${wd} ${daysLabel}. Рекомендуемый дневной план подразделения — ${rub} ₽.`;
+	}
+
+	private formatRuWorkingDaysLabel(n: number): string {
+		const abs = Math.abs(Math.trunc(n));
+		const mod10 = abs % 10;
+		const mod100 = abs % 100;
+		if (mod100 >= 11 && mod100 <= 14) {
+			return 'рабочих дней';
+		}
+		if (mod10 === 1) {
+			return 'рабочий день';
+		}
+		if (mod10 >= 2 && mod10 <= 4) {
+			return 'рабочих дня';
+		}
+		return 'рабочих дней';
+	}
+
 	/** Фамилия и имя для drawer (явно lastName + name, без приоритета shortName). */
 	userLastFirstName(user: UserOutput | null | undefined): string {
 		if (user == null) {
@@ -1117,7 +1567,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.userDisplayName(user);
 	}
 
-	headLabel(head: UserBaseOutput | null | undefined): string {
+	headLabel(head: UserOutput | null | undefined): string {
 		if (head == null) {
 			return '—';
 		}
@@ -1128,7 +1578,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return head.email?.trim() || `ID ${head.id}`;
 	}
 
-	headUserInitial(head: UserBaseOutput | null | undefined): string {
+	headUserInitial(head: UserOutput | null | undefined): string {
 		const ln = head?.lastName?.trim();
 		if (ln) {
 			return ln.charAt(0).toUpperCase();
@@ -1215,8 +1665,49 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return `${s}%`;
 	}
 
-	/** Тултип над % на карточке сотрудника: выполнение и прогноз к плану по метрике ранжирования. */
-	memberKpiCardPercentTooltip(userId: number): string {
+	/** Заголовок всплывашки: месячный план по метрике ранжирования. */
+	kpiMonthlyPopoverTitle(): string {
+		if (this.rankMetricId === 'salesMonthly') {
+			return 'Месячный план продаж';
+		}
+		return `Месячный ${this.rankMetricDef().label}`;
+	}
+
+	private monthlyKpiPopoverBody(execDisplay: string, forecastDisplay: string): string {
+		const title = this.kpiMonthlyPopoverTitle();
+		let s = `${title}\nФакт выполнения: ${execDisplay}`;
+		if (this.rankMetricDef().showForecastInCompanyHeader) {
+			s += `\nПрогноз: ${forecastDisplay}`;
+		}
+		return s;
+	}
+
+	/** Всплывашка на блок месячных цифр + полос на карточке компании. */
+	companyMonthlyCardBlockTooltip(): string {
+		const { planSum, factSum, forecastSum } = this.companyTripleSums(this.rankMetricId);
+		const exec =
+			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
+		const fc =
+			planSum <= 0 || forecastSum <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
+		return this.monthlyKpiPopoverBody(exec, fc);
+	}
+
+	/** Всплывашка на блок месячных цифр + полос в шапке секции. */
+	sectionMonthlyCardBlockTooltip(col: KpiNewSectionColumn): string {
+		const { planSum, factSum, forecastSum } = this.sectionTripleSums(col, this.rankMetricId);
+		const exec =
+			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
+		const fc =
+			planSum <= 0 || forecastSum <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
+		return this.monthlyKpiPopoverBody(exec, fc);
+	}
+
+	/** Всплывашка на блок месячных цифр + полос на карточке сотрудника. */
+	memberMonthlyCardBlockTooltip(userId: number): string {
 		const t = this.getTriple(userId, this.rankMetricId);
 		const exec =
 			t.plan == null || t.plan <= 0 || t.fact == null
@@ -1226,19 +1717,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0
 				? '—'
 				: this.formatFactToPlanPercentLabel(t.forecast, t.plan);
-		return `Процент выполнения плана: ${exec}\nПрогноз выполнения: ${fc}`;
-	}
-
-	/** Тултип над % на карточке руководителя секции (Σ команды). */
-	sectionKpiCardPercentTooltip(col: KpiNewSectionColumn): string {
-		const { planSum, factSum, forecastSum } = this.sectionTripleSums(col, this.rankMetricId);
-		const exec =
-			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
-		const fc =
-			planSum <= 0 || forecastSum <= 0
-				? '—'
-				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
-		return `Процент выполнения плана: ${exec}\nПрогноз выполнения: ${fc}`;
+		return this.monthlyKpiPopoverBody(exec, fc);
 	}
 
 	/** Доля факта к плану, % (0–100 с округлением), для полосы и aria. */
@@ -1295,6 +1774,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Фон карточки «Компания» — тон по прогнозу (как сегмент полосы), только при split-прогнозе. */
 	companyCardForecastSurfaceClass(): Record<string, boolean> {
+		if (!this.highlightCardsByForecast) {
+			return {};
+		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitCompany(this.rankMetricId) == null
@@ -1304,14 +1786,26 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const good =
 			this.companyForecastSegmentClass(this.rankMetricId) ===
 			'org__member-plan-bar__fill--forecast-good';
-		return {
-			'kpi-new__card-surface--forecast-good': good,
-			'kpi-new__card-surface--forecast-warn': !good,
-		};
+		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
 	}
 
-	/** Фон карточки команды (шапка секции). */
+	/** Годовой прогноз к плану продаж ≥ 100% — золотая карточка и корона у годовой полосы. */
+	sectionYearlyForecastShowsGoldAccents(col: KpiNewSectionColumn): boolean {
+		if (!this.highlightCardsByForecast) {
+			return false;
+		}
+		const yearlyPct = this.sectionYearlyForecastToPlanRawPercent(col);
+		return yearlyPct != null && yearlyPct >= 100;
+	}
+
+	/** Фон карточки команды (шапка секции): золото при годовом прогнозе ≥100% к плану, иначе красный при отставании по месячному KPI. */
 	sectionCardForecastSurfaceClass(col: KpiNewSectionColumn): Record<string, boolean> {
+		if (!this.highlightCardsByForecast) {
+			return {};
+		}
+		if (this.sectionYearlyForecastShowsGoldAccents(col)) {
+			return { 'kpi-new__card-surface--yearly-forecast-gold': true };
+		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitSection(col, this.rankMetricId) == null
@@ -1321,14 +1815,14 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const good =
 			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) ===
 			'org__member-plan-bar__fill--forecast-good';
-		return {
-			'kpi-new__card-surface--forecast-good': good,
-			'kpi-new__card-surface--forecast-warn': !good,
-		};
+		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
 	}
 
 	/** Фон карточки сотрудника в колонке. */
 	memberCardForecastSurfaceClass(userId: number): Record<string, boolean> {
+		if (!this.highlightCardsByForecast) {
+			return {};
+		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitUser(userId, this.rankMetricId) == null
@@ -1338,10 +1832,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const good =
 			this.forecastSegmentClassForUser(userId, this.rankMetricId) ===
 			'org__member-plan-bar__fill--forecast-good';
-		return {
-			'kpi-new__card-surface--forecast-good': good,
-			'kpi-new__card-surface--forecast-warn': !good,
-		};
+		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
 	}
 
 	metricPlanBarSplitUser(userId: number, metricId: KpiNewMetricId): KpiNewPlanBarSplit | null {
@@ -1403,6 +1894,114 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			return `Команда (${name}): факт к плану ${factP}%, прогноз ${frc}%`;
 		}
 		return `Команда (${name}): выполнение ${factP}%`;
+	}
+
+	/** Годовой план продаж секции (PlanReport): есть числовой план > 0. */
+	sectionYearlyHasPlan(col: KpiNewSectionColumn): boolean {
+		const p = col.yearlySales.planAmount;
+		return p != null && Number.isFinite(Number(p)) && Number(p) > 0;
+	}
+
+	/** % факт/годовой план (как {@link sectionFactToPlanRawPercent} для месяца). */
+	sectionYearlyFactToPlanRawPercent(col: KpiNewSectionColumn): number | null {
+		if (!this.sectionYearlyHasPlan(col)) {
+			return null;
+		}
+		const plan = col.yearlySales.planAmount ?? 0;
+		const fact = col.yearlySales.factAmount;
+		return (fact / plan) * 100;
+	}
+
+	/** % прогноз/годовой план. */
+	sectionYearlyForecastToPlanRawPercent(col: KpiNewSectionColumn): number | null {
+		if (!this.sectionYearlyHasPlan(col)) {
+			return null;
+		}
+		if (!this.rankMetricDef().showForecastInCompanyHeader) {
+			return null;
+		}
+		const plan = col.yearlySales.planAmount ?? 0;
+		const forecast = col.yearlySales.forecastAmount;
+		if (plan <= 0 || forecast <= 0) {
+			return null;
+		}
+		return (forecast / plan) * 100;
+	}
+
+	/** Всплывашка на блок годовых цифр + полосы в шапке секции. */
+	sectionYearlyCardBlockTooltip(col: KpiNewSectionColumn): string {
+		const plan = col.yearlySales.planAmount ?? 0;
+		const fact = col.yearlySales.factAmount;
+		const forecast = col.yearlySales.forecastAmount;
+		const exec =
+			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
+		const fc =
+			plan <= 0 || forecast <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(forecast, plan);
+		let s = `Годовой план продаж\nФакт выполнения: ${exec}`;
+		if (this.rankMetricDef().showForecastInCompanyHeader) {
+			s += `\nПрогноз: ${fc}`;
+		}
+		return s;
+	}
+
+	/** Цвет подписи прогноза над годовой полосой. */
+	sectionYearlyHeadForecastTextClass(col: KpiNewSectionColumn): Record<string, boolean> {
+		const show = this.sectionYearlyForecastToPlanRawPercent(col) != null;
+		const good =
+			show &&
+			this.sectionYearlyForecastSegmentClass(col) ===
+				'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__section-head-fcst--good': good,
+			'kpi-new__section-head-fcst--warn': show && !good,
+		};
+	}
+
+	/** Как месячный split-прогноз, но по `yearlySales` (факт/прогноз к годовому плану продаж). */
+	sectionYearlyPlanBarSplit(col: KpiNewSectionColumn): KpiNewPlanBarSplit | null {
+		if (!this.sectionYearlyHasPlan(col)) {
+			return null;
+		}
+		const plan = col.yearlySales.planAmount ?? 0;
+		return this.buildPlanBarSplit(plan, col.yearlySales.factAmount, col.yearlySales.forecastAmount);
+	}
+
+	sectionYearlyProgressPercent(col: KpiNewSectionColumn): number {
+		if (!this.sectionYearlyHasPlan(col)) {
+			return 0;
+		}
+		const plan = col.yearlySales.planAmount ?? 0;
+		const fact = col.yearlySales.factAmount;
+		const raw = (fact / plan) * 100;
+		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+	}
+
+	sectionYearlyForecastSegmentClass(col: KpiNewSectionColumn): string {
+		if (!this.sectionYearlyHasPlan(col)) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		const plan = col.yearlySales.planAmount ?? 0;
+		const forecast = col.yearlySales.forecastAmount;
+		if (plan <= 0 || forecast <= 0) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		return (forecast / plan) * 100 > 100
+			? 'org__member-plan-bar__fill--forecast-good'
+			: 'org__member-plan-bar__fill--forecast-warn';
+	}
+
+	sectionYearlyBarAriaLabel(col: KpiNewSectionColumn): string {
+		const plan = col.yearlySales.planAmount ?? 0;
+		const fact = col.yearlySales.factAmount;
+		const forecast = col.yearlySales.forecastAmount;
+		const factP = this.sectionYearlyProgressPercent(col);
+		if (this.sectionYearlyPlanBarSplit(col) != null && plan > 0 && forecast > 0) {
+			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
+			return `Годовой план продаж: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+		}
+		return `Годовой план продаж: выполнение ${factP}%`;
 	}
 
 	private buildPlanBarSplit(

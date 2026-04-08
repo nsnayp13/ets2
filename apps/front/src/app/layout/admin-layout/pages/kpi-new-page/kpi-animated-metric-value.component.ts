@@ -12,6 +12,18 @@ import { CommonModule } from '@angular/common';
 
 const MONEY0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 
+/** Карточки секций: 8.7 млн, 74.8 млн, 235.2 к (запятая как в RU). */
+function formatCompactMoneyRu(n: number): string {
+	const v = Math.abs(n);
+	if (v >= 1_000_000) {
+		return `${(n / 1_000_000).toFixed(1).replace('.', ',')} млн`;
+	}
+	if (v >= 1000) {
+		return `${(n / 1000).toFixed(1).replace('.', ',')} к`;
+	}
+	return MONEY0.format(Math.round(n));
+}
+
 function formatPercentOneDecimal(n: number): string {
 	const rounded = Math.round(n * 10) / 10;
 	const s = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
@@ -29,7 +41,7 @@ export class KpiAnimatedMetricValueComponent implements OnChanges, OnDestroy {
 	private readonly cdr = inject(ChangeDetectorRef);
 
 	@Input() numeric: number | null | undefined = null;
-	@Input() mode: 'money0' | 'percent1' | 'percentFloor' = 'money0';
+	@Input() mode: 'money0' | 'compactMoney' | 'percent1' | 'percentFloor' = 'money0';
 	/** Смена ключа (например метрика ранжирования) — новая база без анимации от предыдущей метрики. */
 	@Input() resetSignal: unknown;
 
@@ -70,6 +82,8 @@ export class KpiAnimatedMetricValueComponent implements OnChanges, OnDestroy {
 				return formatPercentOneDecimal(n);
 			case 'percentFloor':
 				return `${Math.floor(n)}%`;
+			case 'compactMoney':
+				return formatCompactMoneyRu(n);
 			case 'money0':
 			default:
 				return MONEY0.format(n);

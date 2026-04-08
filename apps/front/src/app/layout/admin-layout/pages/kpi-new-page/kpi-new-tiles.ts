@@ -1,9 +1,8 @@
-import { ManagerKpiMetricValuesOutput } from '../../../../../../../common/back-gql/graphql';
-import { mergeStandardKpiMetricRows } from './aggregate-team-kpi-snapshots';
+import { ManagerKpiMetricValuesOutput, ManagerKpiMetricsOutput } from '@common/back-gql/graphql';
 
 /**
  * Показатели на плитке (без ПДЗ и «План продаж» — они на прогресс-баре).
- * Значения по-прежнему из `kpiMetrics` бэка, логика агрегации команды — как в drawer.
+ * Значения по-прежнему из `kpiMetrics` бэка, для команды/компании — из серверного агрегата.
  */
 export type KpiNewTileMetricKey =
 	| 'markupMonthly'
@@ -110,22 +109,12 @@ export function kpiTilesForUserRow(row: KpiNewSnapshotForTiles): KpiNewTileView[
 	return KPI_NEW_TILE_DEFS.map(def => metricToTile(def, m[def.key]));
 }
 
-export function kpiTilesForTeamRows(rows: KpiNewSnapshotForTiles[]): KpiNewTileView[] {
-	if (rows.length === 0) {
+/** Плитки по команде / компании из уже агрегированных на бэке `kpiMetrics`. */
+export function kpiTilesFromAggregatedMetrics(
+	m: ManagerKpiMetricsOutput | null | undefined,
+): KpiNewTileView[] {
+	if (!m) {
 		return [];
 	}
-	const withMetrics = rows.filter(
-		(r): r is KpiNewSnapshotForTiles & { kpiMetrics: KpiNewKpiMetricsTileBlock } =>
-			r.kpiMetrics != null,
-	);
-	if (withMetrics.length !== rows.length) {
-		return [];
-	}
-	return KPI_NEW_TILE_DEFS.map(def => {
-		const merged = mergeStandardKpiMetricRows(
-			withMetrics.map(r => r.kpiMetrics[def.key]),
-			false,
-		);
-		return metricToTile(def, merged);
-	});
+	return KPI_NEW_TILE_DEFS.map(def => metricToTile(def, m[def.key]));
 }

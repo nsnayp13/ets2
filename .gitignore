@@ -39,6 +39,11 @@ node_modules
 !.vscode/launch.json
 !.vscode/extensions.json
 
+# IDE - Cursor — не коммитим локальное; исключение: .cursor/rules/
+.cursor/*
+!.cursor/rules/
+!.cursor/rules/**
+
 # misc
 /.sass-cache
 /connect.lock
@@ -70,12 +75,8 @@ storybook-static
 apps/web-components/dev-extreme/node_modules
 /1.prod.env
 
-.cursor\rules\nx-rules.mdc
 .github\instructions\nx.instructions.md
 
 nas
 _scripts/
 .vscode/extensions.json
-./cursor/agents
-./cursor/tasks
-./cursor/skills

@@ -388,6 +388,88 @@
 	min-width: 0;
 }
 
+/* Шапка секции: слева факт к плану + Σ факт, справа прогноз % + Σ прогноз (как блок компании). */
+.sec-col__head-team-row--exec-fcst {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: start;
+	column-gap: 10px;
+	row-gap: 2px;
+}
+
+.sec-col__head-team-row--exec-fcst.sec-col__head-team-row--exec-only {
+	grid-template-columns: 1fr;
+}
+
+.kpi-new__section-head-exec,
+.kpi-new__section-head-fcst {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.kpi-new__section-head-exec-inner {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+	text-align: left;
+	width: 100%;
+	min-width: 0;
+}
+
+.kpi-new__section-head-fcst-inner {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 3px;
+	text-align: right;
+	width: 100%;
+	min-width: 0;
+}
+
+.kpi-new__section-head-pct {
+	cursor: help;
+}
+
+.kpi-new__section-head-empty {
+	font-size: 0.68rem;
+	font-weight: 600;
+	color: #6a7a8c;
+	line-height: 1.2;
+}
+
+.kpi-new__section-head-sum {
+	font-size: 0.92rem;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.25;
+}
+
+/* Левый блок шапки секции — тон факта, как сегмент «факт» у полосы. */
+.kpi-new__section-head-exec-inner--fact-tone,
+.kpi-new__section-head-exec-inner--fact-tone .kpi-new__company-fcst-num,
+.kpi-new__section-head-exec-inner--fact-tone .kpi-new__section-head-sum,
+.kpi-new__section-head-exec-inner--fact-tone .kpi-new__animated-metric {
+	color: #2f6fad;
+}
+
+/* Правый блок — тон прогноза: >100% к плану — зелёный, иначе красный (как хвост прогноза). */
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--good,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--good .kpi-new__company-fcst-num,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--good .kpi-new__section-head-sum,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--good .kpi-new__animated-metric {
+	color: #2e9d4c;
+}
+
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--warn,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--warn .kpi-new__company-fcst-num,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--warn .kpi-new__section-head-sum,
+.kpi-new__section-head-fcst-inner.kpi-new__section-head-fcst--warn .kpi-new__animated-metric {
+	color: #c62828;
+}
+
 .sec-col__head-team-label {
 	font-size: 0.68rem;
 	font-weight: 600;
@@ -442,7 +524,16 @@
 	outline: none;
 	transition:
 		border-color 0.15s ease,
-		box-shadow 0.15s ease;
+		box-shadow 0.15s ease,
+		background 0.15s ease;
+}
+
+.sec-col__member.kpi-new__card-surface--forecast-good {
+	background: rgb(246, 255, 246);
+}
+
+.sec-col__member.kpi-new__card-surface--forecast-warn {
+	background: rgb(255, 244, 244);
 }
 
 .sec-col__member:hover {
@@ -459,8 +550,130 @@
 	box-shadow: 0 2px 12px rgba(47, 111, 173, 0.22);
 }
 
+/* Drawer: без скролла на корневом контенте; скролл только у блока таблицы; шапка таблицы липкая. */
+::ng-deep .kpi-new-drawer.p-drawer {
+	overflow: hidden;
+}
+
+::ng-deep .kpi-new-drawer.p-drawer .p-drawer-header {
+	flex-shrink: 0;
+}
+
+::ng-deep .kpi-new-drawer.p-drawer .p-drawer-content {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
 .kpi-new-drawer-body {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
 	padding-right: 4px;
+	box-sizing: border-box;
+}
+
+.kpi-new-drawer-body > .kpi-new__status {
+	flex-shrink: 0;
+}
+
+.kpi-new-drawer-table-scroll {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+/*
+ * position:sticky для thead при border-collapse:collapse работает нестабильно —
+ * внутри скролла включаем separate + нулевой интервал.
+ */
+::ng-deep .kpi-new-drawer-table-scroll .kpi-metrics-table {
+	border-collapse: separate;
+	border-spacing: 0;
+}
+
+::ng-deep .kpi-new-drawer-table-scroll .kpi-metrics-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: #f0f0f0;
+	box-shadow: 0 1px 0 #ccc;
+}
+
+/* Полоса план/факт/прогноз в drawer: как на карточках + подписи и суммы. */
+.kpi-new-drawer-rank {
+	flex-shrink: 0;
+	margin-bottom: 1rem;
+	padding-bottom: 14px;
+	border-bottom: 1px solid #e4ecf5;
+}
+
+.kpi-new-drawer-rank__title {
+	font-size: 0.72rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #6a7a8c;
+	margin-bottom: 10px;
+}
+
+.kpi-new-drawer-rank__legend {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.kpi-new-drawer-rank__legend-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: flex-start;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.kpi-new-drawer-rank__legend-label {
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: #1a2b3d;
+	min-width: 4.5rem;
+	flex-shrink: 0;
+}
+
+.kpi-new-drawer-rank__legend-value {
+	font-size: 0.92rem;
+	font-weight: 600;
+	color: #1e4d7a;
+	font-variant-numeric: tabular-nums;
+	flex: 1;
+	text-align: right;
+	min-width: 0;
+}
+
+.kpi-new-drawer-rank__legend-pct {
+	font-size: 0.78rem;
+	font-weight: 600;
+	color: #5f5f5f;
+	min-width: 3.25rem;
+	text-align: right;
+	flex-shrink: 0;
+}
+
+.kpi-new-drawer-rank .kpi-new-drawer-rank__bar.org__member-plan-bar {
+	height: 7px;
+	min-height: 7px;
+	margin-top: 0;
+	margin-left: 0;
+	margin-right: 0;
+}
+
+.kpi-new-drawer-rank .org__member-plan-bar__split-outer {
+	min-height: 7px;
 }
 
 /* Кастомная шапка drawer: фото + имя; для команды — ещё строка с названием секции. */
@@ -485,6 +698,11 @@
 .kpi-new-drawer-head-text {
 	flex: 1;
 	min-width: 0;
+}
+
+.kpi-new-drawer-head-print {
+	margin-left: auto;
+	flex-shrink: 0;
 }
 
 .kpi-new-drawer-head-title {
@@ -521,6 +739,15 @@
 		background 0.15s ease;
 	font: inherit;
 	color: inherit;
+}
+
+/* Фон карточек по прогнозу к плану (>100% — «good», иначе «warn»), как хвост split-полосы. */
+.org__section-card.kpi-new__card-surface--forecast-good {
+	background: rgb(246, 255, 246);
+}
+
+.org__section-card.kpi-new__card-surface--forecast-warn {
+	background: rgb(255, 244, 244);
 }
 
 .org__section-card:hover {
@@ -689,17 +916,43 @@
 }
 
 .org__member-fact {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
 	flex-shrink: 0;
+	gap: 3px;
 	text-align: right;
 	min-width: 88px;
 }
 
 .org__member-fact-label {
 	display: block;
-	font-size: 0.65rem;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: #8a9aaa;
+	font-size: 12px;
+	font-weight: 600;
+	color: #5f5f5f;
+	line-height: 1.2;
+	cursor: help;
+}
+
+.org__member-fact-label--pair {
+	display: inline-flex;
+	align-items: baseline;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 0;
+	max-width: 100%;
+}
+
+.org__member-fact-pair-sep {
+	color: #7a8794;
+	font-weight: 600;
+	flex-shrink: 0;
+}
+
+.org__member-fact-pair-suffix {
+	font-weight: 600;
+	color: #5f5f5f;
+	font-variant-numeric: tabular-nums;
 }
 
 .org__member-fact-value {
@@ -707,4 +960,18 @@
 	font-weight: 600;
 	color: #1e4d7a;
 	font-variant-numeric: tabular-nums;
+}
+
+.kpi-new__surface {
+	min-width: 0;
+}
+
+.kpi-new__animated-metric {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Плавное изменение ширины полос при обновлении данных */
+.kpi-new .org__member-plan-bar__fill,
+.kpi-new .org__member-plan-bar__split-outer {
+	transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }

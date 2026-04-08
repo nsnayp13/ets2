@@ -53,7 +53,7 @@ export type KpiNewKpiBaseFragment = {
 	stmSalesMonthlyPlanAmount?: number | null;
 	stmSalesMonthlyFactAmount?: number | null;
 	stmSalesForecastAmount?: number | null;
-	/** Для плитки ПДЗ (свод по команде): Σ ПДЗ / Σ факт наценки. */
+	/** Для плитки ПДЗ (свод по команде): Σ ПДЗ / Σ денежного плана ПДЗ (план продаж×5%). */
 	receivablesCurrentAmount?: number | null;
 	markupMonthlyFactAmount?: number | null;
 };

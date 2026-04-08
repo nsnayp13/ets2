@@ -1,9 +1,10 @@
 /**
  * Сводный снимок «команда по секции» для KPI New: агрегация полных managerSalesPlanSnapshots
  * без нового API. План/факт по строкам таблицы — суммы по сотрудникам; «норма/факт» — как у бэка
- * для типовых строк (факт/план×100), для ПДЗ — ΣПДЗ/Σфакт наценки×100.
+ * для типовых строк (факт/план×100), для ПДЗ — ΣПДЗ/Σ(план продаж×5%)×100,
+ * для «без встреч YTD» — охват со встречей по суммарному портфелю.
  *
- * Ограничения: ABC-строки склеиваются; дневные «догнать план» — сумма дневных планов/фактов команды;
+ * Ограничения: ABC по команде — сумма счётчиков A/B/C/N по сотрудникам, вывод построчно; дневные «догнать план» — сумма дневных планов/фактов команды;
  * заглушки (новые клиенты, качество звонков) дают нули — как у одного сотрудника.
  */
 import {
@@ -12,14 +13,10 @@ import {
 	ManagerKpiMetricsOutput,
 	ManagerSalesPlanSnapshotOutput,
 } from '../../../../../../../common/back-gql/graphql';
+import { mergeAbcBreakdownStrings } from '../kpi-page/abc-breakdown.util';
 import { KPI_TABLE_NORM } from '../kpi-page/constants';
 
 const N = KPI_TABLE_NORM;
-
-function joinAbc(parts: (string | null | undefined)[]): string | null {
-	const t = parts.map(p => (p != null ? String(p).trim() : '')).filter(Boolean);
-	return t.length ? t.join(' · ') : null;
-}
 
 function sumOptionalPlans(values: (number | null | undefined)[]): number | null {
 	let sum = 0;
@@ -41,7 +38,7 @@ export function mergeStandardKpiMetricRows(
 	return metricMergeStandard(rows, lowerIsBetter);
 }
 
-/** ПДЗ по команде: ΣПДЗ / Σфакт наценки × 100, норма из {@link KPI_TABLE_NORM}. */
+/** ПДЗ по команде: ΣПДЗ / Σ денежного плана ПДЗ × 100, норма из {@link KPI_TABLE_NORM}. */
 export function mergeReceivablesPdzTeam(
 	snaps: ManagerSalesPlanSnapshotOutput[],
 	perUserReceivablesRows: ManagerKpiMetricValuesOutput[],
@@ -57,23 +54,36 @@ function metricMergeStandard(
 	let planSum = 0;
 	let planAny = false;
 	let factSum = 0;
+	let forecastFactSum = 0;
+	let forecastFactAny = false;
 	for (const r of rows) {
 		if (r.planAmount != null && Number.isFinite(Number(r.planAmount))) {
 			planAny = true;
 			planSum += Number(r.planAmount);
 		}
 		factSum += Number(r.factAmount) || 0;
+		if (r.forecastFact != null && Number.isFinite(Number(r.forecastFact))) {
+			forecastFactAny = true;
+			forecastFactSum += Number(r.forecastFact);
+		}
 	}
 	const normFact = planAny && planSum > 0 ? Math.round((factSum / planSum) * 100) : null;
+	const forecastFact = forecastFactAny ? forecastFactSum : null;
+	const forecastPercent =
+		forecastFact != null && planAny && planSum > 0
+			? Math.round(((forecastFact / planSum) * 100) * 10) / 10
+			: null;
 	const normMet =
 		normFact == null ? null : lowerIsBetter ? normFact <= normPlan : normFact >= normPlan;
 	return {
 		__typename: 'ManagerKpiMetricValuesOutput',
 		planAmount: planAny ? planSum : null,
 		factAmount: factSum,
+		forecastFact,
+		forecastPercent,
 		normPlanPercent: normPlan,
 		normFactPercent: normFact,
-		factAbcBreakdown: joinAbc(rows.map(r => r.factAbcBreakdown)),
+		factAbcBreakdown: mergeAbcBreakdownStrings(rows.map(r => r.factAbcBreakdown)),
 		normMet,
 	};
 }
@@ -86,20 +96,46 @@ function metricReceivablesTeam(
 		(s, x) => s + (Number(x.kpiBase?.receivablesCurrentAmount) || 0),
 		0,
 	);
-	const markupSum = snaps.reduce(
-		(s, x) => s + (Number(x.kpiBase?.markupMonthlyFactAmount) || 0),
-		0,
-	);
-	const normFact = markupSum > 0 ? Math.round((pdzSum / markupSum) * 100) : null;
 	const planSum = perUser.reduce((s, r) => s + (Number(r.planAmount) || 0), 0);
-	const normMet = normFact == null ? null : normFact <= N.pdzNormToMarkupFactMaxPercent;
+	const normFact = planSum > 0 ? Math.round((pdzSum / planSum) * 100) : null;
+	const normMet = normFact == null ? null : normFact <= N.pdzVsRubPlanMaxPercent;
 	return {
 		__typename: 'ManagerKpiMetricValuesOutput',
 		planAmount: planSum > 0 ? planSum : null,
 		factAmount: pdzSum,
-		normPlanPercent: N.pdzNormToMarkupFactMaxPercent,
+		normPlanPercent: N.pdzNormPlanTargetPercent,
 		normFactPercent: normFact,
 		factAbcBreakdown: null,
+		normMet,
+	};
+}
+
+/** Свод «без встреч YTD»: план 0, факт Σ без встреч, норма/факт = охват со встречей по Σ портфеля. */
+function metricPortfolioClientsWithoutMeetingsTeam(
+	snaps: ManagerSalesPlanSnapshotOutput[],
+	perUserRows: ManagerKpiMetricValuesOutput[],
+): ManagerKpiMetricValuesOutput {
+	let totalClients = 0;
+	let withoutSum = 0;
+	for (const s of snaps) {
+		const b = s.kpiBase;
+		if (b == null) {
+			continue;
+		}
+		totalClients += Number(b.managedClientCount) || 0;
+		withoutSum += Number(b.portfolioClientsWithoutMeetingsYearToDateCount) || 0;
+	}
+	const normFact =
+		totalClients > 0 ? Math.round(((totalClients - withoutSum) / totalClients) * 100) : null;
+	const normPlan = perUserRows[0]?.normPlanPercent ?? N.portfolioWithoutMeetingsMaxPercent;
+	const normMet = normFact == null ? null : normFact >= normPlan;
+	return {
+		__typename: 'ManagerKpiMetricValuesOutput',
+		planAmount: 0,
+		factAmount: withoutSum,
+		normPlanPercent: normPlan,
+		normFactPercent: normFact,
+		factAbcBreakdown: mergeAbcBreakdownStrings(perUserRows.map(r => r.factAbcBreakdown)),
 		normMet,
 	};
 }
@@ -130,20 +166,20 @@ function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKpiBa
 		kpiClientsWithPotentialCount: field(b => b.kpiClientsWithPotentialCount),
 		managedClientCount: field(b => b.managedClientCount),
 		managedPortfolioClientsAbcBreakdown:
-			joinAbc(bases.map(b => b.managedPortfolioClientsAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(bases.map(b => b.managedPortfolioClientsAbcBreakdown)) ?? '',
 		managedPotentialSum: field(b => b.managedPotentialSum),
 		markupMonthlyFactAmount: field(b => b.markupMonthlyFactAmount),
 		markupMonthlyPlanAmount: opt(b => b.markupMonthlyPlanAmount),
 		meetingsCurrentMonthAbcFactAbcBreakdown:
-			joinAbc(bases.map(b => b.meetingsCurrentMonthAbcFactAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(bases.map(b => b.meetingsCurrentMonthAbcFactAbcBreakdown)) ?? '',
 		meetingsCurrentMonthAbcFactCount: field(b => b.meetingsCurrentMonthAbcFactCount),
 		meetingsCurrentMonthAbcPlanCount: field(b => b.meetingsCurrentMonthAbcPlanCount),
 		meetingsYearToDateFactAbcBreakdown:
-			joinAbc(bases.map(b => b.meetingsYearToDateFactAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(bases.map(b => b.meetingsYearToDateFactAbcBreakdown)) ?? '',
 		meetingsYearToDateFactCount: field(b => b.meetingsYearToDateFactCount),
 		meetingsYearToDatePlanCount: field(b => b.meetingsYearToDatePlanCount),
 		portfolioClientsWithoutMeetingsAbcBreakdown:
-			joinAbc(bases.map(b => b.portfolioClientsWithoutMeetingsAbcBreakdown)) ?? '',
+			mergeAbcBreakdownStrings(bases.map(b => b.portfolioClientsWithoutMeetingsAbcBreakdown)) ?? '',
 		portfolioClientsWithoutMeetingsYearToDateCount: field(
 			b => b.portfolioClientsWithoutMeetingsYearToDateCount,
 		),
@@ -216,9 +252,9 @@ function aggregateKpiMetrics(snaps: ManagerSalesPlanSnapshotOutput[]): ManagerKp
 			pick(x => x.meetingsCurrentMonthAbc),
 			false,
 		),
-		portfolioClientsWithoutMeetings: metricMergeStandard(
+		portfolioClientsWithoutMeetings: metricPortfolioClientsWithoutMeetingsTeam(
+			snaps,
 			pick(x => x.portfolioClientsWithoutMeetings),
-			true,
 		),
 		salesNewClients: metricMergeStandard(
 			pick(x => x.salesNewClients),

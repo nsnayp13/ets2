@@ -400,6 +400,7 @@ export const ProductPriceFormConfig: TypedFormConfig<ProductPriceFormData> = cre
 		placeholder: '1',
 		min: 1,
 		disabled: true,
+		hidden: true,
 		defaultValue: 1,
 	}),
 	currency_id: {

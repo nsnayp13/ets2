@@ -25,13 +25,11 @@ export const PDZ_TO_SALES_PLAN_SHARE = 0.05;
 export const KPI_TABLE_NORM = {
 	/** Выполнение плана (продажи, наценка, СТМ, график встреч, звонки и т.п.) */
 	executionPercent: 95,
-	/**
-	 * Порог для строки ПДЗ в колонках «норма/план» / сравнение «норма/факт».
-	 * В Excel: норма/факт = ПДЗ / факт наценки × 100%; норма не хуже, если этот % ≤ порога (5%).
-	 * Денежный план строки по-прежнему считается как доля плана продаж (`PDZ_TO_SALES_PLAN_SHARE`).
-	 */
-	pdzNormToMarkupFactMaxPercent: 5,
-	/** Макс. доля портфеля без встреч YTD, % */
+	/** Строка ПДЗ: колонка «норма/план» — целевые 5% от плана продаж (как в «ПДЗ (5%)»). */
+	pdzNormPlanTargetPercent: 5,
+	/** Порог normMet: «норма/факт» = ПДЗ/денежный план×100, норма при ≤ 100%. */
+	pdzVsRubPlanMaxPercent: 100,
+	/** Мин. доля портфеля со встречей YTD в «норма/факт» (охват), % */
 	portfolioWithoutMeetingsMaxPercent: 90,
 	workingKbAB: 60,
 	fourMonthPurchasing: 80,

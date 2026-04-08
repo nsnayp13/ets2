@@ -13,6 +13,22 @@ function pctFactOverPlan(plan: number | null | undefined, fact: number): number 
 	return Math.round((fact / p) * 100);
 }
 
+function roundToSingleDecimal(value: number): number {
+	return Math.round(value * 10) / 10;
+}
+
+function forecastPercentOverPlan(
+	plan: number | null | undefined,
+	forecastFact: number | null | undefined,
+): number | null {
+	const p = Number(plan);
+	const f = Number(forecastFact);
+	if (!Number.isFinite(p) || p <= 0 || !Number.isFinite(f) || f < 0) {
+		return null;
+	}
+	return roundToSingleDecimal((f / p) * 100);
+}
+
 function normMetHigher(normFact: number | null, threshold: number): boolean | null {
 	if (normFact == null) {
 		return null;
@@ -33,11 +49,14 @@ function metricFromPlanFact(
 	normPlanPct: number,
 	lowerIsBetter: boolean,
 	abc?: string | null,
+	forecastFact?: number | null,
 ): ManagerKpiMetricValuesOutput {
 	const normFact = pctFactOverPlan(plan, fact);
 	const m = new ManagerKpiMetricValuesOutput();
 	m.planAmount = plan ?? null;
 	m.factAmount = fact;
+	m.forecastFact = forecastFact ?? null;
+	m.forecastPercent = forecastPercentOverPlan(plan, forecastFact);
 	m.normPlanPercent = normPlanPct;
 	m.normFactPercent = normFact;
 	m.factAbcBreakdown = abc ?? null;
@@ -51,6 +70,8 @@ function stubMetric(normPlanPct: number): ManagerKpiMetricValuesOutput {
 	const m = new ManagerKpiMetricValuesOutput();
 	m.planAmount = 0;
 	m.factAmount = 0;
+	m.forecastFact = null;
+	m.forecastPercent = null;
 	m.normPlanPercent = normPlanPct;
 	m.normFactPercent = null;
 	m.factAbcBreakdown = null;
@@ -65,18 +86,41 @@ function pdzMetric(row: ManagerSalesPlanSnapshotOutput): ManagerKpiMetricValuesO
 			? Math.round(Number(salesPlan) * PDZ_TO_SALES_PLAN_SHARE)
 			: null;
 	const pdzFact = row.outstandingReceivablesCurrentAmount;
-	const markupFact = row.markupFactAmount;
 	const normFact =
-		Number.isFinite(markupFact) && markupFact > 0
-			? Math.round((pdzFact / markupFact) * 100)
-			: null;
+		pdzPlan != null && pdzPlan > 0 ? Math.round((pdzFact / pdzPlan) * 100) : null;
 	const m = new ManagerKpiMetricValuesOutput();
 	m.planAmount = pdzPlan;
 	m.factAmount = pdzFact;
-	m.normPlanPercent = KPI_METRIC_NORM_PERCENT.PDZ_TO_MARKUP;
+	m.forecastFact = null;
+	m.forecastPercent = null;
+	m.normPlanPercent = KPI_METRIC_NORM_PERCENT.PDZ_NORM_PLAN_TARGET_PERCENT;
 	m.normFactPercent = normFact;
 	m.factAbcBreakdown = null;
-	m.normMet = normMetLower(normFact, KPI_METRIC_NORM_PERCENT.PDZ_TO_MARKUP);
+	m.normMet = normMetLower(normFact, KPI_METRIC_NORM_PERCENT.PDZ_VS_RUB_PLAN_MAX_PERCENT);
+	return m;
+}
+
+/**
+ * План = 0 (цель — ни у кого нет «без встреч»). Факт = число клиентов без встречи YTD.
+ * норма/факт = доля клиентов **со** встречей YTD, %; норма/план = минимальный охват (≥).
+ */
+function portfolioClientsWithoutMeetingsMetric(
+	row: ManagerSalesPlanSnapshotOutput,
+): ManagerKpiMetricValuesOutput {
+	const total = row.managedClientCount;
+	const without = row.meetingsYtdPortfolioClientsWithoutMeetingsCount;
+	const normFact =
+		total > 0 ? Math.round(((total - without) / total) * 100) : null;
+	const threshold = KPI_METRIC_NORM_PERCENT.PORTFOLIO_WITHOUT_MEETINGS;
+	const m = new ManagerKpiMetricValuesOutput();
+	m.planAmount = 0;
+	m.factAmount = without;
+	m.forecastFact = null;
+	m.forecastPercent = null;
+	m.normPlanPercent = threshold;
+	m.normFactPercent = normFact;
+	m.factAbcBreakdown = row.meetingsYtdPortfolioClientsWithoutMeetingsAbcBreakdown || null;
+	m.normMet = normMetHigher(normFact, threshold);
 	return m;
 }
 
@@ -157,21 +201,30 @@ export function buildManagerKpiMetrics(
 		row.salesFactAmount,
 		n95,
 		false,
+		null,
+		row.salesForecastAmount,
 	);
+	// План наценки = 35% от плана продаж (resolver); норма/план = 95%; норма/факт = факт/план×100.
 	out.markupMonthly = metricFromPlanFact(
 		row.markupPlanAmount ?? null,
 		row.markupFactAmount,
 		n95,
 		false,
+		null,
+		row.markupForecastAmount,
 	);
 	out.receivablesVsSales = pdzMetric(row);
+	// План СТМ = 30% от плана продаж (resolver); норма/план = 95%; норма/факт = факт/план×100.
 	out.stmSalesMonthly = metricFromPlanFact(
 		row.wirksamSalesPlanAmount ?? null,
 		row.wirksamSalesFactAmount,
 		n95,
 		false,
+		null,
+		row.wirksamSalesForecastAmount,
 	);
 
+	// План = все клиенты портфеля менеджера; норма/план = 95%; норма/факт = факт/план×100.
 	out.callsCurrentBase = metricFromPlanFact(
 		row.callsCurrentBasePlanCount,
 		row.callsCurrentBaseFactCount,
@@ -196,39 +249,42 @@ export function buildManagerKpiMetrics(
 		row.meetingsCurrentMonthAbcFactAbcBreakdown || null,
 	);
 
-	out.portfolioClientsWithoutMeetings = metricFromPlanFact(
-		row.managedClientCount,
-		row.meetingsYtdPortfolioClientsWithoutMeetingsCount,
-		KPI_METRIC_NORM_PERCENT.PORTFOLIO_WITHOUT_MEETINGS,
-		true,
-		row.meetingsYtdPortfolioClientsWithoutMeetingsAbcBreakdown || null,
-	);
+	out.portfolioClientsWithoutMeetings = portfolioClientsWithoutMeetingsMetric(row);
 
 	out.salesNewClients = stubMetric(KPI_METRIC_NORM_PERCENT.NEW_CLIENT_SALES);
+	// План = все клиенты класса A в портфеле; норма/план = 60%; норма/факт = факт/план×100.
 	out.workingKbCategoryA = metricFromPlanFact(
 		row.workingKbCategoryAPlanCount,
 		row.workingKbCategoryAFactCount,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
 	);
+	// План = сумма потенциалов клиентов A; норма/план = 60%; норма/факт = факт/план×100 (продажи месяца к потенциалу).
 	out.conversionKbCategoryA = metricFromPlanFact(
 		row.conversionKbCategoryAPlanAmount,
 		row.conversionKbCategoryAFactAmount,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
+		null,
+		row.conversionKbCategoryAForecastAmount,
 	);
+	// План = все клиенты класса B в портфеле; норма/план = 60%; норма/факт = факт/план×100.
 	out.workingKbCategoryB = metricFromPlanFact(
 		row.workingKbCategoryBPlanCount,
 		row.workingKbCategoryBFactCount,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
 	);
+	// План = сумма потенциалов клиентов B; норма/план = 60%; норма/факт = факт/план×100.
 	out.conversionKbCategoryB = metricFromPlanFact(
 		row.conversionKbCategoryBPlanAmount,
 		row.conversionKbCategoryBFactAmount,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
+		null,
+		row.conversionKbCategoryBForecastAmount,
 	);
+	// План = все клиенты портфеля; норма/план = 80%; норма/факт = факт/план×100 (купившие за 4 мес.).
 	out.fourMonthPurchasing = metricFromPlanFact(
 		row.fourMonthsPurchasePlanCount,
 		row.fourMonthsPurchaseFactCount,
@@ -236,18 +292,21 @@ export function buildManagerKpiMetrics(
 		false,
 	);
 
+	// План = сумма потенциалов портфеля; норма/план = 50%; норма/факт = продажи месяца / план × 100.
 	out.potentialVsSales = metricFromPlanFact(
 		row.potentialSalesCorrespondencePlanAmount,
 		row.salesFactAmount,
 		KPI_METRIC_NORM_PERCENT.POTENTIAL_SALES,
 		false,
 	);
+	// План = все клиенты портфеля; норма/план = 100%; норма/факт = факт/план×100 (карточки с percent 100).
 	out.clientCardFill = metricFromPlanFact(
 		row.clientInfoFillPlanCount,
 		row.clientInfoFillFactCount,
 		KPI_METRIC_NORM_PERCENT.CLIENT_INFO_FILL,
 		false,
 	);
+	// План = все задачи, созданные в месяце; норма/план = 95%; норма/факт = закрытые/созданные×100.
 	out.crmTaskHandling = metricFromPlanFact(
 		row.crmTaskHandlingPlanCount,
 		row.crmTaskHandlingFactCount,
@@ -262,6 +321,8 @@ export function buildManagerKpiMetrics(
 		const m = new ManagerKpiMetricValuesOutput();
 		m.planAmount = dailyPlan > 0 ? dailyPlan : null;
 		m.factAmount = dailyFact;
+		m.forecastFact = null;
+		m.forecastPercent = null;
 		m.normPlanPercent = KPI_METRIC_NORM_PERCENT.SALES_DAILY;
 		m.normFactPercent = dailyNormFact;
 		m.factAbcBreakdown = null;
@@ -275,6 +336,8 @@ export function buildManagerKpiMetrics(
 		const m = new ManagerKpiMetricValuesOutput();
 		m.planAmount = catchUpPlan > 0 ? catchUpPlan : null;
 		m.factAmount = dailyFact;
+		m.forecastFact = null;
+		m.forecastPercent = null;
 		m.normPlanPercent = KPI_METRIC_NORM_PERCENT.SALES_DAILY;
 		m.normFactPercent = catchUpNormFact;
 		m.factAbcBreakdown = null;

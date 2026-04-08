@@ -5,6 +5,7 @@ import type {
 	ManagerKpiMetricValuesGql,
 	ManagerSalesPlanSnapshotGql,
 } from '../models';
+import { formatAbcBreakdownForDisplay } from '../abc-breakdown.util';
 import { NumberFormatPipe } from '../number-format.pipe';
 
 /**
@@ -47,10 +48,15 @@ import { NumberFormatPipe } from '../number-format.pipe';
 				text-align: right;
 				white-space: nowrap;
 			}
+			.kpi-metrics-table td.kpi-m-norm-fact {
+				font-weight: 700;
+			}
 			.kpi-metrics-table td.kpi-m-abc {
 				text-align: left;
 				font-size: 11px;
-				word-break: break-word;
+				white-space: pre;
+				overflow-wrap: normal;
+				word-break: normal;
 			}
 			.kpi-group-header td {
 				background: #fafafa;
@@ -87,6 +93,7 @@ import { NumberFormatPipe } from '../number-format.pipe';
 				text-align: left;
 				word-break: break-word;
 				font-variant-numeric: tabular-nums;
+				white-space: pre-line;
 			}
 			.kpi-metrics-table-empty {
 				margin: 0;
@@ -99,8 +106,19 @@ import { NumberFormatPipe } from '../number-format.pipe';
 })
 export class KpiMetricsTableComponent {
 	private readonly numberFormat = inject(NumberFormatPipe);
+	private static readonly FORECASTABLE_METRICS = new Set([
+		'salesMonthly',
+		'markupMonthly',
+		'stmSalesMonthly',
+		'conversionKbCategoryA',
+		'conversionKbCategoryB',
+	]);
 
 	@Input() snapshot: ManagerSalesPlanSnapshotGql | null = null;
+
+	kpiAbcDisplay(s: string | null | undefined): string {
+		return formatAbcBreakdownForDisplay(s);
+	}
 
 	kpiNormCellClass(r: ManagerKpiMetricValuesGql): string {
 		const m = r.normMet;
@@ -119,6 +137,52 @@ export class KpiMetricsTableComponent {
 			return '—';
 		}
 		return `${p}%`;
+	}
+
+	kpiForecastFactDisplay(metricId: string | undefined, row: ManagerKpiMetricValuesGql): string {
+		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
+			return '';
+		}
+		const forecastFact = row.forecastFact;
+		if (forecastFact == null) {
+			return '—';
+		}
+		return this.numberFormat.transform(forecastFact);
+	}
+
+	kpiForecastPercentDisplay(
+		metricId: string | undefined,
+		row: ManagerKpiMetricValuesGql,
+	): string {
+		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
+			return '';
+		}
+		const forecastPercent = row.forecastPercent;
+		if (forecastPercent == null) {
+			return '—';
+		}
+		return `${forecastPercent}%`;
+	}
+
+	/**
+	 * Как «норма/факт» (`normMet`): `forecastPercent` vs `normPlanPercent` строки (как факт/план, «выше нормы лучше»).
+	 */
+	kpiForecastPercentCellClass(
+		metricId: string | undefined,
+		row: ManagerKpiMetricValuesGql,
+	): string {
+		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
+			return '';
+		}
+		const fp = row.forecastPercent;
+		if (fp == null || !Number.isFinite(Number(fp))) {
+			return '';
+		}
+		const threshold = row.normPlanPercent;
+		if (threshold == null || !Number.isFinite(Number(threshold))) {
+			return '';
+		}
+		return fp >= threshold ? 'kpi-norm--ok' : 'kpi-norm--bad';
 	}
 
 	kpiBasePlainRows(b: ManagerKpiBaseGql | null | undefined): { label: string; value: string }[] {
@@ -154,17 +218,20 @@ export class KpiMetricsTableComponent {
 			{ label: 'Клиенты с заказами в месяце, шт.', value: int(b.kpiClientsWithOrderCount) },
 			{
 				label: 'Портфель по классам ABC (клиенты)',
-				value: b.managedPortfolioClientsAbcBreakdown || '—',
+				value: formatAbcBreakdownForDisplay(b.managedPortfolioClientsAbcBreakdown) || '—',
 			},
 			{ label: 'Факт встреч YTD, шт.', value: int(b.meetingsYearToDateFactCount) },
-			{ label: 'Встречи YTD по ABC', value: b.meetingsYearToDateFactAbcBreakdown || '—' },
+			{
+				label: 'Встречи YTD по ABC',
+				value: formatAbcBreakdownForDisplay(b.meetingsYearToDateFactAbcBreakdown) || '—',
+			},
 			{
 				label: 'Факт встреч (текущий месяц), шт.',
 				value: int(b.meetingsCurrentMonthAbcFactCount),
 			},
 			{
 				label: 'Встречи (текущий месяц) по ABC',
-				value: b.meetingsCurrentMonthAbcFactAbcBreakdown || '—',
+				value: formatAbcBreakdownForDisplay(b.meetingsCurrentMonthAbcFactAbcBreakdown) || '—',
 			},
 			{
 				label: 'Звонки по текущей КБ: факт (клиентов)',
@@ -184,7 +251,7 @@ export class KpiMetricsTableComponent {
 			},
 			{
 				label: 'Без встреч YTD по ABC',
-				value: b.portfolioClientsWithoutMeetingsAbcBreakdown || '—',
+				value: formatAbcBreakdownForDisplay(b.portfolioClientsWithoutMeetingsAbcBreakdown) || '—',
 			},
 			{
 				label: 'Работающая КБ A: факт (клиентов)',

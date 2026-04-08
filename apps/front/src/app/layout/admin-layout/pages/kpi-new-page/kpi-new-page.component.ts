@@ -1,10 +1,21 @@
-import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
+import {
+	ChangeDetectorRef,
+	Component,
+	DestroyRef,
+	ElementRef,
+	inject,
+	OnDestroy,
+	OnInit,
+	ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { catchError, map } from 'rxjs/operators';
-import { of } from 'rxjs';
+import { catchError, filter, map } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
 import { DrawerModule } from 'primeng/drawer';
+import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
@@ -31,6 +42,7 @@ import {
 	type KpiNewMetricId,
 	type KpiNewTriple,
 } from './kpi-new-metric-registry';
+import { KpiAnimatedMetricValueComponent } from './kpi-animated-metric-value.component';
 
 /** Строка отчёта KPI New (фрагмент одного запроса). */
 export type KpiNewPageSnapshot = {
@@ -83,10 +95,12 @@ function snapshotHasPositiveMonthlySalesPlan(row: KpiNewPageSnapshot): boolean {
 		CommonModule,
 		FormsModule,
 		DrawerModule,
+		ButtonModule,
 		SelectModule,
 		CheckboxModule,
 		TooltipModule,
 		KpiMetricsTableComponent,
+		KpiAnimatedMetricValueComponent,
 	],
 	templateUrl: './kpi-new-page.component.html',
 	styleUrl: './kpi-new-page.component.css',
@@ -94,6 +108,13 @@ function snapshotHasPositiveMonthlySalesPlan(row: KpiNewPageSnapshot): boolean {
 export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
+	private readonly destroyRef = inject(DestroyRef);
+
+	@ViewChild('kpiRoot', { read: ElementRef }) private kpiRoot?: ElementRef<HTMLElement>;
+	@ViewChild('detailDrawerHeadRef', { read: ElementRef })
+	private detailDrawerHeadRef?: ElementRef<HTMLElement>;
+	@ViewChild('detailDrawerBodyRef', { read: ElementRef })
+	private detailDrawerBodyRef?: ElementRef<HTMLElement>;
 
 	/** Край скролла столбцов: левый (-1), нет (0), правый (1). */
 	private columnsScrollDir: -1 | 0 | 1 = 0;
@@ -158,32 +179,37 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** Не пересекается с реальными section id — для {@link aggregateTeamKpiSnapshots}. */
 	private readonly companyKpiPseudoSectionId = 9_000_001;
 
+	/** Интервал фонового обновления отчёта на странице. */
+	private static readonly POLL_INTERVAL_MS = 10 * 60 * 1000;
+
 	ngOnInit(): void {
 		this.apollo
-			.query<{ managerSalesPlanSnapshots: KpiNewPageSnapshot[] }>({
+			.watchQuery<{ managerSalesPlanSnapshots: KpiNewPageSnapshot[] }>({
 				query: KPI_NEW_PAGE_DATA,
 				variables: { filter: null },
 				fetchPolicy: 'network-only',
+				pollInterval: KpiNewPageComponent.POLL_INTERVAL_MS,
 			})
-			.pipe(
+			.valueChanges.pipe(
+				takeUntilDestroyed(this.destroyRef),
+				filter(r => !r.loading && r.data != null),
 				map(r =>
 					(r.data?.managerSalesPlanSnapshots ?? []).filter(
 						snapshotHasPositiveMonthlySalesPlan,
 					),
 				),
 				catchError(() => {
-					this.error = 'Не удалось загрузить managerSalesPlanSnapshots.';
-					this.loading = false;
-					return of(null);
+					if (this.reportRows.length === 0) {
+						this.error = 'Не удалось загрузить managerSalesPlanSnapshots.';
+						this.loading = false;
+					}
+					return EMPTY;
 				}),
 			)
 			.subscribe({
 				next: report => {
-					if (report === null) {
-						this.cdr.markForCheck();
-						return;
-					}
-					this.applyPageData(report);
+					const isRefresh = this.reportRows.length > 0;
+					this.applyPageData(report, { animateLayout: isRefresh });
 					this.loading = false;
 					this.error = null;
 					this.cdr.markForCheck();
@@ -275,7 +301,16 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.columnsScrollLoopActive = false;
 	}
 
-	private applyPageData(report: KpiNewPageSnapshot[]): void {
+	private applyPageData(
+		report: KpiNewPageSnapshot[],
+		options?: { animateLayout?: boolean },
+	): void {
+		const animateLayout =
+			options?.animateLayout === true && this.reportRows.length > 0;
+		const root = this.kpiRoot?.nativeElement ?? null;
+		const prevRects =
+			animateLayout && root != null ? this.captureFlipRects(root) : null;
+
 		this.reportRows = report;
 		const map = new Map<number, Record<KpiNewMetricId, KpiNewTriple>>();
 		for (const row of report) {
@@ -293,22 +328,109 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}));
 		this.sectionColumns = this.sortSectionColumnsByRankMetric(columnsAll);
 		this.rebuildKpiTileCache();
+
+		if (prevRects != null && prevRects.size > 0 && root != null) {
+			this.cdr.detectChanges();
+			this.scheduleLayoutFlip(root, prevRects);
+		}
 	}
 
-	private applyRankingOnly(): void {
+	private applyRankingOnly(options?: { animateLayout?: boolean }): void {
 		if (this.reportRows.length === 0) {
 			this.sectionColumns = [];
 			this.clearKpiTileCache();
 			this.cdr.markForCheck();
 			return;
 		}
+		const animateLayout =
+			options?.animateLayout === true && this.sectionColumns.length > 0;
+		const root = this.kpiRoot?.nativeElement ?? null;
+		const prevRects =
+			animateLayout && root != null ? this.captureFlipRects(root) : null;
+
 		const columnsAll = this.buildSectionColumns(this.reportRows).map(col => ({
 			...col,
 			snapshots: this.sortSnapshotsByRankMetric(col.snapshots),
 		}));
 		this.sectionColumns = this.sortSectionColumnsByRankMetric(columnsAll);
 		this.rebuildKpiTileCache();
-		this.cdr.markForCheck();
+
+		if (prevRects != null && prevRects.size > 0 && root != null) {
+			this.cdr.detectChanges();
+			this.scheduleLayoutFlip(root, prevRects);
+		} else {
+			this.cdr.markForCheck();
+		}
+	}
+
+	private captureFlipRects(root: HTMLElement): Map<string, DOMRectReadOnly> {
+		const out = new Map<string, DOMRectReadOnly>();
+		const nodes = root.querySelectorAll<HTMLElement>('[data-kpi-flip-id]');
+		for (let i = 0; i < nodes.length; i++) {
+			const el = nodes[i];
+			const id = el.dataset['kpiFlipId']?.trim();
+			if (id) {
+				out.set(id, el.getBoundingClientRect());
+			}
+		}
+		return out;
+	}
+
+	private scheduleLayoutFlip(
+		root: HTMLElement,
+		prevRects: Map<string, DOMRectReadOnly>,
+	): void {
+		const durationMs = 560;
+		const easing = 'cubic-bezier(0.22, 1, 0.36, 1)';
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				for (const [id, prev] of prevRects) {
+					const escaped =
+						typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+							? CSS.escape(id)
+							: id.replace(/"/g, '\\"');
+					const el = root.querySelector<HTMLElement>(
+						`[data-kpi-flip-id="${escaped}"]`,
+					);
+					if (el == null) {
+						continue;
+					}
+					const next = el.getBoundingClientRect();
+					const dx = prev.left - next.left;
+					const dy = prev.top - next.top;
+					if (Math.abs(dx) < 0.6 && Math.abs(dy) < 0.6) {
+						continue;
+					}
+					el.style.willChange = 'transform';
+					el.style.transition = 'none';
+					el.style.transform = `translate(${dx}px, ${dy}px)`;
+					void el.offsetWidth;
+					el.style.transition = `transform ${durationMs}ms ${easing}`;
+					el.style.transform = '';
+					let finished = false;
+					const done = (): void => {
+						if (finished) {
+							return;
+						}
+						finished = true;
+						el.style.transition = '';
+						el.style.transform = '';
+						el.style.willChange = '';
+					};
+					const onEnd = (ev: TransitionEvent): void => {
+						if (ev.target === el && ev.propertyName === 'transform') {
+							el.removeEventListener('transitionend', onEnd);
+							done();
+						}
+					};
+					el.addEventListener('transitionend', onEnd);
+					window.setTimeout(() => {
+						el.removeEventListener('transitionend', onEnd);
+						done();
+					}, durationMs + 80);
+				}
+			});
+		});
 	}
 
 	private clearKpiTileCache(): void {
@@ -332,7 +454,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	onRankMetricIdChange(id: KpiNewMetricId): void {
 		this.rankMetricId = id;
-		this.applyRankingOnly();
+		this.applyRankingOnly({ animateLayout: this.sectionColumns.length > 0 });
 	}
 
 	rankMetricDef(): KpiNewMetricDefinition {
@@ -352,6 +474,145 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				forecast: null,
 			}
 		);
+	}
+
+	/** Число для анимации «Факт, ₽» на карточке сотрудника (метрика ранжирования). */
+	salesFactNumber(userId: number): number | null {
+		const t = this.getTriple(userId, this.rankMetricId);
+		return t.fact;
+	}
+
+	/** Доля факт/план, %, для анимации подписи на карточке сотрудника. */
+	rankMetricRatioPercentForUser(userId: number): number | null {
+		const t = this.getTriple(userId, this.rankMetricId);
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return null;
+		}
+		return (t.fact / t.plan) * 100;
+	}
+
+	/** Доля прогноз/план, % (сырое), вторая часть пары «факт% / прогноз%». */
+	rankMetricForecastRatioPercentForUser(userId: number): number | null {
+		const t = this.getTriple(userId, this.rankMetricId);
+		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+			return null;
+		}
+		return (t.forecast / t.plan) * 100;
+	}
+
+	/** На карточке сотрудника — две доли через «/», когда есть split-полоса прогноза. */
+	memberCardShowsForecastPercentPair(userId: number): boolean {
+		return (
+			this.rankMetricDef().showForecastInCompanyHeader &&
+			this.metricPlanBarSplitUser(userId, this.rankMetricId) != null
+		);
+	}
+
+	/**
+	 * Вторая доля в «факт% / прогноз%» на карточке сотрудника — одно число, формат как у percent1.
+	 */
+	memberForecastPercentPairSuffix(userId: number): string {
+		const raw = this.rankMetricForecastRatioPercentForUser(userId);
+		if (raw == null) {
+			return '—';
+		}
+		const rounded = Math.round(raw * 10) / 10;
+		const s = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+		return `${s}%`;
+	}
+
+	/** Σ факт по метрике ранжирования для анимации суммы на карточке секции. */
+	sectionAggregateFactNumber(col: KpiNewSectionColumn): number | null {
+		if (col.snapshots.length === 0) {
+			return null;
+		}
+		const { factSum } = this.sectionTripleSums(col, this.rankMetricId);
+		return factSum;
+	}
+
+	/** Σ прогноз по команде (метрика ранжирования), для правой колонки шапки секции. */
+	sectionAggregateForecastNumber(col: KpiNewSectionColumn): number | null {
+		if (col.snapshots.length === 0) {
+			return null;
+		}
+		const { forecastSum } = this.sectionTripleSums(col, this.rankMetricId);
+		return forecastSum;
+	}
+
+	/** Есть Σплан > 0 по секции — показывать блок «Выполнение / Прогноз». */
+	sectionHasPlanForPercentRow(col: KpiNewSectionColumn): boolean {
+		if (col.snapshots.length === 0) {
+			return false;
+		}
+		const { planSum } = this.sectionTripleSums(col, this.rankMetricId);
+		return planSum > 0;
+	}
+
+	/** Сырое % факт/план по Σ команды (как {@link companyFactToPlanRawPercent}). */
+	sectionFactToPlanRawPercent(col: KpiNewSectionColumn): number | null {
+		const { planSum, factSum } = this.sectionTripleSums(col, this.rankMetricId);
+		if (planSum <= 0) {
+			return null;
+		}
+		return (factSum / planSum) * 100;
+	}
+
+	/** Сырое % прогноз/план по Σ команды (как {@link companyForecastToPlanRawPercent}). */
+	sectionForecastToPlanRawPercent(col: KpiNewSectionColumn): number | null {
+		const sums = this.sectionTripleSums(col, this.rankMetricId);
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			sums.planSum <= 0 ||
+			sums.forecastSum <= 0
+		) {
+			return null;
+		}
+		return (sums.forecastSum / sums.planSum) * 100;
+	}
+
+	companyPlanSumNumber(): number | null {
+		if (this.kpiValuesByUserId.size === 0) {
+			return null;
+		}
+		const { planSum } = this.companyTripleSums(this.rankMetricId);
+		return planSum;
+	}
+
+	companyFactSumNumber(): number | null {
+		if (this.kpiValuesByUserId.size === 0) {
+			return null;
+		}
+		const { factSum } = this.companyTripleSums(this.rankMetricId);
+		return factSum;
+	}
+
+	companyForecastSumNumber(): number | null {
+		if (this.kpiValuesByUserId.size === 0) {
+			return null;
+		}
+		const { forecastSum } = this.companyTripleSums(this.rankMetricId);
+		return forecastSum;
+	}
+
+	/** Сырое % факт/план по компании (как в строке «Факт: N%»). */
+	companyFactToPlanRawPercent(): number | null {
+		const { planSum, factSum } = this.companyTripleSums(this.rankMetricId);
+		if (planSum <= 0) {
+			return null;
+		}
+		return (factSum / planSum) * 100;
+	}
+
+	companyForecastToPlanRawPercent(): number | null {
+		const sums = this.companyTripleSums(this.rankMetricId);
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			sums.planSum <= 0 ||
+			sums.forecastSum <= 0
+		) {
+			return null;
+		}
+		return (sums.forecastSum / sums.planSum) * 100;
 	}
 
 	sectionTripleSums(
@@ -573,6 +834,68 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.cdr.markForCheck();
 	}
 
+	printDetailDrawer(): void {
+		const headerEl = this.detailDrawerHeadRef?.nativeElement ?? null;
+		const bodyEl = this.detailDrawerBodyRef?.nativeElement ?? null;
+		if (headerEl == null || bodyEl == null) {
+			return;
+		}
+		const printWindow = window.open('', '_blank', 'width=1100,height=800');
+		if (printWindow == null) {
+			return;
+		}
+
+		const headStyles = Array.from(
+			document.head.querySelectorAll<HTMLLinkElement | HTMLStyleElement>(
+				'link[rel="stylesheet"], style',
+			),
+		)
+			.map(node => node.outerHTML)
+			.join('\n');
+		const drawerHeaderHtml = headerEl.outerHTML;
+		const drawerContentHtml = bodyEl.outerHTML;
+
+		printWindow.document.open();
+		printWindow.document.write(`<!doctype html>
+<html lang="ru">
+	<head>
+		<meta charset="utf-8" />
+		<title>Печать KPI</title>
+		${headStyles}
+		<style>
+			body {
+				margin: 0;
+				padding: 24px;
+				background: #fff;
+			}
+			.print-drawer {
+				max-width: 900px;
+				margin: 0 auto;
+			}
+			.p-drawer-header-actions,
+			.p-drawer-close-button {
+				display: none !important;
+			}
+			.print-drawer [role='progressbar'] {
+				display: none !important;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="print-drawer">
+			${drawerHeaderHtml}
+			${drawerContentHtml}
+		</div>
+	</body>
+</html>`);
+		printWindow.document.close();
+		window.setTimeout(() => {
+			printWindow.focus();
+			printWindow.print();
+			printWindow.close();
+		}, 150);
+	}
+
 	private loadEmployeeDetailSnapshot(userId: number): void {
 		this.detailLoading = true;
 		this.detailSnapshot = null;
@@ -672,6 +995,116 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return sec || '—';
 	}
 
+	/** Drawer открыт и есть данные для полосы метрики ранжирования. */
+	drawerPlanBarVisible(): boolean {
+		if (!this.detailDrawerVisible) {
+			return false;
+		}
+		if (this.detailDrawerMode === 'company') {
+			return this.kpiValuesByUserId.size > 0;
+		}
+		if (this.detailDrawerMode === 'team') {
+			return this.selectedTeamSectionId != null;
+		}
+		return this.selectedEmployeeUserId != null;
+	}
+
+	/** План / факт / прогноз для drawer (кэш страницы, без ожидания detailSnapshot). */
+	drawerRankTriple(): KpiNewTriple {
+		if (this.detailDrawerMode === 'company') {
+			const s = this.companyTripleSums(this.rankMetricId);
+			return { plan: s.planSum, fact: s.factSum, forecast: s.forecastSum };
+		}
+		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
+			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
+			if (col == null) {
+				return { plan: null, fact: null, forecast: null };
+			}
+			const s = this.sectionTripleSums(col, this.rankMetricId);
+			return { plan: s.planSum, fact: s.factSum, forecast: s.forecastSum };
+		}
+		if (this.selectedEmployeeUserId != null) {
+			return this.getTriple(this.selectedEmployeeUserId, this.rankMetricId);
+		}
+		return { plan: null, fact: null, forecast: null };
+	}
+
+	drawerFormatFactAmount(): string {
+		const t = this.drawerRankTriple();
+		if (t.fact == null) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.fact);
+	}
+
+	drawerFormatForecastAmount(): string {
+		const t = this.drawerRankTriple();
+		if (t.forecast == null || t.forecast <= 0) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.forecast);
+	}
+
+	drawerFactToPlanPercentDisplay(): string {
+		const t = this.drawerRankTriple();
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(t.fact, t.plan);
+	}
+
+	drawerForecastToPlanPercentDisplay(): string {
+		const t = this.drawerRankTriple();
+		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(t.forecast, t.plan);
+	}
+
+	drawerPlanBarSplit(): KpiNewPlanBarSplit | null {
+		if (!this.drawerPlanBarVisible() || !this.rankMetricDef().useSplitProgressBar) {
+			return null;
+		}
+		const t = this.drawerRankTriple();
+		return this.buildPlanBarSplit(t.plan ?? 0, t.fact ?? 0, t.forecast ?? 0);
+	}
+
+	drawerSimplePlanProgressPercent(): number {
+		const t = this.drawerRankTriple();
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return 0;
+		}
+		const raw = (t.fact / t.plan) * 100;
+		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+	}
+
+	drawerForecastSegmentClass(): string {
+		const t = this.drawerRankTriple();
+		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+			return 'org__member-plan-bar__fill--forecast-warn';
+		}
+		return (t.forecast / t.plan) * 100 > 100
+			? 'org__member-plan-bar__fill--forecast-good'
+			: 'org__member-plan-bar__fill--forecast-warn';
+	}
+
+	drawerRankBarAriaLabel(): string {
+		const name = this.rankMetricDef().shortBarLabel;
+		const t = this.drawerRankTriple();
+		const factP =
+			t.plan != null && t.plan > 0 && t.fact != null
+				? Math.max(0, Math.min(100, Math.round(((t.fact / t.plan) * 100) * 10) / 10))
+				: 0;
+		if (this.drawerPlanBarSplit() != null) {
+			const frc =
+				t.plan != null && t.plan > 0 && t.forecast != null && t.forecast > 0
+					? Math.round(((t.forecast / t.plan) * 100) * 10) / 10
+					: 0;
+			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+		}
+		return `${name}: выполнение плана ${factP}%`;
+	}
+
 	/** Фамилия и имя для drawer (явно lastName + name, без приоритета shortName). */
 	userLastFirstName(user: UserOutput | null | undefined): string {
 		if (user == null) {
@@ -757,6 +1190,57 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.salesFactFormatter.format(t.fact);
 	}
 
+	/** Над суммой на карточке сотрудника: факт/план по метрике ранжирования (как полоса). */
+	rankMetricPercentLabel(userId: number): string {
+		const t = this.getTriple(userId, this.rankMetricId);
+		if (t.plan == null || t.plan <= 0 || t.fact == null) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(t.fact, t.plan);
+	}
+
+	/** Над Σ на карточке руководителя секции: сумма факт / сумма план по команде и метрике ранжирования. */
+	sectionRankMetricPercentLabel(col: KpiNewSectionColumn): string {
+		const { planSum, factSum } = this.sectionTripleSums(col, this.rankMetricId);
+		if (planSum <= 0) {
+			return '—';
+		}
+		return this.formatFactToPlanPercentLabel(factSum, planSum);
+	}
+
+	private formatFactToPlanPercentLabel(fact: number, plan: number): string {
+		const raw = (fact / plan) * 100;
+		const rounded = Math.round(raw * 10) / 10;
+		const s = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+		return `${s}%`;
+	}
+
+	/** Тултип над % на карточке сотрудника: выполнение и прогноз к плану по метрике ранжирования. */
+	memberKpiCardPercentTooltip(userId: number): string {
+		const t = this.getTriple(userId, this.rankMetricId);
+		const exec =
+			t.plan == null || t.plan <= 0 || t.fact == null
+				? '—'
+				: this.formatFactToPlanPercentLabel(t.fact, t.plan);
+		const fc =
+			t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(t.forecast, t.plan);
+		return `Процент выполнения плана: ${exec}\nПрогноз выполнения: ${fc}`;
+	}
+
+	/** Тултип над % на карточке руководителя секции (Σ команды). */
+	sectionKpiCardPercentTooltip(col: KpiNewSectionColumn): string {
+		const { planSum, factSum, forecastSum } = this.sectionTripleSums(col, this.rankMetricId);
+		const exec =
+			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
+		const fc =
+			planSum <= 0 || forecastSum <= 0
+				? '—'
+				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
+		return `Процент выполнения плана: ${exec}\nПрогноз выполнения: ${fc}`;
+	}
+
 	/** Доля факта к плану, % (0–100 с округлением), для полосы и aria. */
 	planProgressPercentForUser(userId: number, metricId: KpiNewMetricId): number {
 		const t = this.getTriple(userId, metricId);
@@ -794,6 +1278,70 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return (forecastSum / planSum) * 100 > 100
 			? 'org__member-plan-bar__fill--forecast-good'
 			: 'org__member-plan-bar__fill--forecast-warn';
+	}
+
+	/** Классы цвета текста прогноза в шапке секции — как {@link sectionTeamForecastSegmentClass}. */
+	sectionHeadForecastTextClass(col: KpiNewSectionColumn): Record<string, boolean> {
+		const show = this.sectionForecastToPlanRawPercent(col) != null;
+		const good =
+			show &&
+			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) ===
+				'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__section-head-fcst--good': good,
+			'kpi-new__section-head-fcst--warn': show && !good,
+		};
+	}
+
+	/** Фон карточки «Компания» — тон по прогнозу (как сегмент полосы), только при split-прогнозе. */
+	companyCardForecastSurfaceClass(): Record<string, boolean> {
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			this.metricPlanBarSplitCompany(this.rankMetricId) == null
+		) {
+			return {};
+		}
+		const good =
+			this.companyForecastSegmentClass(this.rankMetricId) ===
+			'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__card-surface--forecast-good': good,
+			'kpi-new__card-surface--forecast-warn': !good,
+		};
+	}
+
+	/** Фон карточки команды (шапка секции). */
+	sectionCardForecastSurfaceClass(col: KpiNewSectionColumn): Record<string, boolean> {
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			this.metricPlanBarSplitSection(col, this.rankMetricId) == null
+		) {
+			return {};
+		}
+		const good =
+			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) ===
+			'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__card-surface--forecast-good': good,
+			'kpi-new__card-surface--forecast-warn': !good,
+		};
+	}
+
+	/** Фон карточки сотрудника в колонке. */
+	memberCardForecastSurfaceClass(userId: number): Record<string, boolean> {
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			this.metricPlanBarSplitUser(userId, this.rankMetricId) == null
+		) {
+			return {};
+		}
+		const good =
+			this.forecastSegmentClassForUser(userId, this.rankMetricId) ===
+			'org__member-plan-bar__fill--forecast-good';
+		return {
+			'kpi-new__card-surface--forecast-good': good,
+			'kpi-new__card-surface--forecast-warn': !good,
+		};
 	}
 
 	metricPlanBarSplitUser(userId: number, metricId: KpiNewMetricId): KpiNewPlanBarSplit | null {

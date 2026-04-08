@@ -82,13 +82,13 @@ export class PriceListService {
 			throw new Error(`Тип цены с id ${dto.type} не найден`);
 		}
 
-		// Получаем шаблон кратности продаж
+		const multiplicitySaleTemplateIdOnCreate = 1;
 		const multiplicitySaleTemplate = await this.multiplicitySaleTemplateRepository.findOne({
-			id: dto.multiplicitySaleTemplateId,
+			id: multiplicitySaleTemplateIdOnCreate,
 		});
 		if (!multiplicitySaleTemplate) {
 			throw new Error(
-				`Шаблон кратности продаж с id ${dto.multiplicitySaleTemplateId} не найден`,
+				`Шаблон кратности продаж с id ${multiplicitySaleTemplateIdOnCreate} не найден`,
 			);
 		}
 

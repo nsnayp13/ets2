@@ -1725,11 +1725,8 @@ export type ManagerKpiCardStripOutput = {
   stmGaugeNeedleDegrees: Scalars['Int']['output'];
   /** % выполнения месячного плана продаж СТМ (Вирксам) */
   stmMonthPlanCompletionPercent: Scalars['Int']['output'];
-  /** СТМ: прогноз на конец месяца, ₽ */
   stmSalesForecastAmount: Scalars['Float']['output'];
-  /** СТМ: факт продаж за месяц, ₽ */
   stmSalesMonthlyFactAmount: Scalars['Float']['output'];
-  /** СТМ (Вирксам): план продаж за месяц, ₽ */
   stmSalesMonthlyPlanAmount: Scalars['Float']['output'];
 };
 
@@ -1740,7 +1737,11 @@ export type ManagerKpiMetricValuesOutput = {
   factAbcBreakdown?: Maybe<Scalars['String']['output']>;
   /** Факт */
   factAmount: Scalars['Float']['output'];
-  /** норма/факт — расчётный % (null если база для расчёта не задана) */
+  /** Прогноз факта на конец периода отчета; считается только для whitelist KPI, иначе null */
+  forecastFact?: Maybe<Scalars['Float']['output']>;
+  /** Процент прогноза к плану (forecastFact/planAmount×100), округление до 1 знака; null при некорректных данных */
+  forecastPercent?: Maybe<Scalars['Float']['output']>;
+  /** норма/факт — обычно round(факт/план×100) к колонке «План»; ПДЗ — норма/план = целевые 5% от плана продаж, норма/факт = ПДЗ/денежный план×100; «без встреч YTD» — доля клиентов со встречей (охват), %. */
   normFactPercent?: Maybe<Scalars['Float']['output']>;
   /** Выполнение нормы (null если норма/факт не считается) */
   normMet?: Maybe<Scalars['Boolean']['output']>;

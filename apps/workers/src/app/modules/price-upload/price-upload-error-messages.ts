@@ -26,8 +26,17 @@ export const PriceUploadErrors = {
 		previousPrice: number,
 		currentPrice: number,
 		priceDiffPct: number,
-	) =>
-		`Загрузка отклонена по сравнению с предыдущей успешной загрузкой #${previousUploadId}. Только пересекающиеся товары: ${overlapCount}. Сумма количеств: было ${previousQty}, стало ${currentQty}, отклонение ${qtyDiffPct}%. Сумма оригинальных цен из файла без наценки (не price_with_markup, не qty×price): было ${previousPrice}, стало ${currentPrice}, отклонение ${priceDiffPct}%. Допустимо не более 30% отдельно по количеству и по сумме цен.`,
+		previousValidRows: number,
+		currentValidRows: number,
+		rowsDiffPct: number,
+	) => {
+		const rowsPart = `Валидных строк (после матчинга с каталогом): было ${previousValidRows}, стало ${currentValidRows}, отклонение ${rowsDiffPct}%.`;
+		const overlapPart =
+			overlapCount > 0
+				? `По пересечению товаров (${overlapCount} поз.): сумма количеств: было ${previousQty}, стало ${currentQty}, отклонение ${qtyDiffPct}%; сумма оригинальных цен из файла без наценки (не price_with_markup, не qty×price): было ${previousPrice}, стало ${currentPrice}, отклонение ${priceDiffPct}%.`
+				: 'Пересечения по товарам с прошлой загрузкой нет — проверка сумм количеств и цен по пересечению не выполнялась.';
+		return `Загрузка отклонена по сравнению с предыдущей успешной загрузкой #${previousUploadId}. ${rowsPart} ${overlapPart} Допустимо не более 30% по числу валидных строк и, при пересечении товаров с прошлой загрузкой, отдельно по сумме количеств и по сумме цен.`;
+	},
 	saveFailed: (reason: string) => `Ошибка сохранения: ${reason}`,
 	processingFailed: (reason: string) => `Ошибка обработки: ${reason}`,
 } as const;

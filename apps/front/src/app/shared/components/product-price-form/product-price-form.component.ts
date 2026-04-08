@@ -284,7 +284,7 @@ export class ProductPriceFormComponent implements OnInit, OnDestroy {
 			upload_mapping_qty: [5],
 			price_code1c: [''],
 			onecId: [null],
-			multiplicity_sale_template_id: [0],
+			multiplicity_sale_template_id: [1],
 		});
 	}
 

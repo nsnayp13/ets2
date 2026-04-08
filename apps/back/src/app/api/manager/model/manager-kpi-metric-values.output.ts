@@ -9,12 +9,27 @@ export class ManagerKpiMetricValuesOutput {
 	@Field(() => Float, { description: 'Факт' })
 	factAmount!: number;
 
+	@Field(() => Float, {
+		nullable: true,
+		description:
+			'Прогноз факта на конец периода отчета; считается только для whitelist KPI, иначе null',
+	})
+	forecastFact?: number | null;
+
+	@Field(() => Float, {
+		nullable: true,
+		description:
+			'Процент прогноза к плану (forecastFact/planAmount×100), округление до 1 знака; null при некорректных данных',
+	})
+	forecastPercent?: number | null;
+
 	@Field(() => Float, { description: 'норма/план — пороговый %' })
 	normPlanPercent!: number;
 
 	@Field(() => Float, {
 		nullable: true,
-		description: 'норма/факт — расчётный % (null если база для расчёта не задана)',
+		description:
+			'норма/факт — обычно round(факт/план×100) к колонке «План»; ПДЗ — норма/план = целевые 5% от плана продаж, норма/факт = ПДЗ/денежный план×100; «без встреч YTD» — доля клиентов со встречей (охват), %.',
 	})
 	normFactPercent?: number | null;
 

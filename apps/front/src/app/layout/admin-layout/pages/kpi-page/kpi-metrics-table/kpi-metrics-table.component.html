@@ -1,12 +1,16 @@
 <!-- Строка KPI-таблицы: данные только с бэка (`ManagerKpiMetricValuesOutput`). -->
-<ng-template #kpiMetricRowTpl let-name="name" let-row="row">
+<ng-template #kpiMetricRowTpl let-name="name" let-row="row" let-metricId="metricId">
 	<tr>
 		<td class="kpi-m-name">{{ name }}</td>
 		<td class="kpi-m-num">{{ row.planAmount == null ? '—' : (row.planAmount | numberFormat) }}</td>
 		<td class="kpi-m-num">{{ row.factAmount | numberFormat }}</td>
 		<td class="kpi-m-num">{{ row.normPlanPercent }}%</td>
-		<td class="kpi-m-num" [ngClass]="kpiNormCellClass(row)">{{ kpiNormFactDisplay(row) }}</td>
-		<td class="kpi-m-abc">{{ row.factAbcBreakdown || '' }}</td>
+		<td class="kpi-m-num kpi-m-norm-fact" [ngClass]="kpiNormCellClass(row)">{{ kpiNormFactDisplay(row) }}</td>
+		<td class="kpi-m-abc">{{ kpiAbcDisplay(row.factAbcBreakdown) }}</td>
+		<td class="kpi-m-num">{{ kpiForecastFactDisplay(metricId, row) }}</td>
+		<td class="kpi-m-num" [ngClass]="kpiForecastPercentCellClass(metricId, row)">
+			{{ kpiForecastPercentDisplay(metricId, row) }}
+		</td>
 	</tr>
 </ng-template>
 
@@ -22,19 +26,24 @@
 						<th>норма/план</th>
 						<th>норма/факт</th>
 						<th style="text-align: left">ABC</th>
+						<th>Прогноз факт</th>
+						<th>Прогноз %</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr class="kpi-group-header">
-						<td colspan="6"><span class="kpi-group-title">1. Продажи</span></td>
+						<td colspan="8"><span class="kpi-group-title">1. Продажи</span></td>
 					</tr>
 					<ng-container
-						*ngTemplateOutlet="kpiMetricRowTpl; context: { name: 'План продаж (100%)', row: m.salesMonthly }"
+						*ngTemplateOutlet="
+							kpiMetricRowTpl;
+							context: { name: 'План продаж (100%)', row: m.salesMonthly, metricId: 'salesMonthly' }
+						"
 					></ng-container>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'План по наценке (35%)', row: m.markupMonthly }
+							context: { name: 'План по наценке (35%)', row: m.markupMonthly, metricId: 'markupMonthly' }
 						"
 					></ng-container>
 					<ng-container
@@ -43,17 +52,17 @@
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Продажи СТМ (30%)', row: m.stmSalesMonthly }
+							context: { name: 'Продажи СТМ (30%)', row: m.stmSalesMonthly, metricId: 'stmSalesMonthly' }
 						"
 					></ng-container>
 
 					<tr class="kpi-group-header">
-						<td colspan="6"><span class="kpi-group-title">2. Звонки</span></td>
+						<td colspan="8"><span class="kpi-group-title">2. Звонки</span></td>
 					</tr>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Звонки по текущей клиентской базе (98%)', row: m.callsCurrentBase }
+							context: { name: 'Звонки по текущей клиентской базе', row: m.callsCurrentBase }
 						"
 					></ng-container>
 					<ng-container
@@ -70,7 +79,7 @@
 					></ng-container>
 
 					<tr class="kpi-group-header">
-						<td colspan="6"><span class="kpi-group-title">3. Встречи</span></td>
+						<td colspan="8"><span class="kpi-group-title">3. Встречи</span></td>
 					</tr>
 					<ng-container
 						*ngTemplateOutlet="
@@ -101,7 +110,7 @@
 					></ng-container>
 
 					<tr class="kpi-group-header">
-						<td colspan="6"><span class="kpi-group-title">4. Развитие</span></td>
+						<td colspan="8"><span class="kpi-group-title">4. Развитие</span></td>
 					</tr>
 					<ng-container
 						*ngTemplateOutlet="
@@ -112,30 +121,32 @@
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Работающая КБ категория А (60%)', row: m.workingKbCategoryA }
+							context: { name: 'Работающая КБ категория А', row: m.workingKbCategoryA }
 						"
 					></ng-container>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
 							context: {
-								name: 'Конверсия (покупки) КБ категории А (60%)',
+								name: 'Конверсия (покупки) КБ категории А',
 								row: m.conversionKbCategoryA,
+								metricId: 'conversionKbCategoryA',
 							}
 						"
 					></ng-container>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Работающая КБ категория В (60%)', row: m.workingKbCategoryB }
+							context: { name: 'Работающая КБ категория В', row: m.workingKbCategoryB }
 						"
 					></ng-container>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
 							context: {
-								name: 'Конверсия (покупки) КБ категории В (60%)',
+								name: 'Конверсия (покупки) КБ категории В',
 								row: m.conversionKbCategoryB,
+								metricId: 'conversionKbCategoryB',
 							}
 						"
 					></ng-container>
@@ -143,26 +154,26 @@
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
 							context: {
-								name: 'Клиенты купившие на отрезке 4х месяцев (80%)',
+								name: 'Клиенты купившие на отрезке 4х месяцев',
 								row: m.fourMonthPurchasing,
 							}
 						"
 					></ng-container>
 
 					<tr class="kpi-group-header">
-						<td colspan="6"><span class="kpi-group-title">5. Работа в CRM</span></td>
+						<td colspan="8"><span class="kpi-group-title">5. Работа в CRM</span></td>
 					</tr>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Соответствие потенциала и продаж (50%)', row: m.potentialVsSales }
+							context: { name: 'Соответствие потенциала и продаж', row: m.potentialVsSales }
 						"
 					></ng-container>
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
 							context: {
-								name: 'Заполнение полей карточек клиента (100%)',
+								name: 'Заполнение полей карточек клиента',
 								row: m.clientCardFill,
 							}
 						"
@@ -170,7 +181,7 @@
 					<ng-container
 						*ngTemplateOutlet="
 							kpiMetricRowTpl;
-							context: { name: 'Отработка задач в CRM (95%)', row: m.crmTaskHandling }
+							context: { name: 'Отработка задач в CRM', row: m.crmTaskHandling }
 						"
 					></ng-container>
 				</tbody>

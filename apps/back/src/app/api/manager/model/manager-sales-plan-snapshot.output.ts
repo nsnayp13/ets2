@@ -26,6 +26,7 @@ export class ManagerSalesPlanSnapshotOutput {
 	outstandingReceivablesCurrentAmount!: number;
 	markupPlanAmount?: number | null;
 	markupFactAmount!: number;
+	markupForecastAmount!: number;
 	wirksamSalesPlanAmount?: number | null;
 	wirksamSalesFactAmount!: number;
 	wirksamSalesForecastAmount!: number;
@@ -41,8 +42,10 @@ export class ManagerSalesPlanSnapshotOutput {
 	workingKbCategoryBFactCount!: number;
 	conversionKbCategoryAPlanAmount!: number;
 	conversionKbCategoryAFactAmount!: number;
+	conversionKbCategoryAForecastAmount!: number;
 	conversionKbCategoryBPlanAmount!: number;
 	conversionKbCategoryBFactAmount!: number;
+	conversionKbCategoryBForecastAmount!: number;
 	fourMonthsPurchasePlanCount!: number;
 	fourMonthsPurchaseFactCount!: number;
 	potentialSalesCorrespondencePlanAmount!: number;

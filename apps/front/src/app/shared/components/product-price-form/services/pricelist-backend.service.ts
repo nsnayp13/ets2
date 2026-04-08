@@ -298,7 +298,7 @@ export class PricelistBackendService {
 			status: form.status,
 			updateDays: toInt(form.update_days),
 			deliveryDays: toInt(form.delivery_days) || 0,
-			multiplicitySaleTemplateId: toInt(form.multiplicity_sale_template_id) || 0,
+			multiplicitySaleTemplateId: 1,
 			currencyId: this.optionalNullableString(form.currency_id) ?? 'RUB',
 			currencyValue: this.optionalNullableFloat(form.currency_value),
 			typeId: toInt(form.type_id) || 0,

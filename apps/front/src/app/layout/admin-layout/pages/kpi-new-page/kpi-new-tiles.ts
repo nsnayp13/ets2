@@ -41,14 +41,14 @@ type TileDef = {
 export const KPI_NEW_TILE_DEFS: readonly TileDef[] = [
 	{ key: 'markupMonthly', tooltipTitle: 'План по наценке (35%)' },
 	{ key: 'stmSalesMonthly', tooltipTitle: 'Продажи СТМ (30%)' },
-	{ key: 'potentialVsSales', tooltipTitle: 'Соответствие потенциала и продаж (50%)' },
+	{ key: 'potentialVsSales', tooltipTitle: 'Соответствие потенциала и продаж' },
 	{
 		key: 'fourMonthPurchasing',
-		tooltipTitle: 'Клиенты купившие на отрезке 4х месяцев (80%)',
+		tooltipTitle: 'Клиенты купившие на отрезке 4х месяцев',
 	},
 	{
 		key: 'callsCurrentBase',
-		tooltipTitle: 'Звонки по текущей клиентской базе (98%)',
+		tooltipTitle: 'Звонки по текущей клиентской базе',
 	},
 	{
 		key: 'meetingsYearToDate',

@@ -158,19 +158,16 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	}
 
 	/**
-	 * Ищет подходящий прайс-лист с autoLoadingEnabled=true для указанного email,
-	 * темы письма и имени файла вложения.
-	 * @param email - email адрес
-	 * @param subject - тема письма
-	 * @param attachmentFileNames - имена файлов вложений
-	 * @returns найденный прайс-лист или null
+	 * Ищет все подходящие прайс-листы с autoLoadingEnabled=true для указанного email,
+	 * темы письма и имён вложений (несколько сущностей могут иметь один и тот же autoLoadingEmail).
+	 * Порядок: выше специфичность правил, затем меньший id.
 	 */
 	@CreateRequestContext()
-	private async findPriceListForAutoLoading(
+	private async findPriceListsForAutoLoading(
 		email: string,
 		subject: string,
 		attachmentFileNames: string[],
-	): Promise<PriceListEntity | null> {
+	): Promise<PriceListEntity[]> {
 		try {
 			this.logger.debug(
 				`[FIND_PRICELIST] Looking for email="${email}", subject="${subject}", attachments=${attachmentFileNames.join(', ')}`,
@@ -204,26 +201,24 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 					return specificityDiff !== 0 ? specificityDiff : left.id - right.id;
 				});
 
-			const priceList = matching[0] ?? null;
-
 			if (matching.length > 1) {
-				this.logger.warn(
-					`[FIND_PRICELIST] Multiple matching price lists for email "${email}": ${matching.map(item => item.id).join(', ')}. Using ${matching[0].id}.`,
+				this.logger.log(
+					`[FIND_PRICELIST] Multiple matching price lists for email "${email}": ${matching.map(item => item.id).join(', ')} — обработка для каждого`,
 				);
 			}
 
-			if (priceList) {
+			if (matching.length > 0) {
 				this.logger.debug(
-					`[FIND_PRICELIST] Found: id=${priceList.id}, name=${priceList.name}`,
+					`[FIND_PRICELIST] Found: ${matching.map(pl => `id=${pl.id} (${pl.name})`).join('; ')}`,
 				);
 			} else {
 				this.logger.debug(`[FIND_PRICELIST] Not found for email: "${email}"`);
 			}
 
-			return priceList;
+			return matching;
 		} catch (error) {
 			this.logger.error(`Error finding price list for auto loading: ${error}`);
-			return null;
+			return [];
 		}
 	}
 
@@ -506,8 +501,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							`[EMAIL WATCHER] Extracted email: "${emailAddress}" from "${from}" for UID=${uid ?? 'unknown'}, subject="${subject}"`,
 						);
 
-						// Ищем прайс-лист с autoLoadingEnabled=true для этого email
-						const priceList = await this.findPriceListForAutoLoading(
+						const priceLists = await this.findPriceListsForAutoLoading(
 							emailAddress,
 							subject,
 							attachmentFileNames,
@@ -519,25 +513,17 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							await this.updateLastProcessedUid(uid);
 						}
 
-						// Если прайс-лист не найден - пропускаем письмо
-						if (!priceList) {
+						if (priceLists.length === 0) {
 							this.logger.debug(
 								`[EMAIL WATCHER] No price list found with auto loading enabled for email: ${emailAddress}, skipping message UID=${uid ?? 'unknown'}`,
 							);
 							return;
 						}
 
-						// Прайс-лист найден - продолжаем обработку
 						this.logger.log(
-							`[EMAIL WATCHER] Found price list for auto loading: ${priceList.id} (${priceList.name}) for email: ${emailAddress}, processing attachments...`,
+							`[EMAIL WATCHER] Found ${priceLists.length} price list(s) for auto loading (${priceLists.map(pl => `${pl.id} (${pl.name})`).join(', ')}) for email: ${emailAddress}, processing attachments...`,
 						);
 
-						const autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
-							priceList.autoLoadEmailSettings,
-						);
-						const fileNameRule = autoLoadEmailSettings?.fileName ?? null;
-
-						// Теперь фильтруем вложения (только если прайс-лист найден)
 						const bannedExt = [
 							'.jpg',
 							'.jpeg',
@@ -557,47 +543,58 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 							'.docx',
 							'.pdf',
 						];
-						const filtered = (parsed.attachments || []).filter(a => {
-							const ct = (a.contentType || '').toLowerCase();
-							if (ct.startsWith('image/') || ct.startsWith('video/')) return false;
-							const name = (a.filename || '').toLowerCase();
-							if (bannedExt.some(ext => name.endsWith(ext))) return false;
-							if (fileNameRule && !this.isRuleMatch(fileNameRule, a.filename || '')) {
-								return false;
-							}
 
-							// Проверяем размер вложения
-							const size = Buffer.isBuffer(a.content) ? a.content.length : 0;
-							if (size > this.MAX_ATTACHMENT_SIZE) {
-								this.logger.warn(
-									`Skipping oversized attachment: ${name} (${size} bytes > ${this.MAX_ATTACHMENT_SIZE})`,
-								);
-								return false;
-							}
+						const rawAttachments = parsed.attachments || [];
+						type QueueItem = {
+							priceList: PriceListEntity;
+							attIndex: number;
+						};
+						const queueItems: QueueItem[] = [];
 
-							return true;
-						});
-
-						// Ограничиваем количество вложений
-						if (filtered.length > this.MAX_ATTACHMENTS_PER_MESSAGE) {
-							this.logger.warn(
-								`Too many attachments in message UID=${uid ?? 'unknown'} (${filtered.length} > ${this.MAX_ATTACHMENTS_PER_MESSAGE}), processing only first ${this.MAX_ATTACHMENTS_PER_MESSAGE}`,
+						for (const priceList of priceLists) {
+							const autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
+								priceList.autoLoadEmailSettings,
 							);
-							filtered.splice(this.MAX_ATTACHMENTS_PER_MESSAGE);
+							const fileNameRule = autoLoadEmailSettings?.fileName ?? null;
+							let countForPl = 0;
+
+							for (let attIndex = 0; attIndex < rawAttachments.length; attIndex++) {
+								const a = rawAttachments[attIndex];
+								const ct = (a.contentType || '').toLowerCase();
+								if (ct.startsWith('image/') || ct.startsWith('video/')) continue;
+								const name = (a.filename || '').toLowerCase();
+								if (bannedExt.some(ext => name.endsWith(ext))) continue;
+								if (fileNameRule && !this.isRuleMatch(fileNameRule, a.filename || '')) {
+									continue;
+								}
+
+								const size = Buffer.isBuffer(a.content) ? a.content.length : 0;
+								if (size > this.MAX_ATTACHMENT_SIZE) {
+									this.logger.warn(
+										`Skipping oversized attachment: ${name} (${size} bytes > ${this.MAX_ATTACHMENT_SIZE})`,
+									);
+									continue;
+								}
+
+								if (countForPl >= this.MAX_ATTACHMENTS_PER_MESSAGE) {
+									this.logger.warn(
+										`Too many attachments for priceList ${priceList.id} in message UID=${uid ?? 'unknown'} (${countForPl} >= ${this.MAX_ATTACHMENTS_PER_MESSAGE}), skipping the rest for this list`,
+									);
+									break;
+								}
+
+								countForPl++;
+								queueItems.push({ priceList, attIndex });
+							}
 						}
 
-						// Если нет подходящих вложений - обновляем UID и выходим
-						if (filtered.length === 0) {
+						if (queueItems.length === 0) {
 							this.logger.debug(
 								`[EMAIL WATCHER] No valid attachments in UID=${uid ?? 'unknown'}; skipping`,
 							);
-							if (uid) {
-								await this.updateLastProcessedUid(uid);
-							}
 							return;
 						}
 
-						// Сохраняем вложения на NAS только если прайс-лист найден
 						const baseFolder = this.coreConfig.folderNas;
 						const baseDir = pathIsAbsolute(baseFolder)
 							? baseFolder
@@ -607,12 +604,16 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 						const targetDir = pathJoin(baseDir, relDir);
 						await fs.mkdir(targetDir, { recursive: true });
 
-						const attachmentPaths: {
-							relativePath: string;
-							originalFilename: string;
-							contentType?: string;
-						}[] = [];
-						for (const a of filtered) {
+						const savedByAttIndex = new Map<
+							number,
+							{ relativePath: string; originalFilename: string }
+						>();
+						const uniqueIndices = [...new Set(queueItems.map(q => q.attIndex))].sort(
+							(a, b) => a - b,
+						);
+
+						for (const attIndex of uniqueIndices) {
+							const a = rawAttachments[attIndex];
 							const safeName = (a.filename || 'file').replace(
 								/[^\p{L}\p{N} ._-]/gu,
 								'_',
@@ -627,57 +628,56 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 								: Buffer.from(a.content as any);
 							await fs.writeFile(tempPath, buf);
 							await fs.rename(tempPath, finalPath);
-							attachmentPaths.push({
+							savedByAttIndex.set(attIndex, {
 								relativePath: pathJoin(
 									this.coreConfig.emailAttachmentsDir,
 									fileName,
 								),
 								originalFilename: a.filename || 'file',
-								contentType: a.contentType,
 							});
 						}
 
 						this.logger.debug(
-							`Parsed UID=${uid ?? 'unknown'} from="${from}" attachmentPaths=${attachmentPaths.length}`,
+							`Parsed UID=${uid ?? 'unknown'} from="${from}" distinctFiles=${savedByAttIndex.size} queueItems=${queueItems.length}`,
 						);
 
-						// Создаем отдельную задачу EMAIL_ATTACHMENT_SAVE для каждого файла
 						try {
 							this.logger.log(
-								`[EMAIL WATCHER] Processing UID=${uid} with ${attachmentPaths.length} attachments for priceList ${priceList.id}`,
+								`[EMAIL WATCHER] Processing UID=${uid} with ${queueItems.length} save job(s) (${savedByAttIndex.size} file(s)) across ${priceLists.length} price list(s)`,
 							);
 
-							for (const attachmentPath of attachmentPaths) {
-								const filePath = pathJoin(baseDir, attachmentPath.relativePath);
-								// Формируем относительный путь для БД: /uploads/pricelist_uploads/email_attachments/filename
-								const dbFilePath = `/${attachmentPath.relativePath.replace(/\\/g, '/')}`;
+							const uidPart = uid != null ? String(uid) : 'nouid';
+
+							for (const item of queueItems) {
+								const saved = savedByAttIndex.get(item.attIndex);
+								if (!saved) continue;
+
+								const filePath = pathJoin(baseDir, saved.relativePath);
+								const dbFilePath = `/${saved.relativePath.replace(/\\/g, '/')}`;
 
 								const job = await this.eventsQueue.add(
 									BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
 									{
 										filePath,
-										dbFilePath, // Относительный путь для сохранения в БД
-										priceListId: priceList.id,
-										originalFilename: attachmentPath.originalFilename,
+										dbFilePath,
+										priceListId: item.priceList.id,
+										originalFilename: saved.originalFilename,
 										fromAddress: emailAddress,
 									},
 									{
-										jobId: `email-save-${uid}-${attachmentPath.originalFilename}`,
+										jobId: `email-save-${uidPart}-${item.priceList.id}-${item.attIndex}`,
 									},
 								);
 
 								this.logger.log(
-									`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} for file: ${attachmentPath.originalFilename}`,
+									`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} pricelist=${item.priceList.id} file: ${saved.originalFilename}`,
 								);
 							}
-
-							// UID уже обновлен выше, не обновляем повторно
 						} catch (e) {
 							this.logger.error(
 								`Queue add failed (UID=${uid ?? 'unknown'}): ${(e as Error).message}`,
 								(e as Error).stack,
 							);
-							// UID уже обновлен выше, не нужно обновлять повторно
 						}
 					} catch (e) {
 						const error = e as Error;

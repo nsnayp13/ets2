@@ -215,8 +215,9 @@ export class FileProcessingService {
 	 * Анти-аномалия: сравнение только по товарам, есть в текущем матчинге и в прошлой успешной загрузке.
 	 * Текущая сторона считается тем же SQL, что и INSERT (json mapped → join к product → DISTINCT ON idx),
 	 * без повторной сериализации product_id из ответа драйвера (избегаем рассинхрона с фактической вставкой).
-	 * Две независимые метрики (порог 30% на каждую):
-	 * - количество: сумма qty по пересечению;
+	 * Независимые метрики (порог 30% на каждую):
+	 * - число валидных строк: count строк текущего матчинга (как пойдёт в БД) vs count строк в предыдущей загрузке (plup);
+	 * - количество: сумма qty по пересечению товаров;
 	 * - цены: только оригинал из файла — колонка `price` (и в payload, и в plup.price), без наценки (`price_with_markup`).
 	 *   sum(price) по строкам товара, затем сумма по пересечению — не стоимость запаса, не qty×price.
 	 */
@@ -296,18 +297,30 @@ export class FileProcessingService {
 					p.price_sum AS previous_price
 				FROM current_agg c
 				INNER JOIN previous_agg p ON p.product_id = c.product_id
+			),
+			intersection_totals AS (
+				SELECT
+					count(*)::int AS overlap_count,
+					coalesce(sum(previous_qty), 0)::numeric AS previous_qty_total,
+					coalesce(sum(current_qty), 0)::numeric AS current_qty_total,
+					coalesce(sum(previous_price), 0)::numeric AS previous_price_total,
+					coalesce(sum(current_price), 0)::numeric AS current_price_total
+				FROM intersection
 			)
 			SELECT
-				count(*)::int AS overlap_count,
-				coalesce(sum(previous_qty), 0)::numeric AS previous_qty_total,
-				coalesce(sum(current_qty), 0)::numeric AS current_qty_total,
-				coalesce(sum(previous_price), 0)::numeric AS previous_price_total,
-				coalesce(sum(current_price), 0)::numeric AS current_price_total
-			FROM intersection
+				it.overlap_count,
+				it.previous_qty_total,
+				it.current_qty_total,
+				it.previous_price_total,
+				it.current_price_total,
+				(SELECT count(*)::int FROM current_lines) AS current_valid_rows,
+				(SELECT count(*)::int FROM public.price_list_upload_product plup_cnt WHERE plup_cnt.price_list_upload_id = ?) AS previous_valid_rows
+			FROM intersection_totals it
 		`;
 
 		const [stats] = (await this.em.getConnection().execute(comparisonSql, [
 			JSON.stringify(mapped),
+			previousUpload.id,
 			previousUpload.id,
 		])) as Array<{
 			overlap_count: number;
@@ -315,14 +328,40 @@ export class FileProcessingService {
 			current_qty_total: number | string;
 			previous_price_total: number | string;
 			current_price_total: number | string;
+			current_valid_rows: number | string;
+			previous_valid_rows: number | string;
 		}>;
 
 		const overlapCount = Math.round(this.parsePgNumeric(stats?.overlap_count));
+		const previousValidRows = Math.round(this.parsePgNumeric(stats?.previous_valid_rows));
+		const currentValidRows = Math.round(this.parsePgNumeric(stats?.current_valid_rows));
+		const rowsDiffPct = this.calculatePercentDiff(previousValidRows, currentValidRows);
+
 		if (overlapCount === 0) {
 			await this.log(
 				options,
-				`[ЭТАП 5] Предыдущая успешная загрузка #${previousUpload.id} найдена, но пересечений по товарам нет - сравнение пропускаем`,
+				`[ЭТАП 5] Предыдущая успешная загрузка #${previousUpload.id} найдена, пересечений по товарам нет; валидных строк было ${previousValidRows}, в текущем файле после матчинга ${currentValidRows} (${rowsDiffPct}% откл.)`,
 			);
+
+			if (rowsDiffPct > 30) {
+				return {
+					isValid: false,
+					message: PriceUploadErrors.previousUploadDeviation(
+						previousUpload.id,
+						overlapCount,
+						0,
+						0,
+						0,
+						0,
+						0,
+						0,
+						previousValidRows,
+						currentValidRows,
+						rowsDiffPct,
+					),
+				};
+			}
+
 			return { isValid: true };
 		}
 
@@ -336,10 +375,10 @@ export class FileProcessingService {
 
 		await this.log(
 			options,
-			`[ЭТАП 5] Сравнение с предыдущей успешной загрузкой #${previousUpload.id} (только пересечение товаров): товаров ${overlapCount}, сумма qty ${previousQty} -> ${currentQty} (${qtyDiffPct}%), сумма оригинальных цен без наценки (price, не qty×price) ${previousPrice} -> ${currentPrice} (${priceDiffPct}%)`,
+			`[ЭТАП 5] Сравнение с предыдущей успешной загрузкой #${previousUpload.id}: валидных строк ${previousValidRows} -> ${currentValidRows} (${rowsDiffPct}%); пересечение товаров ${overlapCount}, сумма qty ${previousQty} -> ${currentQty} (${qtyDiffPct}%), сумма оригинальных цен без наценки (price, не qty×price) ${previousPrice} -> ${currentPrice} (${priceDiffPct}%)`,
 		);
 
-		if (qtyDiffPct > 30 || priceDiffPct > 30) {
+		if (rowsDiffPct > 30 || qtyDiffPct > 30 || priceDiffPct > 30) {
 			return {
 				isValid: false,
 				message: PriceUploadErrors.previousUploadDeviation(
@@ -351,6 +390,9 @@ export class FileProcessingService {
 					previousPrice,
 					currentPrice,
 					priceDiffPct,
+					previousValidRows,
+					currentValidRows,
+					rowsDiffPct,
 				),
 			};
 		}

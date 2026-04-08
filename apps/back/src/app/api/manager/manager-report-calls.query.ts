@@ -1,14 +1,4 @@
 import { EntityManager } from '@mikro-orm/postgresql';
-import type { ClientEntity } from '@ets/service';
-
-/**
- * Клиент «с установленной связью» для плана KPI «звонки по текущей КБ»: в CRM привязана сделка (Bitrix).
- * См. `docs/sales-plan-indicators-tz.md`, §5.
- */
-export function clientHasEstablishedCrmDealForCallsKpi(c: ClientEntity): boolean {
-	const dealId = c.bitrix?.dealId;
-	return dealId != null && String(dealId).trim() !== '';
-}
 
 /**
  * Факт: число уникальных клиентов портфеля менеджера (`company_department.responsible_id = user_id звонка`),

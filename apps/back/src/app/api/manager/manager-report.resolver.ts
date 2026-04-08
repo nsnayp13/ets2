@@ -27,17 +27,10 @@ import {
 	MARKUP_PLAN_SHARE,
 	STM_SALES_PLAN_SHARE,
 	WIRKSAM_BRAND_ID,
-	WORKING_KB_PLAN_SHARE,
-	FOUR_MONTH_PURCHASING_PLAN_SHARE,
-	POTENTIAL_SALES_CORRESPONDENCE_PLAN_SHARE,
 	PORTFOLIO_MEETINGS_PLAN_PER_MONTH,
-	CALLS_CURRENT_BASE_PLAN_SHARE,
 	CALLS_CURRENT_BASE_MIN_DURATION_SEC,
 } from './manager-report.constants';
-import {
-	callsCurrentBaseFactCountByUserId,
-	clientHasEstablishedCrmDealForCallsKpi,
-} from './manager-report-calls.query';
+import { callsCurrentBaseFactCountByUserId } from './manager-report-calls.query';
 
 /** Четыре календарных месяца, включая текущий: с 1-го числа (текущий месяц − 3) по конец текущего месяца. */
 function fourCalendarMonthsPeriodThroughCurrent(now = new Date()): [Date, Date] {
@@ -102,12 +95,17 @@ function formatMeetingsPortfolioFactAbcBreakdown(b: MeetingsFactAbcBucket): stri
 }
 
 /**
- * Прогноз продаж на конец месяца (логика как на KPI-фронте): экстраполяция факта по рабочим дням.
- * @param salesFact — сумма продаж с начала месяца по «сейчас» (тот же период, что salesFactAmount в снимке).
+ * Прогноз на конец месяца: линейная экстраполяция факта по рабочим дням ({@link PeriodService#getWorkDays}).
+ *
+ * Знаменатель — рабочие дни с 1-го по **сегодня включительно** (текущий календарный день считается полным
+ * слотом, как завершённый). Числитель — факт MTD.
+ *
+ * Края: нет рабочих дней в месяце → прогноз = факт; нет рабочего дня от начала месяца до сегодня
+ * (напр. выходной 1-го) → прогноз = факт; нет рабочих дней от сегодня до конца месяца → прогноз = факт.
  */
-function monthlySalesForecastAmount(
+function monthlyForecastAmount(
 	periodService: PeriodService,
-	salesFact: number,
+	factAmount: number,
 	now: Date,
 ): number {
 	const y = now.getFullYear();
@@ -117,12 +115,21 @@ function monthlySalesForecastAmount(
 	const todayStart = new Date(y, m, now.getDate(), 0, 0, 0, 0);
 
 	const workDaysInMonth = periodService.getWorkDays(monthStart, monthEnd).length;
-	const workDaysElapsed = periodService.getWorkDays(monthStart, todayStart).length;
-
-	if (workDaysElapsed <= 0) {
-		return Math.round(salesFact);
+	if (workDaysInMonth <= 0) {
+		return Math.round(factAmount);
 	}
-	return Math.round((salesFact * workDaysInMonth) / workDaysElapsed);
+
+	const workDaysElapsed = periodService.getWorkDays(monthStart, todayStart).length;
+	if (workDaysElapsed <= 0) {
+		return Math.round(factAmount);
+	}
+
+	const remainingWorkDaysFromToday = periodService.getWorkDays(todayStart, monthEnd).length;
+	if (remainingWorkDaysFromToday <= 0) {
+		return Math.round(factAmount);
+	}
+
+	return Math.round((factAmount * workDaysInMonth) / workDaysElapsed);
 }
 
 /**
@@ -561,7 +568,7 @@ export class ManagerReportResolver {
 			row.salesPlanAmount = plan;
 			row.salesFactAmount = salesFactPortfolioByUserId.get(userId) ?? 0;
 			row.salesFactTodayAmount = salesFactTodayByAuthorId.get(userId) ?? 0;
-			row.salesForecastAmount = monthlySalesForecastAmount(
+			row.salesForecastAmount = monthlyForecastAmount(
 				this.periodService,
 				row.salesFactAmount,
 				now,
@@ -577,9 +584,14 @@ export class ManagerReportResolver {
 			row.outstandingReceivablesCurrentAmount = pdzCurrentByUserId.get(userId) ?? 0;
 			row.markupPlanAmount = plan != null ? plan * MARKUP_PLAN_SHARE : null;
 			row.markupFactAmount = markupFactPortfolioByUserId.get(userId) ?? 0;
+			row.markupForecastAmount = monthlyForecastAmount(
+				this.periodService,
+				row.markupFactAmount,
+				now,
+			);
 			row.wirksamSalesPlanAmount = plan != null ? plan * STM_SALES_PLAN_SHARE : null;
 			row.wirksamSalesFactAmount = wirksamFactByAuthorId.get(userId) ?? 0;
-			row.wirksamSalesForecastAmount = monthlySalesForecastAmount(
+			row.wirksamSalesForecastAmount = monthlyForecastAmount(
 				this.periodService,
 				row.wirksamSalesFactAmount,
 				now,
@@ -589,8 +601,7 @@ export class ManagerReportResolver {
 			row.kpiClientsWithPlanCount = kpiPlanClientCounts.get(userId) ?? 0;
 			row.kpiClientsWithOrderCount = kpiClientsWithOrderCountByUserId.get(userId) ?? 0;
 			row.managedPotentialSum = clients.reduce((s, c) => s + (c.potential ?? 0), 0);
-			row.potentialSalesCorrespondencePlanAmount =
-				row.managedPotentialSum * POTENTIAL_SALES_CORRESPONDENCE_PLAN_SHARE;
+			row.potentialSalesCorrespondencePlanAmount = row.managedPotentialSum;
 			row.potentialSalesCorrespondenceFactAmount = row.salesFactAmount;
 
 			row.clientInfoFillPlanCount = clients.length;
@@ -598,12 +609,7 @@ export class ManagerReportResolver {
 				c => c.info != null && c.info.percent === 100,
 			).length;
 
-			const callsLinkedBaseCount = clients.filter(
-				clientHasEstablishedCrmDealForCallsKpi,
-			).length;
-			row.callsCurrentBasePlanCount = Math.round(
-				CALLS_CURRENT_BASE_PLAN_SHARE * callsLinkedBaseCount,
-			);
+			row.callsCurrentBasePlanCount = clients.length;
 			row.callsCurrentBaseFactCount = callsCurrentBaseFactByUserId.get(userId) ?? 0;
 
 			const clientIdsA: number[] = [];
@@ -616,11 +622,11 @@ export class ManagerReportResolver {
 					clientIdsB.push(c.id);
 				}
 			}
-			row.workingKbCategoryAPlanCount = Math.round(WORKING_KB_PLAN_SHARE * clientIdsA.length);
+			row.workingKbCategoryAPlanCount = clientIdsA.length;
 			row.workingKbCategoryAFactCount = clientIdsA.filter(id =>
 				clientIdsWithPurchaseInMonth.has(id),
 			).length;
-			row.workingKbCategoryBPlanCount = Math.round(WORKING_KB_PLAN_SHARE * clientIdsB.length);
+			row.workingKbCategoryBPlanCount = clientIdsB.length;
 			row.workingKbCategoryBFactCount = clientIdsB.filter(id =>
 				clientIdsWithPurchaseInMonth.has(id),
 			).length;
@@ -652,12 +658,20 @@ export class ManagerReportResolver {
 			}
 			row.conversionKbCategoryAPlanAmount = conversionKbAPlan;
 			row.conversionKbCategoryAFactAmount = conversionKbAFact;
+			row.conversionKbCategoryAForecastAmount = monthlyForecastAmount(
+				this.periodService,
+				row.conversionKbCategoryAFactAmount,
+				now,
+			);
 			row.conversionKbCategoryBPlanAmount = conversionKbBPlan;
 			row.conversionKbCategoryBFactAmount = conversionKbBFact;
-
-			row.fourMonthsPurchasePlanCount = Math.round(
-				FOUR_MONTH_PURCHASING_PLAN_SHARE * clients.length,
+			row.conversionKbCategoryBForecastAmount = monthlyForecastAmount(
+				this.periodService,
+				row.conversionKbCategoryBFactAmount,
+				now,
 			);
+
+			row.fourMonthsPurchasePlanCount = clients.length;
 			row.fourMonthsPurchaseFactCount = clients.filter(c =>
 				clientIdsWithPurchaseInFourMonths.has(c.id),
 			).length;

@@ -4,6 +4,8 @@ const KPI_METRIC_FIELDS = gql`
 	fragment KpiMetricValues on ManagerKpiMetricValuesOutput {
 		planAmount
 		factAmount
+		forecastFact
+		forecastPercent
 		normPlanPercent
 		normFactPercent
 		factAbcBreakdown

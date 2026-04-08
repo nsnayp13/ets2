@@ -3,10 +3,14 @@
 	<span>{{ loadingMessage() }}</span>
 </div>
 
-<form [formGroup]="clientForm" class="flex flex-col gap-4 w-full wh-full pb-4" [hidden]="isLoading">
-	<div class="flex flex-col gap-1">
+<form
+	[formGroup]="clientForm"
+	class="form-stack form-content-pad flex flex-col w-full wh-full"
+	[hidden]="isLoading"
+>
+	<div class="form-stack">
 		<!-- Ответственный и Подразделение -->
-		<div class="mb-2">
+		<div class="form-section">
 			<!-- Новый компонент uni-select-lookup -->
 				<ets-uni-select-lookup
 					entityType="user"
@@ -40,7 +44,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-select
 							size="small"
 							[options]="userOptions"
@@ -70,6 +74,7 @@
 		<div>
 			<lib-control-wrap
 				label="Подразделение"
+				[required]="true"
 				[errors]="departmentIdErrors()"
 				[editMode]="isFieldInEditMode('departmentId')"
 				(editModeChange)="onFieldEditModeChange('departmentId', $event)"
@@ -85,7 +90,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-select
 							size="small"
 							[options]="departmentOptions"
@@ -113,9 +118,10 @@
 		</div>
 
 		<!-- Тип и Доборщик -->
-		<div class="flex flex-row gap-2 mb-2 w-[50%]">
+		<div class="form-row form-section flex flex-row">
 			<lib-control-wrap
 				label="Тип"
+				[required]="true"
 				[errors]="typeServiceIdsErrors()"
 				[editMode]="isFieldInEditMode('typeServiceIds')"
 				(editModeChange)="onFieldEditModeChange('typeServiceIds', $event)"
@@ -131,13 +137,14 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-multiSelect
 							size="small"
 							[options]="typeServiceOptions"
 							formControlName="typeServiceIds"
 							optionLabel="label"
 							optionValue="value"
+							[showClear]="true"
 							placeholder="Выберите типы сервисов"
 							styleClass="w-full"
 							[appendTo]="'body'"
@@ -167,7 +174,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-checkbox
 							formControlName="completless"
 							[binary]="true"
@@ -190,9 +197,10 @@
 		<hr class="my-3" />
 
 		<!-- Потенциал -->
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Потенциал (предполагаемая максимальная ежемесячная сумма заказов)"
+				[required]="true"
 				[errors]="potentialErrors()"
 				[editMode]="isFieldInEditMode('potential')"
 				(editModeChange)="onFieldEditModeChange('potential', $event)"
@@ -208,7 +216,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-inputNumber
 							size="small"
 							formControlName="potential"
@@ -233,7 +241,7 @@
 				</lib-control>
 			</lib-control-wrap>
 		</div>
-		<div class="mb-2">
+		<div class="form-section">
 			<ets-client-potential-widget
 				[controlsOnly]="true"
 				[componentProps]="{
@@ -245,9 +253,10 @@
 		</div>
 
 		<!-- Статус -->
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Статус"
+				[required]="true"
 				[errors]="statusIdErrors()"
 				[editMode]="isFieldInEditMode('statusId')"
 				(editModeChange)="onFieldEditModeChange('statusId', $event)"
@@ -263,7 +272,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-select
 							size="small"
 							[options]="statusOptions"
@@ -291,7 +300,7 @@
 		</div>
 
 		<!-- Причина бракования (при статусе = 2) -->
-		<div *ngIf="clientForm?.get('statusId')?.value === 2" class="mb-2">
+		<div *ngIf="clientForm?.get('statusId')?.value === 2" class="form-section">
 			<lib-control-wrap
 				label="Причина бракования"
 				[errors]="statusBrakCommentErrors()"
@@ -302,7 +311,7 @@
 					<div #clickToEdit>{{ getStatusBrakCommentDisplayValue() || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="statusBrakComment"
@@ -326,7 +335,7 @@
 		<hr class="my-3" />
 
 		<!-- Описание -->
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Особенности взаимодействия с клиентом"
 				[errors]="descriptionErrors()"
@@ -337,7 +346,7 @@
 					<div #clickToEdit>{{ getDescriptionDisplayValue() || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<textarea
 							pInputTextarea
 							formControlName="description"
@@ -363,7 +372,7 @@
 		<hr class="my-3" />
 
 		<!-- param2, param5, param4 -->
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Наличие и описание склада"
 				[errors]="paramErrors('param2')"
@@ -374,7 +383,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param2') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<textarea
 							pInputTextarea
 							formControlName="param2"
@@ -395,7 +404,7 @@
 				</lib-control>
 			</lib-control-wrap>
 		</div>
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="ЛПР"
 				[errors]="paramErrors('param5')"
@@ -406,7 +415,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param5') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<textarea
 							pInputTextarea
 							formControlName="param5"
@@ -427,7 +436,7 @@
 				</lib-control>
 			</lib-control-wrap>
 		</div>
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Точки роста продаж"
 				[errors]="paramErrors('param4')"
@@ -438,7 +447,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param4') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<textarea
 							pInputTextarea
 							formControlName="param4"
@@ -462,7 +471,7 @@
 
 		<!-- СТО: specialization_id, param7, param10, param30 (как в etsgroup9) -->
 		<ng-container *ngIf="isSTO()">
-			<div class="mb-2">
+			<div class="form-section">
 				<lib-control-wrap
 					label="Специализация тип"
 					[errors]="paramErrors('specialization_id')"
@@ -475,13 +484,14 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-multiSelect
 								size="small"
 								[options]="specializationOptions"
 								formControlName="specialization_id"
 								optionLabel="label"
 								optionValue="value"
+								[showClear]="true"
 								placeholder="Выберите"
 								styleClass="w-full"
 								[appendTo]="'body'"
@@ -499,7 +509,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div *ngIf="showParam7()" class="mb-2">
+			<div *ngIf="showParam7()" class="form-section">
 				<lib-control-wrap
 					label="КПП/месяц"
 					[errors]="paramErrors('param7')"
@@ -510,7 +520,7 @@
 						<div #clickToEdit>{{ getParamDisplayValue('param7') || 'Не указано' }}</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-select
 								size="small"
 								[options]="param7Options"
@@ -535,7 +545,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div *ngIf="showParam10()" class="mb-2">
+			<div *ngIf="showParam10()" class="form-section">
 				<lib-control-wrap
 					label="ДВС/месяц"
 					[errors]="paramErrors('param10')"
@@ -548,7 +558,7 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-select
 								size="small"
 								[options]="param7Options"
@@ -573,7 +583,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div class="mb-2">
+			<div class="form-section">
 				<lib-control-wrap
 					label="Специализация (Европа/Отечественные/Китай/Америка)"
 					[errors]="paramErrors('param30')"
@@ -586,13 +596,14 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-multiSelect
 								size="small"
 								[options]="param30Options"
 								formControlName="param30"
 								optionLabel="label"
 								optionValue="value"
+								[showClear]="true"
 								placeholder="Выберите"
 								styleClass="w-full"
 								[appendTo]="'body'"
@@ -614,7 +625,7 @@
 
 		<!-- Автопарк: param9, param14, param11, automodelId -->
 		<ng-container *ngIf="isAutopark()">
-			<div class="mb-2">
+			<div class="form-section">
 				<lib-control-wrap
 					label="Количество единиц техники"
 					[errors]="paramErrors('param9')"
@@ -625,7 +636,7 @@
 						<div #clickToEdit>{{ getParamDisplayValue('param9') || 'Не указано' }}</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-inputNumber
 								size="small"
 								formControlName="param9"
@@ -645,7 +656,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div class="mb-2">
+			<div class="form-section">
 				<lib-control-wrap
 					label="Сами ремонтируют КПП?"
 					[errors]="paramErrors('param14')"
@@ -658,7 +669,7 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-checkbox
 								formControlName="param14"
 								[binary]="true"
@@ -677,7 +688,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div *ngIf="showParam11()" class="mb-2">
+			<div *ngIf="showParam11()" class="form-section">
 				<lib-control-wrap
 					label="Сами закупают запчасти?"
 					[errors]="paramErrors('param11')"
@@ -690,7 +701,7 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-checkbox
 								formControlName="param11"
 								[binary]="true"
@@ -709,7 +720,7 @@
 					</lib-control>
 				</lib-control-wrap>
 			</div>
-			<div class="mb-2">
+			<div class="form-section">
 				<lib-control-wrap
 					label="Марки автомобилей"
 					[errors]="paramErrors('automodelId')"
@@ -722,13 +733,14 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="flex items-center gap-2">
+						<div class="form-row-inline">
 							<p-multiSelect
 								size="small"
 								[options]="automodelOptions"
 								formControlName="automodelId"
 								optionLabel="label"
 								optionValue="value"
+								[showClear]="true"
 								placeholder="Выберите"
 								styleClass="w-full"
 								[appendTo]="'body'"
@@ -749,7 +761,7 @@
 		</ng-container>
 
 		<!-- param3, param6, param8 -->
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Описание работы с конкурентами"
 				[errors]="paramErrors('param3')"
@@ -760,7 +772,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param3') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="param3"
@@ -780,7 +792,7 @@
 				</lib-control>
 			</lib-control-wrap>
 		</div>
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Количество постов"
 				[errors]="paramErrors('param6')"
@@ -791,7 +803,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param6') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="param6"
@@ -811,7 +823,7 @@
 				</lib-control>
 			</lib-control-wrap>
 		</div>
-		<div class="mb-2">
+		<div class="form-section">
 			<lib-control-wrap
 				label="Агрегатчики"
 				[errors]="paramErrors('param8')"
@@ -822,7 +834,7 @@
 					<div #clickToEdit>{{ getParamDisplayValue('param8') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="param8"
@@ -845,15 +857,15 @@
 	</div>
 
 	<!-- Кнопка сохранения (неактивна при невалидной форме или загрузке) -->
-	<div class="flex justify-end pt-2">
-		<button
-			pButton
-			type="button"
-			icon="pi pi-check"
-			label="Сохранить"
-			class="p-button-sm"
-			[disabled]="clientForm.invalid || isLoading"
-			(click)="onSave()"
-		></button>
+<div class="form-actions-row flex">
+		<ets-form-actions
+			[showSave]="true"
+			[showAdd]="false"
+			[showCancel]="false"
+			[showReset]="false"
+			[saveLabel]="'Сохранить'"
+			[saveDisabled]="isLoading || clientForm.pristine"
+			(save)="onSave()"
+		></ets-form-actions>
 	</div>
 </form>

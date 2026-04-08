@@ -1,68 +1,128 @@
 <div class="wh-full flex-col">
 	<p-scrollpanel styleClass="custom-scrollpanel" [style]="{ width: '100%', height: '100%' }">
-		<div class="flex-col gap-4 scroll-content">
+		<div class="form-stack scroll-content">
+			<div class="form-header form-section">
+				<div class="form-title">Адрес</div>
+				<div class="form-subtitle">Добавление адреса и геоданных для аналитики</div>
+			</div>
+
 			<!-- Блок 1: Card с описанием и синим фоном, внутри input -->
 			<p-card class="info-card">
 				<div class="card-content">
-					<p class="text-color mb-3">
+					<p class="text-color form-section">
 						Это поле попадет в 1С. Адрес можно написать с комментариями. Пример "Москва
 						Варшавское 148, пн-пт с 9 до 18, за час заказать пропуск"
 					</p>
-					<div class="mt-1">
-						<input
-							pInputText
-							type="text"
-							class="w-full"
-							placeholder="Введите адрес"
-							[ngModel]="addressCustom()"
-							(ngModelChange)="addressCustom.set($event)"
-						/>
-					</div>
+					<lib-control-wrap
+						label="Адрес для 1С"
+						[editMode]="isFieldInEditMode('addressCustom')"
+						(editModeChange)="onFieldEditModeChange('addressCustom', $event)"
+					>
+						<lib-control-view>
+							<div #clickToEdit>
+								<span *ngIf="getAddressCustomDisplayValue(); else customPlaceholder">
+									{{ getAddressCustomDisplayValue() }}
+								</span>
+								<ng-template #customPlaceholder>
+									<span class="text-neutral-500 italic">Введите адрес</span>
+								</ng-template>
+							</div>
+						</lib-control-view>
+						<lib-control>
+							<div class="form-row-inline">
+								<input
+									pInputText
+									type="text"
+									class="w-full"
+									placeholder="Введите адрес"
+									[ngModel]="addressCustom()"
+									(ngModelChange)="addressCustom.set($event)"
+								/>
+								<button
+									*ngIf="isFieldInEditMode('addressCustom')"
+									pButton
+									type="button"
+									icon="pi pi-times"
+									class="p-button-text p-button-sm"
+									(click)="onFieldCancel('addressCustom')"
+									title="Отмена"
+								></button>
+							</div>
+						</lib-control>
+					</lib-control-wrap>
 				</div>
 			</p-card>
 
-			<lib-text class="block mt-6">
+			<lib-text class="block form-section">
 				Все, что ниже нужно, чтобы отметить клиента на карте - для аналитики
 			</lib-text>
 
 			<!-- Блок 2: Автокомплит с выбором города по вводу адреса -->
-			<div class="py-2 bg-surface-0 rounded">
-				<p-autoComplete
-					[ngModel]="addressInput()"
-					(ngModelChange)="addressInput.set($event)"
-					[suggestions]="filteredCities()"
-					(completeMethod)="filterCities($event)"
-					(onSelect)="onCitySelectFromAutocomplete($event)"
-					(onClear)="onCityClearFromAutocomplete()"
-					placeholder="Выберите или введите город"
-					optionLabel="name"
-					class="w-full"
-					[showEmptyMessage]="true"
-					emptyMessage="Город не найден"
-				>
-					<ng-template let-city pTemplate="selectedItem">
-						<div class="flex align-items-center gap-2" *ngIf="city">
-							<i class="pi pi-map-marker text-primary"></i>
-							<span>{{ city.name }}</span>
-						</div>
-					</ng-template>
-					<ng-template let-city pTemplate="item">
-						<div class="flex align-items-center gap-2">
-							<i class="pi pi-map-marker text-primary"></i>
-							<span>
-								{{
-									city.name.length > 20
-										? (city.name | slice: 0 : 20) + '...'
-										: city.name
-								}}
-							</span>
-						</div>
-					</ng-template>
-				</p-autoComplete>
-			</div>
+			<lib-control-wrap
+				label="Поиск города"
+				[editMode]="isFieldInEditMode('addressInput')"
+				(editModeChange)="onFieldEditModeChange('addressInput', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getAddressInputDisplayValue(); else inputPlaceholder">
+							{{ getAddressInputDisplayValue() }}
+						</span>
+						<ng-template #inputPlaceholder>
+							<span class="text-neutral-500 italic">Выберите или введите город</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="form-row-inline">
+						<p-autoComplete
+							[ngModel]="addressInput()"
+							(ngModelChange)="addressInput.set($event)"
+							[suggestions]="filteredCities()"
+							(completeMethod)="filterCities($event)"
+							(onSelect)="onCitySelectFromAutocomplete($event)"
+							(onClear)="onCityClearFromAutocomplete()"
+							[showClear]="true"
+							placeholder="Выберите или введите город"
+							optionLabel="name"
+							class="w-full"
+							[showEmptyMessage]="true"
+							emptyMessage="Город не найден"
+						>
+							<ng-template let-city pTemplate="selectedItem">
+								<div class="flex items-center gap-2" *ngIf="city">
+									<i class="pi pi-map-marker text-primary"></i>
+									<span>{{ city.name }}</span>
+								</div>
+							</ng-template>
+							<ng-template let-city pTemplate="item">
+								<div class="flex items-center gap-2">
+									<i class="pi pi-map-marker text-primary"></i>
+									<span>
+										{{
+											city.name.length > 20
+												? (city.name | slice: 0 : 20) + '...'
+												: city.name
+										}}
+									</span>
+								</div>
+							</ng-template>
+						</p-autoComplete>
+						<button
+							*ngIf="isFieldInEditMode('addressInput')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('addressInput')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
 
 			<!-- Блок 3: Яндекс карта -->
-			<div class="py-2 bg-surface-0 rounded">
+			<div class="bg-surface-0 rounded form-section">
 				<div #mapContainer class="map-container" [class.hidden]="!mapInitialized()"></div>
 				<div
 					*ngIf="!mapInitialized()"
@@ -74,60 +134,102 @@
 			</div>
 
 			<!-- Выбор региона -->
-			<div class="py-2 bg-surface-0 rounded">
-				<label class="block mb-2 font-semibold text-color">Регион</label>
-				<p-select
-					[ngModel]="selectedRegion()"
-					(ngModelChange)="selectedRegion.set($event)"
-					[options]="regionOptions()"
-					optionLabel="label"
-					optionValue="value"
-					placeholder="Выберите регион"
-					class="w-full"
-					[filter]="true"
-					[showClear]="true"
-					filterPlaceholder="Поиск региона"
-				></p-select>
-				<p class="text-red-500 text-sm mt-1" *ngIf="!selectedRegion()">
-					Регион обязателен для заполнения
-				</p>
-			</div>
+			<lib-control-wrap
+				label="Регион"
+				[errors]="!selectedRegion() ? { required: true } : null"
+				[editMode]="isFieldInEditMode('region')"
+				(editModeChange)="onFieldEditModeChange('region', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getRegionDisplayValue(); else regionPlaceholder">
+							{{ getRegionDisplayValue() }}
+						</span>
+						<ng-template #regionPlaceholder>
+							<span class="text-neutral-500 italic">Выберите регион</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="form-row-inline">
+						<p-select
+							[ngModel]="selectedRegion()"
+							(ngModelChange)="selectedRegion.set($event)"
+							[options]="regionOptions()"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Выберите регион"
+							class="w-full"
+							[filter]="true"
+							[showClear]="true"
+							filterPlaceholder="Поиск региона"
+						></p-select>
+						<button
+							*ngIf="isFieldInEditMode('region')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('region')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
 
 			<!-- Поле для ввода города вручную -->
-			<div class="py-2 bg-surface-0 rounded">
-				<label class="block mb-2 font-semibold text-color">Город</label>
-				<input
-					pInputText
-					type="text"
-					class="w-full"
-					placeholder="Введите город"
-					[ngModel]="cityInputText()"
-					(ngModelChange)="cityInputText.set($event)"
-				/>
-				<p class="text-red-500 text-sm mt-1" *ngIf="!cityInputText().trim()">
-					Город обязателен для заполнения
-				</p>
-			</div>
+			<lib-control-wrap
+				label="Город"
+				[errors]="!cityInputText().trim() ? { required: true } : null"
+				[editMode]="isFieldInEditMode('city')"
+				(editModeChange)="onFieldEditModeChange('city', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getCityDisplayValue(); else cityPlaceholder">
+							{{ getCityDisplayValue() }}
+						</span>
+						<ng-template #cityPlaceholder>
+							<span class="text-neutral-500 italic">Введите город</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="form-row-inline">
+						<input
+							pInputText
+							type="text"
+							class="w-full"
+							placeholder="Введите город"
+							[ngModel]="cityInputText()"
+							(ngModelChange)="cityInputText.set($event)"
+						/>
+						<button
+							*ngIf="isFieldInEditMode('city')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('city')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
 
 			<!-- Кнопки действий -->
-			<div class="py-2 bg-surface-0 rounded flex gap-2">
-				<button
-					pButton
-					type="button"
-					label="Создать"
-					icon="pi pi-check"
-					class="flex-1"
-					[disabled]="isSaving() || !selectedRegion() || !cityInputText().trim()"
-					(click)="onSave()"
-				></button>
-				<button
-					pButton
-					type="button"
-					label="Отмена"
-					icon="pi pi-times"
-					class="flex-1 p-button-outlined"
-					(click)="onCancel()"
-				></button>
+			<div class="bg-surface-0 rounded form-actions-row form-section">
+				<ets-form-actions
+					[showSave]="false"
+					[showAdd]="true"
+					[showCancel]="false"
+					[showReset]="false"
+					[addLabel]="'Добавить'"
+					[addDisabled]="
+						isSaving() || !selectedRegion() || !cityInputText().trim()
+					"
+					(add)="onSave()"
+				></ets-form-actions>
 			</div>
 		</div>
 	</p-scrollpanel>

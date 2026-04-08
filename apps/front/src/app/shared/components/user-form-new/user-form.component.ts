@@ -71,7 +71,7 @@ export class UserFormComponent implements OnInit {
 		return {
 			formConfig: UserFormConfig,
 			initialData: this.formData,
-			submitButtonText: this.formData?.id ? 'Сохранить изменения' : 'Создать пользователя',
+			submitButtonText: this.formData?.id ? 'Сохранить' : 'Создать пользователя',
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,

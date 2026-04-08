@@ -46,23 +46,6 @@
 	max-width: 100% !important;
 }
 
-/* Стили для кнопки отмены рядом с полями */
-.meets-form ::ng-deep .flex.items-center.gap-2 {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	width: 100%;
-}
-
-.meets-form ::ng-deep .flex.items-center.gap-2 > *:first-child {
-	flex: 1;
-	min-width: 0;
-}
-
-.meets-form ::ng-deep .flex.items-center.gap-2 > button {
-	flex-shrink: 0;
-}
-
 /* Скрываем поле загрузки (drag-and-drop зону) в режиме просмотра для картинок */
 .meets-form ::ng-deep .photo-view-mode .photo-upload-container > div.border-dashed {
 	display: none !important;

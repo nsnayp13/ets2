@@ -13,6 +13,11 @@ import { Apollo } from 'apollo-angular';
 import { ScrollPanel } from 'primeng/scrollpanel';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { LoggerService } from '../../../../core/services/logger.service';
 import { CompanyService } from '../services/company.service';
 import { DepartmentOutput } from '@common/back-gql/graphql';
@@ -42,7 +47,18 @@ export type MoveEntityType = 'account' | 'contractor' | 'address' | 'contact';
 @Component({
 	selector: 'ets-move-contractor-form',
 	standalone: true,
-	imports: [CommonModule, FormsModule, ScrollPanel, ButtonModule, SelectModule],
+	imports: [
+		CommonModule,
+		FormsModule,
+		ScrollPanel,
+		ButtonModule,
+		SelectModule,
+		ButtonComponent,
+		FormActionsComponent,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
+	],
 	templateUrl: './move-contractor-form.component.html',
 	styleUrl: './move-contractor-form.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,6 +86,8 @@ export class MoveContractorFormComponent {
 	isLoadingCompany = signal(false);
 	isSavingMove = signal(false);
 	selectedTargetClientId = signal<number | null>(null);
+	fieldEditModes: Record<string, boolean> = {};
+	private originalValues: Record<string, string | number | null> = {};
 
 	/** Тип переносимой сущности по переданным ID */
 	get entityType(): MoveEntityType | null {
@@ -321,6 +339,52 @@ export class MoveContractorFormComponent {
 					},
 				});
 		}
+	}
+
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes[fieldName];
+	}
+
+	hasFieldsInEditMode(): boolean {
+		return Object.values(this.fieldEditModes).some(isEdit => isEdit === true);
+	}
+
+	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (isEdit) {
+			if (fieldName === 'moveContractorLink') {
+				this.originalValues[fieldName] = this.moveContractorLink;
+			}
+			if (fieldName === 'selectedTargetDepartment') {
+				this.originalValues[fieldName] = this.selectedTargetDepartment();
+			}
+		}
+		this.fieldEditModes[fieldName] = isEdit;
+	}
+
+	onFieldCancel(fieldName: 'moveContractorLink' | 'selectedTargetDepartment'): void {
+		if (fieldName === 'moveContractorLink') {
+			this.moveContractorLink = (this.originalValues[fieldName] as string) ?? '';
+			this.onMoveContractorLinkChange();
+		}
+		if (fieldName === 'selectedTargetDepartment') {
+			this.onDepartmentSelect((this.originalValues[fieldName] as number | null) ?? null);
+		}
+		this.fieldEditModes[fieldName] = false;
+	}
+
+	getLinkDisplayValue(): string {
+		return this.moveContractorLink?.trim() || '';
+	}
+
+	getDepartmentDisplayValue(): string {
+		const selected = this.selectedTargetDepartment();
+		if (!selected) {
+			return '';
+		}
+		return (
+			this.availableDepartments().find(item => item.id === selected)?.title ??
+			String(selected)
+		);
 	}
 
 	async saveMoveContractor(): Promise<void> {

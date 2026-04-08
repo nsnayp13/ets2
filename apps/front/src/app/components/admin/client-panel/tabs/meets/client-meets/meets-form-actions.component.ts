@@ -1,42 +1,23 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 
 @Component({
 	selector: 'ets-meets-form-actions',
 	standalone: true,
-	imports: [CommonModule, ButtonModule],
+	imports: [CommonModule, FormActionsComponent],
 	template: `
-		<div *ngIf="showActions" class="flex justify-end pt-2 gap-2">
-			<button
-				*ngIf="hasFieldsInEditMode"
-				pButton
-				type="button"
-				icon="pi pi-times"
-				class="p-button-text p-button-sm"
-				(click)="onCancelAllClick()"
-			>
-				{{ cancelAllLabel }}
-			</button>
-			<button
-				*ngIf="isEditMode || hasFieldsInEditMode"
-				pButton
-				type="button"
-				class="p-button-text p-button-sm"
-				(click)="onCancelClick()"
-			>
-				{{ cancelEditLabel }}
-			</button>
-			<button
-				pButton
-				type="button"
-				icon="pi pi-check"
-				class="p-button-sm"
-				[disabled]="disableSave"
-				(click)="onSaveClick()"
-			>
-				{{ saveLabel }}
-			</button>
+		<div *ngIf="showActions" class="form-actions-row">
+			<ets-form-actions
+				[showSave]="true"
+				[showAdd]="false"
+				[showCancel]="false"
+				[showReset]="false"
+				[size]="'sm'"
+				[saveLabel]="saveLabel"
+				[saveDisabled]="disableSave"
+				(save)="onSaveClick()"
+			></ets-form-actions>
 		</div>
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,

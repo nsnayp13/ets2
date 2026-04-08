@@ -3,13 +3,13 @@
 		styleClass="custom-scrollpanel"
 		[style]="{ width: '100%', height: '100%' }"
 	>
-		<div class="p-4 flex flex-col gap-4">
-			<div class="flex items-center justify-between gap-2">
+		<div class="form-shell form-stack">
+			<div class="form-actions-row justify-between">
 				<div>
 					<div class="text-base font-semibold">
 						Перенос в другую компанию
 					</div>
-					<div class="text-xs text-gray-500 mt-1" *ngIf="hasEntityId">
+					<div class="text-xs text-gray-500" *ngIf="hasEntityId">
 						{{ entityTypeTitle }}<span *ngIf="entityLabel">: {{ entityLabel }}</span>
 					</div>
 				</div>
@@ -34,23 +34,47 @@
 				нижнем левом углу карточки).
 			</p>
 
-			<div class="flex flex-col gap-2">
-				<label class="text-xs font-semibold">Ссылка на карточку клиента</label>
-				<input
-					type="text"
-					class="w-full text-xs p-inputtext"
-					placeholder="https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=..."
-					[(ngModel)]="moveContractorLink"
-					(ngModelChange)="onMoveContractorLinkChange()"
-					[disabled]="isLoadingCompany()"
-				/>
-				<small *ngIf="isLoadingCompany()" class="text-xs text-gray-500">
-					Загрузка данных...
-				</small>
-			</div>
+			<lib-control-wrap
+				label="Ссылка на карточку клиента"
+				[editMode]="isFieldInEditMode('moveContractorLink')"
+				(editModeChange)="onFieldEditModeChange('moveContractorLink', $event)"
+			>
+				<lib-control-view>
+					<div #clickToEdit>
+						<span *ngIf="getLinkDisplayValue(); else linkPlaceholder">
+							{{ getLinkDisplayValue() }}
+						</span>
+						<ng-template #linkPlaceholder>
+							<span class="text-neutral-500 italic">Вставьте ссылку на карточку</span>
+						</ng-template>
+					</div>
+				</lib-control-view>
+				<lib-control>
+					<div class="form-row-inline">
+						<input
+							type="text"
+							class="w-full text-xs p-inputtext"
+							placeholder="https://etsgroup.ru/admin/layout/Client?fullScreen=true&companyId=..."
+							[(ngModel)]="moveContractorLink"
+							(ngModelChange)="onMoveContractorLinkChange()"
+							[disabled]="isLoadingCompany()"
+						/>
+						<button
+							*ngIf="isFieldInEditMode('moveContractorLink')"
+							pButton
+							type="button"
+							icon="pi pi-times"
+							class="p-button-text p-button-sm"
+							(click)="onFieldCancel('moveContractorLink')"
+							title="Отмена"
+						></button>
+					</div>
+				</lib-control>
+			</lib-control-wrap>
+			<small *ngIf="isLoadingCompany()" class="text-xs text-gray-500">Загрузка данных...</small>
 
 			<ng-container *ngIf="selectedTargetCompany()">
-				<div class="flex flex-col gap-2">
+				<div class="form-stack-sm">
 					<label class="text-xs font-semibold">Выбранная компания</label>
 					<input
 						type="text"
@@ -61,32 +85,62 @@
 					/>
 				</div>
 
-				<div class="flex flex-col gap-1">
-					<label class="text-xs font-semibold">Подразделение</label>
-					<p-select
-						[options]="availableDepartments()"
-						optionLabel="title"
-						optionValue="id"
-						placeholder="Выберите подразделение"
-						class="w-full text-xs"
-						[ngModel]="selectedTargetDepartment()"
-						(ngModelChange)="onDepartmentSelect($event)"
-						[disabled]="isSavingMove()"
-					></p-select>
-					<small class="text-xs text-red-500">обязательное поле</small>
-				</div>
+				<lib-control-wrap
+					label="Подразделение"
+					[errors]="selectedTargetDepartment() ? null : { required: true }"
+					[editMode]="isFieldInEditMode('selectedTargetDepartment')"
+					(editModeChange)="onFieldEditModeChange('selectedTargetDepartment', $event)"
+				>
+					<lib-control-view>
+						<div #clickToEdit>
+							<span *ngIf="getDepartmentDisplayValue(); else departmentPlaceholder">
+								{{ getDepartmentDisplayValue() }}
+							</span>
+							<ng-template #departmentPlaceholder>
+								<span class="text-neutral-500 italic">Выберите подразделение</span>
+							</ng-template>
+						</div>
+					</lib-control-view>
+					<lib-control>
+						<div class="form-row-inline">
+							<p-select
+								[options]="availableDepartments()"
+								optionLabel="title"
+								optionValue="id"
+								placeholder="Выберите подразделение"
+								class="w-full text-xs"
+								[showClear]="true"
+								[ngModel]="selectedTargetDepartment()"
+								(ngModelChange)="onDepartmentSelect($event)"
+								[disabled]="isSavingMove()"
+							></p-select>
+							<button
+								*ngIf="isFieldInEditMode('selectedTargetDepartment')"
+								pButton
+								type="button"
+								icon="pi pi-times"
+								class="p-button-text p-button-sm"
+								(click)="onFieldCancel('selectedTargetDepartment')"
+								title="Отмена"
+							></button>
+						</div>
+					</lib-control>
+				</lib-control-wrap>
 
-				<div class="mt-2">
-					<button
-						pButton
-						type="button"
-						class="p-button-sm"
-						[disabled]="!canSaveMove || !selectedTargetDepartment() || isSavingMove()"
-						(click)="saveMoveContractor()"
-					>
-						<span *ngIf="isSavingMove()">Сохранение...</span>
-						<span *ngIf="!isSavingMove()">Сохранить</span>
-					</button>
+				<div class="form-actions-row">
+					<ets-form-actions
+						[showSave]="true"
+						[showAdd]="false"
+						[showCancel]="false"
+						[showReset]="false"
+						[saveLabel]="isSavingMove() ? 'Сохранение...' : 'Сохранить'"
+						[saveDisabled]="
+							!canSaveMove ||
+							!selectedTargetDepartment() ||
+							isSavingMove()
+						"
+						(save)="saveMoveContractor()"
+					></ets-form-actions>
 				</div>
 			</ng-container>
 			</ng-container>

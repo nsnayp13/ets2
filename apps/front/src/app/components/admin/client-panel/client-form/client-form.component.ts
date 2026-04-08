@@ -47,6 +47,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 import { ClientPotentialWidgetComponent } from '../client-potential-widget/client-potential-widget.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { CustomValidatorErrorMessages } from '../../../../shared/components/form-base/validators/custom-validators';
@@ -91,6 +93,8 @@ interface SelectOption {
 		ControlWrapComponent,
 		ControlViewComponent,
 		ControlComponent,
+		ButtonComponent,
+		FormActionsComponent,
 		ClientPotentialWidgetComponent,
 		UniSelectLookupComponent,
 	],

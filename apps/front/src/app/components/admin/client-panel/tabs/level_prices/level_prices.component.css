@@ -5,7 +5,6 @@
 	min-height: 400px;
 	width: 100%;
 	max-width: 800px;
-	gap: 0.5rem;
 	overflow: visible;
 	position: relative;
 }
@@ -41,7 +40,6 @@
 .items-list {
 	display: flex;
 	flex-direction: column;
-	gap: 0.5rem;
 }
 
 /* Стили для компонента строки через ::ng-deep */
@@ -49,7 +47,7 @@
 	display: flex;
 	flex-direction: row;
 	flex-wrap: nowrap;
-	gap: 0.5rem;
+	gap: var(--ets-form-group-gap, 12px);
 	align-items: baseline;
 }
 
@@ -92,68 +90,13 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 0.5rem;
+	gap: var(--ets-form-fields-gap, 8px);
 	padding: 2rem;
 }
 
 .footer {
 	display: flex;
 	justify-content: flex-start;
-	padding-top: 1rem;
-	border-top: 1px solid var(--surface-border, #dee2e6);
-}
-
-/* Стили для кнопки "Сохранить" */
-.footer ::ng-deep .p-button-primary {
-	border: 1px solid var(--primary-color, #007bff);
-	background-color: var(--primary-color, #007bff);
-	transition: all 0.2s ease;
-}
-
-.footer ::ng-deep .p-button-primary:hover {
-	background-color: var(--primary-color-hover, #0056b3);
-	border-color: var(--primary-color-hover, #0056b3);
-}
-
-/* Стили для кнопки "Добавить" (плюс) */
-.header ::ng-deep .p-button {
-	border: 1px solid var(--surface-border, #dee2e6);
-	background-color: var(--surface-0, #ffffff);
-	transition: all 0.2s ease;
-}
-
-.header ::ng-deep .p-button:hover {
-	background-color: var(--surface-50, #f8f9fa);
-	border-color: var(--primary-color, #007bff);
-}
-
-/* Стили для кнопки "Удалить" в строках с иконкой pi-times */
-.items-list ::ng-deep .item-actions .p-button,
-.items-list ::ng-deep .item-actions .p-button.p-button-text,
-.items-list ::ng-deep .item-actions .p-button.p-button-danger,
-.items-list ::ng-deep .item-actions .p-button.p-button-sm,
-.items-list ::ng-deep .item-actions button[icon='pi pi-times'],
-.items-list ::ng-deep .item-actions .p-button[icon='pi pi-times'] {
-	/* Переопределяем стили p-button-text: рисуем заметную красную рамку */
-	border: 1px solid var(--red-300, #fca5a5) !important;
-	background-color: var(--red-50, #fef2f2) !important;
-	box-shadow: none !important;
-	transition: all 0.2s ease;
-}
-
-.items-list ::ng-deep .item-actions .p-button:hover,
-.items-list ::ng-deep .item-actions .p-button.p-button-text:hover,
-.items-list ::ng-deep .item-actions .p-button.p-button-danger:hover,
-.items-list ::ng-deep .item-actions button[icon='pi pi-times']:hover,
-.items-list ::ng-deep .item-actions .p-button[icon='pi pi-times']:hover {
-	background-color: var(--red-100, #fee2e2) !important;
-	border-color: var(--red-500, #ef4444) !important;
-}
-
-/* Стили для иконки внутри кнопки удаления */
-.items-list ::ng-deep .item-actions .p-button .p-button-icon,
-.items-list ::ng-deep .item-actions .p-button.p-button-icon {
-	color: var(--red-600, #dc2626) !important;
 }
 
 /* Адаптивность для маленьких экранов */

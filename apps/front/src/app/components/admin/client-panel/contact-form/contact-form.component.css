@@ -1,1 +1,4 @@
-/* Стили для формы контакта */
+/* Убираем лишний верхний отступ у внутренней формы form-base только в контактах. */
+:host ::ng-deep ets-form-base form.form {
+	padding-top: 0 !important;
+}

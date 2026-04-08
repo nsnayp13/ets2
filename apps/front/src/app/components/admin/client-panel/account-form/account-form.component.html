@@ -3,10 +3,20 @@
 	<span>{{ loadingMessage() }}</span>
 </div>
 
-<section *ngIf="!isLoading" style="background-color: #fff; padding: 20px 0">
-	<form [formGroup]="accountForm" class="flex flex-col gap-4 w-full wh-full pb-4" (ngSubmit)="onSave()">
+<section *ngIf="!isLoading" class="wh-full">
+	<form
+		[formGroup]="accountForm"
+		class="form-stack form-content-pad w-full wh-full"
+		(ngSubmit)="onSave()"
+	>
+		<div class="form-header form-section">
+			<div class="form-title">Регистрация</div>
+			<div class="form-subtitle">Параметры аккаунта и доступа на сайт</div>
+		</div>
+
 		<lib-control-wrap
 			label="Email"
+			[required]="true"
 			infoText="Уникальный идентификатор пользователя. Изменить можно если допущена ошибка. Во всех остальных случаях необходимо регистрировать новый аккаунт на сайте."
 			[errors]="fieldErrors('email')"
 			[editMode]="isFieldInEditMode('email')"
@@ -22,7 +32,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<input
 						pInputText
 						formControlName="email"
@@ -60,7 +70,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-inputMask
 						formControlName="phone"
 						mask="+7 (999) 999-99-99"
@@ -81,7 +91,7 @@
 			</lib-control>
 		</lib-control-wrap>
 
-		<div class="flex flex-row gap-2 mb-2 w-full">
+		<div class="form-row form-section flex flex-row w-full">
 			<lib-control-wrap
 				label="Имя"
 				[errors]="fieldErrors('name')"
@@ -92,7 +102,7 @@
 					<div #clickToEdit>{{ getNameDisplayValue() || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="name"
@@ -123,7 +133,7 @@
 					<div #clickToEdit>{{ getLastNameDisplayValue() || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<input
 							pInputText
 							formControlName="lastName"
@@ -159,7 +169,7 @@
 				<div #clickToEdit>{{ getActiveDisplayValue() }}</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-checkbox formControlName="active" [binary]="true" inputId="active"></p-checkbox>
 					<button
 						*ngIf="isFieldInEditMode('active')"
@@ -185,7 +195,7 @@
 				<div #clickToEdit>{{ getNumberDisplayValue('maxHitCount') || 'Не указано' }}</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-inputNumber
 						formControlName="maxHitCount"
 						[min]="0"
@@ -221,7 +231,7 @@
 				<div #clickToEdit>{{ getApiEnabledDisplayValue() }}</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-checkbox formControlName="apiEnabled" [binary]="true" inputId="apiEnabled"></p-checkbox>
 					<button
 						*ngIf="isFieldInEditMode('apiEnabled')"
@@ -248,7 +258,7 @@
 				<div #clickToEdit>{{ getComplexEnabledDisplayValue() }}</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-checkbox formControlName="complexEnabled" [binary]="true" inputId="complexEnabled"></p-checkbox>
 					<button
 						*ngIf="isFieldInEditMode('complexEnabled')"
@@ -263,7 +273,7 @@
 			</lib-control>
 		</lib-control-wrap>
 
-		<div class="flex flex-row gap-2 mb-2 w-full">
+		<div class="form-row form-section flex flex-row w-full">
 			<lib-control-wrap
 				label="Скрывать наличие"
 				infoText="Скрывает из предложений позиции по нашим складам менее цены указанной в поле «Скрывать дешевле цены»"
@@ -275,7 +285,7 @@
 					<div #clickToEdit>{{ getHideCheapDisplayValue() }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-checkbox formControlName="hideCheap" [binary]="true" inputId="hideCheap"></p-checkbox>
 						<button
 							*ngIf="isFieldInEditMode('hideCheap')"
@@ -299,7 +309,7 @@
 					<div #clickToEdit>{{ getNumberDisplayValue('hideCheapValue') || 'Не указано' }}</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-inputNumber
 							formControlName="hideCheapValue"
 							[min]="0"
@@ -335,7 +345,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-inputNumber
 						formControlName="minOrderSum"
 						[min]="0"
@@ -377,7 +387,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-select
 						[options]="contractorOptions"
 						formControlName="contractorDefaultId"
@@ -402,15 +412,16 @@
 			</lib-control>
 		</lib-control-wrap>
 
-		<div class="flex gap-2 mt-4">
-			<button
-				pButton
-				type="submit"
-				label="Сохранить"
-				class="p-button-primary"
-				[disabled]="accountForm.invalid || accountForm.pristine"
-			></button>
-			<button pButton type="button" label="Отмена" class="p-button-text" (click)="onCancel()"></button>
+		<div class="form-actions-row flex">
+			<ets-form-actions
+				[showSave]="true"
+				[showAdd]="false"
+				[showCancel]="false"
+				[showReset]="false"
+				[saveNativeType]="'submit'"
+				[saveLabel]="'Сохранить'"
+				[saveDisabled]="accountForm.pristine"
+			></ets-form-actions>
 		</div>
 	</form>
 </section>

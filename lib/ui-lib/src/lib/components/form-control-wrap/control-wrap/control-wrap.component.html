@@ -3,16 +3,31 @@
 		<div *ngIf="label" class="text-sm text-gray-500">
 			<label [attr.title]="description">
 				<span [innerHTML]="label | safeHtml"></span>
-				<span *ngIf="required" class="text-red-500 ml-0.5" aria-hidden="true">*</span>
+				<span
+					*ngIf="required && !hideRequiredIndicator"
+					class="required-indicator"
+					[attr.title]="showRequiredIndicatorText ? requiredIndicatorText : null"
+					[attr.aria-label]="showRequiredIndicatorText ? requiredIndicatorText : null"
+					[attr.aria-hidden]="showRequiredIndicatorText ? null : true"
+				>
+					!
+				</span>
 
 				<span
 					*ngIf="infoText"
 					id="infoText{{ uniqKey }}"
-					(mouseenter)="toggleWithAnimationOptions()"
-					style="padding: 0 4px"
-					(mouseleave)="toggleWithAnimationOptions()"
+					class="inline-flex items-center justify-center w-4 h-4 ml-1 text-blue-500 cursor-help"
+					[pTooltip]="infoText"
+					tooltipPosition="top"
+					appendTo="body"
+					tooltipZIndex="2200"
+					tooltipEvent="hover"
+					[escape]="false"
+					showDelay="120"
+					hideDelay="80"
 				>
-					<a href="javascript:void(0)">?</a>
+					?
+
 				</span>
 
 				<span
@@ -34,7 +49,7 @@
 		<ng-content></ng-content>
 
 		<div class="messages">
-			<div *ngIf="errors" style="color: red; line-height: 13px; padding: 2px 0">
+			<div *ngIf="errors" class="message-block">
 				<!-- <pre>{{errors|json}}</pre> -->
 
 				<ng-container
@@ -47,25 +62,31 @@
 						else errorTpl
 					"
 				>
-					<span style="font-size: 11px" *ngIf="errors.required">обязательное поле</span>
-					<span style="font-size: 11px" *ngIf="errors.minlength">
+					<span
+						class="message-text"
+						*ngIf="errors.required && !hideRequiredErrorMessage"
+					>
+						обязательное поле
+					</span>
+					<span class="message-text" *ngIf="errors.minlength">
 						минимальное количество символов {{ errors.minlength.requiredLength }},
 						осталось
 						{{ errors.minlength.requiredLength - errors.minlength.actualLength }}
 					</span>
-					<span style="font-size: 11px" *ngIf="errors.email">некорректный email</span>
-					<span style="font-size: 11px" *ngIf="errors?.mask">
+					<span class="message-text" *ngIf="errors.email">некорректный email</span>
+					<span class="message-text" *ngIf="errors?.mask">
 						некорректный номер телефона
 					</span>
 				</ng-container>
 
 				<ng-template #errorTpl>
-					<span *ngFor="let item of errors | keyvalue" style="font-size: 11px">
+					<span *ngFor="let item of errors | keyvalue" class="message-text">
 						<span
 							*ngIf="
 								item.value !== true &&
 								item.value !== false &&
-								item.key !== 'minlength'
+								item.key !== 'minlength' &&
+								!isHiddenRequiredMessage(item)
 							"
 						>
 							{{ item.value }}
@@ -75,10 +96,10 @@
 			</div>
 			<div
 				*ngIf="rulesMessages && rulesMessageVisible"
-				style="color: red; line-height: 13px; padding: 2px 0"
+				class="message-block"
 			>
-				<span style="font-size: 11px" *ngIf="rulesMessages.edit">
-					у вас нет прав редактировать это поле.
+				<span class="message-text" *ngIf="rulesMessages.edit">
+					У вас нет прав редактировать это поле
 				</span>
 			</div>
 		</div>

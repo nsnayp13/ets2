@@ -10,6 +10,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { LoggerService } from '../../../../../core/services/logger.service';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 
 import {
 	CREATE_CONTRACTOR,
@@ -136,6 +137,7 @@ const LegalEntityFormFullConfig: GqlFormConfig<
 		canCreate: true,
 		canUpdate: false,
 		canDelete: false,
+		showAutoToast: false,
 		emptyFormData: (): ContractorFormData => ({
 			inn: null,
 			title: null,
@@ -200,6 +202,7 @@ const IndividualFormFullConfig: GqlFormConfig<
 		canCreate: true,
 		canUpdate: false,
 		canDelete: false,
+		showAutoToast: false,
 		emptyFormData: (): ContractorFormData => ({
 			code1c: null,
 			firstName: null,
@@ -219,6 +222,7 @@ type ContractorType = 'legal' | 'individual' | null;
 		FormsModule,
 		FormBaseComponent,
 		ButtonModule,
+		ButtonComponent,
 		ContractorSearchInputComponent,
 	],
 	templateUrl: './contractor-create-form.component.html',

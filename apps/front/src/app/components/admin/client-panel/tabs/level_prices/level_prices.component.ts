@@ -28,6 +28,8 @@ import { SelectModule } from 'primeng/select';
 import { Apollo } from 'apollo-angular';
 import { map } from 'rxjs';
 import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import {
 	GET_ACCOUNT,
 	GET_DISCOUNT_BRANDS,
@@ -48,6 +50,8 @@ import { DiscountBrandOutput, DiscountOutput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
 import { LoggerService } from '../../../../../core/services/logger.service';
 import { BrandLookupComponent } from './brand-lookup/brand-lookup.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 
 @Component({
 	selector: 'ets-level-prices',
@@ -59,7 +63,11 @@ import { BrandLookupComponent } from './brand-lookup/brand-lookup.component';
 		FormsModule,
 		SelectModule,
 		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
 		BrandLookupComponent,
+		ButtonComponent,
+		FormActionsComponent,
 	],
 	templateUrl: './level_prices.component.html',
 	styleUrl: './level_prices.component.css',
@@ -129,6 +137,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 
 	// Флаг для предотвращения перезагрузки данных сразу после сохранения
 	private isSaving = false;
+	fieldEditModes: Record<string, boolean> = {};
+	private originalValues: Record<string, number | null> = {};
 
 	// Опции для селекта "Общий процент по брендам" из DiscountOutput (общая наценка по аккаунту)
 	discountOptions = computed(() => {
@@ -173,6 +183,63 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	});
 
 	private isSettingDefaultDiscount = false;
+
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes[fieldName];
+	}
+
+	hasFieldsInEditMode(): boolean {
+		return Object.values(this.fieldEditModes).some(isEdit => isEdit === true);
+	}
+
+	onFieldEditModeChange(fieldName: string, isEdit: boolean, controlPath: string): void {
+		if (isEdit) {
+			const control = this.form?.get(controlPath);
+			this.originalValues[fieldName] = (control?.value as number | null) ?? null;
+		}
+		this.fieldEditModes[fieldName] = isEdit;
+	}
+
+	onFieldCancel(fieldName: string, controlPath: string): void {
+		const control = this.form?.get(controlPath);
+		if (!control) {
+			return;
+		}
+
+		control.setValue(this.originalValues[fieldName] ?? null, { emitEvent: true });
+		control.markAsPristine();
+		control.markAsUntouched();
+		this.fieldEditModes[fieldName] = false;
+	}
+
+	getDiscountDisplayValue(discountId: number | null | undefined): string {
+		if (!discountId) {
+			return '';
+		}
+		return (
+			this.discountOptions().find(option => option.value === discountId)?.label ??
+			`Наценка #${discountId}`
+		);
+	}
+
+	getMainDiscountDisplayValue(): string {
+		return this.getDiscountDisplayValue(this.form?.get('discountMain')?.value as number | null);
+	}
+
+	getRowBrandDisplayValue(rowIndex: number): string {
+		const rowGroup = this.discountBrandsFormArray?.at(rowIndex) as FormGroup | null;
+		const brandId = rowGroup?.get('brandId')?.value as number | null;
+		return brandId ? `Бренд #${brandId}` : '';
+	}
+
+	getRowDiscountDisplayValue(
+		rowIndex: number,
+		fieldName: 'discountType' | 'discountNewId',
+	): string {
+		const rowGroup = this.discountBrandsFormArray?.at(rowIndex) as FormGroup | null;
+		const discountId = rowGroup?.get(fieldName)?.value as number | null;
+		return this.getDiscountDisplayValue(discountId);
+	}
 
 	constructor() {
 		// Реактивно устанавливаем наценку по умолчанию при загрузке discounts и accountDiscountId
@@ -315,6 +382,8 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 		this.accountDiscountId.set(null);
 		this.discounts.set([]);
 		this.discountBrands.set([]);
+		this.fieldEditModes = {};
+		this.originalValues = {};
 
 		// Очищаем FormArray
 		if (this.form) {
@@ -563,6 +632,9 @@ export class LevelPricesComponent implements OnDestroy, AfterViewInit, OnInit, O
 	removeBrandRow(index: number): void {
 		if (index >= 0 && index < this.discountBrandsFormArray.length) {
 			this.discountBrandsFormArray.removeAt(index);
+			// После удаления строки индексы и ключи editMode меняются, сбрасываем локальные режимы.
+			this.fieldEditModes = {};
+			this.originalValues = {};
 		}
 	}
 

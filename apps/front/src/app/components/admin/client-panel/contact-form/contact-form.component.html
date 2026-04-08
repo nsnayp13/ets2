@@ -1,17 +1,20 @@
-<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full">
-  <div class="form-container">
-    <ets-form-base
-      [autoRenderFields]="true"
-      class="wh-full flex-col"
-      [config]="formConfig()"
-      [isEditMode]="isEditMode"
-      [loading]="loading"
-      [apolloClient]="apolloClient"
-      (formSubmit)="onFormSubmit($event)"
-      (formCancel)="onFormCancel()"
-      (formReset)="onFormReset()"
-    ></ets-form-base>
-  </div>
+<div *ngIf="isFormReady(); else loadingTemplate" class="wh-full form-stack">
+	<div class="form-header form-section">
+		<div class="form-title">Контакт</div>
+		<div class="form-subtitle">Контактные данные клиента</div>
+	</div>
+
+	<ets-form-base
+		[autoRenderFields]="true"
+		class="wh-full flex-col form-content-pad"
+		[config]="formConfig()"
+		[isEditMode]="isEditMode"
+		[loading]="loading"
+		[apolloClient]="apolloClient"
+		(formSubmit)="onFormSubmit($event)"
+		(formCancel)="onFormCancel()"
+		(formReset)="onFormReset()"
+	></ets-form-base>
 </div>
 
 <ng-template #loadingTemplate>

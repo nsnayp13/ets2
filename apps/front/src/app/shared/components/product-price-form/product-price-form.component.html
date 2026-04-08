@@ -943,9 +943,7 @@
 							<i *ngIf="saveSuccessShown() && !isSaving()" class="pi pi-check"></i>
 							<span>
 								{{
-									pricelistForm.get('id')?.value
-										? 'Сохранить изменения'
-										: 'Создать прайс-лист'
+									pricelistForm.get('id')?.value ? 'Сохранить' : 'Создать прайс-лист'
 								}}
 							</span>
 						</button>

@@ -22,6 +22,11 @@ import { ScrollPanel } from 'primeng/scrollpanel';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { TextComponent } from '@ui/components/typography/text/text.component';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 import { Apollo } from 'apollo-angular';
 import { LoggerService } from '../../../../../core/services/logger.service';
 import type { AddressOutput, AddressUpdateInput } from '@common/back-gql/graphql';
@@ -258,8 +263,13 @@ interface GeocoderMetaData {
 		CardModule,
 		ScrollPanel,
 		TextComponent,
+		ButtonComponent,
+		FormActionsComponent,
 		SelectModule,
 		ButtonModule,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
 	],
 	templateUrl: './address-view-form.component.html',
 	styleUrl: './address-view-form.component.css',
@@ -284,6 +294,8 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	protected readonly filteredCities = signal<City[]>([]);
 	protected readonly mapInitialized = signal(false);
 	protected readonly isSaving = signal(false);
+	protected readonly fieldEditModes = signal<Record<string, boolean>>({});
+	private originalValues: Record<string, string> = {};
 
 	// Дополнительные поля из геокодера
 	protected readonly street = signal<string>('');
@@ -1147,6 +1159,71 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 	protected onCancel(): void {
 		// Cancel action
+	}
+
+	protected isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes()[fieldName];
+	}
+
+	protected hasFieldsInEditMode(): boolean {
+		return Object.values(this.fieldEditModes()).some(isEdit => isEdit === true);
+	}
+
+	protected onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (isEdit) {
+			this.originalValues[fieldName] = this.getFieldValue(fieldName);
+		}
+		this.fieldEditModes.update(state => ({ ...state, [fieldName]: isEdit }));
+	}
+
+	protected onFieldCancel(fieldName: string): void {
+		const original = this.originalValues[fieldName] ?? '';
+		switch (fieldName) {
+			case 'addressCustom':
+				this.addressCustom.set(original);
+				break;
+			case 'addressInput':
+				this.addressInput.set(original);
+				break;
+			case 'region':
+				this.selectedRegion.set(original);
+				break;
+			case 'city':
+				this.cityInputText.set(original);
+				break;
+		}
+		this.fieldEditModes.update(state => ({ ...state, [fieldName]: false }));
+	}
+
+	protected getAddressCustomDisplayValue(): string {
+		return this.addressCustom().trim();
+	}
+
+	protected getAddressInputDisplayValue(): string {
+		return this.addressInput().trim();
+	}
+
+	protected getRegionDisplayValue(): string {
+		return this.selectedRegion().trim();
+	}
+
+	protected getCityDisplayValue(): string {
+		return this.cityInputText().trim();
+	}
+
+	private getFieldValue(fieldName: string): string {
+		switch (fieldName) {
+			case 'addressCustom':
+				return this.addressCustom();
+			case 'addressInput':
+				return this.addressInput();
+			case 'region':
+				return this.selectedRegion();
+			case 'city':
+				return this.cityInputText();
+			default:
+				return '';
+		}
 	}
 
 	private async loadAddressById(id: string): Promise<void> {

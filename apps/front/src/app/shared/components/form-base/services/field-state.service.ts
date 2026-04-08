@@ -301,7 +301,7 @@ export class FieldStateService {
 
 		// Затем обрабатываем стандартные валидаторы Angular
 		if (errors['required']) {
-			return 'Это поле обязательно для заполнения';
+			return 'Обязательное поле';
 		}
 		if (errors['minlength']) {
 			return `Минимальная длина: ${errors['minlength'].requiredLength} символов`;

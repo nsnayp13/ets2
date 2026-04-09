@@ -3,12 +3,13 @@
 	<span>Загрузка данных...</span>
 </div>
 
-<form [formGroup]="meetsForm" class="meets-form flex flex-col gap-4 w-full" [hidden]="isLoading">
-	<div class="grid grid-cols-1 gap-4 w-full">
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<form [formGroup]="meetsForm" class="meets-form form-stack w-full" [hidden]="isLoading">
+	<div class="form-grid w-full">
+		<div class="form-grid-2">
 			<!-- Адрес (select) -->
 			<lib-control-wrap
 				label="Адрес"
+				[required]="true"
 				[errors]="addressErrors()"
 				[editMode]="isFieldInEditMode('addressId')"
 				(editModeChange)="onFieldEditModeChange('addressId', $event)"
@@ -24,7 +25,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-select
 							#focusOnOpen
 							[options]="addressOptions"
@@ -53,6 +54,7 @@
 			<!-- Дата встречи (date picker) -->
 			<lib-control-wrap
 				label="Дата встречи"
+				[required]="true"
 				[errors]="dateErrors()"
 				[editMode]="isFieldInEditMode('meetDate')"
 				(editModeChange)="onFieldEditModeChange('meetDate', $event)"
@@ -68,12 +70,13 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-datepicker
 							#focusOnOpen
 							formControlName="meetDate"
 							dateFormat="dd.mm.yy"
 							showIcon="true"
+							[showButtonBar]="true"
 							styleClass="w-full"
 							[invalid]="isDateInvalid()"
 						></p-datepicker>
@@ -91,10 +94,11 @@
 			</lib-control-wrap>
 		</div>
 
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+		<div class="form-grid-2">
 			<!-- Агрегатчиков (select) -->
 			<lib-control-wrap
 				label="Агрегатчиков"
+				[required]="true"
 				[errors]="aggregatorErrors()"
 				[editMode]="isFieldInEditMode('aggregatorId')"
 				(editModeChange)="onFieldEditModeChange('aggregatorId', $event)"
@@ -112,7 +116,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-select
 							#focusOnOpen
 							[options]="aggregatorOptions"
@@ -159,7 +163,7 @@
 					</div>
 				</lib-control-view>
 				<lib-control>
-					<div class="flex items-center gap-2">
+					<div class="form-row-inline">
 						<p-inputNumber
 							#focusOnOpen
 							formControlName="aggregate"
@@ -183,10 +187,11 @@
 	</div>
 
 	<!-- Текстовые поля -->
-	<div class="grid grid-cols-1 gap-4">
+	<div class="form-grid">
 		<!-- Потенциал (numeric only) -->
 		<lib-control-wrap
 			label="Потенциал"
+			[required]="true"
 			[errors]="potentialErrors()"
 			[editMode]="isFieldInEditMode('potential')"
 			(editModeChange)="onFieldEditModeChange('potential', $event)"
@@ -202,7 +207,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<p-inputNumber
 						#focusOnOpen
 						formControlName="potential"
@@ -225,6 +230,7 @@
 
 		<lib-control-wrap
 			label="Специализация"
+			[required]="true"
 			[errors]="specializationErrors()"
 			[editMode]="isFieldInEditMode('specialization')"
 			(editModeChange)="onFieldEditModeChange('specialization', $event)"
@@ -242,7 +248,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<textarea
 						#focusOnOpen
 						pInputTextarea
@@ -267,6 +273,7 @@
 
 		<lib-control-wrap
 			label="Точки роста продаж"
+			[required]="true"
 			[errors]="growthPointsErrors()"
 			[editMode]="isFieldInEditMode('growthPoints')"
 			(editModeChange)="onFieldEditModeChange('growthPoints', $event)"
@@ -284,7 +291,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<textarea
 						#focusOnOpen
 						pInputTextarea
@@ -309,6 +316,7 @@
 
 		<lib-control-wrap
 			label="Сумма продаж Wirksam за последние 3 месяца"
+			[required]="true"
 			[errors]="wirksamSales3mErrors()"
 			[editMode]="isFieldInEditMode('wirksamSales3m')"
 			(editModeChange)="onFieldEditModeChange('wirksamSales3m', $event)"
@@ -324,7 +332,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<textarea
 						#focusOnOpen
 						pInputTextarea
@@ -348,6 +356,7 @@
 
 		<lib-control-wrap
 			label="Продажи Wirksam"
+			[required]="true"
 			[errors]="wirksamSalesErrors()"
 			[editMode]="isFieldInEditMode('wirksamSales')"
 			(editModeChange)="onFieldEditModeChange('wirksamSales', $event)"
@@ -365,7 +374,7 @@
 				</div>
 			</lib-control-view>
 			<lib-control>
-				<div class="flex items-center gap-2">
+				<div class="form-row-inline">
 					<textarea
 						#focusOnOpen
 						pInputTextarea
@@ -392,6 +401,7 @@
 	<!-- Описание встречи -->
 	<lib-control-wrap
 		label="Описание встречи"
+		[required]="true"
 		[errors]="descriptionErrors()"
 		[editMode]="isFieldInEditMode('description')"
 		(editModeChange)="onFieldEditModeChange('description', $event)"
@@ -410,7 +420,7 @@
 			</div>
 		</lib-control-view>
 		<lib-control>
-			<div class="flex items-center gap-2">
+			<div class="form-row-inline">
 				<textarea
 					#focusOnOpen
 					pInputTextarea
@@ -443,7 +453,7 @@
 
 	<!-- Кнопка добавить встречу (показывается только если нет встречи) -->
 	<div
-		class="flex justify-end pt-2 gap-2"
+		class="form-actions-row"
 		*ngIf="!meetingId && !isEditMode && !hasFieldsInEditMode()"
 	>
 		<button
@@ -462,8 +472,8 @@
 		[isEditMode]="isEditMode"
 		[disableSave]="
 			createMode
-				? !!meetsForm.invalid || isLoading
-				: isLoading || (!meetingId && !!meetsForm.invalid)
+				? isLoading || meetsForm.pristine
+				: isLoading || meetsForm.pristine
 		"
 		(cancelAll)="onCancelAllFields()"
 		(cancelEdit)="onCancel()"

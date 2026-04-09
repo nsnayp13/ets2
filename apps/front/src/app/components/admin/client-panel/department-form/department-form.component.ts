@@ -20,13 +20,11 @@ import { ApolloError } from '@apollo/client/core';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ScrollPanel } from 'primeng/scrollpanel';
-import { UniSelectLookupComponent } from '../../../../shared/components/uni-select-lookup';
-import {
-	createUserLookupConfig,
-	createGetUserQuery,
-	createGetUsersQuery,
-} from '../../../../shared/components/uni-select-lookup/user-select-lookup.example';
-import { UserFilterInput } from '@common/back-gql/graphql';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
+import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-wrap/control-wrap.component';
+import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
+import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { LoggerService } from '../../../../core/services/logger.service';
 import {
 	GET_DEPARTMENTS_QUERY,
@@ -65,7 +63,11 @@ interface DepartmentFormModel {
 		ScrollPanel,
 		ButtonModule,
 		SelectModule,
-		UniSelectLookupComponent,
+		ButtonComponent,
+		FormActionsComponent,
+		ControlWrapComponent,
+		ControlViewComponent,
+		ControlComponent,
 	],
 	templateUrl: './department-form.component.html',
 	styleUrl: './department-form.component.css',
@@ -88,15 +90,8 @@ export class DepartmentFormComponent implements OnInit, OnChanges {
 	isLoadingDepartments = false;
 	isLoadingResponsibles = false;
 	isSaving = false;
-
-	// Конфигурация для uni-select-lookup пользователей
-	userLookupConfig = createUserLookupConfig({
-		placeholder: 'Выберите ответственного',
-		filterPlaceholder: 'Введите минимум 3 символа для поиска...',
-		baseFilter: { active: true } as UserFilterInput,
-	});
-	getUserQuery = createGetUserQuery();
-	getUsersQuery = createGetUsersQuery({ active: true } as UserFilterInput);
+	fieldEditModes: Record<string, boolean> = {};
+	private originalValues: Record<string, number | null> = {};
 
 	ngOnInit(): void {
 		this.initForm();
@@ -223,6 +218,53 @@ export class DepartmentFormComponent implements OnInit, OnChanges {
 		} finally {
 			this.isLoadingResponsibles = false;
 		}
+	}
+
+	isFieldInEditMode(fieldName: string): boolean {
+		return !!this.fieldEditModes[fieldName];
+	}
+
+	onFieldEditModeChange(fieldName: string, isEdit: boolean): void {
+		if (isEdit) {
+			const control = this.form.get(fieldName);
+			this.originalValues[fieldName] = (control?.value as number | null) ?? null;
+		}
+		this.fieldEditModes[fieldName] = isEdit;
+	}
+
+	onFieldCancel(fieldName: 'departmentId' | 'responsibleId'): void {
+		const control = this.form.get(fieldName);
+		if (!control) {
+			return;
+		}
+		control.setValue(this.originalValues[fieldName] ?? null, { emitEvent: true });
+		control.markAsPristine();
+		control.markAsUntouched();
+		this.fieldEditModes[fieldName] = false;
+	}
+
+	fieldErrors(fieldName: 'departmentId' | 'responsibleId'): Record<string, unknown> | null {
+		const control = this.form.get(fieldName);
+		if (!control || !control.errors || (!control.touched && !control.dirty)) {
+			return null;
+		}
+		return control.errors;
+	}
+
+	getDepartmentDisplayValue(): string {
+		const value = this.form.get('departmentId')?.value;
+		if (!value) {
+			return '';
+		}
+		return this.departments.find(item => item.value === value)?.label ?? String(value);
+	}
+
+	getResponsibleDisplayValue(): string {
+		const value = this.form.get('responsibleId')?.value;
+		if (!value) {
+			return '';
+		}
+		return this.responsibles.find(item => item.value === value)?.label ?? String(value);
 	}
 
 	async onSubmit(): Promise<void> {

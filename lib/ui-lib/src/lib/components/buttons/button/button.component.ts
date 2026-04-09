@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 	styleUrl: './button.component.css',
 })
 export class ButtonComponent {
+	@Input() nativeType: 'button' | 'submit' | 'reset' = 'button';
 	@Input() size: 'sm' | 'md' | 'lg' = 'md';
 	@Input() type:
 		| 'primary'

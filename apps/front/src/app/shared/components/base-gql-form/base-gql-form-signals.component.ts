@@ -129,7 +129,7 @@ export abstract class BaseGqlFormSignalsComponent<
 		return {
 			formConfig: config.formConfig,
 			initialData: data,
-			submitButtonText: isEdit ? 'Сохранить изменения' : `Создать ${entityName}`,
+			submitButtonText: isEdit ? 'Сохранить' : `Создать ${entityName}`,
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,
@@ -141,7 +141,7 @@ export abstract class BaseGqlFormSignalsComponent<
 				errorMessage: isEdit
 					? `Ошибка при обновлении ${entityName}`
 					: `Ошибка при создании ${entityName}`,
-				showAutoToast: true,
+				showAutoToast: config.meta.showAutoToast ?? true,
 			},
 		};
 	});

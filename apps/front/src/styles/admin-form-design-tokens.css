@@ -1,0 +1,328 @@
+/* ==========================================================================
+   Глобальные токены дизайна форм ETS
+   Меняем значения ниже, чтобы централизованно управлять отступами/размерами.
+   ========================================================================== */
+:root {
+	/* ==========================================================================
+	   Базовая шкала отступов (4pt grid)
+	   Использовать для любых новых spacing-решений в формах.
+	   ========================================================================== */
+	--ets-space-0: 0;
+	--ets-space-1: 4px;
+	--ets-space-2: 8px;
+	--ets-space-3: 12px;
+	--ets-space-4: 16px;
+	--ets-space-5: 20px;
+	--ets-space-6: 24px;
+	--ets-space-7: 28px;
+	--ets-space-8: 32px;
+	--ets-space-9: 40px;
+	--ets-space-10: 48px;
+
+	/* ==========================================================================
+	   Семантические токены отступов
+	   Для layout-уровня всегда предпочитать эти токены вместо "сырых" px.
+	   ========================================================================== */
+	--ets-space-page-padding: var(--ets-space-6);
+	--ets-space-card-padding: var(--ets-space-4);
+	--ets-space-section-gap: var(--ets-space-4);
+	--ets-space-group-gap: var(--ets-space-3);
+	--ets-space-field-gap: var(--ets-space-2);
+	--ets-space-inline-gap: var(--ets-space-2);
+	--ets-space-actions-gap: var(--ets-space-2);
+	--ets-space-actions-margin-top: var(--ets-space-3);
+
+	/* Максимальная ширина стандартного контейнера формы (карточки справа в panel). */
+	--ets-form-container-max-width: 550px;
+	/* Базовый внутренний отступ контейнера формы. */
+	--ets-form-container-padding: var(--ets-space-card-padding);
+	/* Основной вертикальный/горизонтальный шаг между секциями формы. */
+	--ets-form-group-gap: var(--ets-space-group-gap);
+	/* Компактный шаг для мелких групп (лейбл + поле, подсказки и т.д.). */
+	--ets-form-fields-gap: var(--ets-space-field-gap);
+	/* Шаг между кнопками действий (Сохранить/Отмена/Сброс). */
+	--ets-form-actions-gap: var(--ets-space-actions-gap);
+	/* Базовый размер текста сообщений ошибок/валидации. */
+	--ets-form-message-font-size: 11px;
+}
+
+/* Внешняя "оболочка" формы: задает общий внутренний padding области формы. */
+.form-shell {
+	padding: var(--ets-form-container-padding, 16px);
+}
+
+/* Вертикальный стек секций формы с основным интервалом. */
+.form-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ets-form-group-gap, var(--ets-space-3));
+}
+
+/* Компактный вертикальный стек для плотных внутренних блоков. */
+.form-stack-sm {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ets-form-fields-gap, var(--ets-space-2));
+}
+
+/* Горизонтальный ряд блоков формы (с переносом на новую строку при нехватке места). */
+.form-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--ets-form-group-gap, var(--ets-space-3));
+}
+
+/* Элементы ряда по умолчанию занимают равные колонки с переносом. */
+.form-row > * {
+	flex: 1 1 260px;
+}
+
+/* Ряд "поле + action" (например инпут + кнопка очистки/отмены). */
+.form-row-inline {
+	display: flex;
+	align-items: center;
+	gap: var(--ets-form-fields-gap, var(--ets-space-2));
+	width: 100%;
+}
+
+/* Первый элемент в inline-ряду растягивается на доступное пространство. */
+.form-row-inline > *:first-child {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+/* Кнопки в inline-ряду не сжимаются. */
+.form-row-inline > button,
+.form-row-inline > .p-button {
+	flex-shrink: 0;
+}
+
+/* Даже если кнопка первая в inline-строке, не даем ей растягиваться. */
+.form-row-inline > .p-button:first-child,
+.form-row-inline > button:first-child {
+	flex: 0 0 auto;
+}
+
+/* Нормализатор секций: убирает случайные внешние margin сверху/снизу. */
+.form-section {
+	margin-top: 0 !important;
+	margin-bottom: 0 !important;
+}
+
+/* Единый заголовок формы (сущность + короткое пояснение). */
+.form-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ets-form-fields-gap, var(--ets-space-2));
+}
+
+.form-title {
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--text-color, #111827);
+}
+
+.form-subtitle {
+	font-size: 0.75rem;
+	line-height: 1.35;
+	color: var(--text-color-secondary, #6b7280);
+}
+
+/* Общая строка действий формы (кнопки внизу). */
+.form-actions-row {
+	display: flex;
+	align-items: center;
+	gap: var(--ets-form-actions-gap, var(--ets-space-2));
+	margin-top: var(--ets-space-actions-margin-top, var(--ets-space-3));
+}
+
+/* form-section сбрасывает margin через !important, поэтому возвращаем отступ для action-строк. */
+.form-actions-row.form-section {
+	margin-top: var(--ets-space-actions-margin-top, var(--ets-space-3)) !important;
+}
+
+/* Внутри form-stack отступ уже задается через gap, чтобы не было "двойного" интервала. */
+.form-stack > .form-actions-row,
+.form-stack > .form-actions-row.form-section {
+	margin-top: 0 !important;
+}
+
+/* Единый базовый вид кнопок внутри форменных контейнеров. */
+.form-shell :where(.p-button),
+.form-stack :where(.p-button),
+.form-actions-row :where(.p-button) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: auto;
+	max-width: none;
+	border-radius: 12px;
+	font-weight: 600;
+	padding: 0.5rem 0.875rem;
+	gap: var(--ets-space-2);
+	transition: all 0.2s ease;
+	white-space: nowrap;
+}
+
+/* Указатель для доступных PrimeNG-кнопок в формах. */
+.form-shell :where(.p-button:not(.p-disabled):not(:disabled)),
+.form-stack :where(.p-button:not(.p-disabled):not(:disabled)),
+.form-actions-row :where(.p-button:not(.p-disabled):not(:disabled)) {
+	cursor: pointer;
+}
+
+/* Явный курсор для disabled-состояния PrimeNG-кнопок. */
+.form-shell :where(.p-button.p-disabled),
+.form-stack :where(.p-button.p-disabled),
+.form-actions-row :where(.p-button.p-disabled),
+.form-shell :where(.p-button:disabled),
+.form-stack :where(.p-button:disabled),
+.form-actions-row :where(.p-button:disabled) {
+	cursor: not-allowed;
+}
+
+/* Компактная кнопка для иконок и inline-actions в полях. */
+.form-shell :where(.p-button.p-button-sm),
+.form-stack :where(.p-button.p-button-sm),
+.form-actions-row :where(.p-button.p-button-sm) {
+	padding: 0.35rem 0.55rem;
+}
+
+/* Иконка слева и label не растягиваются, как в ui-lib кнопках из Storybook. */
+.form-shell :where(.p-button .p-button-label),
+.form-stack :where(.p-button .p-button-label),
+.form-actions-row :where(.p-button .p-button-label) {
+	flex: 0 0 auto;
+}
+
+.form-shell :where(.p-button .p-button-icon-left),
+.form-stack :where(.p-button .p-button-icon-left),
+.form-actions-row :where(.p-button .p-button-icon-left) {
+	margin-right: var(--ets-space-1);
+}
+
+/* Action-кнопки внизу формы: единый размер, без растягивания. */
+.form-actions-row {
+	flex-wrap: wrap;
+}
+
+.form-actions-row > .p-button,
+.form-actions-row > button.p-button,
+.form-actions-row .ets-form-action-btn,
+.form-actions-row > lib-button {
+	flex: 0 0 auto !important;
+	min-width: 140px;
+}
+
+.form-actions-row > lib-button .btn {
+	width: 100%;
+}
+
+/* Вторичная (text) кнопка: ровные рамки и нейтральная подложка. */
+.form-shell :where(.p-button.p-button-text),
+.form-stack :where(.p-button.p-button-text) {
+	border: 1px solid var(--surface-border, #dee2e6);
+	background-color: var(--surface-0, #ffffff);
+}
+
+.form-shell :where(.p-button.p-button-text:hover),
+.form-stack :where(.p-button.p-button-text:hover) {
+	background-color: var(--surface-50, #f8f9fa);
+	border-color: var(--primary-color, #3b82f6);
+}
+
+/* Единый стиль danger-text кнопок (удаление/сброс). */
+.form-shell :where(.p-button.p-button-text.p-button-danger),
+.form-stack :where(.p-button.p-button-text.p-button-danger) {
+	border-color: var(--red-300, #fca5a5);
+	background-color: var(--red-50, #fef2f2);
+}
+
+.form-shell :where(.p-button.p-button-text.p-button-danger:hover),
+.form-stack :where(.p-button.p-button-text.p-button-danger:hover) {
+	border-color: var(--red-500, #ef4444);
+	background-color: var(--red-100, #fee2e2);
+}
+
+.form-shell :where(.p-button.p-button-text.p-button-danger .p-button-icon),
+.form-stack :where(.p-button.p-button-text.p-button-danger .p-button-icon) {
+	color: var(--red-600, #dc2626);
+}
+
+/* Нижний внутренний отступ контента формы. */
+.form-content-pad {
+	padding-bottom: var(--ets-form-container-padding, 16px);
+}
+
+/* Унифицированная грид-обертка для групп полей. */
+.form-grid {
+	display: grid;
+	gap: var(--ets-form-group-gap, var(--ets-space-3));
+}
+
+/* Двухколоночный layout: на mobile 1 колонка, на desktop 2 колонки. */
+.form-grid-2 {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--ets-form-group-gap, var(--ets-space-3));
+}
+
+/* ==========================================================================
+   Утилиты отступов (легковесный набор для форм)
+   Применять точечно в шаблонах, когда не хватает .form-* layout-классов.
+   ========================================================================== */
+.u-gap-0 { gap: var(--ets-space-0) !important; }
+.u-gap-1 { gap: var(--ets-space-1) !important; }
+.u-gap-2 { gap: var(--ets-space-2) !important; }
+.u-gap-3 { gap: var(--ets-space-3) !important; }
+.u-gap-4 { gap: var(--ets-space-4) !important; }
+.u-gap-6 { gap: var(--ets-space-6) !important; }
+
+.u-p-0 { padding: var(--ets-space-0) !important; }
+.u-p-1 { padding: var(--ets-space-1) !important; }
+.u-p-2 { padding: var(--ets-space-2) !important; }
+.u-p-3 { padding: var(--ets-space-3) !important; }
+.u-p-4 { padding: var(--ets-space-4) !important; }
+.u-px-2 {
+	padding-left: var(--ets-space-2) !important;
+	padding-right: var(--ets-space-2) !important;
+}
+.u-px-3 {
+	padding-left: var(--ets-space-3) !important;
+	padding-right: var(--ets-space-3) !important;
+}
+.u-py-2 {
+	padding-top: var(--ets-space-2) !important;
+	padding-bottom: var(--ets-space-2) !important;
+}
+.u-py-3 {
+	padding-top: var(--ets-space-3) !important;
+	padding-bottom: var(--ets-space-3) !important;
+}
+
+.u-mb-0 { margin-bottom: var(--ets-space-0) !important; }
+.u-mb-1 { margin-bottom: var(--ets-space-1) !important; }
+.u-mb-2 { margin-bottom: var(--ets-space-2) !important; }
+.u-mb-3 { margin-bottom: var(--ets-space-3) !important; }
+.u-mb-4 { margin-bottom: var(--ets-space-4) !important; }
+
+.u-mt-0 { margin-top: var(--ets-space-0) !important; }
+.u-mt-1 { margin-top: var(--ets-space-1) !important; }
+.u-mt-2 { margin-top: var(--ets-space-2) !important; }
+.u-mt-3 { margin-top: var(--ets-space-3) !important; }
+.u-mt-4 { margin-top: var(--ets-space-4) !important; }
+
+/* Точка переключения form-grid-2 в 2 колонки. */
+@media (min-width: 768px) {
+	.form-grid-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* На мобильных делаем элементы form-row в одну колонку. */
+@media (max-width: 768px) {
+	.form-row > * {
+		flex-basis: 100%;
+	}
+}

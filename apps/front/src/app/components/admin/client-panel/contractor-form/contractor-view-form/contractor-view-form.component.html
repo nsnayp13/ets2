@@ -1,7 +1,12 @@
 <div *ngIf="isFormReady(); else loadingTemplate" class="wh-full flex-col">
+	<div class="form-header form-section">
+		<div class="form-title">Контрагент</div>
+		<div class="form-subtitle">Данные контрагента и его параметры</div>
+	</div>
+
 	<ets-form-base
 		[autoRenderFields]="true"
-		class="flex-1 flex-col pb-4"
+		class="form-content-pad flex-1 flex-col"
 		[config]="formConfig()"
 		[isEditMode]="_isEditMode()"
 		[loading]="isLoading()"

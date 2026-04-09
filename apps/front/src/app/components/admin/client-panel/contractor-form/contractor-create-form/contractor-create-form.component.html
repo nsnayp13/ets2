@@ -1,34 +1,35 @@
 <div class="wh-full flex-col">
+	<div class="form-header form-section">
+		<div class="form-title">Контрагент</div>
+		<div class="form-subtitle">Создание и привязка контрагента к клиенту</div>
+	</div>
+
 	<!-- Блок выбора типа контрагента -->
 	<div *ngIf="showTypeSelection()" class="flex-1 flex-col">
 		<!-- Заголовок: Добавьте нового контрагента -->
 		<div class="px-2 py-2 bg-surface-0">
 			<h3 class="text-lg font-semibold text-color m-0">Добавьте нового контрагента</h3>
-			<p class="text-sm text-color-secondary mt-2 mb-0">
+			<p class="text-sm text-color-secondary form-section">
 				Выберите тип контрагента для создания
 			</p>
 		</div>
 
 		<!-- Кнопки выбора типа контрагента -->
-		<div class="flex gap-3 px-2 pb-2 bg-surface-0">
-			<button
-				pButton
-				type="button"
-				label="Юридическое лицо"
-				[class.p-button-outlined]="contractorType() !== 'legal'"
-				[class.p-button-primary]="contractorType() === 'legal'"
-				(click)="selectContractorType('legal')"
-				class="flex-1"
-			></button>
-			<button
-				pButton
-				type="button"
-				label="Частное лицо"
-				[class.p-button-outlined]="contractorType() !== 'individual'"
-				[class.p-button-primary]="contractorType() === 'individual'"
-				(click)="selectContractorType('individual')"
-				class="flex-1"
-			></button>
+		<div class="flex flex-nowrap gap-2 px-2 form-section bg-surface-0">
+			<lib-button
+				nativeType="button"
+				[label]="'Юридическое лицо'"
+				[type]="contractorType() === 'legal' ? 'primary' : 'outline'"
+				size="md"
+				(buttonClicked)="selectContractorType('legal')"
+			></lib-button>
+			<lib-button
+				nativeType="button"
+				[label]="'Частное лицо'"
+				[type]="contractorType() === 'individual' ? 'primary' : 'outline'"
+				size="md"
+				(buttonClicked)="selectContractorType('individual')"
+			></lib-button>
 		</div>
 	</div>
 
@@ -37,24 +38,22 @@
 		<div>
 			<!-- Кнопка возврата в левом верхнем углу -->
 			<div class="">
-				<button
-					pButton
-					type="button"
-					icon="pi pi-arrow-left"
+				<lib-button
+					nativeType="button"
+					type="outline"
+					size="sm"
+					iconLeft="pi pi-arrow-left"
 					label="Вернуться к выбору типа"
-					[class.p-button-text]="true"
-					[class.p-button-sm]="true"
-					(click)="resetTypeSelection()"
-					class="p-0"
-				></button>
+					(buttonClicked)="resetTypeSelection()"
+				></lib-button>
 			</div>
 
 			<!-- Форма для юридического лица (только в режиме создания) -->
-			<div *ngIf="contractorType() === 'legal'" class="flex-1 flex-col mt-2">
+			<div *ngIf="contractorType() === 'legal'" class="flex-1 flex-col form-section">
 				<ng-container *ngIf="isFormReady(); else loadingTemplate">
 					<div class="flex-1 flex-col w-full">
 						<div class="px-2 py-2 w-full">
-							<label class="block mb-2 font-semibold">ИИН</label>
+							<label class="block form-section font-semibold">ИИН</label>
 							<ets-contractor-search-input
 								placeholder="Введите ИИН для поиска существующего контрагента"
 								(contractorSelect)="onContractorSelectFromSearch($event)"
@@ -72,7 +71,7 @@
 					<div class="flex-1 flex-col w-full">
 						<ets-form-base
 							[autoRenderFields]="true"
-							class="flex-1 flex-col pb-4"
+							class="form-content-pad flex-1 flex-col"
 							[config]="formConfig()"
 							[isEditMode]="true"
 							[loading]="isLoading()"
@@ -91,7 +90,7 @@
 				class="flex align-items-center justify-content-center p-8 flex-1"
 			>
 				<div class="text-center">
-					<i class="pi pi-info-circle text-4xl text-color-secondary mb-3"></i>
+					<i class="pi pi-info-circle text-4xl text-color-secondary"></i>
 					<p class="text-color-secondary text-lg m-0">Выберите тип контрагента</p>
 				</div>
 			</div>

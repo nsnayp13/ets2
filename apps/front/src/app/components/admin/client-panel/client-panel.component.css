@@ -40,14 +40,30 @@
 /* Общий класс для ограничения ширины форм */
 .form-container {
 	width: 100%;
-	max-width: 550px;
-	padding: 1rem;
+	max-width: var(--ets-form-container-max-width, 550px);
+	padding: var(--ets-form-container-padding, 16px);
+	display: flex;
+	flex-direction: column;
+	gap: var(--ets-form-group-gap, 12px);
+}
+
+/* Модификатор: убираем верхний отступ контейнера формы. */
+.form-container-no-top {
+	padding-top: 0;
+}
+
+.form-container form {
+	gap: var(--ets-form-group-gap, 12px);
 }
 
 /* На мобильных устройствах форма занимает всю ширину */
 @media (max-width: 768px) {
 	.form-container {
 		max-width: 100%;
-		padding: 0.75rem;
+		padding: var(--ets-form-container-padding, 12px);
+	}
+
+	.form-container-no-top {
+		padding-top: 0;
 	}
 }

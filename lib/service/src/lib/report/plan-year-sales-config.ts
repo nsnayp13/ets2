@@ -2,7 +2,25 @@
  * Годовые планы продаж (компания и дивизионы по id секции менеджера).
  * Используются {@link PlanReportService} и отчётом KPI New (`managerKpiNewTeamReport`).
  */
+
+/**
+ * СТМ WIRKSAM в `prdt.brand` (совпадает с SQL `brand_id = 344903`).
+ * Единый источник для lib; на бекенде реэкспорт как `WIRKSAM_BRAND_ID` в `manager-report.constants.ts`.
+ */
+export const PLAN_REPORT_WIRKSAM_BRAND_ID = 344903;
+
+/**
+ * Доля плана СТМ от общего плана продаж (как месячный Wirksam в снимке менеджера).
+ * Синхронизировать с `docs/sales-plan-indicators-tz.md`, п. 4.
+ */
+export const PLAN_REPORT_STM_SALES_PLAN_SHARE = 0.3;
+
 export const PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT = 3_800_000_000;
+
+/** Годовой план продаж ТМ (Wirksam) от утверждённого общего годового плана. */
+export function planReportWirksamYearlyPlanFromGeneral(generalYearlyPlan: number): number {
+	return generalYearlyPlan * PLAN_REPORT_STM_SALES_PLAN_SHARE;
+}
 
 export type PlanReportSectionYearlyRow = {
 	title: string;

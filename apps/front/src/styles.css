@@ -260,3 +260,42 @@ dx-data-grid {
   font-size: 14px;
 }
 
+/* KPI New: разметка p-drawer + sticky thead внутри скролла таблицы (PrimeNG / border-collapse) */
+/*
+ * Токены цветов: p-drawer по умолчанию appendTo body — блок не под ets-kpi-new-page,
+ * переменные из :host компонента не наследуются; без них var(--kpi-new-bar-*) в полосах даёт прозрачный фон.
+ * Должны совпадать apps/front/.../kpi-new-page.component.css (:host).
+ */
+.p-drawer.kpi-new-drawer {
+	overflow: hidden;
+	--kpi-new-blue: #4c5057;
+	--kpi-new-green: #279b52;
+	--kpi-new-warn: #e30613;
+	--kpi-new-bar-track: #cbd5e1;
+	--kpi-new-bar-track-muted: #e2e8f0;
+	--kpi-new-bar-fact: var(--kpi-new-blue);
+	--kpi-new-bar-forecast-good: var(--kpi-new-green);
+	--kpi-new-bar-forecast-warn: var(--kpi-new-warn);
+}
+.p-drawer.kpi-new-drawer .p-drawer-header {
+	flex-shrink: 0;
+}
+.p-drawer.kpi-new-drawer .p-drawer-content {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	min-height: 0;
+	overflow: hidden;
+}
+.kpi-new-drawer-table-scroll .kpi-metrics-table {
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.kpi-new-drawer-table-scroll .kpi-metrics-table thead th {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	background: #f0f0f0;
+	box-shadow: 0 1px 0 #ccc;
+}
+

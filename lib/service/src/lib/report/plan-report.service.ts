@@ -5,8 +5,10 @@ import { UserRepository } from '../user/user.repository';
 import {
 	PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT,
 	PLAN_REPORT_SECTION_YEARLY_ROWS,
+	PLAN_REPORT_WIRKSAM_BRAND_ID,
 	planReportAuthorIdsForSectionFromUsers,
 	planReportFindSectionYearlyRow,
+	planReportWirksamYearlyPlanFromGeneral,
 	type PlanReportSectionYearlyRow,
 } from './plan-year-sales-config';
 
@@ -67,6 +69,23 @@ export class PlanReportService {
 		return PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT;
 	}
 
+	/**
+	 * Годовой план продаж ТМ (Wirksam) по компании: общий годовой план × `PLAN_REPORT_STM_SALES_PLAN_SHARE`
+	 * (как `wirksamSalesPlanAmount` в месячном снимке).
+	 */
+	getCompanyYearlyWirksamSalesPlanAmount(): number {
+		return planReportWirksamYearlyPlanFromGeneral(PLAN_REPORT_COMPANY_YEARLY_SALES_PLAN_AMOUNT);
+	}
+
+	/**
+	 * Годовой план ТМ по дивизиону: план строки `PLAN_REPORT_SECTION_YEARLY_ROWS` × доля СТМ.
+	 * При отсутствии строки для `sectionId` — 0 (как `sectionPlanRow?.plan ?? 0` для общего года).
+	 */
+	getSectionYearlyWirksamSalesPlanAmount(sectionId: number): number {
+		const row = planReportFindSectionYearlyRow(sectionId);
+		return planReportWirksamYearlyPlanFromGeneral(row?.plan ?? 0);
+	}
+
 	/** Строка годового плана по id секции пользователя (как в `planYearDepartmentReport`). */
 	findSectionYearlySalesPlanRow(sectionId: number): PlanReportSectionYearlyRow | undefined {
 		return planReportFindSectionYearlyRow(sectionId);
@@ -75,6 +94,18 @@ export class PlanReportService {
 	/** Факт продаж YTD по компании (как `planYearCompanyReport`, без фильтра клиентов). */
 	async getCompanyYearlySalesFactToDate(endDate: Date): Promise<number> {
 		const rows = await this.realService.summary({ period: this.yearToDatePeriod(endDate) });
+		return Number(rows[0]?.sum ?? 0);
+	}
+
+	/**
+	 * Факт продаж YTD по компании только по бренду Wirksam (`PLAN_REPORT_WIRKSAM_BRAND_ID`),
+	 * тот же `yearToDatePeriod(endDate)`, что {@link getCompanyYearlySalesFactToDate}.
+	 */
+	async getCompanyYearlyWirksamSalesFactToDate(endDate: Date): Promise<number> {
+		const rows = await this.realService.summary({
+			period: this.yearToDatePeriod(endDate),
+			brandIds: [PLAN_REPORT_WIRKSAM_BRAND_ID],
+		});
 		return Number(rows[0]?.sum ?? 0);
 	}
 
@@ -100,6 +131,23 @@ export class PlanReportService {
 	}
 
 	/**
+	 * Сумма продаж YTD Wirksam по тем же `authorIds`, период как у {@link sumSalesByAuthorsYearToDate}
+	 * (`brandIds: [PLAN_REPORT_WIRKSAM_BRAND_ID]`).
+	 */
+	async sumWirksamSalesByAuthorsYearToDate(authorIds: number[], endDate: Date): Promise<number> {
+		if (authorIds.length === 0) {
+			return 0;
+		}
+		const salesByAuthor = await this.realService.summary({
+			period: this.yearToDatePeriod(endDate),
+			groupBy: [GroupBy.AUTHOR],
+			authorIds,
+			brandIds: [PLAN_REPORT_WIRKSAM_BRAND_ID],
+		});
+		return salesByAuthor.reduce((acc, item) => acc + Number(item.sum ?? 0), 0);
+	}
+
+	/**
 	 * Факт YTD по дивизиону: авторы — пользователи, у которых `section.id` входит в ту же группу,
 	 * что и переданный `sectionId` (как в `planYearDepartmentReport`).
 	 */
@@ -112,6 +160,21 @@ export class PlanReportService {
 			preloadedUsers ?? (await this.findAllUsersWithSectionForPlanReport());
 		const authorIds = planReportAuthorIdsForSectionFromUsers(users, sectionId);
 		return this.sumSalesByAuthorsYearToDate(authorIds, endDate);
+	}
+
+	/**
+	 * Факт YTD Wirksam по дивизиону: те же `authorIds`, что {@link getSectionYearlySalesFactToDate}
+	 * (`planReportAuthorIdsForSectionFromUsers`), плюс фильтр бренда Wirksam.
+	 */
+	async getSectionYearlyWirksamSalesFactToDate(
+		sectionId: number,
+		endDate: Date,
+		preloadedUsers?: Array<{ id: number; section: { id: number } | null | undefined }>,
+	): Promise<number> {
+		const users =
+			preloadedUsers ?? (await this.findAllUsersWithSectionForPlanReport());
+		const authorIds = planReportAuthorIdsForSectionFromUsers(users, sectionId);
+		return this.sumWirksamSalesByAuthorsYearToDate(authorIds, endDate);
 	}
 
 	/** Помесячный ряд продаж YTD без фильтра авторов (вся компания). */

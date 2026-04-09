@@ -8,6 +8,12 @@ export class ManagerKpiNewCompanyBlockOutput {
 	@Field(() => ManagerKpiYearlySalesPlanOutput)
 	yearly!: ManagerKpiYearlySalesPlanOutput;
 
+	@Field(() => ManagerKpiYearlySalesPlanOutput, {
+		description:
+			'Годовой план/факт/прогноз по ТМ (Wirksam): план как доля от общего годового плана компании, факт YTD по бренду Wirksam',
+	})
+	yearlyWirksam!: ManagerKpiYearlySalesPlanOutput;
+
 	@Field(() => ManagerKpiAggregatedReportOutput, {
 		description: 'Агрегат KPI по менеджерам отчёта за текущий месяц',
 	})

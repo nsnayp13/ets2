@@ -34,7 +34,7 @@ function formatPercentOneDecimal(n: number): string {
 	selector: 'ets-kpi-animated-metric-value',
 	standalone: true,
 	imports: [CommonModule],
-	template: '<span class="kpi-new__animated-metric">{{ text }}</span>',
+	template: '<span class="tabular-nums">{{ text }}</span>',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class KpiAnimatedMetricValueComponent implements OnChanges, OnDestroy {

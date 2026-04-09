@@ -36,6 +36,68 @@ export const WIRKSAM_SLOWMOVER_FEB2026_PRODUCT_IDS: number[] = [
 export function getPromotionsConfig(): Promotion[] {
 	return [
 		{
+			id: 10,
+			name: 'Сцепление для новых клиентов 2.0',
+			dateFrom: new Date('2026-04-01T00:00:00'),
+			dateTo: new Date('2026-04-30T23:59:59'),
+			type: 'single_prizes',
+			places: [
+				{ place: 1, label: '1 место', reward: 'сувенирная продукция (дополнительно к бонусу)' },
+				{ place: 2, label: '2 место', reward: 'сувенирная продукция (дополнительно к бонусу)' },
+				{ place: 3, label: '3 место', reward: 'сувенирная продукция (дополнительно к бонусу)' },
+			],
+			description: `Участвуют: все менеджеры кроме руководителей подразделений.<br><br>
+<strong>Основные условия:</strong> продажа на большую сумму выручки сцеплений WIRKSAM новым клиентам.<br>
+За каждые 50 000 ₽ выручки со сцеплений WIRKSAM вам начисляется 2 500 ₽.<br><br>
+<strong>Пример расчёта:</strong><br>
+500 000 ₽ → 25 000 ₽<br>
+1 500 000 ₽ → 75 000 ₽<br><br>
+<strong>Важно:</strong><br>
+Учитываются только сцепления Wirksam.<br>
+Топ‑3 лидеров — дополнительно будут вознаграждены сувенирной продукцией.<br><br>
+<strong>Порог входа:</strong><br>
+• Минимальное количество новых клиентов, кому было продано сцепление WIRKSAM — 5.<br>
+• Минимальная сумма выручки со сцеплений WIRKSAM — 100 тыс. ₽.<br><br>
+<strong>Сроки:</strong> апрель 2026.`,
+			settings: {
+				tableColumns: [
+					{ field: 'authorName', header: 'Сотрудник', type: 'string', visible: true },
+					{ field: 'clientCount', header: 'Новых клиентов', type: 'number', visible: true },
+					{ field: 'clientList', header: 'Клиенты', type: 'clientLinks', visible: true },
+					{ field: 'sum', header: 'Сумма', type: 'number', visible: true },
+					{ field: 'sumWin', header: 'Бонус', type: 'number', visible: true },
+				],
+				data: {
+					type: 'client',
+					clientSummaryFilters: {
+						includeSummaryFilters: [
+							{
+								period: [new Date('2026-04-01T00:00:00'), new Date('2026-04-30T23:59:59')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+						excludeSummaryFilters: [
+							{
+								period: [new Date('2020-01-01T00:00:00'), new Date('2026-03-31T23:59:59')],
+								minSum: 1,
+								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+								brandIds: [WIRKSAM_BRAND_ID],
+							},
+						],
+					},
+					filter: {
+						groupBy: [GroupBy.Author, GroupBy.Client],
+						brandIds: [WIRKSAM_BRAND_ID],
+						groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
+						user: { isHead: false },
+					},
+				},
+				mapper: 'wirksamClutchNewClients2',
+			},
+		},
+		{
 			id: 8,
 			name: 'Сцепление для новых клиентов',
 			dateFrom: new Date('2026-03-01T00:00:00'),

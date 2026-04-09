@@ -4,11 +4,11 @@
  */
 export const MANAGER_REPORT_ROLE_IDS: readonly [number, number] = [34, 35];
 
-/** СТМ WIRKSAM в `prdt.brand` (тот же id, что `WIRKSAM_BRAND_ID` на фронте, SQL `brand_id = 344903`). */
-export const WIRKSAM_BRAND_ID = 344903;
-
-/** Доля плана СТМ от общего плана продаж (п. 4 ТЗ `docs/sales-plan-indicators-tz.md`). */
-export const STM_SALES_PLAN_SHARE = 0.3;
+/** СТМ WIRKSAM и доля плана СТМ — единый источник в `@ets/service` (`plan-year-sales-config`). */
+export {
+	PLAN_REPORT_STM_SALES_PLAN_SHARE as STM_SALES_PLAN_SHARE,
+	PLAN_REPORT_WIRKSAM_BRAND_ID as WIRKSAM_BRAND_ID,
+} from '@ets/service';
 
 /** Доля плана по наценке от общего плана продаж (п. 2 ТЗ). */
 export const MARKUP_PLAN_SHARE = 0.35;

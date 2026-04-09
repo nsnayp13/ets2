@@ -20,6 +20,14 @@ export type KpiNewMetricDefinition = {
 	readonly showForecastInCompanyHeader: boolean;
 	/** Двухсегментная полоса (факт/прогноз); иначе одна доля факт/план. */
 	readonly useSplitProgressBar: boolean;
+	/** Первая строка всплывашки годового блока (карточка компании / шапка секции). */
+	readonly yearlyPopoverTitle: string;
+	/** Имя метрики в aria годовой полосы прогресса. */
+	readonly yearlyBarAriaMetricName: string;
+	/** Заголовок колонки «годовой» в drawer рядом с месячным блоком. */
+	readonly drawerYearlyRankTitle: string;
+	/** Подпись строки «выполнение годового …» над процентами в шапке. */
+	readonly yearlyExecutionRowLabel: string;
 };
 
 export const KPI_NEW_METRICS: readonly KpiNewMetricDefinition[] = [
@@ -29,6 +37,10 @@ export const KPI_NEW_METRICS: readonly KpiNewMetricDefinition[] = [
 		shortBarLabel: 'План продаж',
 		showForecastInCompanyHeader: true,
 		useSplitProgressBar: true,
+		yearlyPopoverTitle: 'Годовой план продаж',
+		yearlyBarAriaMetricName: 'Годовой план продаж',
+		drawerYearlyRankTitle: 'План продаж · годовой',
+		yearlyExecutionRowLabel: 'Выполнение годового плана',
 	},
 	{
 		// Wirksam: kpiBase.stmSalesMonthlyPlanAmount / stmSalesMonthlyFactAmount
@@ -37,6 +49,10 @@ export const KPI_NEW_METRICS: readonly KpiNewMetricDefinition[] = [
 		shortBarLabel: 'Вирксам',
 		showForecastInCompanyHeader: true,
 		useSplitProgressBar: true,
+		yearlyPopoverTitle: 'Годовой план ТМ Вирксам',
+		yearlyBarAriaMetricName: 'Годовой план ТМ Вирксам',
+		drawerYearlyRankTitle: 'ТМ Вирксам · годовой',
+		yearlyExecutionRowLabel: 'Выполнение годового плана (ТМ Вирксам)',
 	},
 ] as const;
 

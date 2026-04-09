@@ -19,6 +19,12 @@ export class ManagerKpiNewSectionOutput {
 	@Field(() => ManagerKpiYearlySalesPlanOutput)
 	yearly!: ManagerKpiYearlySalesPlanOutput;
 
+	@Field(() => ManagerKpiYearlySalesPlanOutput, {
+		description:
+			'Годовой план/факт/прогноз ТМ (Wirksam) по дивизиону: план как доля строки годового плана, факт YTD Wirksam по тем же авторам, что общий год',
+	})
+	yearlyWirksam!: ManagerKpiYearlySalesPlanOutput;
+
 	@Field(() => ManagerKpiAggregatedReportOutput, {
 		description: 'Агрегация KPI команды секции за текущий месяц',
 	})

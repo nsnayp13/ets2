@@ -384,11 +384,21 @@ export class ManagerReportResolver {
 
 		const companyBlock = new ManagerKpiNewCompanyBlockOutput();
 		const companyPlanAmount = this.planReportService.getCompanyYearlySalesPlanAmount();
-		const companyFactYearly = await this.planReportService.getCompanyYearlySalesFactToDate(now);
+		const companyPlanWirksam = this.planReportService.getCompanyYearlyWirksamSalesPlanAmount();
+		const [companyFactYearly, companyFactWirksam] = await Promise.all([
+			this.planReportService.getCompanyYearlySalesFactToDate(now),
+			this.planReportService.getCompanyYearlyWirksamSalesFactToDate(now),
+		]);
 		companyBlock.yearly = buildManagerKpiYearlySalesPlanOutput(
 			this.periodService,
 			companyPlanAmount,
 			companyFactYearly,
+			now,
+		);
+		companyBlock.yearlyWirksam = buildManagerKpiYearlySalesPlanOutput(
+			this.periodService,
+			companyPlanWirksam,
+			companyFactWirksam,
 			now,
 		);
 
@@ -469,15 +479,28 @@ export class ManagerReportResolver {
 
 			const sectionPlanRow = this.planReportService.findSectionYearlySalesPlanRow(acc.sectionId);
 			const sectionPlanAmount = sectionPlanRow?.plan ?? 0;
+			const sectionPlanWirksam =
+				this.planReportService.getSectionYearlyWirksamSalesPlanAmount(acc.sectionId);
 			const divisionAuthorIds = planReportAuthorIdsForSectionFromUsers(planUsers, acc.sectionId);
-			const [sectionFactYearly, sectionMonthlySeries] = await Promise.all([
+			const [sectionFactYearly, sectionFactWirksam, sectionMonthlySeries] = await Promise.all([
 				this.planReportService.sumSalesByAuthorsYearToDate(divisionAuthorIds, now),
+				this.planReportService.getSectionYearlyWirksamSalesFactToDate(
+					acc.sectionId,
+					now,
+					planUsers,
+				),
 				this.planReportService.getMonthlySalesSeriesForAuthorIds(divisionAuthorIds, now),
 			]);
 			sectionOut.yearly = buildManagerKpiYearlySalesPlanOutput(
 				this.periodService,
 				sectionPlanAmount,
 				sectionFactYearly,
+				now,
+			);
+			sectionOut.yearlyWirksam = buildManagerKpiYearlySalesPlanOutput(
+				this.periodService,
+				sectionPlanWirksam,
+				sectionFactWirksam,
 				now,
 			);
 			sectionOut.monthly = mapMonthlySalesPointsToOutput(sectionMonthlySeries);

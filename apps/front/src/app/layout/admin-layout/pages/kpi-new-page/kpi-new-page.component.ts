@@ -49,6 +49,12 @@ import {
 } from './kpi-new-metric-registry';
 import { KpiAnimatedMetricValueComponent } from './kpi-animated-metric-value.component';
 
+/** Классы сегментов полосы прогноза — см. `kpi-new-page.component.css`. */
+const KPI_TW = {
+	barForecastGood: 'kpi-new-bar-forecast-good',
+	barForecastWarn: 'kpi-new-bar-forecast-warn',
+} as const;
+
 /** Строка отчёта KPI New — псевдо-снимок из `sections[].users` (`user` + `currentMonth`) для карточек и ранжирования. */
 export type KpiNewPageSnapshot = ManagerSalesPlanSnapshotGql;
 
@@ -66,8 +72,10 @@ export interface KpiNewSectionColumn {
 	headUser: UserOutput | null;
 	/** Агрегат по секции с бэка (шапка, плитки, drawer «по команде»). */
 	teamAggregated: ManagerKpiAggregatedReportOutput;
-	/** Годовой план/факт/прогноз по секции (`managerKpiNewTeamReport`). */
-	yearlySales: ManagerKpiYearlySalesPlanOutput;
+	/** Годовой план/факт/прогноз по секции — общие продажи (`yearly`). */
+	yearlySalesGeneral: ManagerKpiYearlySalesPlanOutput;
+	/** Годовой план/факт/прогноз — ТМ Вирксам (`yearlyWirksam`). */
+	yearlySalesWirksam: ManagerKpiYearlySalesPlanOutput;
 	/** Помесячные продажи YTD (авторы дивизиона плана), для графика. */
 	monthlySales: ManagerKpiMonthlySalesPointOutput[];
 	snapshots: KpiNewPageSnapshot[];
@@ -129,8 +137,12 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private companyAggregated: ManagerKpiAggregatedReportOutput | null = null;
 	/** Рабочие дни месяца/года на дату отчёта (только `managerKpiNewTeamReport`). */
 	reportWorkDays: ManagerKpiReportWorkDaysOutput | null = null;
-	/** Годовые продажи по компании из того же запроса. */
-	companyYearlySales: ManagerKpiYearlySalesPlanOutput | null = null;
+	/** Логотип компании — карточка «Компания» и шапка drawer. */
+	readonly companyLogoUrl = 'https://siteapi.etsgroup.ru/logo.png';
+	/** Годовые продажи по компании — общие (`company.yearly`). */
+	companyYearlyGeneral: ManagerKpiYearlySalesPlanOutput | null = null;
+	/** Годовые продажи — ТМ Вирксам (`company.yearlyWirksam`). */
+	companyYearlyWirksam: ManagerKpiYearlySalesPlanOutput | null = null;
 	/** Помесячные продажи YTD по компании (все реализации), для графика. */
 	companyMonthlySales: ManagerKpiMonthlySalesPointOutput[] = [];
 	/**
@@ -147,8 +159,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** План / факт / прогноз в ₽ на карточках компании, секций и сотрудников. */
 	showCardSums = true;
 
-	/** Фон карточек по прогнозу (красный / золото при годовом ≥100%). */
-	highlightCardsByForecast = false;
+	/** Компактная доска: плотнее сетка и отступы, колонки на ширину экрана, без скруглений/теней у карточек. */
+	compactBoardView = true;
 
 	/**
 	 * Кэш плитки (те же значения, что колонка «норма/факт» в таблице drawer),
@@ -321,7 +333,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 		this.companyAggregated = payload.company.currentMonth;
 		this.reportWorkDays = payload.reportWorkDays;
-		this.companyYearlySales = payload.company.yearly;
+		this.companyYearlyGeneral = payload.company.yearly;
+		this.companyYearlyWirksam = payload.company.yearlyWirksam;
 		this.companyMonthlySales = payload.company.monthly ?? [];
 		if (this.companyMonthlySales.length === 0) {
 			this.companyChartResizeObs?.disconnect();
@@ -485,6 +498,33 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return KPI_NEW_METRIC_BY_ID[this.rankMetricId];
 	}
 
+	/**
+	 * Годовой план/факт/прогноз в UI по {@link rankMetricId}: общий `yearly` или ТМ `yearlyWirksam`.
+	 */
+	effectiveCompanyYearly(): ManagerKpiYearlySalesPlanOutput | null {
+		return this.rankMetricId === 'stmSalesMonthly'
+			? this.companyYearlyWirksam
+			: this.companyYearlyGeneral;
+	}
+
+	effectiveSectionYearly(col: KpiNewSectionColumn): ManagerKpiYearlySalesPlanOutput {
+		return this.rankMetricId === 'stmSalesMonthly' ? col.yearlySalesWirksam : col.yearlySalesGeneral;
+	}
+
+	/** Для боковой панели: с бэка пришёл хотя бы один годовой блок компании. */
+	companyYearlyPayloadPresent(): boolean {
+		return this.companyYearlyGeneral != null || this.companyYearlyWirksam != null;
+	}
+
+	drawerYearlyRankTitle(): string {
+		return this.rankMetricDef().drawerYearlyRankTitle;
+	}
+
+	/** Заголовок блока годовых цифр компании в боковой панели (при раскомментировании разметки). */
+	companyYearlyAsideBlockTitle(): string {
+		return `${this.rankMetricDef().yearlyPopoverTitle}, компания`;
+	}
+
 	/** Одна полоса на карточке — по выбранному «Ранжирование…». */
 	cardBarMetricIds(): KpiNewMetricId[] {
 		return [this.rankMetricId];
@@ -546,11 +586,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const show = this.memberForecastToPlanRawPercent(userId) != null;
 		const good =
 			show &&
-			this.forecastSegmentClassForUser(userId, this.rankMetricId) ===
-				'org__member-plan-bar__fill--forecast-good';
+			this.forecastSegmentClassForUser(userId, this.rankMetricId) === KPI_TW.barForecastGood;
 		return {
-			'kpi-new__section-head-fcst--good': good,
-			'kpi-new__section-head-fcst--warn': show && !good,
+			'kpi-new-text-green': good,
+			'kpi-new-text-warn': show && !good,
 		};
 	}
 
@@ -627,9 +666,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return forecastSum;
 	}
 
-	/** Годовой план продаж компании (есть числовой план > 0). */
+	/** Годовой план (выбранная метрика) у компании: есть числовой план > 0. */
 	companyYearlyHasPlan(): boolean {
-		const y = this.companyYearlySales;
+		const y = this.effectiveCompanyYearly();
 		if (y == null) {
 			return false;
 		}
@@ -638,23 +677,25 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	}
 
 	companyYearlyFactToPlanRawPercent(): number | null {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
 			return null;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const fact = this.companyYearlySales.factAmount;
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
 		return (fact / plan) * 100;
 	}
 
 	companyYearlyForecastToPlanRawPercent(): number | null {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
 			return null;
 		}
 		if (!this.rankMetricDef().showForecastInCompanyHeader) {
 			return null;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const forecast = this.companyYearlySales.forecastAmount;
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		if (plan <= 0 || forecast <= 0) {
 			return null;
 		}
@@ -663,19 +704,20 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Всплывашка на годовой блок (проценты + полоса) у карточки «Компания». */
 	companyYearlyCardBlockTooltip(): string {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
 			return '';
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const fact = this.companyYearlySales.factAmount;
-		const forecast = this.companyYearlySales.forecastAmount;
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
+		const forecast = y.forecastAmount;
 		const exec =
 			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
 		const fc =
 			plan <= 0 || forecast <= 0
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecast, plan);
-		let s = `Годовой план продаж\nФакт выполнения: ${exec}`;
+		let s = `${this.rankMetricDef().yearlyPopoverTitle}\nФакт выполнения: ${exec}`;
 		if (this.rankMetricDef().showForecastInCompanyHeader) {
 			s += `\nПрогноз: ${fc}`;
 		}
@@ -683,53 +725,58 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	}
 
 	companyYearlyPlanBarSplit(): KpiNewPlanBarSplit | null {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
 			return null;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		return this.buildPlanBarSplit(
-			plan,
-			this.companyYearlySales.factAmount,
-			this.companyYearlySales.forecastAmount,
-		);
+		const plan = y.planAmount ?? 0;
+		return this.buildPlanBarSplit(plan, y.factAmount, y.forecastAmount);
 	}
 
 	companyYearlyProgressPercent(): number {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
 			return 0;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const fact = this.companyYearlySales.factAmount;
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
 		const raw = (fact / plan) * 100;
 		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
 	}
 
 	companyYearlyForecastSegmentClass(): string {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
+			return KPI_TW.barForecastWarn;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const forecast = this.companyYearlySales.forecastAmount;
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		if (plan <= 0 || forecast <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (forecast / plan) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	companyYearlyBarAriaLabel(): string {
-		if (!this.companyYearlyHasPlan() || this.companyYearlySales == null) {
-			return 'Годовой план продаж';
+		const name = this.rankMetricDef().yearlyBarAriaMetricName;
+		const y = this.effectiveCompanyYearly();
+		if (!this.companyYearlyHasPlan() || y == null) {
+			return name;
 		}
-		const plan = this.companyYearlySales.planAmount ?? 0;
-		const forecast = this.companyYearlySales.forecastAmount;
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		const factP = this.companyYearlyProgressPercent();
 		if (this.companyYearlyPlanBarSplit() != null && plan > 0 && forecast > 0) {
 			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
-			return `Годовой план продаж: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
-		return `Годовой план продаж: выполнение ${factP}%`;
+		return `${name}: выполнение ${factP}%`;
+	}
+
+	/** Годовой прогноз ≥ 100% к плану — без акцентной рамки логотипа (та же метрика, что годовой UI). */
+	companyYearlyForecastShowsGoldAccents(): boolean {
+		const yearlyPct = this.companyYearlyForecastToPlanRawPercent();
+		return yearlyPct != null && yearlyPct >= 100;
 	}
 
 	/** Сырое % факт/план по компании (как в строке «Факт: N%»). */
@@ -788,7 +835,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			title: s.sectionTitle.trim() || `Секция ${s.sectionId}`,
 			headUser: s.headUser ?? null,
 			teamAggregated: s.currentMonth,
-			yearlySales: s.yearly,
+			yearlySalesGeneral: s.yearly,
+			yearlySalesWirksam: s.yearlyWirksam,
 			monthlySales: s.monthly ?? [],
 			snapshots: s.users.map(u => this.sectionUserRowToSnapshot(u)),
 		}));
@@ -822,9 +870,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			return 'Нет данных по месяцам';
 		}
 		const sorted = [...this.companyMonthlySales].sort((a, b) => a.month.localeCompare(b.month));
-		return sorted
+		const series = sorted
 			.map(p => `${this.formatChartMonthLabel(p.month)}: ${this.formatRub(p.sum)} ₽`)
 			.join('; ');
+		if (this.rankMetricId === 'stmSalesMonthly') {
+			return `${series}. Помесячные суммы — общие продажи компании, не ТМ Вирксам.`;
+		}
+		return series;
 	}
 
 	private scheduleCompanyMonthlyChartRedraw(): void {
@@ -1133,6 +1185,32 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				max-width: 900px;
 				margin: 0 auto;
 			}
+			/* Два блока (месяц + год): ряд + зазор; без gap колонки и цифры внутри слипаются в печати. */
+			.print-drawer .kpi-drawer-plan-yearly-row:has(> :nth-child(2)) {
+				display: flex !important;
+				flex-direction: row !important;
+				flex-wrap: nowrap !important;
+				align-items: flex-start !important;
+				gap: 1.25rem !important;
+			}
+			.print-drawer .kpi-drawer-plan-yearly-row:has(> :nth-child(2)) > div {
+				flex: 1 1 0 !important;
+				min-width: 0 !important;
+			}
+			.print-drawer .kpi-drawer-plan-yearly-row:has(> :nth-child(2)) > div:first-child {
+				padding-right: 1rem !important;
+				margin-right: 0 !important;
+				border-right: 1px solid #e2e8f0 !important;
+			}
+			/* Строки Факт/Прогноз: сетка надёжнее flex при узкой ширине колонки. */
+			.print-drawer .kpi-drawer-metric-row {
+				display: grid !important;
+				grid-template-columns: minmax(4.5rem, auto) minmax(0, 1fr) minmax(3.5rem, auto) !important;
+				column-gap: 0.75rem !important;
+				row-gap: 0.125rem !important;
+				align-items: baseline !important;
+				width: 100% !important;
+			}
 			.p-drawer-header-actions,
 			.p-drawer-close-button {
 				display: none !important;
@@ -1205,12 +1283,19 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			});
 	}
 
+	/** Публичный URL файла: один `/` между базой `environment.host` и путём (без `//` в стыке). */
+	private filePublicUrl(filepath: string): string {
+		const base = environment.host.replace(/\/+$/, '');
+		const path = filepath.replace(/^\/+/, '');
+		return `${base}/${path}`;
+	}
+
 	headPhotoUrl(head: UserOutput | null | undefined): string | null {
 		const fp = head?.photoFile?.filepath?.trim();
 		if (!fp) {
 			return null;
 		}
-		return `${environment.host}/${fp}`;
+		return this.filePublicUrl(fp);
 	}
 
 	userPhotoUrl(user: UserOutput | null | undefined): string | null {
@@ -1218,10 +1303,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (!fp) {
 			return null;
 		}
-		return `${environment.host}/${fp}`;
+		return this.filePublicUrl(fp);
 	}
 
-	/** Первая строка шапки drawer: фамилия и имя (или «Компания»). */
+	/** Первая строка шапки drawer: shortName / отображаемое имя (или «Компания»). */
 	drawerHeadLastFirstLine(): string {
 		if (this.detailDrawerMode === 'company') {
 			return 'Компания';
@@ -1330,11 +1415,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	drawerForecastSegmentClass(): string {
 		const t = this.drawerRankTriple();
 		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (t.forecast / t.plan) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (t.forecast / t.plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	drawerRankBarAriaLabel(): string {
@@ -1365,13 +1448,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** Годовой план продаж в drawer — только компания и команда (секция). */
 	drawerYearlySales(): ManagerKpiYearlySalesPlanOutput | null {
 		if (this.detailDrawerMode === 'company') {
-			return this.companyYearlySales;
+			return this.effectiveCompanyYearly();
 		}
 		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
-			return (
-				this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId)?.yearlySales ??
-				null
-			);
+			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
+			return col != null ? this.effectiveSectionYearly(col) : null;
 		}
 		return null;
 	}
@@ -1460,16 +1541,14 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	drawerYearlyForecastSegmentClass(): string {
 		const y = this.drawerYearlySales();
 		if (y == null || !this.drawerYearlyHasPlan()) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
 		if (plan <= 0 || forecast <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (forecast / plan) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	drawerYearlyRankBarAriaLabel(): string {
@@ -1483,9 +1562,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				t.plan != null && t.plan > 0 && t.forecast != null && t.forecast > 0
 					? Math.round(((t.forecast / t.plan) * 100) * 10) / 10
 					: 0;
-			return `План продаж годовой: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+			const name = this.rankMetricDef().yearlyBarAriaMetricName;
+			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
-		return `План продаж годовой: выполнение ${factP}%`;
+		const name = this.rankMetricDef().yearlyBarAriaMetricName;
+		return `${name}: выполнение ${factP}%`;
 	}
 
 	/**
@@ -1567,15 +1648,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.userDisplayName(user);
 	}
 
+	/** Подпись руководителя на карточке / в drawer: приоритет shortName, иначе ФИО. */
 	headLabel(head: UserOutput | null | undefined): string {
-		if (head == null) {
-			return '—';
-		}
-		const parts = [head.lastName, head.name].filter(p => p != null && String(p).trim() !== '');
-		if (parts.length) {
-			return parts.join(' ');
-		}
-		return head.email?.trim() || `ID ${head.id}`;
+		return this.userDisplayName(head);
 	}
 
 	headUserInitial(head: UserOutput | null | undefined): string {
@@ -1742,21 +1817,17 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	forecastSegmentClassForUser(userId: number, metricId: KpiNewMetricId): string {
 		const t = this.getTriple(userId, metricId);
 		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (t.forecast / t.plan) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (t.forecast / t.plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	sectionTeamForecastSegmentClass(col: KpiNewSectionColumn, metricId: KpiNewMetricId): string {
 		const { planSum, forecastSum } = this.sectionTripleSums(col, metricId);
 		if (planSum <= 0 || forecastSum <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (forecastSum / planSum) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (forecastSum / planSum) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	/** Классы цвета текста прогноза в шапке секции — как {@link sectionTeamForecastSegmentClass}. */
@@ -1764,75 +1835,108 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const show = this.sectionForecastToPlanRawPercent(col) != null;
 		const good =
 			show &&
-			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) ===
-				'org__member-plan-bar__fill--forecast-good';
+			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) === KPI_TW.barForecastGood;
 		return {
-			'kpi-new__section-head-fcst--good': good,
-			'kpi-new__section-head-fcst--warn': show && !good,
+			'kpi-new-text-green': good,
+			'kpi-new-text-warn': show && !good,
 		};
 	}
 
-	/** Фон карточки «Компания» — тон по прогнозу (как сегмент полосы), только при split-прогнозе. */
-	companyCardForecastSurfaceClass(): Record<string, boolean> {
-		if (!this.highlightCardsByForecast) {
-			return {};
+	/** Доп. классы хоста карточки «Компания» (без цветного фона по прогнозу). */
+	companyCardSurfaceExtraClasses(): string[] {
+		return [];
+	}
+
+	/** Годовой прогноз ≥ 100% к плану — без акцентной рамки фото руководителя секции. */
+	sectionYearlyForecastShowsGoldAccents(col: KpiNewSectionColumn): boolean {
+		const yearlyPct = this.sectionYearlyForecastToPlanRawPercent(col);
+		return yearlyPct != null && yearlyPct >= 100;
+	}
+
+	/** Доп. классы хоста шапки секции (без цветного фона по прогнозу). */
+	sectionCardSurfaceExtraClasses(_col: KpiNewSectionColumn): string[] {
+		return [];
+	}
+
+	/** Классы для [ngClass] карточки «Компания» (в шаблоне нельзя использовать spread). */
+	companyCardHostNgClass(): string[] {
+		const base = this.companyCardSurfaceExtraClasses();
+		return this.compactBoardView ? [...base, 'hover:shadow-none'] : base;
+	}
+
+	/** Классы для [ngClass] шапки секции. */
+	sectionCardHostNgClass(col: KpiNewSectionColumn): string[] {
+		const base = this.sectionCardSurfaceExtraClasses(col);
+		return this.compactBoardView ? [...base, 'hover:shadow-none'] : base;
+	}
+
+	/** Доп. классы строки сотрудника (без цветного фона по прогнозу). */
+	memberCardSurfaceExtraClasses(_userId: number): string[] {
+		return [];
+	}
+
+	/**
+	 * Кружок логотипа/фото: рамка и фон в акценте при прогнозе ≤100% к плану (как сегмент полосы).
+	 * При годовом прогнозе ≥ 100% к плану красная рамка логотипа не показывается.
+	 */
+	companyHeadPhotoForecastAccentActive(): boolean {
+		if (this.companyYearlyForecastShowsGoldAccents()) {
+			return false;
 		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitCompany(this.rankMetricId) == null
 		) {
-			return {};
-		}
-		const good =
-			this.companyForecastSegmentClass(this.rankMetricId) ===
-			'org__member-plan-bar__fill--forecast-good';
-		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
-	}
-
-	/** Годовой прогноз к плану продаж ≥ 100% — золотая карточка и корона у годовой полосы. */
-	sectionYearlyForecastShowsGoldAccents(col: KpiNewSectionColumn): boolean {
-		if (!this.highlightCardsByForecast) {
 			return false;
 		}
-		const yearlyPct = this.sectionYearlyForecastToPlanRawPercent(col);
-		return yearlyPct != null && yearlyPct >= 100;
+		return this.companyForecastSegmentClass(this.rankMetricId) !== KPI_TW.barForecastGood;
 	}
 
-	/** Фон карточки команды (шапка секции): золото при годовом прогнозе ≥100% к плану, иначе красный при отставании по месячному KPI. */
-	sectionCardForecastSurfaceClass(col: KpiNewSectionColumn): Record<string, boolean> {
-		if (!this.highlightCardsByForecast) {
-			return {};
-		}
+	/** @see {@link companyHeadPhotoForecastAccentActive} — шапка столбца секции. */
+	sectionHeadPhotoForecastAccentActive(col: KpiNewSectionColumn): boolean {
 		if (this.sectionYearlyForecastShowsGoldAccents(col)) {
-			return { 'kpi-new__card-surface--yearly-forecast-gold': true };
+			return false;
 		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitSection(col, this.rankMetricId) == null
 		) {
-			return {};
+			return false;
 		}
-		const good =
-			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) ===
-			'org__member-plan-bar__fill--forecast-good';
-		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
+		return (
+			this.sectionTeamForecastSegmentClass(col, this.rankMetricId) !== KPI_TW.barForecastGood
+		);
 	}
 
-	/** Фон карточки сотрудника в колонке. */
-	memberCardForecastSurfaceClass(userId: number): Record<string, boolean> {
-		if (!this.highlightCardsByForecast) {
-			return {};
-		}
+	/** @see {@link companyHeadPhotoForecastAccentActive} — аватар в списке сотрудников. */
+	memberPhotoForecastAccentActive(userId: number): boolean {
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitUser(userId, this.rankMetricId) == null
 		) {
-			return {};
+			return false;
 		}
-		const good =
-			this.forecastSegmentClassForUser(userId, this.rankMetricId) ===
-			'org__member-plan-bar__fill--forecast-good';
-		return good ? {} : { 'kpi-new__card-surface--forecast-warn': true };
+		return (
+			this.forecastSegmentClassForUser(userId, this.rankMetricId) !== KPI_TW.barForecastGood
+		);
+	}
+
+	/** Шапка drawer: тот же признак, что и у соответствующей карточки. */
+	drawerHeadPhotoForecastAccentActive(): boolean {
+		if (!this.detailDrawerVisible) {
+			return false;
+		}
+		if (this.detailDrawerMode === 'company') {
+			return this.companyHeadPhotoForecastAccentActive();
+		}
+		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
+			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
+			return col != null && this.sectionHeadPhotoForecastAccentActive(col);
+		}
+		if (this.detailDrawerMode === 'employee' && this.selectedEmployeeUserId != null) {
+			return this.memberPhotoForecastAccentActive(this.selectedEmployeeUserId);
+		}
+		return false;
 	}
 
 	metricPlanBarSplitUser(userId: number, metricId: KpiNewMetricId): KpiNewPlanBarSplit | null {
@@ -1896,9 +2000,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return `Команда (${name}): выполнение ${factP}%`;
 	}
 
-	/** Годовой план продаж секции (PlanReport): есть числовой план > 0. */
+	/** Годовой план секции по выбранной метрике: есть числовой план > 0. */
 	sectionYearlyHasPlan(col: KpiNewSectionColumn): boolean {
-		const p = col.yearlySales.planAmount;
+		const y = this.effectiveSectionYearly(col);
+		const p = y.planAmount;
 		return p != null && Number.isFinite(Number(p)) && Number(p) > 0;
 	}
 
@@ -1907,8 +2012,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (!this.sectionYearlyHasPlan(col)) {
 			return null;
 		}
-		const plan = col.yearlySales.planAmount ?? 0;
-		const fact = col.yearlySales.factAmount;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
 		return (fact / plan) * 100;
 	}
 
@@ -1920,8 +2026,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (!this.rankMetricDef().showForecastInCompanyHeader) {
 			return null;
 		}
-		const plan = col.yearlySales.planAmount ?? 0;
-		const forecast = col.yearlySales.forecastAmount;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		if (plan <= 0 || forecast <= 0) {
 			return null;
 		}
@@ -1930,16 +2037,17 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Всплывашка на блок годовых цифр + полосы в шапке секции. */
 	sectionYearlyCardBlockTooltip(col: KpiNewSectionColumn): string {
-		const plan = col.yearlySales.planAmount ?? 0;
-		const fact = col.yearlySales.factAmount;
-		const forecast = col.yearlySales.forecastAmount;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
+		const forecast = y.forecastAmount;
 		const exec =
 			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
 		const fc =
 			plan <= 0 || forecast <= 0
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecast, plan);
-		let s = `Годовой план продаж\nФакт выполнения: ${exec}`;
+		let s = `${this.rankMetricDef().yearlyPopoverTitle}\nФакт выполнения: ${exec}`;
 		if (this.rankMetricDef().showForecastInCompanyHeader) {
 			s += `\nПрогноз: ${fc}`;
 		}
@@ -1950,58 +2058,58 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	sectionYearlyHeadForecastTextClass(col: KpiNewSectionColumn): Record<string, boolean> {
 		const show = this.sectionYearlyForecastToPlanRawPercent(col) != null;
 		const good =
-			show &&
-			this.sectionYearlyForecastSegmentClass(col) ===
-				'org__member-plan-bar__fill--forecast-good';
+			show && this.sectionYearlyForecastSegmentClass(col) === KPI_TW.barForecastGood;
 		return {
-			'kpi-new__section-head-fcst--good': good,
-			'kpi-new__section-head-fcst--warn': show && !good,
+			'kpi-new-text-green': good,
+			'kpi-new-text-warn': show && !good,
 		};
 	}
 
-	/** Как месячный split-прогноз, но по `yearlySales` (факт/прогноз к годовому плану продаж). */
+	/** Как месячный split-прогноз, но по эффективному годовому блоку (факт/прогноз к плану). */
 	sectionYearlyPlanBarSplit(col: KpiNewSectionColumn): KpiNewPlanBarSplit | null {
 		if (!this.sectionYearlyHasPlan(col)) {
 			return null;
 		}
-		const plan = col.yearlySales.planAmount ?? 0;
-		return this.buildPlanBarSplit(plan, col.yearlySales.factAmount, col.yearlySales.forecastAmount);
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		return this.buildPlanBarSplit(plan, y.factAmount, y.forecastAmount);
 	}
 
 	sectionYearlyProgressPercent(col: KpiNewSectionColumn): number {
 		if (!this.sectionYearlyHasPlan(col)) {
 			return 0;
 		}
-		const plan = col.yearlySales.planAmount ?? 0;
-		const fact = col.yearlySales.factAmount;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const fact = y.factAmount;
 		const raw = (fact / plan) * 100;
 		return Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
 	}
 
 	sectionYearlyForecastSegmentClass(col: KpiNewSectionColumn): string {
 		if (!this.sectionYearlyHasPlan(col)) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		const plan = col.yearlySales.planAmount ?? 0;
-		const forecast = col.yearlySales.forecastAmount;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		if (plan <= 0 || forecast <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (forecast / plan) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	sectionYearlyBarAriaLabel(col: KpiNewSectionColumn): string {
-		const plan = col.yearlySales.planAmount ?? 0;
-		const fact = col.yearlySales.factAmount;
-		const forecast = col.yearlySales.forecastAmount;
+		const name = this.rankMetricDef().yearlyBarAriaMetricName;
+		const y = this.effectiveSectionYearly(col);
+		const plan = y.planAmount ?? 0;
+		const forecast = y.forecastAmount;
 		const factP = this.sectionYearlyProgressPercent(col);
 		if (this.sectionYearlyPlanBarSplit(col) != null && plan > 0 && forecast > 0) {
 			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
-			return `Годовой план продаж: факт к плану ${factP}%, прогноз к плану ${frc}%`;
+			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
-		return `Годовой план продаж: выполнение ${factP}%`;
+		return `${name}: выполнение ${factP}%`;
 	}
 
 	private buildPlanBarSplit(
@@ -2043,11 +2151,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	companyForecastSegmentClass(metricId: KpiNewMetricId): string {
 		const { planSum, forecastSum } = this.companyTripleSums(metricId);
 		if (planSum <= 0 || forecastSum <= 0) {
-			return 'org__member-plan-bar__fill--forecast-warn';
+			return KPI_TW.barForecastWarn;
 		}
-		return (forecastSum / planSum) * 100 > 100
-			? 'org__member-plan-bar__fill--forecast-good'
-			: 'org__member-plan-bar__fill--forecast-warn';
+		return (forecastSum / planSum) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
 	}
 
 	companyBarAriaLabel(metricId: KpiNewMetricId): string {

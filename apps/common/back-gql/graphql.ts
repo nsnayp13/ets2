@@ -1799,6 +1799,8 @@ export type ManagerKpiNewCompanyBlockOutput = {
   /** Продажи по месяцам с начала года (все реализации компании, как годовой факт в PlanReport) */
   monthly: Array<ManagerKpiMonthlySalesPointOutput>;
   yearly: ManagerKpiYearlySalesPlanOutput;
+  /** Годовой план/факт/прогноз по ТМ (Wirksam): план как доля от общего годового плана компании, факт YTD по бренду Wirksam */
+  yearlyWirksam: ManagerKpiYearlySalesPlanOutput;
 };
 
 export type ManagerKpiNewSectionOutput = {
@@ -1812,6 +1814,8 @@ export type ManagerKpiNewSectionOutput = {
   sectionTitle: Scalars['String']['output'];
   users: Array<ManagerKpiNewSectionUserOutput>;
   yearly: ManagerKpiYearlySalesPlanOutput;
+  /** Годовой план/факт/прогноз ТМ (Wirksam) по дивизиону: план как доля строки годового плана, факт YTD Wirksam по тем же авторам, что общий год */
+  yearlyWirksam: ManagerKpiYearlySalesPlanOutput;
 };
 
 export type ManagerKpiNewSectionUserOutput = {
@@ -3325,7 +3329,7 @@ export type Query = {
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatOutput>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
-  /** KPI New: строки отчёта с фильтром по месячному плану продаж, секции с агрегатами команды и агрегат компании */
+  /** KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0 */
   managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput;
   /** Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential. */
   managerSalesPlanSnapshots: Array<ManagerSalesPlanSnapshotOutput>;

@@ -187,6 +187,80 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 		return rows;
 	},
 
+	/**
+	 * Сцепление для новых клиентов 2.0 (апрель 2026): те же groupBy [AUTHOR, CLIENT], что и v1.
+	 * Порог: 5 новых клиентов и 100 тыс. ₽. Бонус: за каждые 50 тыс. ₽ выручки — 2 500 ₽ (только при прохождении порога).
+	 */
+	wirksamClutchNewClients2: (summary: SaleSummary[]): Record<string, unknown>[] => {
+		const MIN_CLIENTS = 5;
+		const MIN_SUM = 100_000;
+		const STEP_SUM = 50_000;
+		const BONUS_PER_STEP = 2_500;
+
+		const byAuthor = new Map<
+			number,
+			{
+				authorName: string;
+				clientCount: number;
+				sum: number;
+				clientList: Map<number, { companyName: string; sum: number }>;
+			}
+		>();
+		for (const s of summary) {
+			const aid = s.authorId ?? 0;
+			const sum = s.sum ?? 0;
+			if (aid === 0) continue;
+			const companyId = s.client?.company?.id;
+			const companyName = s.client?.company?.name?.trim() ?? '';
+			const existing = byAuthor.get(aid);
+			if (existing) {
+				existing.clientCount += 1;
+				existing.sum += sum;
+				if (companyId != null) {
+					const cur = existing.clientList.get(companyId);
+					if (cur) cur.sum += sum;
+					else existing.clientList.set(companyId, { companyName: companyName || `Компания ${companyId}`, sum });
+				}
+			} else {
+				byAuthor.set(aid, {
+					authorName: s.author?.shortName ?? '',
+					clientCount: 1,
+					sum,
+					clientList: new Map(
+						companyId != null
+							? [[companyId, { companyName: companyName || `Компания ${companyId}`, sum }]]
+							: [],
+					),
+				});
+			}
+		}
+		const rows = Array.from(byAuthor.values()).map(r => {
+			const passed = r.clientCount >= MIN_CLIENTS && r.sum >= MIN_SUM;
+			const sumWin = passed ? Math.floor(r.sum / STEP_SUM) * BONUS_PER_STEP : 0;
+			return {
+				authorName: r.authorName,
+				clientCount: r.clientCount,
+				sum: r.sum,
+				sumWin,
+				passedThreshold: passed,
+				clientList: [...r.clientList.entries()]
+					.sort((a, b) => a[1].companyName.localeCompare(b[1].companyName))
+					.map(([companyId, { companyName, sum: companySum }]) => ({
+						companyId,
+						companyName,
+						sum: companySum,
+					})),
+			};
+		});
+		rows.sort((a, b) => {
+			const passedA = Number(a.clientCount) >= MIN_CLIENTS && Number(a.sum) >= MIN_SUM ? 1 : 0;
+			const passedB = Number(b.clientCount) >= MIN_CLIENTS && Number(b.sum) >= MIN_SUM ? 1 : 0;
+			if (passedB !== passedA) return passedB - passedA;
+			return Number(b.sum) > Number(a.sum) ? 1 : -1;
+		});
+		return rows;
+	},
+
 	/** Универсальный: по клиентам, без доп. логики */
 	clientSummary: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		return summary.map(s => ({

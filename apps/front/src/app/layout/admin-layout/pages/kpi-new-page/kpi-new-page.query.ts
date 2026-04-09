@@ -149,6 +149,7 @@ const KPI_NEW_TR_MANAGER = gql`
 			parentId
 			headUser {
 				id
+				shortName
 				name
 				lastName
 				email
@@ -221,6 +222,9 @@ export const KPI_NEW_TEAM_REPORT = gql`
 				yearly {
 					...KpiNewTrYearlySales
 				}
+				yearlyWirksam {
+					...KpiNewTrYearlySales
+				}
 				currentMonth {
 					...KpiNewTrAggregated
 				}
@@ -233,6 +237,7 @@ export const KPI_NEW_TEAM_REPORT = gql`
 				sectionTitle
 				headUser {
 					id
+					shortName
 					name
 					lastName
 					email
@@ -241,6 +246,9 @@ export const KPI_NEW_TEAM_REPORT = gql`
 					}
 				}
 				yearly {
+					...KpiNewTrYearlySales
+				}
+				yearlyWirksam {
 					...KpiNewTrYearlySales
 				}
 				currentMonth {

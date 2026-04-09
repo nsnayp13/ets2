@@ -105,8 +105,11 @@ export class StatMonitorUserComponent implements OnInit {
 	 * URL фото пользователя из photoFile.filepath. Базовый URL — env apiUrl (без /api).
 	 */
 	private buildPhotoUrl(filepath: string | null | undefined): string | null {
-		if (!filepath?.trim()) return null;
-		return `${environment.host}/${filepath}`;
+		const fp = filepath?.trim();
+		if (!fp) return null;
+		const base = environment.host.replace(/\/+$/, '');
+		const path = fp.replace(/^\/+/, '');
+		return `${base}/${path}`;
 	}
 
 	ngOnInit(): void {

@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CoreConfig } from '@ets/config';
+import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { createWriteStream } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { promisify } from 'node:util';
+import { path7za as sevenZipPath7za } from '7zip-bin';
 import {
 	basename as pathBasename,
 	extname as pathExtname,
@@ -16,6 +20,11 @@ import * as unzipper from 'unzipper';
 import * as chardet from 'jschardet';
 import * as iconv from 'iconv-lite';
 import * as readline from 'node:readline';
+
+const execFileAsync = promisify(execFile);
+
+/** Расширения прайсов — как в ZIP-ветке. */
+const SUPPORTED_PRICE_EXTENSIONS = ['.csv', '.xlsx', '.xls', '.txt'] as const;
 
 @Injectable()
 export class NasFilePreviewService {
@@ -77,7 +86,7 @@ export class NasFilePreviewService {
 
 	private async readRowsFromZip(zipPath: string, mode: 'first' | 'all'): Promise<string[][]> {
 		const directory = await unzipper.Open.file(zipPath);
-		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const preferredExts = [...SUPPORTED_PRICE_EXTENSIONS];
 		const entry = directory.files.find(
 			f =>
 				!f.path.endsWith('/') &&
@@ -119,7 +128,7 @@ export class NasFilePreviewService {
 
 	private async unzipExtractSupported(zipPath: string, mode: 'first' | 'all'): Promise<string[]> {
 		const directory = await unzipper.Open.file(zipPath);
-		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const preferredExts = [...SUPPORTED_PRICE_EXTENSIONS];
 		const files = directory.files.filter(
 			f =>
 				!f.path.endsWith('/') &&
@@ -171,7 +180,7 @@ export class NasFilePreviewService {
 		const maxFiles = options?.maxFiles ?? 50;
 		await fs.mkdir(destDir, { recursive: true });
 		const directory = await unzipper.Open.file(zipPath);
-		const preferredExts = ['.csv', '.xlsx', '.xls', '.txt'];
+		const preferredExts = [...SUPPORTED_PRICE_EXTENSIONS];
 		const files = directory.files.filter(f => {
 			if (f.path.endsWith('/')) return false;
 			const norm = f.path.replace(/\\/g, '/');
@@ -217,6 +226,123 @@ export class NasFilePreviewService {
 			extracted.push(candidate);
 		}
 		return extracted;
+	}
+
+	/**
+	 * Извлекает поддерживаемые прайсы из RAR через 7-Zip (бинарник из пакета 7zip-bin
+	 * или путь из SEVEN_ZIP_PATH, либо USE_SYSTEM_7ZA=true в окружении пакета 7zip-bin).
+	 * Архив не удаляет. Имена — только basename, плоская выдача в destDir (как ZIP).
+	 */
+	async extractSupportedFilesFromRarToDirectory(
+		rarPath: string,
+		destDir: string,
+		options?: { maxFiles?: number },
+	): Promise<string[]> {
+		const maxFiles = options?.maxFiles ?? 50;
+		await fs.mkdir(destDir, { recursive: true });
+		const stagingDir = pathJoin(destDir, `_rar_staging_${randomUUID()}`);
+		await fs.mkdir(stagingDir, { recursive: true });
+
+		try {
+			await this.runSevenZipExtract(rarPath, stagingDir);
+			let candidates = await this.collectSupportedPriceFilesRecursive(stagingDir);
+			candidates = candidates.sort((a, b) => a.localeCompare(b));
+			if (candidates.length === 0) {
+				return [];
+			}
+			if (candidates.length > maxFiles) {
+				this.logger.warn(
+					`RAR ${rarPath}: найдено ${candidates.length} подходящих файлов, извлекаем первые ${maxFiles}`,
+				);
+				candidates = candidates.slice(0, maxFiles);
+			}
+
+			const extracted: string[] = [];
+			for (const absSrc of candidates) {
+				const innerBase = pathBasename(absSrc);
+				const baseName = innerBase.replace(/\.[^.]+$/, '');
+				const innerExt = pathExtname(innerBase);
+				let candidate = pathJoin(destDir, innerBase);
+				let idx = 1;
+				while (true) {
+					try {
+						await fs.stat(candidate);
+						candidate = pathJoin(destDir, `${baseName}__${idx}${innerExt}`);
+						idx += 1;
+					} catch {
+						break;
+					}
+				}
+				await this.moveFileWithFallback(absSrc, candidate);
+				extracted.push(candidate);
+			}
+			return extracted;
+		} finally {
+			await fs.rm(stagingDir, { recursive: true, force: true });
+		}
+	}
+
+	private resolveSevenZipBinary(): string {
+		const fromEnv = process.env.SEVEN_ZIP_PATH?.trim();
+		if (fromEnv) return fromEnv;
+		return sevenZipPath7za;
+	}
+
+	private async runSevenZipExtract(archivePath: string, outputDir: string): Promise<void> {
+		const bin = this.resolveSevenZipBinary();
+		const outArg = `-o${outputDir}`;
+		try {
+			await execFileAsync(bin, ['x', '-y', '-bd', outArg, archivePath], {
+				maxBuffer: 64 * 1024 * 1024,
+				windowsHide: true,
+			});
+		} catch (e: unknown) {
+			const err = e as { stderr?: Buffer; stdout?: Buffer; message?: string };
+			const detail = (err.stderr || err.stdout)?.toString()?.trim() || err.message || String(e);
+			throw new Error(
+				`Не удалось распаковать RAR (${pathBasename(archivePath)}): ${detail}`,
+			);
+		}
+	}
+
+	private async collectSupportedPriceFilesRecursive(rootDir: string): Promise<string[]> {
+		const out: string[] = [];
+		const walk = async (dir: string): Promise<void> => {
+			let entries: Awaited<ReturnType<typeof fs.readdir>>;
+			try {
+				entries = await fs.readdir(dir, { withFileTypes: true });
+			} catch {
+				return;
+			}
+			for (const ent of entries) {
+				const full = pathJoin(dir, ent.name);
+				if (ent.isDirectory()) {
+					if (ent.name === '__MACOSX') continue;
+					await walk(full);
+				} else {
+					if (ent.name.startsWith('._') || ent.name === '.DS_Store') continue;
+					const lower = ent.name.toLowerCase();
+					if (SUPPORTED_PRICE_EXTENSIONS.some(ext => lower.endsWith(ext))) {
+						out.push(full);
+					}
+				}
+			}
+		};
+		await walk(rootDir);
+		return out;
+	}
+
+	private async moveFileWithFallback(src: string, dest: string): Promise<void> {
+		try {
+			await fs.rename(src, dest);
+		} catch (e) {
+			if ((e as NodeJS.ErrnoException).code === 'EXDEV') {
+				await fs.copyFile(src, dest);
+				await fs.unlink(src);
+			} else {
+				throw e;
+			}
+		}
 	}
 
 	private async readRowsFromSpreadsheet(

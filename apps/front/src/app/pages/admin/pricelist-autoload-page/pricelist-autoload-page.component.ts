@@ -37,6 +37,8 @@ type Any = any;
 const UPLOAD_COMPOSITE_LEGACY_VALUE: Record<string, PricelistCompositeUploadStatus> = {
 	A1_UPLOAD_FAILED: PricelistCompositeUploadStatus.UploadFailed,
 	A2_OVERDUE: PricelistCompositeUploadStatus.Overdue,
+	A3_UPLOAD_PROCESSING: PricelistCompositeUploadStatus.UploadProcessing,
+	A4_UPLOAD_OK: PricelistCompositeUploadStatus.UploadOk,
 	B0_NO_UPDATE_INTERVAL: PricelistCompositeUploadStatus.NoUpdateInterval,
 	C0_UPLOAD_OK: PricelistCompositeUploadStatus.UploadOk,
 	C1_UPLOAD_PROCESSING: PricelistCompositeUploadStatus.UploadProcessing,
@@ -50,16 +52,13 @@ const UPLOAD_COMPOSITE_LEGACY_VALUE: Record<string, PricelistCompositeUploadStat
 	UPLOAD_OK: PricelistCompositeUploadStatus.UploadOk,
 };
 
-/**
- * Порядок как на бэке: A1→A2→B0→C0→C1→Z1 (см. pricelist-composite-upload-status.enum.ts).
- * Для сортировки грида — не алфавит имён GraphQL.
- */
+/** Порядок: Ошибка, просрочен, загружается, успешно, затем остальное (см. enum на бэке). */
 const COMPOSITE_STATUS_SORT_RANK: Record<PricelistCompositeUploadStatus, number> = {
 	[PricelistCompositeUploadStatus.UploadFailed]: 0,
 	[PricelistCompositeUploadStatus.Overdue]: 1,
-	[PricelistCompositeUploadStatus.NoUpdateInterval]: 2,
+	[PricelistCompositeUploadStatus.UploadProcessing]: 2,
 	[PricelistCompositeUploadStatus.UploadOk]: 3,
-	[PricelistCompositeUploadStatus.UploadProcessing]: 4,
+	[PricelistCompositeUploadStatus.NoUpdateInterval]: 4,
 	[PricelistCompositeUploadStatus.PricelistDisabled]: 5,
 };
 
@@ -97,7 +96,7 @@ function normalizeUploadCompositeStatus(
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
-	@ViewChild('idTpl', { static: true }) idTpl!: TemplateRef<Any>;
+	@ViewChild('pricelistTpl', { static: true }) pricelistTpl!: TemplateRef<Any>;
 	@ViewChild('compositeStatusTpl', { static: true }) compositeStatusTpl!: TemplateRef<Any>;
 	@ViewChild('lastSuccessfulValidRowsTpl', { static: true })
 	lastSuccessfulValidRowsTpl!: TemplateRef<Any>;
@@ -189,7 +188,8 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 		);
 	}
 
-	openProductPopup(productId: number): void {
+	/** Как на странице загрузок: открыть карточку прайс-листа по id. */
+	openPricelistPopup(pricelistId: number): void {
 		this.popupDynamicLayoutService.addPopup(
 			ProductPriceFormComponent,
 			{
@@ -198,8 +198,9 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				shading: false,
 				width: '1000px',
 				height: '800px',
+				title: 'Прайс-лист',
 			},
-			{ id: productId, isEditMode: false },
+			{ id: pricelistId, isEditMode: false },
 		);
 	}
 
@@ -236,7 +237,7 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				return { text: '—', badgeClass: 'bg-gray-600' };
 			case PricelistCompositeUploadStatus.UploadFailed:
 				return {
-					text: 'Ошибка загрузки',
+					text: 'Ошибка',
 					badgeClass: 'bg-red-600',
 					tooltip: row.lastUpload?.errorMessage ?? null,
 				};
@@ -249,7 +250,7 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 					tooltip: row.uploadCompositeOverdueHint ?? null,
 				};
 			case PricelistCompositeUploadStatus.UploadOk:
-				return { text: 'Успешно загружен', badgeClass: 'bg-green-600' };
+				return { text: 'Успешно', badgeClass: 'bg-green-600' };
 			default:
 				return { text: '—', badgeClass: 'bg-gray-600' };
 		}
@@ -261,9 +262,15 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				caption: 'ID',
 				dataType: 'number',
 				dataField: 'id',
-				cellTpl: this.idTpl,
-				sortOrder: 'asc',
+				sortOrder: 'desc' as const,
 				sortIndex: 1,
+				visible: true,
+			},
+			{
+				caption: 'Прайс-лист',
+				dataType: 'string',
+				dataField: 'name',
+				cellTpl: this.pricelistTpl,
 				visible: true,
 			},
 			{
@@ -368,6 +375,7 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				columns,
 				dataSource: this.data$.value,
 				keyExpr: 'id',
+				filterValue: ['autoLoadingEnabled', '=', true],
 				/** перетаскивание заголовков столбцов для смены порядка */
 				allowColumnReordering: true,
 				groupPanel: { visible: false },

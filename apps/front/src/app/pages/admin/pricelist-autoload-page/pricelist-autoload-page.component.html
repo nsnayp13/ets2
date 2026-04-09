@@ -1,13 +1,16 @@
-<ng-template #idTpl let-data>
-	<div class="flex items-center gap-2">
+<ng-template #pricelistTpl let-data>
+	@if (data.id) {
 		<a
-			class="text-blue-600"
+			class="text-blue-600 hover:text-blue-800 font-medium cursor-pointer text-sm"
 			href="javascript:void(0)"
-			(click)="openProductPopup(data.id)"
+			(click)="openPricelistPopup(data.id); $event.stopPropagation()"
+			pTooltip="Открыть прайс-лист"
 		>
-			{{ data.id }} - {{ data.name }}
+			{{ data.name || '—' }}
 		</a>
-	</div>
+	} @else {
+		<span class="text-sm">{{ data.name ?? '—' }}</span>
+	}
 </ng-template>
 
 <ng-template #compositeStatusTpl let-data>

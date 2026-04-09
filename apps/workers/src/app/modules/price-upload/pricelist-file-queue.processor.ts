@@ -76,12 +76,12 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 		throw new Error(`Unknown job: ${job.name}`);
 	}
 
-	private static readonly MAX_FILES_PER_ZIP = 50;
+	private static readonly MAX_FILES_PER_ARCHIVE = 50;
 
 	/**
 	 * Обработчик EMAIL_ATTACHMENT_SAVE
 	 * Создает запись в price_list_upload и запускает задачу PROCESS_PRICELIST_FILE.
-	 * Для .zip — распаковывает поддерживаемые файлы (csv/xlsx/xls/txt) и для каждого создаёт отдельную загрузку.
+	 * Для .zip и .rar — распаковывает поддерживаемые файлы (csv/xlsx/xls/txt) и для каждого создаёт отдельную загрузку (RAR через 7-Zip).
 	 */
 	@CreateRequestContext()
 	private async handleEmailAttachmentSave(
@@ -114,16 +114,25 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 			const ext = pathExtname(data.filePath).toLowerCase();
 
-			if (ext === '.zip') {
+			if (ext === '.zip' || ext === '.rar') {
+				const baseNoExt = pathBasename(data.filePath, pathExtname(data.filePath));
 				const extractDir = pathJoin(
 					pathDirname(data.filePath),
-					`${pathBasename(data.filePath, '.zip')}_extract_${randomUUID()}`,
+					`${baseNoExt}_extract_${randomUUID()}`,
 				);
-				const extracted = await this.nasFilePreviewService.extractSupportedFilesFromZipToDirectory(
-					data.filePath,
-					extractDir,
-					{ maxFiles: PricelistFileQueueProcessor.MAX_FILES_PER_ZIP },
-				);
+				const maxFiles = PricelistFileQueueProcessor.MAX_FILES_PER_ARCHIVE;
+				const extracted =
+					ext === '.zip'
+						? await this.nasFilePreviewService.extractSupportedFilesFromZipToDirectory(
+								data.filePath,
+								extractDir,
+								{ maxFiles },
+							)
+						: await this.nasFilePreviewService.extractSupportedFilesFromRarToDirectory(
+								data.filePath,
+								extractDir,
+								{ maxFiles },
+							);
 
 				if (extracted.length === 0) {
 					const upload = new PriceListUploadEntity();
@@ -134,23 +143,23 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 					upload.validRows = null;
 					upload.status = PriceListUploadStatus.FAILED;
 					upload.errorMessage =
-						'В ZIP нет поддерживаемых файлов прайса (.csv, .xlsx, .xls, .txt) или архив пуст.';
+						'В архиве нет поддерживаемых файлов прайса (.csv, .xlsx, .xls, .txt) или архив пуст.';
 					upload.jobId = jobId || null;
 					upload.pricelist = priceList;
 					upload.user = null;
 					await this.em.persistAndFlush(upload);
 					this.logger.warn(
-						`[EMAIL_ATTACHMENT_SAVE] ZIP без подходящих файлов: ${data.filePath}, upload id=${upload.id}`,
+						`[EMAIL_ATTACHMENT_SAVE] Архив без подходящих файлов (${ext}): ${data.filePath}, upload id=${upload.id}`,
 					);
 					return {
 						success: false,
 						uploadId: upload.id,
-						reason: 'zip_empty_or_no_supported_files',
+						reason: 'archive_empty_or_no_supported_files',
 					};
 				}
 
 				this.logger.log(
-					`[EMAIL_ATTACHMENT_SAVE] ZIP распакован в ${extracted.length} файл(ов), каталог: ${extractDir}`,
+					`[EMAIL_ATTACHMENT_SAVE] Архив ${ext} распакован в ${extracted.length} файл(ов), каталог: ${extractDir}`,
 				);
 
 				const uploadIds: number[] = [];
@@ -172,10 +181,12 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 
 				return {
 					success: true,
-					expandedFromZip: true,
+					expandedFromArchive: true,
+					expandedFromZip: ext === '.zip',
+					expandedFromRar: ext === '.rar',
 					uploadIds,
 					processJobIds,
-					zipPath: data.filePath,
+					archivePath: data.filePath,
 				};
 			}
 

@@ -19,6 +19,7 @@ import {
 } from 'path';
 import { randomUUID } from 'crypto';
 import { NasFilePreviewService } from './nas-file-preview.service';
+import { PricelistAutoloadForceFetchService } from './pricelist-autoload-force-fetch.service';
 
 /**
  * Долгая блокировка: парсинг xlsx/xls в @e965/xlsx синхронный и может занимать минуты на больших файлах,
@@ -29,6 +30,8 @@ import { NasFilePreviewService } from './nas-file-preview.service';
  * тяжёлый чанк + парсинг xlsx без yield (порядка ~350 строк/мин на вставке → 8000 строк < 30 мин).
  */
 @Processor(BULL_QUEUES.PRICELIST_UPLOADS, {
+	/** До 2 job параллельно на воркере (все имена в очереди: PROCESS_PRICELIST_FILE, EMAIL_ATTACHMENT_SAVE, force-email и т.д.). */
+	concurrency: 2,
 	lockDuration: 30 * 60 * 1000, // 30 мин
 	maxStalledCount: 5,
 })
@@ -38,6 +41,7 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 	constructor(
 		private readonly fileProcessingService: FileProcessingService,
 		private readonly nasFilePreviewService: NasFilePreviewService,
+		private readonly pricelistAutoloadForceFetchService: PricelistAutoloadForceFetchService,
 		private readonly em: EntityManager,
 		private readonly coreConfig: CoreConfig,
 		@InjectQueue(BULL_QUEUES.PRICELIST_UPLOADS) private readonly queue: Queue,
@@ -70,6 +74,61 @@ export class PricelistFileQueueProcessor extends WorkerHost {
 		if (job.name === BULL_JOBS_EVENTS.PROCESS_PRICELIST_FILE) {
 			console.log(`\x1b[43m\x1b[30m\x1b[1m >>> Calling handleProcessPricelistFile \x1b[0m`);
 			return this.handleProcessPricelistFile(job, job.data);
+		}
+
+		if (job.name === BULL_JOBS_EVENTS.FORCE_LATEST_AUTOLOAD_EMAIL_FETCH) {
+			const priceListId = job.data?.priceListId;
+			if (typeof priceListId !== 'number') {
+				await job.log(
+					'[ОШИБКА] FORCE_LATEST_AUTOLOAD_EMAIL_FETCH: в data должен быть number priceListId',
+				);
+				throw new Error('FORCE_LATEST_AUTOLOAD_EMAIL_FETCH: priceListId required');
+			}
+			const t0 = Date.now();
+			const jobCtx = {
+				bullJobId: job.id,
+				attemptsMade: job.attemptsMade,
+				jobLog: async (line: string) => {
+					await job.log(line);
+				},
+			};
+			await job.log(
+				`[НАЧАЛО] FORCE_LATEST_AUTOLOAD_EMAIL_FETCH priceListId=${priceListId} jobId=${job.id} attempt=${job.attemptsMade} queue=${BULL_QUEUES.PRICELIST_UPLOADS}`,
+			);
+			this.logger.log(
+				`[FORCE_AUTOLOAD_JOB processor] START jobId=${job.id} attempt=${job.attemptsMade} priceListId=${priceListId} queue=${BULL_QUEUES.PRICELIST_UPLOADS}`,
+			);
+			try {
+				const result = await this.pricelistAutoloadForceFetchService.run(priceListId, jobCtx);
+				await job.log(
+					`[ГОТОВО] jobsQueued=${result.jobsQueued} durationMs=${Date.now() - t0}`,
+				);
+				this.logger.log(
+					`[FORCE_AUTOLOAD_JOB processor] OK jobId=${job.id} attempt=${job.attemptsMade} priceListId=${priceListId} jobsQueued=${result.jobsQueued} durationMs=${Date.now() - t0}`,
+				);
+				return result;
+			} catch (e) {
+				const err = e as Error;
+				const msg = err?.message ?? String(e);
+				await job.log(`[ОШИБКА] ${msg}`);
+				this.logger.error(
+					`[FORCE_AUTOLOAD_JOB processor] FAIL jobId=${job.id} attempt=${job.attemptsMade} priceListId=${priceListId} durationMs=${Date.now() - t0} error=${msg}`,
+					err?.stack,
+				);
+				if (msg.includes('UID SEARCH')) {
+					const hint =
+						'[ПОДСКАЗКА] «UID SEARCH» в тексте = команда UID SEARCH (node-imap). Принудительная загрузка шлёт seq.search/seq.fetch. Проверьте образ workers и логи EmailWatcherService.';
+					await job.log(hint);
+					this.logger.warn(`[FORCE_AUTOLOAD_JOB processor] ${hint}`);
+				}
+				if (msg.includes('SEQ SEARCH') || msg.includes('SEARCH Backend error')) {
+					const hint =
+						'[ПОДСКАЗКА] Ошибки SEARCH на Yandex: обход через FETCH заголовков последних писем INBOX. Образ workers должен быть актуален; письмо должно попадать в окно сканирования.';
+					await job.log(hint);
+					this.logger.warn(`[FORCE_AUTOLOAD_JOB processor] ${hint}`);
+				}
+				throw e;
+			}
 		}
 
 		console.log(`\x1b[41m\x1b[37m\x1b[1m ❌ Unknown job: ${job.name} \x1b[0m`);

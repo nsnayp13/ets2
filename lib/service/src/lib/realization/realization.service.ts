@@ -1,5 +1,5 @@
 import { EntityManager, QBFilterQuery, raw, QueryBuilder } from '@mikro-orm/postgresql';
-import { RealizationEntity } from './realization.entity';
+import { RealizationEntity, REALIZATION_SUMMARY_DOCUMENT_TYPE_IDS } from './realization.entity';
 import { Injectable } from '@nestjs/common';
 import { RealizationFilterType } from './realization-filter.type';
 import { RealizationSummaryFilterType } from './realization-summary-filter.type';
@@ -313,6 +313,12 @@ export class RealizationService {
 			.leftJoin('real.realizationProducts', 'rp')
 			.leftJoin('rp.product', 'product')
 			.leftJoin('product.brand', 'brand');
+
+		// Сводка: реализация и заказ-наряд (`public.document_type`)
+		const summaryDocTypePlaceholders = REALIZATION_SUMMARY_DOCUMENT_TYPE_IDS.map(() => '?').join(', ');
+		qb.andWhere(`real.document_type_id IN (${summaryDocTypePlaceholders})`, [
+			...REALIZATION_SUMMARY_DOCUMENT_TYPE_IDS,
+		]);
 
 		const groupBy = [];
 

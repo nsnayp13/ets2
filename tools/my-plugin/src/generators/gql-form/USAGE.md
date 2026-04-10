@@ -87,8 +87,7 @@ nx generate @ets/my-plugin:gql-form client-form \
   --responseField=client \
   --entityDisplayName=клиента \
   --canUpdate=true \
-  --canCreate=false \
-  --useHasura=true
+  --canCreate=false
 ```
 
 **PowerShell (Windows):**
@@ -104,8 +103,7 @@ nx generate @ets/my-plugin:gql-form client-form `
   --responseField=client `
   --entityDisplayName=клиента `
   --canUpdate=true `
-  --canCreate=false `
-  --useHasura=true
+  --canCreate=false
 ```
 
 ### Пример 3: Создание новой формы Address
@@ -173,7 +171,6 @@ nx generate @ets/my-plugin:gql-form \
   --canDelete=true
   
   # Другие опции:
-  --useHasura=true                          # Использовать Hasura Apollo Client
   --dest=<path>                             # Кастомный путь назначения
 ```
 

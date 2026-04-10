@@ -6,7 +6,7 @@
 - ✅ Полная схема параметров с валидацией
 - ✅ Шаблоны для всех необходимых файлов
 - ✅ Поддержка CRUD операций (Create, Read, Update, Delete)
-- ✅ Поддержка Hasura Apollo Client
+- ✅ Единый Apollo Client для backend GraphQL API
 - ✅ Автоматическая генерация типов TypeScript
 - ✅ Документация и примеры использования
 

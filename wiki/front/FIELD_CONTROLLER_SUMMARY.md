@@ -71,7 +71,7 @@
 ```typescript
 import type { FieldController } from '../form-base/field-controller';
 
-currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+currency_id: createConstraintField('Валюта', CURRENCY_OPTIONS, {
   placeholder: 'Выберите валюту',
   
   onValueChange: ({ value, previousValue, fieldName, controller }) => {

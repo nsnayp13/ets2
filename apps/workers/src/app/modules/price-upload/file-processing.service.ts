@@ -953,6 +953,7 @@ export class FileProcessingService {
 											`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${nextValid.length} кандидатов) в БД`,
 										);
 										const insertResult = await this.doInsert(
+											options,
 											uploadEntity,
 											nextMapped,
 											nextValid,
@@ -1052,6 +1053,7 @@ export class FileProcessingService {
 					);
 
 					const insertResult = await this.doInsert(
+						options,
 						uploadEntity,
 						mapped,
 						validRows,
@@ -1195,6 +1197,7 @@ export class FileProcessingService {
 									`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${remappedValid.length} кандидатов) в БД`,
 								);
 								const insertResult = await this.doInsert(
+									options,
 									uploadEntity,
 									remappedValid,
 									validRows,
@@ -1255,6 +1258,7 @@ export class FileProcessingService {
 	}
 
 	private async doInsert(
+		options: FileProcessingOptions,
 		uploadEntity: PriceListUploadEntity,
 		mapped: MappedRow[],
 		validRows: unknown[],
@@ -1328,9 +1332,21 @@ export class FileProcessingService {
 		`;
 
 		let matchedRows = 0;
-		if (toInsert.length > 0) {
+		const totalCandidates = toInsert.length;
+		if (totalCandidates === 0) {
+			await this.log(
+				options,
+				`[ВСТАВКА] uploadId=${uploadEntity.id}: нет строк (qty>0, price>0) для INSERT в price_list_upload_product`,
+			);
+		} else {
+			const batchCount = Math.ceil(totalCandidates / PRICE_UPLOAD_INSERT_BATCH_SIZE);
+			await this.log(
+				options,
+				`[ВСТАВКА] uploadId=${uploadEntity.id}: кандидатов в батчи ${totalCandidates}, размер батча ≤${PRICE_UPLOAD_INSERT_BATCH_SIZE}, число батчей ${batchCount}`,
+			);
 			for (let offset = 0; offset < toInsert.length; offset += PRICE_UPLOAD_INSERT_BATCH_SIZE) {
 				const chunk = toInsert.slice(offset, offset + PRICE_UPLOAD_INSERT_BATCH_SIZE);
+				const batchIndex = Math.floor(offset / PRICE_UPLOAD_INSERT_BATCH_SIZE) + 1;
 				const inserted = (await this.em
 					.getConnection()
 					.execute(insertSql, [JSON.stringify(chunk)])) as Array<{
@@ -1338,6 +1354,10 @@ export class FileProcessingService {
 					price: number;
 				}>;
 				matchedRows += inserted.length;
+				await this.log(
+					options,
+					`[ВСТАВКА] uploadId=${uploadEntity.id}: батч ${batchIndex}/${batchCount}, в чанке строк ${chunk.length}, вставлено в БД ${inserted.length}, всего вставлено ${matchedRows}`,
+				);
 			}
 		}
 

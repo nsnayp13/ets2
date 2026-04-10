@@ -7,6 +7,8 @@ export enum BULL_JOBS_TELEGRAM {
 export enum BULL_JOBS_EVENTS {
 	EMAIL_ATTACHMENT_SAVE = 'EMAIL_ATTACHMENT_SAVE',
 	PROCESS_PRICELIST_FILE = 'PROCESS_PRICELIST_FILE',
+	/** Админ: найти последнее IMAP-письмо от отправителя прайса и прогнать через тот же конвейер автозагрузки */
+	FORCE_LATEST_AUTOLOAD_EMAIL_FETCH = 'FORCE_LATEST_AUTOLOAD_EMAIL_FETCH',
 }
 
 export enum ORDER_1C_JOBS {

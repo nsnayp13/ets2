@@ -1,5 +1,9 @@
 import { gql } from 'apollo-angular';
-import { PriceListOutput, PriceListUploadOutput } from '../../../../../../common/back-gql/graphql';
+import {
+	PricelistForceLatestAutoloadEmailPayload,
+	PriceListOutput,
+	PriceListUploadOutput,
+} from '@common/back-gql/graphql';
 
 export const GET_PRICELISTS_AUTOLOAD_PAGE = gql`
 	query GetPricelistsAutoloadPage($filter: PriceListFilterInput) {
@@ -46,4 +50,17 @@ export type PricelistAutoloadPageRow = PriceListOutput & {
 
 export type GetPricelistsAutoloadPageResult = {
 	pricelists: PricelistAutoloadPageRow[];
+};
+
+export const ENQUEUE_PRICELIST_FORCE_LATEST_AUTOLOAD_EMAIL = gql`
+	mutation EnqueuePricelistForceLatestAutoloadEmail($priceListId: Int!) {
+		enqueuePricelistForceLatestAutoloadEmail(priceListId: $priceListId) {
+			ok
+			message
+		}
+	}
+`;
+
+export type EnqueuePricelistForceLatestAutoloadEmailResult = {
+	enqueuePricelistForceLatestAutoloadEmail: PricelistForceLatestAutoloadEmailPayload;
 };

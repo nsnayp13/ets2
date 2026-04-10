@@ -18,7 +18,6 @@ import { UserFormData } from './user-form.interface';
 import { UserFormConfig, setApolloClient } from './user-form.config';
 import { UserBackendService } from './services/user-backend.service';
 import { ApolloClient } from '@apollo/client';
-import { HASURA_APOLLO_CLIENT } from '../../../app.config';
 import { Apollo } from 'apollo-angular';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -91,18 +90,16 @@ export class UserFormComponent implements OnInit {
 
 	@ViewChild(FormBaseComponent) formBase!: FormBaseComponent<UserFormData>;
 
-	private readonly apollo = inject(HASURA_APOLLO_CLIENT);
 	private readonly backendApollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly userBackendService = inject(UserBackendService);
 
 	get apolloClient(): ApolloClient {
-		return this.apollo;
+		return this.backendApollo.client;
 	}
 
 	ngOnInit(): void {
-		// Инициализируем Apollo Client в конфигурации (Hasura и Backend)
-		setApolloClient(this.apollo, this.backendApollo);
+		setApolloClient(this.backendApollo);
 
 		// Если есть ID, загружаем данные из Backend
 		if (this.componentProps?.id) {

@@ -116,7 +116,7 @@ export function createConstraintArrayField(
 	});
 }
 
-// Удален неиспользуемый createGqlConstraintField - заменен на createHasuraConstraintField
+// Удален неиспользуемый createGqlConstraintField
 
 // Удален неиспользуемый createServiceConstraintField
 

@@ -46,7 +46,6 @@ export interface StringArrayFieldConfig {
 }
 
 // Удалены неиспользуемые интерфейсы GraphQLQueryConfig и ServiceMethodConfig
-// Заменены на упрощенные Hasura хелперы
 
 // Интерфейс для callback-функций
 export interface CallbackDataConfig {

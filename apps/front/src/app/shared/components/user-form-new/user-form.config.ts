@@ -10,32 +10,18 @@ import {
 	createPhotoUploadField,
 } from '../form-base/form-config.helper';
 import {
-	createHasuraConstraintField,
-	setHasuraApolloClient,
 	setBackendApolloClient,
 	createDepartmentConstraintField,
 	createDepartmentConstraintArrayField,
 	createAccountConstraintField,
 	createRoleConstraintArrayField,
 	createSectionConstraintField,
-	CALL_PROVIDERS_CONFIG,
-} from '../form-base/form-hasura.helper';
-import { ApolloClient } from '@apollo/client';
+	createCallProviderConstraintField,
+} from '../form-base/form-backend.helper';
 import { Apollo } from 'apollo-angular';
 
-// eslint-disable-next-line unused-imports/no-unused-vars
-let apolloClient: ApolloClient | null = null;
-// eslint-disable-next-line unused-imports/no-unused-vars
-let backendApollo: Apollo | null = null;
-
-// Функция для установки Apollo Client
-export function setApolloClient(client: ApolloClient, backend?: Apollo): void {
-	apolloClient = client;
-	setHasuraApolloClient(client);
-	if (backend) {
-		backendApollo = backend;
-		setBackendApolloClient(backend);
-	}
+export function setApolloClient(backend: Apollo): void {
+	setBackendApolloClient(backend);
 }
 
 // Основная конфигурация формы пользователя
@@ -132,7 +118,7 @@ export const UserFormConfig: TypedFormConfig<UserFormData> = createFormConfig({
 				required: true,
 				maxLength: 255,
 			}),
-			providerId: createHasuraConstraintField('Провайдер', CALL_PROVIDERS_CONFIG, {
+			providerId: createCallProviderConstraintField('Провайдер', {
 				placeholder: 'Выберите провайдера',
 				required: true,
 			}),

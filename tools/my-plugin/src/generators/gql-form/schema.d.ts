@@ -14,7 +14,6 @@ export interface GqlFormGeneratorSchema {
 	gqlDeleteMutationName?: string;
 	gqlDeleteMutationConst?: string;
 	responseField: string;
-	useHasura?: boolean;
 	canCreate?: boolean;
 	canUpdate?: boolean;
 	canDelete?: boolean;

@@ -100,6 +100,7 @@ import { PriceListUploadEntity } from './entity/price-list-upload.entity';
 import { PriceListUploadProductEntity } from './entity/price-list-upload-product.entity';
 import { EmployeOnecEntity } from './entity/employe-onec.entity';
 import { DocumentOnecEntity } from './entity/document-onec.entity';
+import { DocumentTypeEntity } from './entity/document-type.entity';
 import { EmailWatcherStateEntity } from './entity/email-watcher-state.entity';
 import { CatalogLevelEntity } from './catalog/catalog-level.entity';
 import { CatalogProductEntity } from './catalog/catalog-product.entity';
@@ -226,6 +227,7 @@ export const ALL_ENTITIES = [
 	CurrencyEntity,
 	EmployeOnecEntity,
 	DocumentOnecEntity,
+	DocumentTypeEntity,
 	PriceListUploadEntity,
 	PriceListUploadProductEntity,
 	EmailWatcherStateEntity,

@@ -106,13 +106,6 @@ import { NumberFormatPipe } from '../number-format.pipe';
 })
 export class KpiMetricsTableComponent {
 	private readonly numberFormat = inject(NumberFormatPipe);
-	private static readonly FORECASTABLE_METRICS = new Set([
-		'salesMonthly',
-		'markupMonthly',
-		'stmSalesMonthly',
-		'conversionKbCategoryA',
-		'conversionKbCategoryB',
-	]);
 
 	@Input() snapshot: ManagerSalesPlanSnapshotGql | null = null;
 
@@ -139,26 +132,24 @@ export class KpiMetricsTableComponent {
 		return `${p}%`;
 	}
 
-	kpiForecastFactDisplay(metricId: string | undefined, row: ManagerKpiMetricValuesGql): string {
-		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
-			return '';
-		}
+	/** Прогноз показываем для любой строки, где бек заполнил `forecastFact` (как компактный сайдбар KPI New). */
+	kpiForecastFactDisplay(_metricId: string | undefined, row: ManagerKpiMetricValuesGql): string {
 		const forecastFact = row.forecastFact;
-		if (forecastFact == null) {
+		if (forecastFact == null || !Number.isFinite(Number(forecastFact))) {
 			return '—';
 		}
 		return this.numberFormat.transform(forecastFact);
 	}
 
 	kpiForecastPercentDisplay(
-		metricId: string | undefined,
+		_metricId: string | undefined,
 		row: ManagerKpiMetricValuesGql,
 	): string {
-		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
-			return '';
+		if (row.forecastFact == null || !Number.isFinite(Number(row.forecastFact))) {
+			return '—';
 		}
 		const forecastPercent = row.forecastPercent;
-		if (forecastPercent == null) {
+		if (forecastPercent == null || !Number.isFinite(Number(forecastPercent))) {
 			return '—';
 		}
 		return `${forecastPercent}%`;
@@ -168,10 +159,10 @@ export class KpiMetricsTableComponent {
 	 * Как «норма/факт» (`normMet`): `forecastPercent` vs `normPlanPercent` строки (как факт/план, «выше нормы лучше»).
 	 */
 	kpiForecastPercentCellClass(
-		metricId: string | undefined,
+		_metricId: string | undefined,
 		row: ManagerKpiMetricValuesGql,
 	): string {
-		if (!metricId || !KpiMetricsTableComponent.FORECASTABLE_METRICS.has(metricId)) {
+		if (row.forecastFact == null || !Number.isFinite(Number(row.forecastFact))) {
 			return '';
 		}
 		const fp = row.forecastPercent;

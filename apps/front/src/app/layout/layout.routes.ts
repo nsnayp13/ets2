@@ -249,7 +249,6 @@ export const layoutRoutes: Routes = [
 			{
 				path: 'client/new',
 				data: { hideAdminNav: true },
-				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
 					import('../pages/admin/client-create-page/client-create-page.component').then(
 						m => m.ClientCreatePageComponent,

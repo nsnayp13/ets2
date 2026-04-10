@@ -98,12 +98,6 @@
 			"description": "Имя поля в ответе GraphQL query. Пример: client, account, contact",
 			"x-prompt": "Имя поля в ответе (например client)"
 		},
-		"useHasura": {
-			"type": "boolean",
-			"title": "Use Hasura Apollo Client",
-			"description": "Использовать Hasura Apollo Client вместо основного. По умолчанию: false",
-			"default": false
-		},
 		"canCreate": {
 			"type": "boolean",
 			"title": "Can Create",

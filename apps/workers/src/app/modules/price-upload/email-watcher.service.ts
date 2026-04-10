@@ -13,7 +13,14 @@ import {
 	isAbsolute as pathIsAbsolute,
 } from 'path';
 import { randomUUID } from 'crypto';
-import { NasFilePreviewService } from './nas-file-preview.service';
+import {
+	EMAIL_TOP_LEVEL_PRICE_ATTACHMENT_EXTENSIONS,
+	NasFilePreviewService,
+} from './nas-file-preview.service';
+
+const ALLOWED_EMAIL_TOP_LEVEL_EXT = new Set<string>([
+	...EMAIL_TOP_LEVEL_PRICE_ATTACHMENT_EXTENSIONS,
+]);
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import {
@@ -47,6 +54,31 @@ type FilePreproc = {
 };
 
 type AttachmentPreproc = ArchivePreproc | FilePreproc;
+
+/** План вложений до promote на NAS (одна логика с постановкой в очередь). */
+type PlannedAutoloadAttachment =
+	| {
+			kind: 'file';
+			priceList: PriceListEntity;
+			attIndex: number;
+			outerOriginalName: string;
+			buffer: Buffer;
+	  }
+	| {
+			kind: 'archive_inner';
+			priceList: PriceListEntity;
+			attIndex: number;
+			outerOriginalName: string;
+			inner: { absPath: string; originalFilename: string };
+	  };
+
+type ReadyAutoloadQueueItem = {
+	priceList: PriceListEntity;
+	filePath: string;
+	dbFilePath: string;
+	originalFilename: string;
+	jobSuffix: string;
+};
 
 @Injectable()
 export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
@@ -183,9 +215,18 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		return isTitleMatch && isFileNameMatch;
 	}
 
-	private isPriceArchiveFilename(filename: string | undefined): boolean {
-		const ext = pathExtname(filename || '').toLowerCase();
-		return ext === '.zip' || ext === '.rar';
+	/**
+	 * Архив для распаковки прайсов — только по **расширению в имени файла** (.zip / .rar).
+	 * Без расширения вложение целиком не обрабатывается (см. preprocess).
+	 */
+	private resolvePriceArchiveExtractModeFromFilename(extLower: string): 'zip' | 'rar' | null {
+		if (extLower === '.zip') {
+			return 'zip';
+		}
+		if (extLower === '.rar') {
+			return 'rar';
+		}
+		return null;
 	}
 
 	/** Запись во временный каталог под email-предобработку (распаковка архивов до отбора прайсов). */
@@ -232,8 +273,8 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 	}
 
 	/**
-	 * Готовит вложения: обычные файлы оставляет в памяти; .zip/.rar распаковывает во временный каталог.
-	 * Имена для отбора прайс-листов: для файла — имя вложения; для архива — имена извлечённых прайсов.
+	 * Готовит вложения: в имени файла только .zip, .rar, .csv, .xlsx, .xls, .txt.
+	 * Внутри архивов — только .csv, .xlsx, .xls, .txt (как в NasFilePreviewService).
 	 */
 	private async preprocessPriceEmailAttachments(
 		rawAttachments: ReadonlyArray<{
@@ -247,26 +288,6 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		namesForMatching: string[];
 		tmpRoots: Set<string>;
 	}> {
-		const bannedExt = [
-			'.jpg',
-			'.jpeg',
-			'.png',
-			'.gif',
-			'.bmp',
-			'.svg',
-			'.webp',
-			'.mp4',
-			'.avi',
-			'.mov',
-			'.mkv',
-			'.webm',
-			'.mpeg',
-			'.mpg',
-			'.doc',
-			'.docx',
-			'.pdf',
-		];
-
 		const entries: AttachmentPreproc[] = [];
 		const namesForMatching: string[] = [];
 		const tmpRoots = new Set<string>();
@@ -288,10 +309,21 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				contentType?: string;
 				content: Buffer | NonNullable<unknown>;
 			};
-			const ct = (a.contentType || '').toLowerCase();
-			if (ct.startsWith('image/') || ct.startsWith('video/')) continue;
-			const nameLower = (a.filename || '').toLowerCase();
-			if (bannedExt.some(ext => nameLower.endsWith(ext))) continue;
+			const rawName = (a.filename ?? '').trim();
+			const extLower = pathExtname(rawName).toLowerCase();
+			if (!extLower) {
+				this.logger.debug(
+					`[EMAIL WATCHER] Пропуск вложения без расширения в имени файла: att=${attIndex} name=${JSON.stringify(rawName)}`,
+				);
+				continue;
+			}
+			if (!ALLOWED_EMAIL_TOP_LEVEL_EXT.has(extLower)) {
+				this.logger.debug(
+					`[EMAIL WATCHER] Пропуск: не прайс-вложение (допустимы ${[...EMAIL_TOP_LEVEL_PRICE_ATTACHMENT_EXTENSIONS].join(', ')}): ${rawName}`,
+				);
+				continue;
+			}
+			const nameLower = rawName.toLowerCase();
 			const buf = Buffer.isBuffer(a.content) ? a.content : Buffer.from(a.content as any);
 			if (buf.length > this.MAX_ATTACHMENT_SIZE) {
 				this.logger.warn(
@@ -300,20 +332,20 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				continue;
 			}
 
-			if (this.isPriceArchiveFilename(a.filename)) {
+			const archiveMode = this.resolvePriceArchiveExtractModeFromFilename(extLower);
+			if (archiveMode) {
 				try {
 					const root = await ensureTmpRoot();
 					const tmpArchivePath = await this.writeEmailPreprocessTempFile({
 						tmpRoot: root,
 						attIndex,
-						originalFilename: a.filename || 'archive',
+						originalFilename: a.filename || `archive.${archiveMode}`,
 						buffer: buf,
 					});
 					const extractDir = pathJoin(root, `ex_${attIndex}_${randomUUID()}`);
-					const ext = pathExtname(a.filename || '').toLowerCase();
 					const maxInner = EmailWatcherService.MAX_INNER_FILES_PER_ARCHIVE;
 					const extracted =
-						ext === '.zip'
+						archiveMode === 'zip'
 							? await this.nasFilePreviewService.extractSupportedFilesFromZipToDirectory(
 									tmpArchivePath,
 									extractDir,
@@ -326,7 +358,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 								);
 					if (extracted.length === 0) {
 						this.logger.warn(
-							`[EMAIL WATCHER] В архиве нет .csv/.xlsx/.xls/.txt: ${a.filename ?? attIndex}`,
+							`[EMAIL WATCHER] После распаковки (${archiveMode}) нет .csv/.xlsx/.xls/.txt: ${a.filename ?? attIndex} ct=${a.contentType ?? 'n/a'}`,
 						);
 						continue;
 					}
@@ -366,6 +398,399 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				await fs.rm(root, { recursive: true, force: true }).catch(() => undefined);
 			}
 			throw err;
+		}
+	}
+
+	/** Парсинг, preprocess вложений, каталоги NAS — общий вход для force и вотчера. */
+	private async prepareMailAutoloadWorkContext(mailBuffer: Buffer): Promise<{
+		emailAddress: string;
+		subject: string;
+		orderedEntries: AttachmentPreproc[];
+		namesForMatching: string[];
+		baseDir: string;
+		targetDir: string;
+		/** Сколько временных корней (распаковка архивов и т.п.) снимет disposeTmpRoots. */
+		tmpPreprocDirsCount: number;
+		disposeTmpRoots: () => Promise<void>;
+	}> {
+		const parsed = await simpleParser(mailBuffer);
+		const from = parsed.from?.text ?? '';
+		const emailAddress = this.extractEmailAddress(from);
+		const subject = parsed.subject?.trim() ?? '';
+		const rawAttachments = parsed.attachments || [];
+		const baseFolder = this.coreConfig.folderNas;
+		const baseDir = pathIsAbsolute(baseFolder)
+			? baseFolder
+			: pathResolve(process.cwd(), baseFolder);
+		const relDir = pathJoin(this.coreConfig.emailAttachmentsDir);
+		const targetDir = pathJoin(baseDir, relDir);
+		await fs.mkdir(targetDir, { recursive: true });
+		const { orderedEntries, namesForMatching, tmpRoots } =
+			await this.preprocessPriceEmailAttachments(rawAttachments, targetDir);
+		const disposeTmpRoots = async () => {
+			for (const root of tmpRoots) {
+				await fs.rm(root, { recursive: true, force: true }).catch(() => undefined);
+			}
+		};
+		return {
+			emailAddress,
+			subject,
+			orderedEntries,
+			namesForMatching,
+			baseDir,
+			targetDir,
+			tmpPreprocDirsCount: tmpRoots.size,
+			disposeTmpRoots,
+		};
+	}
+
+	/**
+	 * Человекочитаемое дерево вложений после preprocess (как для вотчера: файл или архив → извлечённые имена).
+	 */
+	private describePreprocessedAttachmentsForLog(entries: AttachmentPreproc[]): string[] {
+		const lines: string[] = [];
+		for (const ent of entries) {
+			if (ent.kind === 'file') {
+				lines.push(`вложение: ${ent.outerOriginalName}`);
+			} else {
+				const innerNames = ent.inners.map(i => i.originalFilename).join('; ');
+				lines.push(`архив: ${ent.outerOriginalName} → внутри: ${innerNames}`);
+			}
+		}
+		return lines;
+	}
+
+	/**
+	 * Какие вложения пойдут в очередь (без записи на NAS / Bull).
+	 * Должно совпадать с бывшим телом enqueueAutoloadJobsFromPreprocessedAttachments до promote.
+	 */
+	private async planAutoloadAttachmentsForPriceLists(
+		orderedEntries: AttachmentPreproc[],
+		priceLists: PriceListEntity[],
+	): Promise<PlannedAutoloadAttachment[]> {
+		const planned: PlannedAutoloadAttachment[] = [];
+		for (const priceList of priceLists) {
+			const autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
+				priceList.autoLoadEmailSettings,
+			);
+			const fileNameRule = autoLoadEmailSettings?.fileName ?? null;
+			let countForPl = 0;
+
+			attachLoop: for (const entry of orderedEntries) {
+				if (entry.kind === 'file') {
+					if (fileNameRule && !this.isRuleMatch(fileNameRule, entry.outerOriginalName)) {
+						continue;
+					}
+					if (countForPl >= this.MAX_ATTACHMENTS_PER_MESSAGE) {
+						this.logger.warn(
+							`Too many attachments for priceList ${priceList.id} (count ${countForPl} >= ${this.MAX_ATTACHMENTS_PER_MESSAGE})`,
+						);
+						break attachLoop;
+					}
+					countForPl++;
+					planned.push({
+						kind: 'file',
+						priceList,
+						attIndex: entry.attIndex,
+						outerOriginalName: entry.outerOriginalName,
+						buffer: entry.buffer,
+					});
+				} else {
+					for (const inner of entry.inners) {
+						if (fileNameRule && !this.isRuleMatch(fileNameRule, inner.originalFilename)) {
+							continue;
+						}
+						let innerSize: number;
+						try {
+							const st = await fs.stat(inner.absPath);
+							innerSize = st.size;
+						} catch {
+							continue;
+						}
+						if (innerSize > this.MAX_ATTACHMENT_SIZE) {
+							this.logger.warn(
+								`[EMAIL WATCHER] Пропуск внутреннего файла (слишком большой): ${inner.originalFilename}`,
+							);
+							continue;
+						}
+						if (countForPl >= this.MAX_ATTACHMENTS_PER_MESSAGE) {
+							this.logger.warn(
+								`Too many attachments for priceList ${priceList.id} (count ${countForPl} >= ${this.MAX_ATTACHMENTS_PER_MESSAGE})`,
+							);
+							break attachLoop;
+						}
+						countForPl++;
+						planned.push({
+							kind: 'archive_inner',
+							priceList,
+							attIndex: entry.attIndex,
+							outerOriginalName: entry.outerOriginalName,
+							inner: {
+								absPath: inner.absPath,
+								originalFilename: inner.originalFilename,
+							},
+						});
+					}
+				}
+			}
+		}
+		return planned;
+	}
+
+	private async materializePlannedAutoloadAttachmentsToReadyQueue(params: {
+		planned: PlannedAutoloadAttachment[];
+		baseDir: string;
+		targetDir: string;
+		imapUid?: number;
+	}): Promise<ReadyAutoloadQueueItem[]> {
+		const emailRelDir = this.coreConfig.emailAttachmentsDir;
+		const ready: ReadyAutoloadQueueItem[] = [];
+		for (const p of params.planned) {
+			if (p.kind === 'file') {
+				const saved = await this.promoteToEmailAttachmentDir({
+					baseDir: params.baseDir,
+					targetDir: params.targetDir,
+					emailRelDir,
+					messageUid: params.imapUid,
+					originalFilename: p.outerOriginalName,
+					buffer: p.buffer,
+				});
+				ready.push({
+					priceList: p.priceList,
+					...saved,
+					originalFilename: p.outerOriginalName,
+					jobSuffix: `f${p.attIndex}-${randomUUID().slice(0, 12)}`,
+				});
+			} else {
+				const saved = await this.promoteToEmailAttachmentDir({
+					baseDir: params.baseDir,
+					targetDir: params.targetDir,
+					emailRelDir,
+					messageUid: params.imapUid,
+					originalFilename: p.inner.originalFilename,
+					sourceAbsolutePath: p.inner.absPath,
+				});
+				ready.push({
+					priceList: p.priceList,
+					...saved,
+					originalFilename: p.inner.originalFilename,
+					jobSuffix: `a${p.attIndex}-${randomUUID().slice(0, 12)}`,
+				});
+			}
+		}
+		return ready;
+	}
+
+	private async addBullJobsForReadyAutoloadQueue(
+		queueItems: ReadyAutoloadQueueItem[],
+		params: {
+			emailAddress: string;
+			jobIdNamespace: 'watcher' | 'force';
+			imapUid?: number;
+			forceFocusPriceListId?: number;
+		},
+	): Promise<number> {
+		if (queueItems.length === 0) {
+			return 0;
+		}
+		const uidPart =
+			params.jobIdNamespace === 'force' &&
+			params.forceFocusPriceListId != null &&
+			params.imapUid != null
+				? `f${params.forceFocusPriceListId}-${params.imapUid}`
+				: params.imapUid != null
+					? String(params.imapUid)
+					: 'nouid';
+		const idPrefix = params.jobIdNamespace === 'force' ? 'email-save-force' : 'email-save';
+
+		let queued = 0;
+		try {
+			this.logger.log(
+				`[EMAIL AUTOLOAD] Очередь save jobs: ${queueItems.length} (${params.jobIdNamespace}) uidPart=${uidPart}`,
+			);
+			for (const item of queueItems) {
+				const job = await this.eventsQueue.add(
+					BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
+					{
+						filePath: item.filePath,
+						dbFilePath: item.dbFilePath,
+						priceListId: item.priceList.id,
+						originalFilename: item.originalFilename,
+						fromAddress: params.emailAddress,
+					},
+					{
+						jobId: `${idPrefix}-${uidPart}-${item.priceList.id}-${item.jobSuffix}`,
+					},
+				);
+				queued += 1;
+				this.logger.log(
+					`[EMAIL AUTOLOAD] Queued EMAIL_ATTACHMENT_SAVE ${job.id} pricelist=${item.priceList.id} file=${item.originalFilename}`,
+				);
+			}
+		} catch (e) {
+			this.logger.error(`Queue add failed: ${(e as Error).message}`, (e as Error).stack);
+		}
+		return queued;
+	}
+
+	private async enqueueAutoloadJobsFromPreprocessedAttachments(params: {
+		orderedEntries: AttachmentPreproc[];
+		priceLists: PriceListEntity[];
+		baseDir: string;
+		targetDir: string;
+		imapUid?: number;
+		emailAddress: string;
+		jobIdNamespace: 'watcher' | 'force';
+		forceFocusPriceListId?: number;
+		/** Уже посчитанный план — без второго прохода той же логики. */
+		planned?: PlannedAutoloadAttachment[];
+	}): Promise<number> {
+		const planned =
+			params.planned ??
+			(await this.planAutoloadAttachmentsForPriceLists(
+				params.orderedEntries,
+				params.priceLists,
+			));
+		if (planned.length === 0) {
+			return 0;
+		}
+		const ready = await this.materializePlannedAutoloadAttachmentsToReadyQueue({
+			planned,
+			baseDir: params.baseDir,
+			targetDir: params.targetDir,
+			imapUid: params.imapUid,
+		});
+		return this.addBullJobsForReadyAutoloadQueue(ready, {
+			emailAddress: params.emailAddress,
+			jobIdNamespace: params.jobIdNamespace,
+			imapUid: params.imapUid,
+			forceFocusPriceListId: params.forceFocusPriceListId,
+		});
+	}
+
+	/**
+	 * Те же этапы, что и `processMailBufferForForcePriceList`, но без promote/Bull — для перебора кандидатов в IMAP-скане.
+	 */
+	@CreateRequestContext()
+	async mailBufferPassesForcePriceListAutoload(
+		mailBuffer: Buffer,
+		priceListId: number,
+	): Promise<
+		| {
+				ok: true;
+				tmpPreprocDirsRemoved: number;
+				/** Как в `findPriceListsForAutoLoading`: имена для правил темы/файла. */
+				namesForMatching: string[];
+				attachmentTreeLines: string[];
+				plannedAttachmentCount: number;
+		  }
+		| {
+				ok: false;
+				code: 'no_pricelist_match' | 'no_planned_attachments';
+				tmpPreprocDirsRemoved: number;
+				/** Для логов force: то же, что после preprocess (даже если письмо не прошло отбор). */
+				namesForMatching: string[];
+				attachmentTreeLines: string[];
+		  }
+	> {
+		const ctx = await this.prepareMailAutoloadWorkContext(mailBuffer);
+		const tmpPreprocDirsRemoved = ctx.tmpPreprocDirsCount;
+		try {
+			const priceListsAll = await this.findPriceListsForAutoLoading(
+				ctx.emailAddress,
+				ctx.subject,
+				ctx.namesForMatching,
+			);
+			const priceLists = priceListsAll.filter(p => p.id === priceListId);
+			const treeLines = this.describePreprocessedAttachmentsForLog(ctx.orderedEntries);
+			const namesSnap = [...ctx.namesForMatching];
+			if (priceLists.length === 0) {
+				return {
+					ok: false as const,
+					code: 'no_pricelist_match' as const,
+					tmpPreprocDirsRemoved,
+					namesForMatching: namesSnap,
+					attachmentTreeLines: treeLines,
+				};
+			}
+			const planned = await this.planAutoloadAttachmentsForPriceLists(
+				ctx.orderedEntries,
+				priceLists,
+			);
+			if (planned.length === 0) {
+				return {
+					ok: false as const,
+					code: 'no_planned_attachments' as const,
+					tmpPreprocDirsRemoved,
+					namesForMatching: namesSnap,
+					attachmentTreeLines: treeLines,
+				};
+			}
+			return {
+				ok: true as const,
+				tmpPreprocDirsRemoved,
+				namesForMatching: namesSnap,
+				attachmentTreeLines: treeLines,
+				plannedAttachmentCount: planned.length,
+			};
+		} finally {
+			await ctx.disposeTmpRoots();
+		}
+	}
+
+	/**
+	 * Распарсенное письмо из принудительного fetch: те же правила, один прайс, без изменения lastProcessedUid.
+	 */
+	@CreateRequestContext()
+	async processMailBufferForForcePriceList(
+		mailBuffer: Buffer,
+		priceListId: number,
+		imapUid: number,
+	): Promise<number> {
+		const ctx = await this.prepareMailAutoloadWorkContext(mailBuffer);
+		try {
+			this.logger.log(
+				`[FORCE EMAIL] From="${ctx.emailAddress}" subject="${ctx.subject}" imapUid=${imapUid} priceListId=${priceListId}`,
+			);
+			const priceListsAll = await this.findPriceListsForAutoLoading(
+				ctx.emailAddress,
+				ctx.subject,
+				ctx.namesForMatching,
+			);
+			const priceLists = priceListsAll.filter(p => p.id === priceListId);
+			if (priceLists.length === 0) {
+				throw new Error(
+					'Письмо не соответствует настройкам автозагрузки для этого прайса (отправитель, тема или имена файлов).',
+				);
+			}
+			const planned = await this.planAutoloadAttachmentsForPriceLists(
+				ctx.orderedEntries,
+				priceLists,
+			);
+			if (planned.length === 0) {
+				throw new Error(
+					'Нет вложений для загрузки после фильтрации правилами имени файла для этого прайса.',
+				);
+			}
+			const n = await this.enqueueAutoloadJobsFromPreprocessedAttachments({
+				orderedEntries: ctx.orderedEntries,
+				priceLists,
+				baseDir: ctx.baseDir,
+				targetDir: ctx.targetDir,
+				imapUid,
+				emailAddress: ctx.emailAddress,
+				jobIdNamespace: 'force',
+				forceFocusPriceListId: priceListId,
+				planned,
+			});
+			if (n === 0) {
+				throw new Error(
+					'Нет вложений для загрузки после фильтрации правилами имени файла для этого прайса.',
+				);
+			}
+			return n;
+		} finally {
+			await ctx.disposeTmpRoots();
 		}
 	}
 
@@ -573,20 +998,26 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 		const startUid = this.lastProcessedUid > 0 ? this.lastProcessedUid + 1 : 1;
 		const fetchStartTime = Date.now();
 		this.logger.debug(
-			`Fetch by UID range: ${startUid}:* (lastProcessedUid=${this.lastProcessedUid})`,
+			`Fetch by UID range via SEQ SEARCH: UID ${startUid}:* (lastProcessedUid=${this.lastProcessedUid})`,
 		);
-		// Получим список UID через search, затем fetch по ним
+		// Важно: imap.search() в node-imap всегда шлёт UID SEARCH — у Yandex/части бэкендов это даёт
+		// «UID SEARCH Backend error». Критерий UID range остаётся тем же, но команда должна быть обычный SEARCH:
+		// seq.search → SEARCH UID n:* (в ответ приходят порядковые номера писем, не UID).
 		// Timeout на случай зависания search
 		const searchTimeout = setTimeout(() => {
 			this.logger.warn(`IMAP search appears stuck after 60s, resetting isFetching flag`);
 			this.isFetching = false;
 		}, 60_000);
 
-		this.imap.search([['UID', `${startUid}:*`]], (err, results) => {
+		const imapSeq = (this.imap as any).seq as {
+			search: (criteria: unknown[], cb: (err: Error | null, results: number[]) => void) => void;
+			fetch: (seqnos: number[], options: { bodies: string; markSeen?: boolean }) => NodeJS.EventEmitter;
+		};
+		imapSeq.search([['UID', `${startUid}:*`]], (err, results) => {
 			clearTimeout(searchTimeout); // Очищаем timeout в любом случае
 
 			if (err) {
-				this.logger.error(`search error: ${err.message}`);
+				this.logger.error(`seq.search error: ${err.message}`);
 				this.isFetching = false;
 				return;
 			}
@@ -596,16 +1027,8 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				return;
 			}
 
-			// Фильтруем уже обработанные UID (на случай если lastProcessedUid обновился между вызовами)
-			const unprocessedResults = results.filter(uid => uid > this.lastProcessedUid);
-
-			if (unprocessedResults.length === 0) {
-				this.logger.debug(
-					`All messages in batch already processed (lastProcessedUid=${this.lastProcessedUid}), skipping`,
-				);
-				this.isFetching = false;
-				return;
-			}
+			// results — sequence numbers; порядок обработки — по возрастанию seq (≈ по возрастанию UID в ящике).
+			const seqNos = [...results].sort((a, b) => a - b);
 
 			// Адаптивно ограничиваем количество сообщений в зависимости от предыдущих ошибок
 			let maxMessagesPerBatch = 100;
@@ -616,17 +1039,11 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				);
 			}
 
-			const messagesToProcess = unprocessedResults.slice(0, maxMessagesPerBatch);
+			const messagesToProcess = seqNos.slice(0, maxMessagesPerBatch);
 
-			if (unprocessedResults.length > maxMessagesPerBatch) {
+			if (seqNos.length > maxMessagesPerBatch) {
 				this.logger.warn(
-					`Too many messages in batch (${unprocessedResults.length}), processing only first ${maxMessagesPerBatch}`,
-				);
-			}
-
-			if (results.length > unprocessedResults.length) {
-				this.logger.debug(
-					`Filtered out ${results.length - unprocessedResults.length} already processed messages`,
+					`Too many messages in batch (${seqNos.length}), processing only first ${maxMessagesPerBatch}`,
 				);
 			}
 
@@ -636,7 +1053,7 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 				this.isFetching = false;
 			}, 90_000);
 
-			const f = this.imap.fetch(messagesToProcess, {
+			const f = imapSeq.fetch(messagesToProcess, {
 				bodies: '',
 				markSeen: false,
 			});
@@ -756,136 +1173,18 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 								`[EMAIL WATCHER] Found ${priceLists.length} price list(s) for auto loading (${priceLists.map(pl => `${pl.id} (${pl.name})`).join(', ')}) for email: ${emailAddress}, processing attachments...`,
 							);
 
-							type ReadyQueueItem = {
-								priceList: PriceListEntity;
-								filePath: string;
-								dbFilePath: string;
-								originalFilename: string;
-								jobSuffix: string;
-							};
-							const queueItems: ReadyQueueItem[] = [];
-							const emailRelDir = this.coreConfig.emailAttachmentsDir;
-
-							for (const priceList of priceLists) {
-								const autoLoadEmailSettings = this.normalizeAutoLoadEmailSettings(
-									priceList.autoLoadEmailSettings,
-								);
-								const fileNameRule = autoLoadEmailSettings?.fileName ?? null;
-								let countForPl = 0;
-
-								attachLoop: for (const entry of orderedEntries) {
-									if (entry.kind === 'file') {
-										if (
-											fileNameRule &&
-											!this.isRuleMatch(fileNameRule, entry.outerOriginalName)
-										) {
-											continue;
-										}
-										if (countForPl >= this.MAX_ATTACHMENTS_PER_MESSAGE) {
-											this.logger.warn(
-												`Too many attachments for priceList ${priceList.id} in message UID=${uid ?? 'unknown'} (${countForPl} >= ${this.MAX_ATTACHMENTS_PER_MESSAGE})`,
-											);
-											break attachLoop;
-										}
-										countForPl++;
-										const saved = await this.promoteToEmailAttachmentDir({
-											baseDir,
-											targetDir,
-											emailRelDir,
-											messageUid: uid,
-											originalFilename: entry.outerOriginalName,
-											buffer: entry.buffer,
-										});
-										queueItems.push({
-											priceList,
-											...saved,
-											originalFilename: entry.outerOriginalName,
-											jobSuffix: `f${entry.attIndex}-${randomUUID().slice(0, 12)}`,
-										});
-									} else {
-										for (const inner of entry.inners) {
-											if (
-												fileNameRule &&
-												!this.isRuleMatch(fileNameRule, inner.originalFilename)
-											) {
-												continue;
-											}
-											let innerSize: number;
-											try {
-												const st = await fs.stat(inner.absPath);
-												innerSize = st.size;
-											} catch {
-												continue;
-											}
-											if (innerSize > this.MAX_ATTACHMENT_SIZE) {
-												this.logger.warn(
-													`[EMAIL WATCHER] Пропуск внутреннего файла (слишком большой): ${inner.originalFilename}`,
-												);
-												continue;
-											}
-											if (countForPl >= this.MAX_ATTACHMENTS_PER_MESSAGE) {
-												this.logger.warn(
-													`Too many attachments for priceList ${priceList.id} in message UID=${uid ?? 'unknown'} (${countForPl} >= ${this.MAX_ATTACHMENTS_PER_MESSAGE})`,
-												);
-												break attachLoop;
-											}
-											countForPl++;
-											const saved = await this.promoteToEmailAttachmentDir({
-												baseDir,
-												targetDir,
-												emailRelDir,
-												messageUid: uid,
-												originalFilename: inner.originalFilename,
-												sourceAbsolutePath: inner.absPath,
-											});
-											queueItems.push({
-												priceList,
-												...saved,
-												originalFilename: inner.originalFilename,
-												jobSuffix: `a${entry.attIndex}-${randomUUID().slice(0, 12)}`,
-											});
-										}
-									}
-								}
-							}
-
-							if (queueItems.length === 0) {
+							const queued = await this.enqueueAutoloadJobsFromPreprocessedAttachments({
+								orderedEntries,
+								priceLists,
+								baseDir,
+								targetDir,
+								imapUid: uid,
+								emailAddress,
+								jobIdNamespace: 'watcher',
+							});
+							if (queued === 0) {
 								this.logger.debug(
 									`[EMAIL WATCHER] No valid attachments in UID=${uid ?? 'unknown'}; skipping`,
-								);
-								return;
-							}
-
-							try {
-								this.logger.log(
-									`[EMAIL WATCHER] Processing UID=${uid} with ${queueItems.length} save job(s) across ${priceLists.length} price list(s)`,
-								);
-
-								const uidPart = uid != null ? String(uid) : 'nouid';
-
-								for (const item of queueItems) {
-									const job = await this.eventsQueue.add(
-										BULL_JOBS_EVENTS.EMAIL_ATTACHMENT_SAVE,
-										{
-											filePath: item.filePath,
-											dbFilePath: item.dbFilePath,
-											priceListId: item.priceList.id,
-											originalFilename: item.originalFilename,
-											fromAddress: emailAddress,
-										},
-										{
-											jobId: `email-save-${uidPart}-${item.priceList.id}-${item.jobSuffix}`,
-										},
-									);
-
-									this.logger.log(
-										`[EMAIL WATCHER] Queued EMAIL_ATTACHMENT_SAVE job: ${job.id} pricelist=${item.priceList.id} file: ${item.originalFilename}`,
-									);
-								}
-							} catch (e) {
-								this.logger.error(
-									`Queue add failed (UID=${uid ?? 'unknown'}): ${(e as Error).message}`,
-									(e as Error).stack,
 								);
 							}
 						} finally {
@@ -940,23 +1239,8 @@ export class EmailWatcherService implements OnModuleInit, OnModuleDestroy {
 					this.logger.warn(
 						`Detected oversized message (error #${this.consecutiveOversizedErrors}), will skip and continue`,
 					);
-
-					// Обновляем lastProcessedUid чтобы пропустить проблемное сообщение
-					if (messagesToProcess && messagesToProcess.length > 0) {
-						const maxUid = Math.max(...messagesToProcess);
-						this.lastProcessedUid = maxUid;
-						this.saveLastProcessedUid();
-						this.logger.warn(`Skipped to UID ${maxUid} due to oversized message`);
-
-						// Если у нас много ошибок подряд, увеличиваем размер пропуска
-						if (this.consecutiveOversizedErrors > 3) {
-							this.lastProcessedUid += this.consecutiveOversizedErrors * 10;
-							this.saveLastProcessedUid();
-							this.logger.warn(
-								`Advanced UID to ${this.lastProcessedUid} due to ${this.consecutiveOversizedErrors} consecutive errors`,
-							);
-						}
-					}
+					// Не продвигаем lastProcessedUid по messagesToProcess: после seq.search это
+					// порядковые номера (seq), а не UID — иначе состояние вочера портится.
 				}
 
 				// Сброс флага в конце обработки ошибки

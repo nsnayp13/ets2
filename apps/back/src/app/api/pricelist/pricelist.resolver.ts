@@ -32,6 +32,8 @@ import { PriceTypeOutputMapper } from './mappers/price-type-output.mapper';
 import { MultiplicitySaleTemplateOutputMapper } from './mappers/multiplicity-sale-template-output.mapper';
 import { ContractorOutput } from '../contractor/model/contractor.output';
 import { ContractorOutputMapper } from '../contractor/mappers/contractor-output.mapper';
+import { PricelistFileService } from './pricelist-file.service';
+import { PricelistForceLatestAutoloadEmailPayload } from './model/pricelist-force-latest-autoload-email.payload';
 
 @UseGuards(AuthGuard)
 @Roles(Role.MANAGER)
@@ -48,6 +50,7 @@ export class PricelistResolver {
 		private readonly priceTypeOutputMapper: PriceTypeOutputMapper,
 		private readonly multiplicitySaleTemplateOutputMapper: MultiplicitySaleTemplateOutputMapper,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
+		private readonly pricelistFileService: PricelistFileService,
 	) {}
 
 	@Query(() => [PriceListOutput])
@@ -315,5 +318,13 @@ export class PricelistResolver {
 		@AccountCtx() _account: AccountEntity,
 	): Promise<PriceListOutput> {
 		return this.priceListService.updatePricelist(input);
+	}
+
+	@Mutation(() => PricelistForceLatestAutoloadEmailPayload)
+	async enqueuePricelistForceLatestAutoloadEmail(
+		@Args('priceListId', { type: () => Int }) priceListId: number,
+		@AccountCtx() _account: AccountEntity,
+	): Promise<PricelistForceLatestAutoloadEmailPayload> {
+		return this.pricelistFileService.enqueueForceLatestAutoloadEmail(priceListId);
 	}
 }

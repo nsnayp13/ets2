@@ -1,4 +1,4 @@
-// Интерфейс для формы (с подчеркиваниями, как в Hasura)
+// Интерфейс для формы (с подчеркиваниями для совместимости с API/БД)
 export type AutoLoadEmailMatchType = 'contains' | 'startsWith' | 'endsWith' | 'regex';
 
 export interface AutoLoadEmailRule {
@@ -62,7 +62,7 @@ export interface StatusOption {
 }
 
 export interface TypeOption {
-	value: number; // Изменено с string на number - соответствует типу из Hasura
+	value: number; // Изменено с string на number - соответствует типу из бекенда
 	label: string;
 }
 

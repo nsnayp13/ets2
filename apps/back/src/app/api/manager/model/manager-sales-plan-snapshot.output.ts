@@ -53,6 +53,8 @@ export class ManagerSalesPlanSnapshotOutput {
 	clientInfoFillPlanCount!: number;
 	callsCurrentBasePlanCount!: number;
 	callsCurrentBaseFactCount!: number;
+	/** Факт «продажи новым клиентам»: купили в текущем месяце, не покупали 4 пред. календарных месяца. */
+	salesNewClientsFactCount!: number;
 	clientInfoFillFactCount!: number;
 	crmTaskHandlingPlanCount!: number;
 	crmTaskHandlingFactCount!: number;

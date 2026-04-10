@@ -1,10 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormSignalsComponent } from '../../../../shared/components/base-gql-form/base-gql-form-signals.component';
 import { FormBaseComponent } from '../../../../shared/components/form-base/form-base.component';
-<% if (useHasura) { %>import { HASURA_APOLLO_CLIENT } from '../../../../app.config';
-import { setHasuraApolloClient } from '../../../../shared/components/form-base/form-hasura.helper';
-import { ApolloClient } from '@apollo/client';<% } %>
 import { <%= entityOutputType %><% if (entityCreateInputType) { %>, <%= entityCreateInputType %><% } %><% if (entityUpdateInputType) { %>, <%= entityUpdateInputType %><% } %><% if (entityDeleteInputType) { %>, <%= entityDeleteInputType %><% } %> } from '@common/back-gql/graphql';
 import { GqlFormConfig } from '../../../../shared/components/base-gql-form/base-gql-form.config';
 import {
@@ -142,19 +139,6 @@ export class <%= entityClassName %>FormComponent extends BaseGqlFormSignalsCompo
 	<% if (canCreate) { %><%= entityCreateInputType %><% } else { %>never<% } %>,
 	<% if (canUpdate) { %><%= entityUpdateInputType %><% } else { %>never<% } %>
 > {
-	<% if (useHasura) { %>
-	private readonly hasuraApollo = inject(HASURA_APOLLO_CLIENT);
-
-	constructor() {
-		super();
-		setHasuraApolloClient(this.hasuraApollo);
-	}
-
-	override get apolloClient(): ApolloClient {
-		return this.hasuraApollo;
-	}
-	<% } %>
-
 	protected getConfig() {
 		return <%= entityClassName %>FormFullConfig;
 	}

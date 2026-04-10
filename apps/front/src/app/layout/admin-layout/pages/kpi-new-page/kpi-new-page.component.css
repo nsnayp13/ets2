@@ -53,11 +53,6 @@
 	background-color: var(--kpi-new-bar-forecast-warn);
 }
 
-.kpi-new-workdays-aside {
-	border-color: color-mix(in srgb, var(--kpi-new-bar-fact) 30%, transparent);
-	background-color: color-mix(in srgb, var(--kpi-new-bar-fact) 5%, transparent);
-}
-
 .kpi-new-card-interactive {
 	transition:
 		border-color 150ms ease,
@@ -95,3 +90,16 @@
 .kpi-new-avatar-fill-warn-20 {
 	background-color: color-mix(in srgb, var(--kpi-new-bar-forecast-warn) 20%, transparent);
 }
+
+/* Метрика ранжирования: компактнее триггер p-select */
+:host ::ng-deep .kpi-new-rank-select.p-select {
+	min-height: 2rem;
+	font-size: 0.8125rem;
+}
+
+:host ::ng-deep .kpi-new-rank-select .p-select-label {
+	padding-block: 0.25rem;
+	padding-inline: 0.5rem;
+	line-height: 1.25;
+}
+

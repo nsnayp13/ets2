@@ -1,4 +1,15 @@
-import { KPI_METRIC_NORM_PERCENT, PDZ_TO_SALES_PLAN_SHARE } from './manager-report.constants';
+import {
+	monthlyForecastByWorkDays,
+	parseAbcBreakdownString,
+	type PeriodService,
+	yearlyForecastSalesByWorkDays,
+} from '@ets/service';
+import {
+	KPI_METRIC_NORM_PERCENT,
+	kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub,
+	kpiSalesNewClientsPlanCountFromMonthlySalesPlanRub,
+	PDZ_TO_SALES_PLAN_SHARE,
+} from './manager-report.constants';
 import { ManagerKpiBaseOutput } from './model/manager-kpi-base.output';
 import { ManagerKpiCardStripOutput } from './model/manager-kpi-card-strip.output';
 import { ManagerKpiMetricValuesOutput } from './model/manager-kpi-metric-values.output';
@@ -16,6 +27,17 @@ function pctFactOverPlan(plan: number | null | undefined, fact: number): number 
 function roundToSingleDecimal(value: number): number {
 	return Math.round(value * 10) / 10;
 }
+
+/** Потолок встреч A/B/C в месяце: число клиентов портфеля в классах A+B+C. */
+function portfolioAbcClientCeilingCount(row: ManagerSalesPlanSnapshotOutput): number {
+	const b = parseAbcBreakdownString(row.managedPortfolioClientsAbcBreakdown);
+	return (b.A ?? 0) + (b.B ?? 0) + (b.C ?? 0);
+}
+
+export type ManagerKpiSnapshotForecastContext = {
+	periodService: PeriodService;
+	now: Date;
+};
 
 function forecastPercentOverPlan(
 	plan: number | null | undefined,
@@ -192,6 +214,7 @@ export function buildManagerKpiBase(row: ManagerSalesPlanSnapshotOutput): Manage
 
 export function buildManagerKpiMetrics(
 	row: ManagerSalesPlanSnapshotOutput,
+	forecastCtx?: ManagerKpiSnapshotForecastContext | null,
 ): ManagerKpiMetricsOutput {
 	const out = new ManagerKpiMetricsOutput();
 	const n95 = KPI_METRIC_NORM_PERCENT.EXECUTION;
@@ -224,40 +247,107 @@ export function buildManagerKpiMetrics(
 		row.wirksamSalesForecastAmount,
 	);
 
-	// План = все клиенты портфеля менеджера; норма/план = 95%; норма/факт = факт/план×100.
+	// План = все клиенты портфеля менеджера; прогноз — экстраполяция MTD, cap ≤ плана (число клиентов).
+	const callsPlan = row.callsCurrentBasePlanCount;
+	const callsFact = row.callsCurrentBaseFactCount;
+	const callsForecast =
+		forecastCtx != null && callsPlan > 0
+			? Math.min(
+					Math.round(
+						monthlyForecastByWorkDays(forecastCtx.periodService, callsFact, forecastCtx.now),
+					),
+					callsPlan,
+				)
+			: undefined;
 	out.callsCurrentBase = metricFromPlanFact(
-		row.callsCurrentBasePlanCount,
-		row.callsCurrentBaseFactCount,
+		callsPlan,
+		callsFact,
+		n95,
+		false,
+		null,
+		callsForecast,
+	);
+	out.callsNewClients = metricFromPlanFact(
+		kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub(row.salesPlanAmount),
+		0,
 		n95,
 		false,
 	);
-	out.callsNewClients = stubMetric(n95);
 	out.callQuality = stubMetric(KPI_METRIC_NORM_PERCENT.CALL_QUALITY);
 
+	const ytdPlan = row.meetingsYtdCumulativePlanCount;
+	const ytdFact = row.meetingsYtdPortfolioFactCount;
+	const ytdForecast =
+		forecastCtx != null && ytdPlan > 0
+			? yearlyForecastSalesByWorkDays(forecastCtx.periodService, ytdFact, forecastCtx.now)
+			: undefined;
 	out.meetingsYearToDate = metricFromPlanFact(
-		row.meetingsYtdCumulativePlanCount,
-		row.meetingsYtdPortfolioFactCount,
+		ytdPlan,
+		ytdFact,
 		n95,
 		false,
 		row.meetingsYtdPortfolioFactAbcBreakdown || null,
+		ytdForecast,
 	);
+
+	const mAbcPlan = row.meetingsCurrentMonthAbcPlanCount;
+	const mAbcFact = row.meetingsCurrentMonthAbcFactCount;
+	const mAbcCeiling = portfolioAbcClientCeilingCount(row);
+	const mAbcForecast =
+		forecastCtx != null && mAbcPlan > 0
+			? Math.min(
+					Math.round(
+						monthlyForecastByWorkDays(forecastCtx.periodService, mAbcFact, forecastCtx.now),
+					),
+					mAbcCeiling,
+				)
+			: undefined;
 	out.meetingsCurrentMonthAbc = metricFromPlanFact(
-		row.meetingsCurrentMonthAbcPlanCount,
-		row.meetingsCurrentMonthAbcFactCount,
+		mAbcPlan,
+		mAbcFact,
 		n95,
 		false,
 		row.meetingsCurrentMonthAbcFactAbcBreakdown || null,
+		mAbcForecast,
 	);
 
 	out.portfolioClientsWithoutMeetings = portfolioClientsWithoutMeetingsMetric(row);
 
-	out.salesNewClients = stubMetric(KPI_METRIC_NORM_PERCENT.NEW_CLIENT_SALES);
-	// План = все клиенты класса A в портфеле; норма/план = 60%; норма/факт = факт/план×100.
+	const newClientsPlan = kpiSalesNewClientsPlanCountFromMonthlySalesPlanRub(row.salesPlanAmount);
+	const newClientsFact = row.salesNewClientsFactCount;
+	const newClientsForecast =
+		forecastCtx != null && newClientsPlan != null && newClientsPlan > 0
+			? Math.round(
+					monthlyForecastByWorkDays(forecastCtx.periodService, newClientsFact, forecastCtx.now),
+				)
+			: undefined;
+	out.salesNewClients = metricFromPlanFact(
+		newClientsPlan,
+		newClientsFact,
+		KPI_METRIC_NORM_PERCENT.NEW_CLIENT_SALES,
+		false,
+		null,
+		newClientsForecast,
+	);
+	// План = все клиенты класса A; прогноз MTD с cap ≤ плана (число клиентов A).
+	const wkAPlan = row.workingKbCategoryAPlanCount;
+	const wkAFact = row.workingKbCategoryAFactCount;
+	const wkAForecast =
+		forecastCtx != null && wkAPlan > 0
+			? Math.min(
+					Math.round(
+						monthlyForecastByWorkDays(forecastCtx.periodService, wkAFact, forecastCtx.now),
+					),
+					wkAPlan,
+				)
+			: undefined;
 	out.workingKbCategoryA = metricFromPlanFact(
-		row.workingKbCategoryAPlanCount,
-		row.workingKbCategoryAFactCount,
+		wkAPlan,
+		wkAFact,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
+		null,
+		wkAForecast,
 	);
 	// План = сумма потенциалов клиентов A; норма/план = 60%; норма/факт = факт/план×100 (продажи месяца к потенциалу).
 	out.conversionKbCategoryA = metricFromPlanFact(
@@ -268,12 +358,24 @@ export function buildManagerKpiMetrics(
 		null,
 		row.conversionKbCategoryAForecastAmount,
 	);
-	// План = все клиенты класса B в портфеле; норма/план = 60%; норма/факт = факт/план×100.
+	const wkBPlan = row.workingKbCategoryBPlanCount;
+	const wkBFact = row.workingKbCategoryBFactCount;
+	const wkBForecast =
+		forecastCtx != null && wkBPlan > 0
+			? Math.min(
+					Math.round(
+						monthlyForecastByWorkDays(forecastCtx.periodService, wkBFact, forecastCtx.now),
+					),
+					wkBPlan,
+				)
+			: undefined;
 	out.workingKbCategoryB = metricFromPlanFact(
-		row.workingKbCategoryBPlanCount,
-		row.workingKbCategoryBFactCount,
+		wkBPlan,
+		wkBFact,
 		KPI_METRIC_NORM_PERCENT.WORKING_KB,
 		false,
+		null,
+		wkBForecast,
 	);
 	// План = сумма потенциалов клиентов B; норма/план = 60%; норма/факт = факт/план×100.
 	out.conversionKbCategoryB = metricFromPlanFact(
@@ -284,12 +386,21 @@ export function buildManagerKpiMetrics(
 		null,
 		row.conversionKbCategoryBForecastAmount,
 	);
-	// План = все клиенты портфеля; норма/план = 80%; норма/факт = факт/план×100 (купившие за 4 мес.).
+	const fmPlan = row.fourMonthsPurchasePlanCount;
+	const fmFact = row.fourMonthsPurchaseFactCount;
+	const fmForecast =
+		forecastCtx != null && fmPlan > 0
+			? Math.round(
+					monthlyForecastByWorkDays(forecastCtx.periodService, fmFact, forecastCtx.now),
+				)
+			: undefined;
 	out.fourMonthPurchasing = metricFromPlanFact(
-		row.fourMonthsPurchasePlanCount,
-		row.fourMonthsPurchaseFactCount,
+		fmPlan,
+		fmFact,
 		KPI_METRIC_NORM_PERCENT.FOUR_MONTH_PURCHASING,
 		false,
+		null,
+		fmForecast,
 	);
 
 	// План = сумма потенциалов портфеля; норма/план = 50%; норма/факт = продажи месяца / план × 100.
@@ -430,8 +541,11 @@ export function buildManagerKpiCardStrip(
 	return c;
 }
 
-export function attachManagerKpiEnvelope(row: ManagerSalesPlanSnapshotOutput): void {
+export function attachManagerKpiEnvelope(
+	row: ManagerSalesPlanSnapshotOutput,
+	forecastCtx: ManagerKpiSnapshotForecastContext,
+): void {
 	row.kpiBase = buildManagerKpiBase(row);
-	row.kpiMetrics = buildManagerKpiMetrics(row);
+	row.kpiMetrics = buildManagerKpiMetrics(row, forecastCtx);
 	row.kpiCardStrip = buildManagerKpiCardStrip(row);
 }

@@ -128,12 +128,17 @@ createArrayField<PhoneData>('Телефоны', {
 })
 ```
 
-### Поле с выбором из Hasura
+### Поле с выбором из backend GraphQL API
 ```typescript
-createHasuraConstraintField('Подразделение', PARTNERS_CONFIG, {
+createCallbackConstraintField(
+  'Подразделение',
+  searchDepartments,
+  getDepartmentById,
+  {
 	placeholder: 'Выберите подразделение',
 	required: true,
-})
+  },
+)
 ```
 
 ### Поле с динамической загрузкой опций

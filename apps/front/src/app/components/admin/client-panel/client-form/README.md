@@ -8,7 +8,7 @@
 - GraphQL через AccountResolver (backend)
 - FormBaseComponent для рендеринга полей
 - AccountFormBackendService для работы с API
-- Hasura для получения дополнительных данных (подразделения, контрагенты)
+- backend GraphQL API для получения дополнительных данных (подразделения, контрагенты)
 
 ## Структура файлов
 

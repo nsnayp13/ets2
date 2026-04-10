@@ -209,7 +209,7 @@ export class TelegramUpdate {
 			};
 
 			const msg = `<u>ВЫПОЛНЕНИЕ ПЛАНА НА ${new Date().getFullYear()} ГОД</u>\nПервая цифра - факт, вторая - прогноз.\n\n${smile(planCompanyReport.forecastPercent)} По компании факт ${planCompanyReport.percentCompleted}%, прогноз ${planCompanyReport.forecastPercent}%
-\n${planReport.map(r => `${smile(r.forecastPercent)} ${r.percentCompleted}%, ${r.forecastPercent}% - ${r.title}`).join('\n')}
+\n${planReport.map(r => `${smile(Number(r.forecastPercent))} ${r.percentCompleted}%, ${r.forecastPercent}% - ${r.title}`).join('\n')}
       \n<u>ВЫПОЛНЕНИЕ ПЛАНА ${new Date().toLocaleString('ru', { month: 'long' }).toUpperCase()}</u>\nПервая цифра - факт, вторая - прогноз.\n\n${userData.map(r => `${smile(r.forecastPercent)} ${r.percentCompleted}%, ${r.forecastPercent}%  - ${users.find(d => d.id === r.userId)?.lastName}`).join('\n')}`;
 
 			await ctx.reply(msg, { parse_mode: 'HTML' });

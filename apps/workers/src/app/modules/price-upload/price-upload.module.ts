@@ -7,6 +7,7 @@ import { NasFilePreviewService } from './nas-file-preview.service';
 import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';
 import { EmailWatcherService } from './email-watcher.service';
 import { FileProcessingService } from './file-processing.service';
+import { PricelistAutoloadForceFetchService } from './pricelist-autoload-force-fetch.service';
 
 @Module({
 	imports: [ServiceModule, BullModule.registerQueue({ name: BULL_QUEUES.PRICELIST_UPLOADS })],
@@ -15,6 +16,7 @@ import { FileProcessingService } from './file-processing.service';
 		NasFilePreviewService,
 		ChatGptColumnDetectorService,
 		EmailWatcherService,
+		PricelistAutoloadForceFetchService,
 		FileProcessingService,
 	],
 	exports: [

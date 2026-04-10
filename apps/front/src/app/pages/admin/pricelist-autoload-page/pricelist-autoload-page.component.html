@@ -31,6 +31,23 @@
 	</ng-container>
 </ng-template>
 
+<ng-template #forceEmailTpl let-data>
+	@if (data.autoLoadingEnabled && (data.autoLoadingEmail ?? '').trim()) {
+		<button
+			pButton
+			type="button"
+			icon="pi pi-download"
+			class="p-button-rounded p-button-text p-button-sm"
+			pTooltip="Принудительно скачать последнее письмо и загрузить."
+			tooltipPosition="top"
+			[disabled]="isForceEmailRowLoading(data.id)"
+			(click)="onForceLatestAutoloadEmail(data, $event)"
+		></button>
+	}
+</ng-template>
+
+<p-toast position="top-center" [life]="5000"></p-toast>
+
 <ng-template #lastSuccessfulValidRowsTpl let-data>
 	@let u = data.lastSuccessfulUpload;
 	@if (u?.validRows != null && u.validRows > 0 && u.id != null) {

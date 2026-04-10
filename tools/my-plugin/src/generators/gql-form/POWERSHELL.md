@@ -77,8 +77,7 @@ nx generate @ets/my-plugin:gql-form client-form `
   --responseField=client `
   --entityDisplayName=клиента `
   --canUpdate=true `
-  --canCreate=false `
-  --useHasura=true
+  --canCreate=false
 ```
 
 ### Полная CRUD форма (Product)

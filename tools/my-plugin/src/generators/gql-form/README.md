@@ -31,7 +31,6 @@ nx generate @ets/my-plugin:gql-form <name> --entityName=<EntityName> --entityOut
 - `gqlUpdateMutationConst` - Имя константы UPDATE mutation (например: `PATCH_CLIENT`)
 - `gqlDeleteMutationName` - Имя GraphQL delete mutation (например: `deleteClient`)
 - `gqlDeleteMutationConst` - Имя константы DELETE mutation (например: `DELETE_CLIENT`)
-- `useHasura` - Использовать Hasura Apollo Client (по умолчанию: `false`)
 - `canCreate` - Поддерживает ли форма создание (по умолчанию: `false`)
 - `canUpdate` - Поддерживает ли форма обновление (по умолчанию: `true`)
 - `canDelete` - Поддерживает ли форма удаление (по умолчанию: `false`)
@@ -72,7 +71,7 @@ nx generate @ets/my-plugin:gql-form client-form \
   --canUpdate=true
 ```
 
-### Форма с Hasura Apollo Client
+### Форма с обновлением
 
 ```bash
 nx generate @ets/my-plugin:gql-form account-form \
@@ -85,7 +84,6 @@ nx generate @ets/my-plugin:gql-form account-form \
   --gqlUpdateMutationConst=UPDATE_ACCOUNT \
   --responseField=account \
   --entityDisplayName=аккаунта \
-  --useHasura=true \
   --canUpdate=true
 ```
 
@@ -106,7 +104,7 @@ nx generate @ets/my-plugin:gql-form account-form \
    - `createNumberField()` - числовое поле
    - `createBooleanField()` - чекбокс
    - `createArrayField()` - массив объектов
-   - `createHasuraConstraintField()` - поле с выбором из Hasura
+   - `createCallbackConstraintField()` - поле с динамической загрузкой опций
    - `createCallbackConstraintField()` - поле с динамической загрузкой опций
 3. **Настроить мапперы** - Реализовать преобразование данных:
    - `backendToForm` - из бэкенда в форму
@@ -141,6 +139,6 @@ nx generate @ets/my-plugin:gql-form account-form \
 - Поддерживает все CRUD операции (Create, Read, Update, Delete)
 - Автоматическая генерация типов TypeScript
 - Готовые шаблоны для GraphQL запросов
-- Поддержка Hasura Apollo Client
+- Единый Apollo Client для backend GraphQL API
 - Интеграция с `FormRegistryService` для централизованного управления формами
 

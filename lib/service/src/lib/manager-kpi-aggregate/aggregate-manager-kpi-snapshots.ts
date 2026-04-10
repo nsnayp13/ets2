@@ -2,7 +2,9 @@
  * Сводный KPI по списку снимков менеджеров (команда / компания) — та же математика, что
  * `apps/front/.../aggregate-team-kpi-snapshots.ts`, без Nest/GraphQL.
  */
-import { mergeAbcBreakdownStrings } from './abc-breakdown-merge';
+import type { PeriodService } from '../utils/period.service';
+import { monthlyForecastByWorkDays } from '../utils/yearly-sales-kpi.util';
+import { mergeAbcBreakdownStrings, parseAbcBreakdownString } from './abc-breakdown-merge';
 import { KPI_TABLE_NORM } from './kpi-table-norm';
 import type {
 	ManagerKpiAggregatedReport,
@@ -11,6 +13,75 @@ import type {
 	ManagerKpiMetricValuesLike,
 	ManagerSalesPlanSnapshotForAggregate,
 } from './manager-kpi-gql-shapes';
+
+/** Контекст для пересчёта прогнозов «счётных» метрик на уровне команды (не Σ прогнозов менеджеров). */
+export type ManagerKpiAggregateForecastContext = {
+	periodService: PeriodService;
+	now: Date;
+};
+
+function roundForecastPercentToTenth(fact: number, plan: number): number | null {
+	if (plan <= 0 || !Number.isFinite(fact) || !Number.isFinite(plan)) {
+		return null;
+	}
+	return Math.round((fact / plan) * 1000) / 10;
+}
+
+/**
+ * Для метрик с потолком по Σ факту/плана/клиентов команды подменяет forecast после стандартного merge.
+ */
+function applyTeamRecalculatedCountForecasts(
+	kpiMetrics: ManagerKpiMetricsLike,
+	kpiBase: ManagerKpiBaseLike,
+	ctx: ManagerKpiAggregateForecastContext,
+): void {
+	const { periodService, now } = ctx;
+
+	const setCappedMonthly = (
+		row: ManagerKpiMetricValuesLike,
+		fact: number,
+		plan: number,
+		cap: number,
+	) => {
+		if (plan <= 0) {
+			row.forecastFact = null;
+			row.forecastPercent = null;
+			return;
+		}
+		const raw = Math.round(monthlyForecastByWorkDays(periodService, fact, now));
+		const f = Math.min(raw, Math.max(0, cap));
+		row.forecastFact = f;
+		row.forecastPercent = roundForecastPercentToTenth(f, plan);
+	};
+
+	setCappedMonthly(
+		kpiMetrics.callsCurrentBase,
+		kpiBase.callsCurrentBaseFactCount,
+		kpiBase.callsCurrentBasePlanCount,
+		kpiBase.callsCurrentBasePlanCount,
+	);
+	setCappedMonthly(
+		kpiMetrics.workingKbCategoryA,
+		kpiBase.workingKbCategoryAFactCount,
+		kpiBase.workingKbCategoryAPlanCount,
+		kpiBase.workingKbCategoryAPlanCount,
+	);
+	setCappedMonthly(
+		kpiMetrics.workingKbCategoryB,
+		kpiBase.workingKbCategoryBFactCount,
+		kpiBase.workingKbCategoryBPlanCount,
+		kpiBase.workingKbCategoryBPlanCount,
+	);
+
+	const abc = parseAbcBreakdownString(kpiBase.managedPortfolioClientsAbcBreakdown);
+	const abcCeiling = (abc.A ?? 0) + (abc.B ?? 0) + (abc.C ?? 0);
+	setCappedMonthly(
+		kpiMetrics.meetingsCurrentMonthAbc,
+		kpiBase.meetingsCurrentMonthAbcFactCount,
+		kpiBase.meetingsCurrentMonthAbcPlanCount,
+		abcCeiling,
+	);
+}
 
 const N = KPI_TABLE_NORM;
 
@@ -419,12 +490,16 @@ export function emptyManagerKpiAggregatedReport(): ManagerKpiAggregatedReport {
  */
 export function aggregateManagerKpiReport(
 	snaps: ReadonlyArray<ManagerSalesPlanSnapshotForAggregate>,
+	options?: { forecastContext?: ManagerKpiAggregateForecastContext },
 ): ManagerKpiAggregatedReport {
 	if (snaps.length === 0) {
 		throw new Error('aggregateManagerKpiReport: empty snaps');
 	}
 	const kpiBase = aggregateKpiBase([...snaps]);
 	const kpiMetrics = aggregateKpiMetrics([...snaps]);
+	if (options?.forecastContext != null) {
+		applyTeamRecalculatedCountForecasts(kpiMetrics, kpiBase, options.forecastContext);
+	}
 	return {
 		__typename: 'ManagerKpiAggregatedReportOutput',
 		kpiBase,

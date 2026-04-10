@@ -8,7 +8,7 @@
 - GraphQL через UserResolver (backend)
 - FormBaseComponent для рендеринга полей
 - UserBackendService для работы с API
-- Hasura для получения дополнительных данных (user_exts)
+- backend GraphQL API для всех данных формы
 
 ## Структура файлов
 
@@ -18,7 +18,6 @@ user-form-new/
 ├── user-form.config.ts          # Конфигурация полей формы
 ├── user-form.interface.ts       # Интерфейсы TypeScript
 ├── user.graphql.ts              # GraphQL запросы для пользователей
-├── user-ext.graphql.ts          # GraphQL запросы для user_exts (Hasura)
 ├── services/
 │   └── user-backend.service.ts  # Сервис для работы с backend
 └── README.md                    # Этот файл
@@ -172,20 +171,6 @@ userBackendService.deleteUser(id: number): Observable<boolean>
 - `updateUser(input)` - Mutation для обновления
 - `deleteUser(id)` - Mutation для удаления
 
-## User Exts (Добавочные номера)
-
-Для получения добавочных номеров используется Hasura напрямую:
-
-```graphql
-query GetUserExts($userId: Int) {
-  mngr_user_ext(where: { user_id: { _eq: $userId } }) {
-    id
-    ext
-    provider_id
-    user_id
-  }
-}
-```
 
 ## Примечания
 
@@ -197,8 +182,8 @@ query GetUserExts($userId: Int) {
 
 ## Отличия от старой формы (user-form)
 
-1. **API**: Использует GraphQL через Apollo вместо Hasura напрямую
-2. **Backend**: Работает через UserResolver вместо прямых запросов к Hasura
+1. **API**: Использует единый backend GraphQL API через Apollo
+2. **Backend**: Работает через UserResolver и связанные resolver'ы
 3. **Сервис**: UserBackendService вместо встроенной логики в компоненте
 4. **Трансформация данных**: Автоматическое преобразование между форматами backend и формы
 5. **Типизация**: Полная типизация через TypeScript интерфейсы

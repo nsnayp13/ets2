@@ -2,14 +2,96 @@ import type { PeriodService } from './period.service';
 
 export type ManagerKpiWorkDaysPair = { passed: number; remaining: number };
 
+/**
+ * Среднее число рабочих дней на календарный месяц в году (рабочие дни года / 12).
+ * База для масштабирования месячной нормы встреч (см. {@link portfolioMeetingsPlanCountForCalendarMonth}).
+ */
+function yearAverageWorkDaysPerCalendarMonth(
+	periodService: PeriodService,
+	calendarYear: number,
+): number {
+	const yearStart = new Date(calendarYear, 0, 1, 0, 0, 0, 0);
+	const yearEnd = new Date(calendarYear, 11, 31, 0, 0, 0, 0);
+	const w = periodService.getWorkDays(yearStart, yearEnd).length;
+	return w > 0 ? w / 12 : 0;
+}
+
+/**
+ * План встреч портфеля за календарный месяц: норма `meetingsNormPerReferenceMonth` (напр. 5)
+ * масштабируется на рабочие дни месяца относительно среднего числа рабочих дней в месяце года.
+ */
+export function portfolioMeetingsPlanCountForCalendarMonth(
+	periodService: PeriodService,
+	calendarYear: number,
+	monthIndex0: number,
+	meetingsNormPerReferenceMonth: number,
+): number {
+	const monthStart = new Date(calendarYear, monthIndex0, 1, 0, 0, 0, 0);
+	const monthEnd = new Date(calendarYear, monthIndex0 + 1, 0, 0, 0, 0, 0);
+	const wdMonth = periodService.getWorkDays(monthStart, monthEnd).length;
+	const avg = yearAverageWorkDaysPerCalendarMonth(periodService, calendarYear);
+	if (avg <= 0) {
+		return Math.round(meetingsNormPerReferenceMonth);
+	}
+	return Math.round((meetingsNormPerReferenceMonth * wdMonth) / avg);
+}
+
+/** Кумулятивный план встреч YTD (январь — текущий месяц), нормированный по рабочим дням месяцев. */
+export function portfolioMeetingsYtdPlanCount(
+	periodService: PeriodService,
+	now: Date,
+	meetingsNormPerReferenceMonth: number,
+): number {
+	const y = now.getFullYear();
+	const cur = now.getMonth();
+	let sum = 0;
+	for (let m = 0; m <= cur; m++) {
+		sum += portfolioMeetingsPlanCountForCalendarMonth(
+			periodService,
+			y,
+			m,
+			meetingsNormPerReferenceMonth,
+		);
+	}
+	return sum;
+}
+
+/** Месячная экстраполяция счётчика по рабочим дням (MTD → конец месяца). */
+export function monthlyForecastByWorkDays(
+	periodService: PeriodService,
+	factAmount: number,
+	now: Date,
+): number {
+	const y = now.getFullYear();
+	const m = now.getMonth();
+	const monthStart = new Date(y, m, 1, 0, 0, 0, 0);
+	const monthEnd = new Date(y, m + 1, 0, 0, 0, 0, 0);
+	const todayStart = new Date(y, m, now.getDate(), 0, 0, 0, 0);
+
+	const workDaysInMonth = periodService.getWorkDays(monthStart, monthEnd).length;
+	if (workDaysInMonth <= 0) {
+		return Math.round(factAmount);
+	}
+
+	const workDaysElapsed = periodService.getWorkDays(monthStart, todayStart).length;
+	if (workDaysElapsed <= 0) {
+		return Math.round(factAmount);
+	}
+
+	const remainingWorkDaysFromToday = periodService.getWorkDays(todayStart, monthEnd).length;
+	if (remainingWorkDaysFromToday <= 0) {
+		return Math.round(factAmount);
+	}
+
+	return Math.round((factAmount * workDaysInMonth) / workDaysElapsed);
+}
+
 export type ManagerKpiReportWorkDaysShape = {
 	month: ManagerKpiWorkDaysPair;
 	year: ManagerKpiWorkDaysPair;
 };
 
-/**
- * Прогноз продаж на конец календарного года по рабочим дням (аналог месячного прогноза в manager-report.resolver).
- */
+/** Прогноз на конец календарного года по рабочим дням (YTD → конец года; тот же принцип, что {@link monthlyForecastByWorkDays}). */
 export function yearlyForecastSalesByWorkDays(
 	periodService: PeriodService,
 	factYearToDate: number,

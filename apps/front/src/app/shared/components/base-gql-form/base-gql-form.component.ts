@@ -147,7 +147,6 @@ export abstract class BaseGqlFormComponent<
 	});
 
 	// Геттер для ApolloClient, используемого в FormBaseComponent
-	// Может быть переопределен в дочерних компонентах для использования Hasura Apollo Client
 	get apolloClient(): ApolloClient {
 		return this.apollo.client;
 	}

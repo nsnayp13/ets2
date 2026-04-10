@@ -159,8 +159,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	/** План / факт / прогноз в ₽ на карточках компании, секций и сотрудников. */
 	showCardSums = true;
 
-	/** Компактная доска: плотнее сетка и отступы, колонки на ширину экрана, без скруглений/теней у карточек. */
-	compactBoardView = true;
+	/** Доска только в компактном режиме (отдельного переключателя нет). */
+	readonly compactBoardView = true;
+
+	/** Скрыть полосы прогресса у строк сотрудников в колонках (цифры и подсказки остаются). */
+	hideMemberProgressBars = true;
 
 	/**
 	 * Кэш плитки (те же значения, что колонка «норма/факт» в таблице drawer),
@@ -642,30 +645,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return (sums.forecastSum / sums.planSum) * 100;
 	}
 
-	companyPlanSumNumber(): number | null {
-		if (this.kpiValuesByUserId.size === 0) {
-			return null;
-		}
-		const { planSum } = this.companyTripleSums(this.rankMetricId);
-		return planSum;
-	}
-
-	companyFactSumNumber(): number | null {
-		if (this.kpiValuesByUserId.size === 0) {
-			return null;
-		}
-		const { factSum } = this.companyTripleSums(this.rankMetricId);
-		return factSum;
-	}
-
-	companyForecastSumNumber(): number | null {
-		if (this.kpiValuesByUserId.size === 0) {
-			return null;
-		}
-		const { forecastSum } = this.companyTripleSums(this.rankMetricId);
-		return forecastSum;
-	}
-
 	/** Годовой план (выбранная метрика) у компании: есть числовой план > 0. */
 	companyYearlyHasPlan(): boolean {
 		const y = this.effectiveCompanyYearly();
@@ -771,12 +750,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
 		return `${name}: выполнение ${factP}%`;
-	}
-
-	/** Годовой прогноз ≥ 100% к плану — без акцентной рамки логотипа (та же метрика, что годовой UI). */
-	companyYearlyForecastShowsGoldAccents(): boolean {
-		const yearlyPct = this.companyYearlyForecastToPlanRawPercent();
-		return yearlyPct != null && yearlyPct >= 100;
 	}
 
 	/** Сырое % факт/план по компании (как в строке «Факт: N%»). */
@@ -1184,6 +1157,46 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			.print-drawer {
 				max-width: 900px;
 				margin: 0 auto;
+			}
+			/* Шапка: как в сайдбаре — в отдельном окне нет p-drawer, img с h-full/w-full иначе раздувается на печати. */
+			.print-drawer > div:first-child {
+				display: flex !important;
+				flex-direction: row !important;
+				flex-wrap: nowrap !important;
+				align-items: center !important;
+				gap: 0.75rem !important;
+				width: 100% !important;
+				flex: none !important;
+				box-sizing: border-box !important;
+			}
+			.print-drawer .h-12.w-12,
+			.print-drawer .h-12.w-12.shrink-0 {
+				flex-shrink: 0 !important;
+				width: 3rem !important;
+				height: 3rem !important;
+				max-width: 3rem !important;
+				max-height: 3rem !important;
+				overflow: hidden !important;
+				box-sizing: border-box !important;
+			}
+			.print-drawer .h-12.w-12 img,
+			.print-drawer .h-12.w-12.shrink-0 img {
+				display: block !important;
+				width: 100% !important;
+				height: 100% !important;
+				max-width: 100% !important;
+				max-height: 100% !important;
+				object-fit: cover !important;
+			}
+			.print-drawer .h-12.w-12 img.object-contain,
+			.print-drawer .h-12.w-12.shrink-0 img.object-contain {
+				object-fit: contain !important;
+				padding: 0.25rem !important;
+				box-sizing: border-box !important;
+			}
+			.print-drawer > div:first-child p-button,
+			.print-drawer > div:first-child .p-button {
+				display: none !important;
 			}
 			/* Два блока (месяц + год): ряд + зазор; без gap колонки и цифры внутри слипаются в печати. */
 			.print-drawer .kpi-drawer-plan-yearly-row:has(> :nth-child(2)) {
@@ -1847,12 +1860,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return [];
 	}
 
-	/** Годовой прогноз ≥ 100% к плану — без акцентной рамки фото руководителя секции. */
-	sectionYearlyForecastShowsGoldAccents(col: KpiNewSectionColumn): boolean {
-		const yearlyPct = this.sectionYearlyForecastToPlanRawPercent(col);
-		return yearlyPct != null && yearlyPct >= 100;
-	}
-
 	/** Доп. классы хоста шапки секции (без цветного фона по прогнозу). */
 	sectionCardSurfaceExtraClasses(_col: KpiNewSectionColumn): string[] {
 		return [];
@@ -1860,14 +1867,12 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Классы для [ngClass] карточки «Компания» (в шаблоне нельзя использовать spread). */
 	companyCardHostNgClass(): string[] {
-		const base = this.companyCardSurfaceExtraClasses();
-		return this.compactBoardView ? [...base, 'hover:shadow-none'] : base;
+		return [...this.companyCardSurfaceExtraClasses(), 'hover:shadow-none'];
 	}
 
 	/** Классы для [ngClass] шапки секции. */
 	sectionCardHostNgClass(col: KpiNewSectionColumn): string[] {
-		const base = this.sectionCardSurfaceExtraClasses(col);
-		return this.compactBoardView ? [...base, 'hover:shadow-none'] : base;
+		return [...this.sectionCardSurfaceExtraClasses(col), 'hover:shadow-none'];
 	}
 
 	/** Доп. классы строки сотрудника (без цветного фона по прогнозу). */
@@ -1875,14 +1880,56 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return [];
 	}
 
+	/** [ngClass] для `<li>` сотрудника: при скрытых полосах — разделитель снизу (кроме последней строки). */
+	memberCardLiNgClass(userId: number): string[] {
+		const base = this.memberCardSurfaceExtraClasses(userId);
+		if (!this.hideMemberProgressBars) {
+			return base;
+		}
+		return [...base, 'border-b', 'border-slate-200', 'last:border-b-0'];
+	}
+
+	/** Прозрачность красной заливки карточки: прогноз 0% → 30%, ~100% → 10% (линейно по [0, 99.99]). */
+	private static readonly KPI_CARD_WARN_ALPHA_AT_ZERO = 0.3;
+	private static readonly KPI_CARD_WARN_ALPHA_AT_FULL = 0.05;
+	private static readonly KPI_CARD_WARN_ALPHA_REF_PCT = 99.99;
+
+	/** То же для шапки колонки секции. */
+	sectionHeadCardWarnSurfaceBackground(col: KpiNewSectionColumn): string | null {
+		if (!this.sectionHeadPhotoForecastAccentActive(col)) {
+			return null;
+		}
+		return this.kpiCardWarnSurfaceBackgroundFromForecastPct(this.sectionForecastToPlanRawPercent(col));
+	}
+
+	/** То же для строки сотрудника. */
+	memberCardWarnSurfaceBackground(userId: number): string | null {
+		if (!this.memberPhotoForecastAccentActive(userId)) {
+			return null;
+		}
+		return this.kpiCardWarnSurfaceBackgroundFromForecastPct(
+			this.memberForecastToPlanRawPercent(userId),
+		);
+	}
+
+	private kpiCardWarnSurfaceBackgroundFromForecastPct(pct: number | null): string {
+		const a0 = KpiNewPageComponent.KPI_CARD_WARN_ALPHA_AT_ZERO;
+		const a1 = KpiNewPageComponent.KPI_CARD_WARN_ALPHA_AT_FULL;
+		const ref = KpiNewPageComponent.KPI_CARD_WARN_ALPHA_REF_PCT;
+		if (pct == null || !Number.isFinite(pct)) {
+			return `rgba(255, 0, 0, ${a0})`;
+		}
+		const p = Math.max(0, Math.min(ref, pct));
+		const alpha = a0 + (p / ref) * (a1 - a0);
+		const a = Math.round(alpha * 10000) / 10000;
+		return `rgba(255, 0, 0, ${a})`;
+	}
+
 	/**
-	 * Кружок логотипа/фото: рамка и фон в акценте при прогнозе ≤100% к плану (как сегмент полосы).
-	 * При годовом прогнозе ≥ 100% к плану красная рамка логотипа не показывается.
+	 * Кружок логотипа/фото: рамка и фон в акценте при прогнозе ≤100% к плану по метрике ранжирования
+	 * (месячный план/прогноз, тот же {@link rankMetricId}, что и полоса/ранжирование).
 	 */
 	companyHeadPhotoForecastAccentActive(): boolean {
-		if (this.companyYearlyForecastShowsGoldAccents()) {
-			return false;
-		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitCompany(this.rankMetricId) == null
@@ -1894,9 +1941,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** @see {@link companyHeadPhotoForecastAccentActive} — шапка столбца секции. */
 	sectionHeadPhotoForecastAccentActive(col: KpiNewSectionColumn): boolean {
-		if (this.sectionYearlyForecastShowsGoldAccents(col)) {
-			return false;
-		}
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			this.metricPlanBarSplitSection(col, this.rankMetricId) == null

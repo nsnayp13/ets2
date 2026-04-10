@@ -417,6 +417,7 @@ export * as OdataAlfa from './odata/odata_alfa/StandardOdataModel';
 
 export * from './entity/price-list-upload.entity';
 export * from './entity/price-list-upload-product.entity';
+export * from './entity/document-type.entity';
 export * from './enums/price-list-upload-status.enum';
 export * from './entity/email-watcher-state.entity';
 

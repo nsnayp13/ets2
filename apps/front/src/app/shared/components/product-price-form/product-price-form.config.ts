@@ -10,12 +10,11 @@ import {
 	createCallbackConstraintField,
 } from '../form-base/form-config.helper';
 import {
-	setHasuraApolloClient,
 	setBackendApolloClient,
 	createDepartmentConstraintField,
-} from '../form-base/form-hasura.helper';
+} from '../form-base/form-backend.helper';
 import { CustomValidators } from '../form-base/validators/custom-validators';
-import { ApolloClient, gql } from '@apollo/client';
+import { gql } from '@apollo/client';
 import type { FieldController } from '../form-base/field-controller';
 import { ContractorOutput } from '../../../../../../common/back-gql/graphql';
 import { Apollo } from 'apollo-angular';
@@ -31,9 +30,8 @@ import {
 // Глобальный Apollo Client для поиска контрагентов (основной Apollo Client для бэкенда)
 let backApollo: Apollo | null = null;
 
-// Функция для установки Apollo Client (Hasura для формы, основной Apollo для поиска контрагентов и Department)
-export function setApolloClient(hasuraClient: ApolloClient, apollo?: Apollo): void {
-	setHasuraApolloClient(hasuraClient);
+// Функция для установки Apollo Client (основной Apollo для поиска контрагентов и Department)
+export function setApolloClient(apollo?: Apollo): void {
 	if (apollo) {
 		backApollo = apollo;
 		setBackendApolloClient(apollo);

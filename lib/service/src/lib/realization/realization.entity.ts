@@ -16,7 +16,20 @@ import { ClientEntity } from '../entity/client.entity';
 import { LoyaltyRewardEntity } from '../loyalty/reward/loyalty-reward.entity';
 import { BonusPersonRewardEntity } from '../bonus/bonus-person-reward.entity';
 import { UserEntity } from '../user/user.entity';
+import { DocumentTypeEntity } from '../entity/document-type.entity';
 import { RealizationRepository } from './realization.repository';
+
+/** id в `public.document_type` для документа «реализация»; см. `RealizationEntity.documentType`. */
+export const REALIZATION_DOCUMENT_TYPE_ID = 7;
+
+/** id в `public.document_type` для документа «заказ-наряд». */
+export const WORK_ORDER_DOCUMENT_TYPE_ID = 10;
+
+/** Типы документов, учитываемые в агрегате `RealizationService.summary`. */
+export const REALIZATION_SUMMARY_DOCUMENT_TYPE_IDS = [
+	REALIZATION_DOCUMENT_TYPE_ID,
+	WORK_ORDER_DOCUMENT_TYPE_ID,
+] as const;
 
 // @swaggerClass()
 @Entity({ schema: 'ordr', tableName: 'realization', repository: () => RealizationRepository })
@@ -77,6 +90,13 @@ export class RealizationEntity {
 
 	@ManyToOne({ entity: () => ClientEntity, nullable: true, fieldName: 'company_department_id' })
 	client?: ClientEntity;
+
+	/**
+	 * Тип документа (`public.document_type`). Частые значения: «реализация»
+	 * (`REALIZATION_DOCUMENT_TYPE_ID`), «заказ-наряд» (`WORK_ORDER_DOCUMENT_TYPE_ID`).
+	 */
+	@ManyToOne({ entity: () => DocumentTypeEntity, nullable: true, fieldName: 'document_type_id' })
+	documentType?: DocumentTypeEntity | null;
 
 	@OneToMany(() => RealizationProductEntity, product => product.realization)
 	realizationProducts = new Collection<RealizationProductEntity>(this);

@@ -192,4 +192,38 @@ export class PricelistFileService {
 		);
 		return { success: true, jobId: String(job.id) };
 	}
+
+	/**
+	 * Ставит задачу воркеру: найти последнее IMAP-письмо от autoLoadingEmail и прогнать тот же конвейер автозагрузки.
+	 */
+	@CreateRequestContext()
+	async enqueueForceLatestAutoloadEmail(
+		priceListId: number,
+	): Promise<{ ok: boolean; message?: string | null }> {
+		const pl = await this.em.findOne(PriceListEntity, { id: priceListId });
+		if (!pl) {
+			return { ok: false, message: 'Прайс-лист не найден' };
+		}
+		if (!pl.autoLoadingEnabled) {
+			return { ok: false, message: 'Автозагрузка с почты выключена для этого прайса' };
+		}
+		if (!(pl.autoLoadingEmail || '').trim()) {
+			return { ok: false, message: 'Не указан email отправителя в настройках прайса' };
+		}
+		try {
+			const job = await this.pricelistQueue.add(
+				BULL_JOBS_EVENTS.FORCE_LATEST_AUTOLOAD_EMAIL_FETCH,
+				{ priceListId },
+				{ jobId: `force-autoload-email-${priceListId}-${Date.now()}` },
+			);
+			this.logger.log(
+				`[FORCE AUTOLOAD EMAIL] Queued job ${job.id} for priceListId=${priceListId}`,
+			);
+			return { ok: true, message: 'Задача поставлена в очередь' };
+		} catch (e) {
+			const msg = (e as Error).message;
+			this.logger.error(`enqueueForceLatestAutoloadEmail: ${msg}`);
+			return { ok: false, message: msg };
+		}
+	}
 }

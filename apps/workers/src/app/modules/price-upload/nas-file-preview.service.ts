@@ -23,8 +23,18 @@ import * as readline from 'node:readline';
 
 const execFileAsync = promisify(execFile);
 
-/** Расширения прайсов — как в ZIP-ветке. */
-const SUPPORTED_PRICE_EXTENSIONS = ['.csv', '.xlsx', '.xls', '.txt'] as const;
+/** Внутри .zip/.rar — только эти расширения (извлечение и автозагрузка из писем). */
+export const SUPPORTED_PRICE_EXTENSIONS = ['.csv', '.xlsx', '.xls', '.txt'] as const;
+
+/**
+ * Вложение в письме (верхний уровень): только эти расширения в имени файла.
+ * Архивы распаковываются; внутри допускаются только {@link SUPPORTED_PRICE_EXTENSIONS}.
+ */
+export const EMAIL_TOP_LEVEL_PRICE_ATTACHMENT_EXTENSIONS = [
+	'.zip',
+	'.rar',
+	...SUPPORTED_PRICE_EXTENSIONS,
+] as const;
 
 @Injectable()
 export class NasFilePreviewService {
@@ -229,8 +239,8 @@ export class NasFilePreviewService {
 	}
 
 	/**
-	 * Извлекает поддерживаемые прайсы из RAR через 7-Zip (бинарник из пакета 7zip-bin
-	 * или путь из SEVEN_ZIP_PATH, либо USE_SYSTEM_7ZA=true в окружении пакета 7zip-bin).
+	 * Извлекает поддерживаемые прайсы из RAR: сначала unrar (UNRAR_PATH / PATH), затем 7z.
+	 * В Docker Alpine: собранный из unrarsrc unrar; 7zip из apk (LGPL) часто не открывает RAR.
 	 * Архив не удаляет. Имена — только basename, плоская выдача в destDir (как ZIP).
 	 */
 	async extractSupportedFilesFromRarToDirectory(
@@ -244,7 +254,7 @@ export class NasFilePreviewService {
 		await fs.mkdir(stagingDir, { recursive: true });
 
 		try {
-			await this.runSevenZipExtract(rarPath, stagingDir);
+			await this.extractRarToStagingWithFallback(rarPath, stagingDir);
 			let candidates = await this.collectSupportedPriceFilesRecursive(stagingDir);
 			candidates = candidates.sort((a, b) => a.localeCompare(b));
 			if (candidates.length === 0) {
@@ -288,6 +298,39 @@ export class NasFilePreviewService {
 		return sevenZipPath7za;
 	}
 
+	private resolveUnrarBinary(): string {
+		const fromEnv = process.env.UNRAR_PATH?.trim();
+		if (fromEnv) return fromEnv;
+		return 'unrar';
+	}
+
+	/** unrar, затем 7z; между попытками staging очищается. */
+	private async extractRarToStagingWithFallback(
+		archivePath: string,
+		stagingDir: string,
+	): Promise<void> {
+		let lastUnrar = '';
+		try {
+			await this.runUnrarExtract(archivePath, stagingDir);
+			return;
+		} catch (e: unknown) {
+			lastUnrar = e instanceof Error ? e.message : String(e);
+		}
+		await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => undefined);
+		await fs.mkdir(stagingDir, { recursive: true });
+		this.logger.warn(
+			`RAR ${pathBasename(archivePath)}: unrar не открёл, повтор через 7z (${this.resolveSevenZipBinary()}). Причина: ${lastUnrar.slice(0, 500)}`,
+		);
+		try {
+			await this.runSevenZipExtract(archivePath, stagingDir);
+		} catch (e2: unknown) {
+			const z = e2 instanceof Error ? e2.message : String(e2);
+			throw new Error(
+				`RAR ${pathBasename(archivePath)}: unrar — ${lastUnrar}; 7z — ${z}`,
+			);
+		}
+	}
+
 	private async runSevenZipExtract(archivePath: string, outputDir: string): Promise<void> {
 		const bin = this.resolveSevenZipBinary();
 		const outArg = `-o${outputDir}`;
@@ -299,9 +342,22 @@ export class NasFilePreviewService {
 		} catch (e: unknown) {
 			const err = e as { stderr?: Buffer; stdout?: Buffer; message?: string };
 			const detail = (err.stderr || err.stdout)?.toString()?.trim() || err.message || String(e);
-			throw new Error(
-				`Не удалось распаковать RAR (${pathBasename(archivePath)}): ${detail}`,
-			);
+			throw new Error(detail || '7z extract failed');
+		}
+	}
+
+	/** UnRAR: бинарь из образа (сборка unrarsrc), WinRAR UnRAR в PATH или UNRAR_PATH. */
+	private async runUnrarExtract(archivePath: string, outputDir: string): Promise<void> {
+		const bin = this.resolveUnrarBinary();
+		try {
+			await execFileAsync(bin, ['x', '-o+', '-y', archivePath, outputDir], {
+				maxBuffer: 64 * 1024 * 1024,
+				windowsHide: true,
+			});
+		} catch (e: unknown) {
+			const err = e as { stderr?: Buffer; stdout?: Buffer; message?: string };
+			const detail = (err.stderr || err.stdout)?.toString()?.trim() || err.message || String(e);
+			throw new Error(detail || 'unrar extract failed');
 		}
 	}
 

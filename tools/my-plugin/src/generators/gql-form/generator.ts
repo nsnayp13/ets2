@@ -17,7 +17,6 @@ interface ISchema {
 	gqlDeleteMutationName?: string;
 	gqlDeleteMutationConst?: string;
 	responseField: string;
-	useHasura?: boolean;
 	canCreate?: boolean;
 	canUpdate?: boolean;
 	canDelete?: boolean;
@@ -55,7 +54,6 @@ export default async function (tree: Tree, schema: ISchema) {
 		canCreate: schema.canCreate ?? false,
 		canUpdate: schema.canUpdate ?? true,
 		canDelete: schema.canDelete ?? false,
-		useHasura: schema.useHasura ?? false,
 		// Убеждаемся что опциональные поля определены (даже если undefined)
 		entityCreateInputType: schema.entityCreateInputType,
 		entityUpdateInputType: schema.entityUpdateInputType,

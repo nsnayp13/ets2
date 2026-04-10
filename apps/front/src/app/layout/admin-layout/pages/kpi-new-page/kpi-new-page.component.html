@@ -44,7 +44,7 @@
 			[class.px-2]="compactBoardView"
 		>
 			<div
-				class="box-border shrink-0 min-w-[min(240px,100%)] max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2.5 px-3"
+				class="hidden box-border shrink-0 min-w-[min(240px,100%)] max-w-xs rounded-xl border border-slate-200 bg-slate-50 p-2.5 px-3 sm:block"
 				[class.p-1.5]="compactBoardView"
 				[class.px-2]="compactBoardView"
 				role="group"
@@ -54,8 +54,7 @@
 			>
 				<div class="mb-2.5 last:mb-0">
 					<label
-						class="mb-1.5 block text-[0.68rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
-						[class.text-[0.62rem]]="compactBoardView"
+						class="sr-only"
 						for="kpi-new-rank-metric"
 						>Ранжирование колонок и сотрудников</label
 					>
@@ -66,7 +65,8 @@
 						[options]="kpiMetricSelectOptions"
 						optionLabel="label"
 						optionValue="value"
-						[style]="{ minWidth: '200px', width: '100%' }"
+						styleClass="kpi-new-rank-select w-full max-w-full text-sm"
+						[style]="{ minWidth: 'min(9rem,100%)', width: '100%' }"
 					/>
 				</div>
 				<div
@@ -88,16 +88,16 @@
 					</div>
 					<div class="flex items-center gap-2">
 						<p-checkbox
-							inputId="kpi-new-compact-board"
+							inputId="kpi-new-hide-member-bars"
 							[binary]="true"
-							[(ngModel)]="compactBoardView"
+							[(ngModel)]="hideMemberProgressBars"
 							[ngModelOptions]="{ standalone: true }"
 						></p-checkbox>
 						<label
 							class="cursor-pointer text-sm font-semibold leading-snug text-ets-heading"
 							[class.text-xs]="compactBoardView"
-							for="kpi-new-compact-board"
-							>Компактный вид доски</label
+							for="kpi-new-hide-member-bars"
+							>Скрыть прогресс-бары сотрудников</label
 						>
 					</div>
 				</div>
@@ -107,118 +107,40 @@
 				[class.gap-x-2.5]="compactBoardView"
 			>
 			<div
-				class="kpi-new-card-interactive flex w-full max-w-[min(560px,100%)] flex-col items-stretch self-stretch cursor-pointer rounded-xl border border-slate-300 bg-white p-3.5 px-4 shadow-sm outline-none hover:shadow"
+				class="kpi-new-card-interactive flex w-full max-w-[min(560px,100%)] flex-col items-stretch self-stretch cursor-pointer rounded-xl border border-slate-300 bg-white py-4 px-5 shadow-sm outline-none hover:shadow"
 				[class.rounded-none]="compactBoardView"
 				[class.border-0]="compactBoardView"
 				[class.shadow-none]="compactBoardView"
-				[class.p-2]="compactBoardView"
-				[class.px-2.5]="compactBoardView"
 				[ngClass]="companyCardHostNgClass()"
 				[class.kpi-new-selected-inset]="selectedCompanyKpi"
 				data-kpi-flip-id="company"
+				aria-label="Компания, сводка по всем сотрудникам отчёта"
 				role="button"
 				tabindex="0"
 				(click)="onCompanyHeadClick()"
 				(keydown.enter)="onCompanyHeadClick()"
 				(keydown.space)="$event.preventDefault(); onCompanyHeadClick()"
 			>
-				<div class="flex w-full min-w-0 items-center gap-2.5" [class.gap-2]="compactBoardView">
-					<div class="flex min-w-0 flex-1 items-start gap-3" [class.gap-2]="compactBoardView">
-						<div
-							class="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 shadow"
-							[class.border-white]="!companyHeadPhotoForecastAccentActive()"
-							[class.kpi-new-avatar-border-warn]="companyHeadPhotoForecastAccentActive()"
-							[class.bg-slate-200]="!companyHeadPhotoForecastAccentActive()"
-							[class.kpi-new-avatar-fill-warn-15]="companyHeadPhotoForecastAccentActive()"
-						>
-							<img
-								class="box-border block h-full w-full object-contain p-1"
-								[class.bg-white]="!companyHeadPhotoForecastAccentActive()"
-								[class.kpi-new-avatar-fill-warn-10]="companyHeadPhotoForecastAccentActive()"
-								[src]="companyLogoUrl"
-								width="48"
-								height="48"
-								alt="Логотип компании"
-								decoding="async"
-								loading="lazy"
-							/>
-						</div>
-						<div class="min-w-0 flex-1">
-							<div
-								class="text-[0.72rem] font-semibold uppercase leading-snug tracking-wide text-ets-dark-gray"
-								[class.text-[0.66rem]]="compactBoardView"
-							>
-								Компания
-							</div>
-							<div
-								class="mt-0.5 text-sm font-semibold leading-snug text-ets-dark-gray"
-								[class.text-xs]="compactBoardView"
-							>
-								Σ по всем сотрудникам отчёта
-							</div>
-						</div>
-					</div>
-				</div>
-				@if (showCardSums) {
+				<div
+					class="flex w-full min-w-0 flex-row items-center gap-3 self-stretch border-t-0 pt-0 box-border"
+					[class.gap-2]="compactBoardView"
+				>
 					<div
-						class="mt-3 box-border grid w-full grid-cols-3 gap-x-2 gap-y-2.5 rounded-xl border border-slate-200 bg-slate-50 py-2.5 [grid-template-columns:repeat(3,minmax(0,1fr))]"
-						[class.mt-2]="compactBoardView"
-						[class.rounded-none]="compactBoardView"
-						[class.py-1.5]="compactBoardView"
-						[class.gap-y-1.5]="compactBoardView"
-						[class.gap-x-1.5]="compactBoardView"
-						[class.grid-cols-2]="!rankMetricDef().showForecastInCompanyHeader"
+						class="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 shadow"
+						[class.border-white]="!companyHeadPhotoForecastAccentActive()"
+						[class.kpi-new-avatar-border-warn]="companyHeadPhotoForecastAccentActive()"
 					>
-						<div class="box-border flex min-w-0 flex-col gap-0.5 px-1 text-center">
-							<span
-								class="text-[0.62rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
-								[class.text-[0.58rem]]="compactBoardView"
-								>План, ₽</span
-							>
-							<span
-								class="break-words text-[0.92rem] font-semibold leading-snug tabular-nums kpi-new-text-blue"
-								[class.text-[0.84rem]]="compactBoardView"
-								><ets-kpi-animated-metric-value
-									[numeric]="companyPlanSumNumber()"
-									[resetSignal]="rankMetricId"
-									mode="money0" /></span
-							>
-						</div>
-						<div class="box-border flex min-w-0 flex-col gap-0.5 px-1 text-center">
-							<span
-								class="text-[0.62rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
-								[class.text-[0.58rem]]="compactBoardView"
-								>Факт, ₽</span
-							>
-							<span
-								class="break-words text-[0.92rem] font-semibold leading-snug tabular-nums kpi-new-text-blue"
-								[class.text-[0.84rem]]="compactBoardView"
-								><ets-kpi-animated-metric-value
-									[numeric]="companyFactSumNumber()"
-									[resetSignal]="rankMetricId"
-									mode="money0" /></span
-							>
-						</div>
-						@if (rankMetricDef().showForecastInCompanyHeader) {
-							<div class="box-border flex min-w-0 flex-col gap-0.5 px-1 text-center">
-								<span
-									class="text-[0.62rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
-									[class.text-[0.58rem]]="compactBoardView"
-									>Прогноз, ₽</span
-								>
-								<span
-									class="break-words text-[0.92rem] font-semibold leading-snug tabular-nums kpi-new-text-blue"
-									[class.text-[0.84rem]]="compactBoardView"
-									><ets-kpi-animated-metric-value
-										[numeric]="companyForecastSumNumber()"
-										[resetSignal]="rankMetricId"
-										mode="money0" /></span
-								>
-							</div>
-						}
+						<img
+							class="box-border block h-full w-full object-contain p-1"
+							[src]="companyLogoUrl"
+							width="48"
+							height="48"
+							alt="Логотип компании"
+							decoding="async"
+							loading="lazy"
+						/>
 					</div>
-				}
-				<div class="mt-2 flex w-full min-w-0 flex-col gap-0 self-stretch border-t-0 pt-0 box-border">
+					<div class="flex min-w-0 flex-1 flex-col gap-2">
 					<div
 						class="flex w-full min-w-0 flex-col"
 						[pTooltip]="companyMonthlyCardBlockTooltip()"
@@ -229,7 +151,7 @@
 							<span
 								class="text-[0.68rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
 								[class.text-[0.62rem]]="compactBoardView"
-								>Выполнение плана</span
+								>План месячный</span
 							>
 							<div
 								class="flex min-w-[88px] shrink-0 flex-col items-end gap-0.5 text-right"
@@ -297,8 +219,7 @@
 						@for (barMid of cardBarMetricIds(); track barMid; let bi = $index) {
 							@if (metricPlanBarSplitCompany(barMid); as sp) {
 								<div
-									class="mt-1.5 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-									[class.mt-2]="bi > 0"
+									class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 									[attr.aria-label]="companyBarAriaLabel(barMid)"
 									role="progressbar"
 									[attr.aria-valuenow]="companyProgressPercent(barMid)"
@@ -322,8 +243,7 @@
 								</div>
 							} @else {
 								<div
-									class="mt-1.5 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-									[class.mt-2]="bi > 0"
+									class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 									[attr.aria-label]="companyBarAriaLabel(barMid)"
 									role="progressbar"
 									[attr.aria-valuenow]="companyProgressPercent(barMid)"
@@ -345,14 +265,11 @@
 							tooltipPosition="top"
 							tooltipStyleClass="whitespace-pre-line text-left max-w-[min(320px,92vw)] leading-snug"
 						>
-							<div
-								class="mt-2 flex w-full min-w-0 items-center justify-between gap-2"
-								[class.mt-1.5]="compactBoardView"
-							>
+							<div class="flex w-full min-w-0 items-center justify-between gap-2">
 								<span
 									class="text-[0.68rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray"
 									[class.text-[0.62rem]]="compactBoardView"
-									>{{ rankMetricDef().yearlyExecutionRowLabel }}</span
+									>План годовой</span
 								>
 								<div
 									class="flex min-w-[88px] shrink-0 flex-col items-end gap-0.5 text-right"
@@ -419,7 +336,7 @@
 							</div>
 							@if (companyYearlyPlanBarSplit(); as cysp) {
 								<div
-									class="mt-2 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+									class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 									[attr.aria-label]="companyYearlyBarAriaLabel()"
 									role="progressbar"
 									[attr.aria-valuenow]="companyYearlyProgressPercent()"
@@ -443,7 +360,7 @@
 								</div>
 							} @else {
 								<div
-									class="mt-2 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+									class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 									[attr.aria-label]="companyYearlyBarAriaLabel()"
 									role="progressbar"
 									[attr.aria-valuenow]="companyYearlyProgressPercent()"
@@ -461,46 +378,35 @@
 					<ng-container
 						*ngTemplateOutlet="kpiNewTilesTpl; context: { tiles: kpiTilesForCompany() }"
 					></ng-container>
+					</div>
 				</div>
 			</div>
 			@if (reportWorkDays && companyYearlyPayloadPresent()) {
 				<aside
-					class="kpi-new-workdays-aside box-border flex-1 basis-56 max-w-[min(360px,100%)] rounded-xl border p-2 px-2.5 text-xs leading-snug text-ets-dark-gray"
-					[class.p-1.5]="compactBoardView"
-					[class.px-2]="compactBoardView"
-					[class.text-[0.68rem]]="compactBoardView"
+					class="kpi-new-workdays-aside hidden flex-1 basis-56 max-w-[min(360px,100%)] border-0 bg-transparent p-0 text-[0.68rem] leading-snug text-ets-dark-gray shadow-none sm:block"
 					aria-label="Годовые планы и рабочие дни"
 				>
-					<div>
-						<h3
-							class="m-0 mb-1 text-[0.68rem] font-bold uppercase tracking-wide text-ets-heading"
-							[class.text-[0.62rem]]="compactBoardView"
-						>
-							Рабочие дни
-						</h3>
-						<dl class="m-0 grid gap-y-0.5 gap-x-1.5">
-							<dt
-								class="m-0 text-[0.72rem] font-semibold text-ets-dark-gray"
-								[class.text-[0.66rem]]="compactBoardView"
-							>
-								Месяц
-							</dt>
-							<dd class="m-0 tabular-nums">
-								прошло {{ reportWorkDays.month.passed }}, осталось
-								{{ reportWorkDays.month.remaining }}
-							</dd>
-							<dt
-								class="m-0 text-[0.72rem] font-semibold text-ets-dark-gray"
-								[class.text-[0.66rem]]="compactBoardView"
-							>
-								Год
-							</dt>
-							<dd class="m-0 tabular-nums">
-								прошло {{ reportWorkDays.year.passed }}, осталось
-								{{ reportWorkDays.year.remaining }}
-							</dd>
-						</dl>
-					</div>
+					<h3
+						class="m-0 mb-1 text-[0.62rem] font-bold uppercase tracking-wide text-ets-heading"
+					>
+						Рабочие дни
+					</h3>
+					<dl class="m-0 grid gap-y-0.5 gap-x-1.5">
+						<dt class="m-0 text-[0.66rem] font-semibold text-ets-dark-gray">
+							Месяц
+						</dt>
+						<dd class="m-0 tabular-nums">
+							прошло {{ reportWorkDays.month.passed }}, осталось
+							{{ reportWorkDays.month.remaining }}
+						</dd>
+						<dt class="m-0 text-[0.66rem] font-semibold text-ets-dark-gray">
+							Год
+						</dt>
+						<dd class="m-0 tabular-nums">
+							прошло {{ reportWorkDays.year.passed }}, осталось
+							{{ reportWorkDays.year.remaining }}
+						</dd>
+					</dl>
 					<!--
 					<div class="kpi-new__yearly-block">
 						<h3 class="kpi-new__yearly-title">{{ companyYearlyAsideBlockTitle() }}</h3>
@@ -575,17 +481,11 @@
 				(mouseleave)="onColumnsViewportMouseLeave()"
 			>
 				<div
-					class="box-border flex w-full max-w-full min-w-0 flex-row flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-4 [scroll-snap-type:none]"
-					[class.overflow-x-hidden]="compactBoardView"
-					[class.px-0]="compactBoardView"
+					class="kpi-new__columns-scroller box-border flex w-full max-w-full min-w-0 flex-row flex-nowrap items-start gap-1.5 overflow-x-auto overflow-y-hidden px-4 [scroll-snap-type:none] [-webkit-overflow-scrolling:touch] sm:overflow-x-hidden sm:px-2"
 				>
 					@for (col of sectionColumns; track col.sectionId) {
 					<div
-						class="flex w-[min(280px,88vw)] shrink-0 flex-col gap-1"
-						[class.min-w-0]="compactBoardView"
-						[class.w-auto]="compactBoardView"
-						[class.flex-1]="compactBoardView"
-						[class.basis-0]="compactBoardView"
+						class="flex w-[min(200px,88vw)] shrink-0 flex-col gap-1 sm:min-w-0 sm:w-auto sm:flex-1 sm:basis-0"
 					>
 						<div
 							class="kpi-new-card-interactive flex cursor-pointer flex-col items-stretch self-stretch rounded-xl border border-slate-200 bg-white p-3.5 px-4 shadow-md outline-none hover:shadow-lg"
@@ -594,6 +494,7 @@
 							[class.p-2]="compactBoardView"
 							[class.px-2.5]="compactBoardView"
 							[ngClass]="sectionCardHostNgClass(col)"
+							[style.background-color]="sectionHeadCardWarnSurfaceBackground(col)"
 							[class.kpi-new-selected-inset]="selectedTeamSectionId === col.sectionId"
 							[attr.data-kpi-flip-id]="'h-' + col.sectionId"
 							role="button"
@@ -603,7 +504,7 @@
 							(keydown.space)="$event.preventDefault(); onSectionColumnHeadClick(col)"
 						>
 							<div class="flex w-full min-w-0 items-center gap-2.5" [class.gap-2]="compactBoardView">
-								<div class="flex min-w-0 flex-1 items-start gap-3" [class.gap-2]="compactBoardView">
+								<div class="flex min-w-0 flex-1 items-center gap-3" [class.gap-2]="compactBoardView">
 									<div
 										class="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 shadow"
 										[class.border-white]="!sectionHeadPhotoForecastAccentActive(col)"
@@ -637,8 +538,7 @@
 											{{ headLabel(col.headUser) }}
 										</div>
 										<div
-											class="mt-1 text-[0.7rem] font-semibold uppercase leading-snug tracking-wide text-ets-dark-gray"
-											[class.mt-0.5]="compactBoardView"
+											class="text-[0.7rem] font-semibold uppercase leading-snug tracking-wide text-ets-dark-gray"
 											[class.text-[0.62rem]]="compactBoardView"
 											[attr.data-kpi-flip-id]="'t-' + col.sectionId"
 										>
@@ -738,8 +638,7 @@
 									@for (barMid of cardBarMetricIds(); track barMid; let sbi = $index) {
 									@if (metricPlanBarSplitSection(col, barMid); as sp) {
 										<div
-											class="mt-1.5 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-											[class.mt-2]="sbi > 0"
+											class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 											[attr.aria-label]="sectionTeamBarAriaLabel(col, barMid)"
 											role="progressbar"
 											[attr.aria-valuenow]="sectionAggregateProgressPercent(col, barMid)"
@@ -763,8 +662,7 @@
 										</div>
 									} @else {
 										<div
-											class="mt-1.5 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-											[class.mt-2]="sbi > 0"
+											class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 											[attr.aria-label]="sectionTeamBarAriaLabel(col, barMid)"
 											role="progressbar"
 											[attr.aria-valuenow]="sectionAggregateProgressPercent(col, barMid)"
@@ -859,7 +757,7 @@
 										</div>
 										@if (sectionYearlyPlanBarSplit(col); as ysp) {
 											<div
-												class="mt-2 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+												class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 												[attr.aria-label]="sectionYearlyBarAriaLabel(col)"
 												role="progressbar"
 												[attr.aria-valuenow]="sectionYearlyProgressPercent(col)"
@@ -883,7 +781,7 @@
 											</div>
 										} @else {
 											<div
-												class="mt-2 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+												class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
 												[attr.aria-label]="sectionYearlyBarAriaLabel(col)"
 												role="progressbar"
 												[attr.aria-valuenow]="sectionYearlyProgressPercent(col)"
@@ -904,9 +802,8 @@
 							</div>
 						</div>
 						<ul
-							class="m-0 list-none flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white py-2"
+							class="m-0 list-none flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white"
 							[class.rounded-none]="compactBoardView"
-							[class.py-1]="compactBoardView"
 						>
 							@for (row of col.snapshots; track row.userId) {
 								@if (columnManagerUser(row.manager); as u) {
@@ -914,7 +811,8 @@
 										class="flex cursor-pointer flex-col px-3 py-1.5 outline-none transition-colors hover:bg-slate-50"
 										[class.px-2]="compactBoardView"
 										[class.py-1]="compactBoardView"
-										[ngClass]="memberCardSurfaceExtraClasses(row.userId)"
+										[ngClass]="memberCardLiNgClass(row.userId)"
+										[style.background-color]="memberCardWarnSurfaceBackground(row.userId)"
 										[class.kpi-new-selected-inset]="selectedEmployeeUserId === row.userId"
 										[attr.data-kpi-flip-id]="'u-' + row.userId"
 										role="button"
@@ -1055,50 +953,50 @@
 												</div>
 											</div>
 											@for (barMid of cardBarMetricIds(); track barMid; let mi = $index) {
-												@if (metricPlanBarSplitUser(row.userId, barMid); as sp) {
-													<div
-														class="mt-2.5 box-border h-1 w-full overflow-hidden rounded kpi-new-bar-track-muted transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-														[class.mt-2]="mi > 0"
-														[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
-														role="progressbar"
-														[attr.aria-valuenow]="
-															planProgressPercentForUser(row.userId, barMid)
-														"
-														aria-valuemin="0"
-														aria-valuemax="100"
-													>
+												@if (!hideMemberProgressBars) {
+													@if (metricPlanBarSplitUser(row.userId, barMid); as sp) {
 														<div
-															class="flex h-full min-h-1 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-															[style.width.%]="sp.forecastShareOfPlanPercent"
+															class="mt-1 box-border h-1 w-full overflow-hidden rounded kpi-new-bar-track-muted transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+															[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+															role="progressbar"
+															[attr.aria-valuenow]="
+																planProgressPercentForUser(row.userId, barMid)
+															"
+															aria-valuemin="0"
+															aria-valuemax="100"
 														>
 															<div
-																class="h-full rounded-none kpi-new-bar-fact transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-																[style.width.%]="sp.factShareOfForecastPercent"
-															></div>
+																class="flex h-full min-h-1 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+																[style.width.%]="sp.forecastShareOfPlanPercent"
+															>
+																<div
+																	class="h-full rounded-none kpi-new-bar-fact transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+																	[style.width.%]="sp.factShareOfForecastPercent"
+																></div>
+																<div
+																	class="h-full max-w-full rounded-none transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+																	[ngClass]="forecastSegmentClassForUser(row.userId, barMid)"
+																	[style.width.%]="sp.forecastRemainderPercent"
+																></div>
+															</div>
+														</div>
+													} @else {
+														<div
+															class="mt-1 box-border h-1 w-full overflow-hidden rounded kpi-new-bar-track-muted transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+															[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
+															role="progressbar"
+															[attr.aria-valuenow]="
+																planProgressPercentForUser(row.userId, barMid)
+															"
+															aria-valuemin="0"
+															aria-valuemax="100"
+														>
 															<div
-																class="h-full max-w-full rounded-none transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-																[ngClass]="forecastSegmentClassForUser(row.userId, barMid)"
-																[style.width.%]="sp.forecastRemainderPercent"
+																class="h-full max-w-full rounded kpi-new-bar-fact transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+																[style.width.%]="planProgressPercentForUser(row.userId, barMid)"
 															></div>
 														</div>
-													</div>
-												} @else {
-													<div
-														class="mt-2.5 box-border h-1 w-full overflow-hidden rounded kpi-new-bar-track-muted transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-														[class.mt-2]="mi > 0"
-														[attr.aria-label]="memberBarAriaLabel(row.userId, barMid)"
-														role="progressbar"
-														[attr.aria-valuenow]="
-															planProgressPercentForUser(row.userId, barMid)
-														"
-														aria-valuemin="0"
-														aria-valuemax="100"
-													>
-														<div
-															class="h-full max-w-full rounded kpi-new-bar-fact transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-															[style.width.%]="planProgressPercentForUser(row.userId, barMid)"
-														></div>
-													</div>
+													}
 												}
 											}
 										</div>
@@ -1141,13 +1039,9 @@
 							class="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 shadow"
 							[class.border-white]="!drawerHeadPhotoForecastAccentActive()"
 							[class.kpi-new-avatar-border-warn]="drawerHeadPhotoForecastAccentActive()"
-							[class.bg-slate-200]="!drawerHeadPhotoForecastAccentActive()"
-							[class.kpi-new-avatar-fill-warn-15]="drawerHeadPhotoForecastAccentActive()"
 						>
 							<img
 								class="box-border block h-full w-full object-contain p-1"
-								[class.bg-white]="!drawerHeadPhotoForecastAccentActive()"
-								[class.kpi-new-avatar-fill-warn-10]="drawerHeadPhotoForecastAccentActive()"
 								[src]="companyLogoUrl"
 								width="48"
 								height="48"
@@ -1225,45 +1119,45 @@
 			>
 				@if (drawerPlanBarVisible() || drawerYearlyRankVisible()) {
 					<div
-						class="mb-2 flex shrink-0 gap-3.5 pb-1 kpi-drawer-plan-yearly-row"
-						[class.flex-col]="!(drawerPlanBarVisible() && drawerYearlyRankVisible())"
-						[class.flex-row]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
-						[class.items-stretch]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
-						[class.gap-4]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
+						class="kpi-drawer-plan-yearly-row mb-2 flex shrink-0 gap-3.5 pb-1 max-sm:mb-1 max-sm:gap-2 max-sm:pb-0"
+						[ngClass]="
+							drawerPlanBarVisible() && drawerYearlyRankVisible()
+								? 'flex-col sm:flex-row sm:items-stretch sm:gap-4'
+								: 'flex-col'
+						"
 					>
 				@if (drawerPlanBarVisible()) {
-					<div
-						class="flex min-w-0 flex-1 shrink-0 flex-col"
-						[class.pr-4]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
-						[class.border-r]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
-						[class.border-slate-200]="drawerPlanBarVisible() && drawerYearlyRankVisible()"
-					>
-						<div class="mb-2.5 text-[0.72rem] font-semibold uppercase tracking-wide text-ets-dark-gray">
+					<div class="flex min-w-0 flex-1 shrink-0 flex-col">
+						<div
+							class="mb-2.5 text-[0.72rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray max-sm:mb-1 max-sm:text-[0.62rem]"
+						>
 							{{ drawerMonthlyRankTitle() }}
 						</div>
-						<div class="mb-2.5 flex flex-col gap-1.5">
+						<div class="mb-2.5 flex flex-col gap-1.5 max-sm:mb-1 max-sm:gap-1">
 							<div
-								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5"
+								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 							>
-								<span class="text-sm font-semibold text-ets-heading">Факт</span>
+								<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">Факт</span>
 								<span
-									class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue"
+									class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
 									>{{ drawerFormatFactAmount() }}</span
 								>
-								<span class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray"
+								<span
+									class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
 									>{{ drawerFactToPlanPercentDisplay() }}</span
 								>
 							</div>
 							@if (rankMetricDef().useSplitProgressBar) {
 								<div
-									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5"
+									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 								>
-									<span class="text-sm font-semibold text-ets-heading">Прогноз</span>
+									<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">Прогноз</span>
 									<span
-										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue"
+										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
 										>{{ drawerFormatForecastAmount() }}</span
 									>
-									<span class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray"
+									<span
+										class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
 										>{{ drawerForecastToPlanPercentDisplay() }}</span
 									>
 								</div>
@@ -1271,7 +1165,7 @@
 						</div>
 						@if (drawerPlanBarSplit(); as dsp) {
 							<div
-								class="mt-0 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+								class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:mt-0.5 max-sm:h-1 max-sm:min-h-1"
 								[attr.aria-label]="drawerRankBarAriaLabel()"
 								role="progressbar"
 								[attr.aria-valuenow]="drawerSimplePlanProgressPercent()"
@@ -1279,7 +1173,7 @@
 								aria-valuemax="100"
 							>
 								<div
-									class="flex h-full min-h-1.5 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+									class="flex h-full min-h-1.5 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:min-h-1"
 									[style.width.%]="dsp.forecastShareOfPlanPercent"
 								>
 									<div
@@ -1295,7 +1189,7 @@
 							</div>
 						} @else {
 							<div
-								class="mt-0 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+								class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:mt-0.5 max-sm:h-1 max-sm:min-h-1"
 								[attr.aria-label]="drawerRankBarAriaLabel()"
 								role="progressbar"
 								[attr.aria-valuenow]="drawerSimplePlanProgressPercent()"
@@ -1312,32 +1206,36 @@
 				}
 				@if (drawerYearlyRankVisible()) {
 					<div class="flex min-w-0 flex-1 shrink-0 flex-col">
-						<div class="mb-2.5 text-[0.72rem] font-semibold uppercase tracking-wide text-ets-dark-gray">
+						<div
+							class="mb-2.5 text-[0.72rem] font-semibold uppercase leading-tight tracking-wide text-ets-dark-gray max-sm:mb-1 max-sm:text-[0.62rem]"
+						>
 							{{ drawerYearlyRankTitle() }}
 						</div>
-						<div class="mb-2.5 flex flex-col gap-1.5">
+						<div class="mb-2.5 flex flex-col gap-1.5 max-sm:mb-1 max-sm:gap-1">
 							<div
-								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5"
+								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 							>
-								<span class="text-sm font-semibold text-ets-heading">Факт</span>
+								<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">Факт</span>
 								<span
-									class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue"
+									class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
 									>{{ drawerYearlyFormatFactAmount() }}</span
 								>
-								<span class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray"
+								<span
+									class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
 									>{{ drawerYearlyFactToPlanPercentDisplay() }}</span
 								>
 							</div>
 							@if (rankMetricDef().showForecastInCompanyHeader) {
 								<div
-									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5"
+									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 								>
-									<span class="text-sm font-semibold text-ets-heading">Прогноз</span>
+									<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">Прогноз</span>
 									<span
-										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue"
+										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
 										>{{ drawerYearlyFormatForecastAmount() }}</span
 									>
-									<span class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray"
+									<span
+										class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
 										>{{ drawerYearlyForecastToPlanPercentDisplay() }}</span
 									>
 								</div>
@@ -1345,7 +1243,7 @@
 						</div>
 						@if (drawerYearlyPlanBarSplit(); as dysp) {
 							<div
-								class="mt-0 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+								class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:mt-0.5 max-sm:h-1 max-sm:min-h-1"
 								[attr.aria-label]="drawerYearlyRankBarAriaLabel()"
 								role="progressbar"
 								[attr.aria-valuenow]="drawerYearlySimplePlanProgressPercent()"
@@ -1353,7 +1251,7 @@
 								aria-valuemax="100"
 							>
 								<div
-									class="flex h-full min-h-1.5 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+									class="flex h-full min-h-1.5 flex-row flex-nowrap items-stretch overflow-hidden rounded transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:min-h-1"
 									[style.width.%]="dysp.forecastShareOfPlanPercent"
 								>
 									<div
@@ -1369,7 +1267,7 @@
 							</div>
 						} @else {
 							<div
-								class="mt-0 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+								class="mt-1 box-border h-1.5 min-h-1.5 w-full overflow-hidden rounded kpi-new-bar-track transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] max-sm:mt-0.5 max-sm:h-1 max-sm:min-h-1"
 								[attr.aria-label]="drawerYearlyRankBarAriaLabel()"
 								role="progressbar"
 								[attr.aria-valuenow]="drawerYearlySimplePlanProgressPercent()"
@@ -1387,7 +1285,10 @@
 					</div>
 				}
 				@if (drawerTeamYearlyCatchUpText(); as catchUpLine) {
-					<p class="mb-2 shrink-0 p-0 text-sm font-semibold leading-snug text-ets-dark-gray" role="note">
+					<p
+						class="mb-2 shrink-0 p-0 text-sm font-semibold leading-snug text-ets-dark-gray max-sm:mb-1.5 max-sm:text-xs"
+						role="note"
+					>
 						{{ catchUpLine }}
 					</p>
 				}

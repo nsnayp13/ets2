@@ -13,6 +13,9 @@ import { AsyncPipe, DecimalPipe, NgIf } from '@angular/common';
 import { BehaviorSubject, Subscription } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { TooltipModule } from 'primeng/tooltip';
+import { ButtonModule } from 'primeng/button';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 import { DxDataGridExtendedComponent } from '../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import { ProductPriceFormComponent } from '../../../shared/components/product-price-form/product-price-form.component';
@@ -20,8 +23,10 @@ import { PriceListUploadProductsPopupComponent } from '../../../shared/component
 import {
 	PriceListOutput,
 	PricelistCompositeUploadStatus,
-} from '../../../../../../common/back-gql/graphql';
+} from '@common/back-gql/graphql';
 import {
+	ENQUEUE_PRICELIST_FORCE_LATEST_AUTOLOAD_EMAIL,
+	EnqueuePricelistForceLatestAutoloadEmailResult,
 	GET_PRICELISTS_AUTOLOAD_PAGE,
 	GetPricelistsAutoloadPageResult,
 	PricelistAutoloadPageRow,
@@ -91,13 +96,23 @@ function normalizeUploadCompositeStatus(
 @Component({
 	selector: 'ets-pricelist-autoload-page',
 	standalone: true,
-	imports: [AsyncPipe, DecimalPipe, NgIf, TooltipModule, DxDataGridExtendedComponent],
+	imports: [
+		AsyncPipe,
+		DecimalPipe,
+		NgIf,
+		TooltipModule,
+		ButtonModule,
+		ToastModule,
+		DxDataGridExtendedComponent,
+	],
+	providers: [MessageService],
 	templateUrl: './pricelist-autoload-page.component.html',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 	@ViewChild('pricelistTpl', { static: true }) pricelistTpl!: TemplateRef<Any>;
 	@ViewChild('compositeStatusTpl', { static: true }) compositeStatusTpl!: TemplateRef<Any>;
+	@ViewChild('forceEmailTpl', { static: true }) forceEmailTpl!: TemplateRef<Any>;
 	@ViewChild('lastSuccessfulValidRowsTpl', { static: true })
 	lastSuccessfulValidRowsTpl!: TemplateRef<Any>;
 
@@ -110,6 +125,10 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly appRef = inject(ApplicationRef);
 	private readonly popupDynamicLayoutService = inject(PopupDynamicLayoutService);
+	private readonly messageService = inject(MessageService);
+
+	/** Строки, для которых сейчас уходит мутация принудительной загрузки почты. */
+	private readonly forceEmailLoadingIds = new Set<number>();
 
 	ngOnInit(): void {
 		this.loadData();
@@ -202,6 +221,58 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 			},
 			{ id: pricelistId, isEditMode: false },
 		);
+	}
+
+	isForceEmailRowLoading(priceListId: number | undefined): boolean {
+		if (priceListId == null) {
+			return false;
+		}
+		return this.forceEmailLoadingIds.has(priceListId);
+	}
+
+	onForceLatestAutoloadEmail(row: PricelistAutoloadPageRow, ev: Event): void {
+		ev.stopPropagation();
+		const id = row.id;
+		if (id == null || this.forceEmailLoadingIds.has(id)) {
+			return;
+		}
+		this.forceEmailLoadingIds.add(id);
+		this.cdr.markForCheck();
+		this.apollo
+			.mutate<EnqueuePricelistForceLatestAutoloadEmailResult>({
+				mutation: ENQUEUE_PRICELIST_FORCE_LATEST_AUTOLOAD_EMAIL,
+				variables: { priceListId: id },
+			})
+			.subscribe({
+				next: r => {
+					this.forceEmailLoadingIds.delete(id);
+					this.cdr.markForCheck();
+					const p = r.data?.enqueuePricelistForceLatestAutoloadEmail;
+					if (p?.ok) {
+						this.messageService.add({
+							severity: 'success',
+							summary: 'Задача поставлена',
+							detail: p.message ?? 'Последнее письмо будет скачано и обработано в фоне.',
+						});
+						this.loadData();
+					} else {
+						this.messageService.add({
+							severity: 'warn',
+							summary: 'Не удалось поставить задачу',
+							detail: p?.message ?? 'Неизвестная ошибка',
+						});
+					}
+				},
+				error: err => {
+					this.forceEmailLoadingIds.delete(id);
+					this.cdr.markForCheck();
+					this.messageService.add({
+						severity: 'error',
+						summary: 'Ошибка запроса',
+						detail: (err as Error)?.message ?? String(err),
+					});
+				},
+			});
 	}
 
 	getPricelistStatusText(status: string | undefined): string {
@@ -343,6 +414,14 @@ export class PricelistAutoloadPageComponent implements OnInit, OnDestroy {
 				caption: 'Автозагрузка включена',
 				dataType: 'boolean',
 				dataField: 'autoLoadingEnabled',
+				visible: true,
+			},
+			{
+				caption: '',
+				dataField: '_forceLatestAutoloadEmail',
+				width: 52,
+				allowSorting: false,
+				cellTpl: this.forceEmailTpl,
 				visible: true,
 			},
 			{

@@ -4,7 +4,6 @@ import {
 	importProvidersFrom,
 	inject,
 	Injector,
-	InjectionToken,
 	isDevMode,
 	PLATFORM_ID,
 	TransferState,
@@ -68,16 +67,12 @@ import {
 	X,
 } from 'lucide-angular';
 import { provideApollo } from 'apollo-angular';
-import { createApollo, createHasuraApollo } from './apollo.config';
+import { createApollo } from './apollo.config';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { accountIdInterceptor } from './layout';
 import { HttpLink } from 'apollo-angular/http';
 import { NGX_ECHARTS_CONFIG } from 'ngx-echarts';
 import { AuthenticationService } from './core/services/authentication.service';
-import { ApolloClient } from '@apollo/client/core';
-
-// InjectionToken для HASURA_APOLLO_CLIENT
-export const HASURA_APOLLO_CLIENT = new InjectionToken<ApolloClient>('HASURA_APOLLO_CLIENT');
 
 const maskConfig: Partial<IConfig> = {
 	showMaskTyped: true, // Показывать маску при вводе
@@ -116,17 +111,6 @@ export const appConfig: ApplicationConfig = {
 			const transferState = inject(TransferState);
 			return createApollo(httpLink, injector, platformId, transferState);
 		}),
-		// Apollo клиент для Hasura
-		{
-			provide: HASURA_APOLLO_CLIENT,
-			useFactory: () => {
-				const httpLink = inject(HttpLink);
-				const injector = inject(Injector);
-				const config = createHasuraApollo(httpLink, injector);
-				return new ApolloClient(config);
-			},
-			deps: [HttpLink, Injector],
-		},
 		provideEnvironmentNgxMask(maskConfig), // maskConfig
 		provideStore({}),
 		provideEffects(),

@@ -16,7 +16,10 @@
 import type { FieldController } from '../form-base/field-controller';
 
 const config = createFormConfig({
-  currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+  currency_id: createConstraintField('Валюта', [
+    { value: 'RUB', label: 'Рубли' },
+    { value: 'USD', label: 'Доллары' },
+  ], {
     placeholder: 'Выберите валюту',
     // ✅ Добавляем callback
     onValueChange: ({ value, controller }) => {
@@ -123,13 +126,16 @@ const config = controller.getFieldConfig('fieldName');
 ### Пример 1: Блокировка поля при определенном значении
 
 ```typescript
-currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+currency_id: createConstraintField('Валюта', [
+  { value: 'RUB', label: 'Рубли' },
+  { value: 'USD', label: 'Доллары' },
+], {
   placeholder: 'Выберите валюту',
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<ProductPriceFormData>;
     
     // Для рублей всегда курс = 1
-    if (value === 1) {
+    if (value === 'RUB') {
       ctrl.disable('currency_value');
       ctrl.setValue('currency_value', 1);
       ctrl.setPlaceholder('currency_value', 'Для рублей всегда 1.00');
@@ -144,18 +150,21 @@ currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
 ### Пример 2: Управление несколькими полями одновременно
 
 ```typescript
-currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+currency_id: createConstraintField('Валюта', [
+  { value: 'RUB', label: 'Рубли' },
+  { value: 'USD', label: 'Доллары' },
+], {
   placeholder: 'Выберите валюту',
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<ProductPriceFormData>;
     
-    if (value === 1) { // Рубли
+    if (value === 'RUB') { // Рубли
       ctrl.disable('currency_value');
       ctrl.setValue('currency_value', 1);
       ctrl.setMinMax('min_sum', 1000); // Минимум 1000 рублей
       ctrl.setPlaceholder('min_sum', 'Минимум 1000 руб.');
     } 
-    else if (value === 2) { // Доллары
+    else if (value === 'USD') { // Доллары
       ctrl.enable('currency_value');
       ctrl.setMinMax('min_sum', 10); // Минимум 10 долларов
       ctrl.setPlaceholder('min_sum', 'Минимум 10 USD');
@@ -167,7 +176,11 @@ currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
 ### Пример 3: Условная установка значений на основе справочника
 
 ```typescript
-partner_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
+partner_id: createCallbackConstraintField(
+  'Партнер',
+  searchPartners,
+  getPartnerById,
+  {
   placeholder: 'Выберите партнера',
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<ProductPriceFormData>;
@@ -196,7 +209,7 @@ partner_id: createHasuraConstraintField('Партнер', PARTNERS_CONFIG, {
 ### Пример 4: Каскадные изменения
 
 ```typescript
-type: createHasuraConstraintField('Тип прайс-листа', PRICE_TYPES_CONFIG, {
+type: createConstraintField('Тип прайс-листа', PRICE_TYPE_OPTIONS, {
   placeholder: 'Выберите тип',
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<ProductPriceFormData>;
@@ -241,7 +254,11 @@ status: createConstraintField('Статус', STATUS_OPTIONS, {
 ### Пример 6: Динамическое изменение опций
 
 ```typescript
-country_id: createHasuraConstraintField('Страна', COUNTRIES_CONFIG, {
+country_id: createCallbackConstraintField(
+  'Страна',
+  searchCountries,
+  getCountryById,
+  {
   placeholder: 'Выберите страну',
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<ProductPriceFormData>;
@@ -369,7 +386,10 @@ ngOnInit() {
 ### После (с FieldController)
 ```typescript
 // Все в конфигурации, декларативно и типобезопасно
-currency_id: createHasuraConstraintField('Валюта', CURRENCY_CONFIG, {
+currency_id: createConstraintField('Валюта', [
+  { value: 'RUB', label: 'Рубли' },
+  { value: 'USD', label: 'Доллары' },
+], {
   onValueChange: ({ value, controller }) => {
     const ctrl = controller as FieldController<FormData>;
     if (value === 1) {

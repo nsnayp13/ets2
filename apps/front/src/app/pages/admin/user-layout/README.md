@@ -29,7 +29,7 @@ user-layout/
 ## Использованные технологии
 
 - **PrimeNG Table** - для отображения таблицы
-- **Hasura Apollo Client** - для получения данных пользователей
+- **Apollo Client** - для получения данных пользователей
 - **PopupDynamicLayoutService** - для отображения формы в popup
 - **UserFormComponent** - новая форма редактирования пользователей
 
@@ -49,38 +49,7 @@ user-layout/
 
 ## GraphQL запрос
 
-Используется Hasura для получения данных:
-
-```graphql
-query GetUsersWithExts {
-  mngr_user(order_by: { id: asc }) {
-    id
-    name
-    second_name
-    last_name
-    active
-    email
-    phone_work
-    department_id
-    partner_id
-    show_in_list_manager
-    show_in_monitor
-    user_exts {
-      id
-      ext
-      provider_id
-    }
-    partner {
-      id
-      title
-    }
-    department {
-      id
-      name
-    }
-  }
-}
-```
+Используется backend GraphQL API (resolver'ы пользователей и связанных сущностей).
 
 ## Функциональность
 

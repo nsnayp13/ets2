@@ -1744,9 +1744,9 @@ export type ManagerKpiMetricValuesOutput = {
   factAbcBreakdown?: Maybe<Scalars['String']['output']>;
   /** Факт */
   factAmount: Scalars['Float']['output'];
-  /** Прогноз факта на конец периода отчета; считается только для whitelist KPI, иначе null */
+  /** Прогноз факта: для счётчиков — экстраполяция по рабочим дням текущего месяца (как денежные метрики); встречи YTD — экстраполяция на конец года по рабочим дням года. Звонки по текущей КБ и рабочая КБ A/B: forecastFact ≤ план (число клиентов). Встречи в текущем месяце A/B/C: forecastFact ≤ клиентов A+B+C. Продажи новым и «4 месяца»: без верхнего cap (прогноз % может быть >100%). Иначе null. */
   forecastFact?: Maybe<Scalars['Float']['output']>;
-  /** Процент прогноза к плану (forecastFact/planAmount×100), округление до 1 знака; null при некорректных данных */
+  /** forecastFact/planAmount×100, округление до 1 знака. Звонки КБ и рабочая КБ: не выше 100% при ненулевом плане (числитель уже capped по плану). Встречи месяца A/B/C: к месячному плану строки. null при отсутствии плана или прогноза. */
   forecastPercent?: Maybe<Scalars['Float']['output']>;
   /** норма/факт — обычно round(факт/план×100) к колонке «План»; ПДЗ — норма/план = целевые 5% от плана продаж, норма/факт = ПДЗ/денежный план×100; «без встреч YTD» — доля клиентов со встречей (охват), %. */
   normFactPercent?: Maybe<Scalars['Float']['output']>;
@@ -2043,6 +2043,7 @@ export type Mutation = {
   deleteTableState: Scalars['Boolean']['output'];
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
+  enqueuePricelistForceLatestAutoloadEmail: PricelistForceLatestAutoloadEmailPayload;
   /** Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания. */
   generateRefundDocuments: RefundRequestGenerateDocumentOutput;
   /** Генерация документов по сохранённой заявке. */
@@ -2341,6 +2342,11 @@ export type MutationDeleteTaskArgs = {
 
 export type MutationDeleteUserArgs = {
   id: Scalars['Int']['input'];
+};
+
+
+export type MutationEnqueuePricelistForceLatestAutoloadEmailArgs = {
+  priceListId: Scalars['Int']['input'];
 };
 
 
@@ -3124,6 +3130,12 @@ export type PricelistCreateInput = {
   typeId: Scalars['Int']['input'];
   updateDays?: InputMaybe<Scalars['Int']['input']>;
   uploadMapping?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+export type PricelistForceLatestAutoloadEmailPayload = {
+  __typename?: 'PricelistForceLatestAutoloadEmailPayload';
+  message?: Maybe<Scalars['String']['output']>;
+  ok: Scalars['Boolean']['output'];
 };
 
 export type ProductBase = {

@@ -36,11 +36,10 @@ nx generate @ets/my-plugin:gql-form client-form \
   --responseField=client \
   --entityDisplayName=клиента \
   --canUpdate=true \
-  --canCreate=false \
-  --useHasura=true
+  --canCreate=false
 ```
 
-**Результат:** Создаст форму с поддержкой обновления и использованием Hasura Apollo Client
+**Результат:** Создаст форму с поддержкой обновления через основной backend GraphQL API
 
 ## Пример 3: Полная CRUD форма (создание, чтение, обновление, удаление)
 

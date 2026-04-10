@@ -12,6 +12,9 @@ import {
 	PeriodService,
 	planReportAuthorIdsForSectionFromUsers,
 	RealizationService,
+	monthlyForecastByWorkDays,
+	portfolioMeetingsPlanCountForCalendarMonth,
+	portfolioMeetingsYtdPlanCount,
 	yearlyForecastSalesByWorkDays,
 	TaskEntity,
 	TaskRepository,
@@ -56,6 +59,19 @@ function fourCalendarMonthsPeriodThroughCurrent(now = new Date()): [Date, Date] 
 	const m = now.getMonth();
 	const start = new Date(y, m - 3, 1, 0, 0, 0, 0);
 	const end = new Date(y, m + 1, 0, 23, 59, 59, 999);
+	return [start, end];
+}
+
+/**
+ * Четыре полных календарных месяца **до** текущего (текущий месяц не входит):
+ * с 1-го числа (текущий месяц − 4) по последний день (текущий месяц − 1).
+ * Для KPI «продажи новым»: не было продаж в этом окне ⇒ «новый» при покупке в текущем месяце.
+ */
+function fourPriorCalendarMonthsBeforeCurrent(now: Date): [Date, Date] {
+	const y = now.getFullYear();
+	const m = now.getMonth();
+	const start = new Date(y, m - 4, 1, 0, 0, 0, 0);
+	const end = new Date(y, m, 0, 23, 59, 59, 999);
 	return [start, end];
 }
 
@@ -110,44 +126,6 @@ function formatMeetingsPortfolioFactAbcBreakdown(b: MeetingsFactAbcBucket): stri
 		parts.push(`N-${b.N}`);
 	}
 	return parts.join(';');
-}
-
-/**
- * Прогноз на конец месяца: линейная экстраполяция факта по рабочим дням ({@link PeriodService#getWorkDays}).
- *
- * Знаменатель — рабочие дни с 1-го по **сегодня включительно** (текущий календарный день считается полным
- * слотом, как завершённый). Числитель — факт MTD.
- *
- * Края: нет рабочих дней в месяце → прогноз = факт; нет рабочего дня от начала месяца до сегодня
- * (напр. выходной 1-го) → прогноз = факт; нет рабочих дней от сегодня до конца месяца → прогноз = факт.
- */
-function monthlyForecastAmount(
-	periodService: PeriodService,
-	factAmount: number,
-	now: Date,
-): number {
-	const y = now.getFullYear();
-	const m = now.getMonth();
-	const monthStart = new Date(y, m, 1, 0, 0, 0, 0);
-	const monthEnd = new Date(y, m + 1, 0, 0, 0, 0, 0);
-	const todayStart = new Date(y, m, now.getDate(), 0, 0, 0, 0);
-
-	const workDaysInMonth = periodService.getWorkDays(monthStart, monthEnd).length;
-	if (workDaysInMonth <= 0) {
-		return Math.round(factAmount);
-	}
-
-	const workDaysElapsed = periodService.getWorkDays(monthStart, todayStart).length;
-	if (workDaysElapsed <= 0) {
-		return Math.round(factAmount);
-	}
-
-	const remainingWorkDaysFromToday = periodService.getWorkDays(todayStart, monthEnd).length;
-	if (remainingWorkDaysFromToday <= 0) {
-		return Math.round(factAmount);
-	}
-
-	return Math.round((factAmount * workDaysInMonth) / workDaysElapsed);
 }
 
 /**
@@ -374,7 +352,7 @@ export class ManagerReportResolver {
 		filter?: ManagerReportFilterInput,
 	): Promise<ManagerKpiNewTeamReportOutput> {
 		const now = new Date();
-		const allSnapshots = await this.buildManagerSalesPlanSnapshots(filter);
+		const allSnapshots = await this.buildManagerSalesPlanSnapshots(filter, now);
 		const filtered = allSnapshots.filter(snapshotHasPositiveMonthlySalesPlan);
 
 		const out = new ManagerKpiNewTeamReportOutput();
@@ -402,10 +380,11 @@ export class ManagerReportResolver {
 			now,
 		);
 
+		const aggForecast = { periodService: this.periodService, now };
 		const companyAgg =
 			filtered.length === 0
 				? emptyManagerKpiAggregatedReport()
-				: aggregateManagerKpiReport(filtered);
+				: aggregateManagerKpiReport(filtered, { forecastContext: aggForecast });
 		companyBlock.currentMonth = managerKpiAggregatedReportToOutput(companyAgg);
 
 		const companyMonthly = await this.planReportService.getCompanyMonthlySalesSeries(now);
@@ -467,7 +446,7 @@ export class ManagerReportResolver {
 			if (acc == null) {
 				continue;
 			}
-			const teamAgg = aggregateManagerKpiReport(acc.snapshots);
+			const teamAgg = aggregateManagerKpiReport(acc.snapshots, { forecastContext: aggForecast });
 			const sectionOut = new ManagerKpiNewSectionOutput();
 			sectionOut.sectionId = acc.sectionId;
 			sectionOut.sectionTitle = acc.sectionTitle;
@@ -513,7 +492,7 @@ export class ManagerReportResolver {
 				}
 				row.user = this.userOutputMapper.entityToOutput(u);
 				row.currentMonth = managerKpiAggregatedReportToOutput(
-					aggregateManagerKpiReport([snap]),
+					aggregateManagerKpiReport([snap], { forecastContext: aggForecast }),
 				);
 				return row;
 			});
@@ -526,6 +505,7 @@ export class ManagerReportResolver {
 
 	private async buildManagerSalesPlanSnapshots(
 		filter?: ManagerReportFilterInput,
+		snapshotNow: Date = new Date(),
 	): Promise<ManagerSalesPlanSnapshotOutput[]> {
 		const userFilter: UserFilterType = {
 			roleIds: [...MANAGER_REPORT_ROLE_IDS],
@@ -537,10 +517,11 @@ export class ManagerReportResolver {
 		if (ids.length === 0) {
 			return [];
 		}
-		const now = new Date();
+		const now = snapshotNow;
 		const month = this.periodService.toDate(Period.THIS_MONTH);
 		const todayPeriod = this.periodService.toDate(Period.TODAY);
 		const fourMonthsPeriod = fourCalendarMonthsPeriodThroughCurrent();
+		const priorFourMonthsPeriod = fourPriorCalendarMonthsBeforeCurrent(now);
 
 		const managedClients = await this.clientRepository.filter({ responsibleIds: ids });
 		if (managedClients.length > 0) {
@@ -556,6 +537,7 @@ export class ManagerReportResolver {
 			factWirksamRows,
 			clientMonthSalesRows,
 			clientFourMonthSalesRows,
+			clientPriorFourMonthsSalesRows,
 			tasksCreatedInMonth,
 			portfolioMeetingsYtd,
 			portfolioMeetingsCurrentMonth,
@@ -588,6 +570,13 @@ export class ManagerReportResolver {
 				: this.realizationService.summary({
 						clientIds: allManagedClientIds,
 						period: fourMonthsPeriod,
+						groupBy: [GroupBy.CLIENT],
+					}),
+			allManagedClientIds.length === 0
+				? Promise.resolve([])
+				: this.realizationService.summary({
+						clientIds: allManagedClientIds,
+						period: priorFourMonthsPeriod,
 						groupBy: [GroupBy.CLIENT],
 					}),
 			this.taskRepository.filter({ userIds: ids, period: month }),
@@ -682,8 +671,11 @@ export class ManagerReportResolver {
 			}
 		}
 
-		const meetingsCumulativePlanCount =
-			(now.getMonth() + 1) * PORTFOLIO_MEETINGS_PLAN_PER_MONTH;
+		const meetingsCumulativePlanCount = portfolioMeetingsYtdPlanCount(
+			this.periodService,
+			now,
+			PORTFOLIO_MEETINGS_PLAN_PER_MONTH,
+		);
 		/** План: все задачи с date_create в месяце. Факт: подмножество с заполненным date_close (всегда ≤ плана). */
 		const crmTasksCreatedInMonthByUserId = new Map<number, number>();
 		const crmTasksClosedInMonthByUserId = new Map<number, number>();
@@ -772,6 +764,28 @@ export class ManagerReportResolver {
 			}
 		}
 
+		/** Покупка в любом из 4 календарных месяцев до текущего (без текущего). Нет строки в summary ⇒ не покупали. */
+		const clientIdsWithPurchaseInPriorFourMonths = new Set<number>();
+		for (const r of clientPriorFourMonthsSalesRows) {
+			if (r.clientId != null && Number(r.sum ?? 0) > 0) {
+				clientIdsWithPurchaseInPriorFourMonths.add(r.clientId);
+			}
+		}
+
+		const salesNewClientsFactByUserId = new Map<number, number>();
+		for (const cid of clientIdsWithPurchaseInMonth) {
+			if (clientIdsWithPurchaseInPriorFourMonths.has(cid)) {
+				continue;
+			}
+			const rid = clientIdToResponsibleId.get(cid);
+			if (rid != null && managerIdSet.has(rid)) {
+				salesNewClientsFactByUserId.set(
+					rid,
+					(salesNewClientsFactByUserId.get(rid) ?? 0) + 1,
+				);
+			}
+		}
+
 		const clientIdsWithPurchaseInFourMonths = new Set<number>();
 		for (const r of clientFourMonthSalesRows) {
 			if (r.clientId != null && (r.sum ?? 0) > 0) {
@@ -789,7 +803,7 @@ export class ManagerReportResolver {
 			row.salesPlanAmount = plan;
 			row.salesFactAmount = salesFactPortfolioByUserId.get(userId) ?? 0;
 			row.salesFactTodayAmount = salesFactTodayByAuthorId.get(userId) ?? 0;
-			row.salesForecastAmount = monthlyForecastAmount(
+			row.salesForecastAmount = monthlyForecastByWorkDays(
 				this.periodService,
 				row.salesFactAmount,
 				now,
@@ -805,14 +819,14 @@ export class ManagerReportResolver {
 			row.outstandingReceivablesCurrentAmount = pdzCurrentByUserId.get(userId) ?? 0;
 			row.markupPlanAmount = plan != null ? plan * MARKUP_PLAN_SHARE : null;
 			row.markupFactAmount = markupFactPortfolioByUserId.get(userId) ?? 0;
-			row.markupForecastAmount = monthlyForecastAmount(
+			row.markupForecastAmount = monthlyForecastByWorkDays(
 				this.periodService,
 				row.markupFactAmount,
 				now,
 			);
 			row.wirksamSalesPlanAmount = plan != null ? plan * STM_SALES_PLAN_SHARE : null;
 			row.wirksamSalesFactAmount = wirksamFactByAuthorId.get(userId) ?? 0;
-			row.wirksamSalesForecastAmount = monthlyForecastAmount(
+			row.wirksamSalesForecastAmount = monthlyForecastByWorkDays(
 				this.periodService,
 				row.wirksamSalesFactAmount,
 				now,
@@ -832,6 +846,7 @@ export class ManagerReportResolver {
 
 			row.callsCurrentBasePlanCount = clients.length;
 			row.callsCurrentBaseFactCount = callsCurrentBaseFactByUserId.get(userId) ?? 0;
+			row.salesNewClientsFactCount = salesNewClientsFactByUserId.get(userId) ?? 0;
 
 			const clientIdsA: number[] = [];
 			const clientIdsB: number[] = [];
@@ -879,14 +894,14 @@ export class ManagerReportResolver {
 			}
 			row.conversionKbCategoryAPlanAmount = conversionKbAPlan;
 			row.conversionKbCategoryAFactAmount = conversionKbAFact;
-			row.conversionKbCategoryAForecastAmount = monthlyForecastAmount(
+			row.conversionKbCategoryAForecastAmount = monthlyForecastByWorkDays(
 				this.periodService,
 				row.conversionKbCategoryAFactAmount,
 				now,
 			);
 			row.conversionKbCategoryBPlanAmount = conversionKbBPlan;
 			row.conversionKbCategoryBFactAmount = conversionKbBFact;
-			row.conversionKbCategoryBForecastAmount = monthlyForecastAmount(
+			row.conversionKbCategoryBForecastAmount = monthlyForecastByWorkDays(
 				this.periodService,
 				row.conversionKbCategoryBFactAmount,
 				now,
@@ -900,7 +915,12 @@ export class ManagerReportResolver {
 			row.crmTaskHandlingPlanCount = crmTasksCreatedInMonthByUserId.get(userId) ?? 0;
 			row.crmTaskHandlingFactCount = crmTasksClosedInMonthByUserId.get(userId) ?? 0;
 
-			row.meetingsCurrentMonthAbcPlanCount = PORTFOLIO_MEETINGS_PLAN_PER_MONTH;
+			row.meetingsCurrentMonthAbcPlanCount = portfolioMeetingsPlanCountForCalendarMonth(
+				this.periodService,
+				now.getFullYear(),
+				now.getMonth(),
+				PORTFOLIO_MEETINGS_PLAN_PER_MONTH,
+			);
 			row.meetingsCurrentMonthAbcFactCount = meetingsMonthFactByUserId.get(userId) ?? 0;
 			row.meetingsCurrentMonthAbcFactAbcBreakdown = formatMeetingsPortfolioFactAbcBreakdown(
 				meetingsMonthFactAbcByUserId.get(userId) ?? emptyMeetingsFactAbcBucket(),
@@ -926,7 +946,7 @@ export class ManagerReportResolver {
 					countPotentialAbcFromClients(clientsWithoutMeetingsYtd),
 				);
 
-			attachManagerKpiEnvelope(row);
+			attachManagerKpiEnvelope(row, { periodService: this.periodService, now });
 			return row;
 		});
 	}

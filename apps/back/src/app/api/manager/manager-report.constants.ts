@@ -13,7 +13,10 @@ export {
 /** Доля плана по наценке от общего плана продаж (п. 2 ТЗ). */
 export const MARKUP_PLAN_SHARE = 0.35;
 
-/** Целевое число встреч с клиентами портфеля в месяц (накопительный план за год: месяц × эта константа). */
+/**
+ * Эталонная норма встреч с клиентами портфеля в «среднем» месяце (масштабируется по рабочим дням месяца
+ * и суммируется YTD в `portfolioMeetingsYtdPlanCount` / `portfolioMeetingsPlanCountForCalendarMonth`).
+ */
 export const PORTFOLIO_MEETINGS_PLAN_PER_MONTH = 5;
 
 /** Норматив суммы ПДЗ: доля от месячного плана продаж (колонка «План» строки ПДЗ). */
@@ -21,6 +24,56 @@ export const PDZ_TO_SALES_PLAN_SHARE = 0.05;
 
 /** Минимальная длительность звонка (сек.), чтобы засчитать клиента во факт по текущей КБ. */
 export const CALLS_CURRENT_BASE_MIN_DURATION_SEC = 10;
+
+/** Пороги месячного плана продаж (₽) для планов «новые клиенты». */
+export const KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB = {
+	TWO_MILLION: 2_000_000,
+	FIVE_MILLION: 5_000_000,
+	TEN_MILLION: 10_000_000,
+} as const;
+
+/**
+ * План «продажи новым клиентам» (шт. клиентов в месяц) от месячного плана продаж, ₽.
+ * до 5 млн → 3; до 10 млн → 2; свыше 10 млн → 1.
+ */
+export function kpiSalesNewClientsPlanCountFromMonthlySalesPlanRub(
+	salesMonthlyPlanRub: number | null | undefined,
+): number | null {
+	const p = Number(salesMonthlyPlanRub);
+	if (!Number.isFinite(p) || p <= 0) {
+		return null;
+	}
+	if (p <= KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB.FIVE_MILLION) {
+		return 3;
+	}
+	if (p <= KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB.TEN_MILLION) {
+		return 2;
+	}
+	return 1;
+}
+
+/**
+ * План «звонки новым клиентам» (шт. звонков в месяц) от месячного плана продаж, ₽.
+ * Первая ступень в ТЗ «до 2-х» трактуется как до 2 млн ₽.
+ */
+export function kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub(
+	salesMonthlyPlanRub: number | null | undefined,
+): number | null {
+	const p = Number(salesMonthlyPlanRub);
+	if (!Number.isFinite(p) || p <= 0) {
+		return null;
+	}
+	if (p <= KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB.TWO_MILLION) {
+		return 100;
+	}
+	if (p <= KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB.FIVE_MILLION) {
+		return 50;
+	}
+	if (p <= KPI_NEW_CLIENT_PLAN_THRESHOLDS_RUB.TEN_MILLION) {
+		return 20;
+	}
+	return 10;
+}
 
 /**
  * Пороги «норма/план», % — для колонок KPI и флага normMet на бэкенде.

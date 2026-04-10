@@ -269,3 +269,33 @@ export const KPI_NEW_TEAM_REPORT = gql`
 		}
 	}
 `;
+
+/** Рекомендации по коррекции месячных планов (ленивая загрузка в drawer KPI New). */
+export const KPI_PLAN_CORRECTION_RECOMMENDATIONS = gql`
+	query KpiPlanCorrectionRecommendations(
+		$filter: ManagerReportFilterInput
+		$input: ManagerKpiPlanCorrectionRecommendationsInput!
+	) {
+		managerKpiPlanCorrectionRecommendations(filter: $filter, input: $input) {
+			year
+			currentMonthIndex0
+			workDaysInYear
+			yearlyTargetUsed
+			rows {
+				monthKey
+				monthIndex0
+				isFixed
+				approvedMonthlyPlan
+				factSales
+				cumulativeGapVsTrajectory
+				recommendedMonthlyPlan
+				recommendedDailyPlan
+				workDaysInMonth
+				perUserRecommendedMonthlyPlan {
+					userId
+					amount
+				}
+			}
+		}
+	}
+`;

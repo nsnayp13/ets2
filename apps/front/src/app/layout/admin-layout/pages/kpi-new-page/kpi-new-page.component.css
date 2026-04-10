@@ -70,10 +70,6 @@
 		0 0 0 4px var(--kpi-new-bar-fact);
 }
 
-.kpi-new-selected-inset {
-	box-shadow: inset 0 0 0 2px var(--kpi-new-bar-fact);
-}
-
 /* Кружок фото / логотип: «плохой» прогноз — из --kpi-new-bar-forecast-warn */
 .kpi-new-avatar-border-warn {
 	border-color: var(--kpi-new-bar-forecast-warn);

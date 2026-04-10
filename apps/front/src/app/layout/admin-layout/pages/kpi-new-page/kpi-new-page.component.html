@@ -112,7 +112,6 @@
 				[class.border-0]="compactBoardView"
 				[class.shadow-none]="compactBoardView"
 				[ngClass]="companyCardHostNgClass()"
-				[class.kpi-new-selected-inset]="selectedCompanyKpi"
 				data-kpi-flip-id="company"
 				aria-label="Компания, сводка по всем сотрудникам отчёта"
 				role="button"
@@ -495,7 +494,6 @@
 							[class.px-2.5]="compactBoardView"
 							[ngClass]="sectionCardHostNgClass(col)"
 							[style.background-color]="sectionHeadCardWarnSurfaceBackground(col)"
-							[class.kpi-new-selected-inset]="selectedTeamSectionId === col.sectionId"
 							[attr.data-kpi-flip-id]="'h-' + col.sectionId"
 							role="button"
 							tabindex="0"
@@ -813,18 +811,17 @@
 										[class.py-1]="compactBoardView"
 										[ngClass]="memberCardLiNgClass(row.userId)"
 										[style.background-color]="memberCardWarnSurfaceBackground(row.userId)"
-										[class.kpi-new-selected-inset]="selectedEmployeeUserId === row.userId"
 										[attr.data-kpi-flip-id]="'u-' + row.userId"
 										role="button"
 										tabindex="0"
 										(click)="
-											onEmployeeCardClick(row.userId, u, col.title);
+											onEmployeeCardClick(row.userId, u, col.title, col.sectionId);
 											$event.stopPropagation()
 										"
-										(keydown.enter)="onEmployeeCardClick(row.userId, u, col.title)"
+										(keydown.enter)="onEmployeeCardClick(row.userId, u, col.title, col.sectionId)"
 										(keydown.space)="
 											$event.preventDefault();
-											onEmployeeCardClick(row.userId, u, col.title)
+											onEmployeeCardClick(row.userId, u, col.title, col.sectionId)
 										"
 									>
 										<div class="flex items-center gap-3" [class.gap-2]="compactBoardView">
@@ -1134,6 +1131,21 @@
 							{{ drawerMonthlyRankTitle() }}
 						</div>
 						<div class="mb-2.5 flex flex-col gap-1.5 max-sm:mb-1 max-sm:gap-1">
+							@if (drawerMonthlyPlanAmountVisible()) {
+								<div
+									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
+								>
+									<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">План</span>
+									<span
+										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
+										>{{ drawerFormatMonthlyPlanAmount() }}</span
+									>
+									<span
+										class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
+										>100%</span
+									>
+								</div>
+							}
 							<div
 								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 							>
@@ -1212,6 +1224,21 @@
 							{{ drawerYearlyRankTitle() }}
 						</div>
 						<div class="mb-2.5 flex flex-col gap-1.5 max-sm:mb-1 max-sm:gap-1">
+							@if (drawerYearlyPlanSumVisible()) {
+								<div
+									class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
+								>
+									<span class="text-sm font-semibold text-ets-heading max-sm:text-xs">План</span>
+									<span
+										class="min-w-0 text-right text-[0.92rem] font-semibold tabular-nums kpi-new-text-blue max-sm:text-[0.8rem]"
+										>{{ drawerFormatYearlyPlanAmount() }}</span
+									>
+									<span
+										class="text-right text-sm font-semibold tabular-nums text-ets-dark-gray max-sm:text-xs"
+										>100%</span
+									>
+								</div>
+							}
 							<div
 								class="kpi-drawer-metric-row grid grid-cols-[minmax(4.5rem,auto)_1fr_minmax(3.5rem,auto)] items-baseline gap-x-3 gap-y-0.5 max-sm:grid-cols-[minmax(3.25rem,auto)_1fr_minmax(2.75rem,auto)] max-sm:gap-x-2 max-sm:gap-y-0"
 							>
@@ -1284,13 +1311,149 @@
 				}
 					</div>
 				}
-				@if (drawerTeamYearlyCatchUpText(); as catchUpLine) {
-					<p
-						class="mb-2 shrink-0 p-0 text-sm font-semibold leading-snug text-ets-dark-gray max-sm:mb-1.5 max-sm:text-xs"
-						role="note"
-					>
-						{{ catchUpLine }}
-					</p>
+				@if (detailDrawerMode === 'employee' || detailDrawerMode === 'team') {
+					<div class="mb-2 shrink-0 max-sm:mb-1.5">
+						<button
+							type="button"
+							class="m-0 cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold leading-snug text-ets-heading underline-offset-2 hover:underline max-sm:text-xs"
+							(click)="togglePlanCorrectionExpanded()"
+							[attr.aria-expanded]="planCorrectionExpanded"
+						>
+							{{ planCorrectionExpanded ? 'Свернуть' : 'Подробнее' }}
+						</button>
+						@if (planCorrectionExpanded) {
+							<div
+								class="mt-2 max-h-[min(50vh,24rem)] overflow-auto rounded border border-slate-200/80 bg-slate-50/80 p-2 max-sm:mt-1.5 max-sm:p-1.5"
+								role="region"
+								[attr.aria-label]="'Рекомендации по плану по месяцам'"
+							>
+								@if (planCorrectionLoading) {
+									<p class="m-0 text-xs text-ets-dark-gray">Загрузка таблицы…</p>
+								} @else if (planCorrectionError) {
+									<p class="m-0 text-xs font-semibold text-red-700">{{ planCorrectionError }}</p>
+								} @else if (planCorrectionResult; as pc) {
+									<p class="m-0 mb-1.5 max-w-[52rem] text-[0.62rem] leading-snug text-ets-dark-gray">
+										<strong>Отклонение (накоп.)</strong> — накопленный факт с 1&nbsp;января против «ровного»
+										темпа годового ориентира (для справки, на рекомендации не влияет). Для «Фикс.»
+										колонки рекомендаций не заполняются.
+									</p>
+									<table class="w-full min-w-[52rem] border-collapse text-left text-[0.68rem] leading-tight max-sm:min-w-[40rem]">
+										<thead>
+											<tr class="border-b border-slate-200 text-ets-dark-gray">
+												<th class="p-1.5 font-semibold">Месяц</th>
+												<th class="p-1.5 font-semibold">Период</th>
+												<th class="p-1.5 text-right font-semibold">Утверждённый план</th>
+												<th class="p-1.5 text-right font-semibold">Факт</th>
+												<th
+													class="p-1.5 text-right font-semibold"
+													title="Накопленный факт с 1 янв. минус накопленная линейная цель по году"
+												>
+													Отклонение<br /><span class="font-normal opacity-90">(накоп.)</span>
+												</th>
+												<th class="p-1.5 text-right font-semibold">Рекоменд. мес.</th>
+												<th class="p-1.5 text-right font-semibold">Рекоменд. дневной</th>
+												<th class="p-1.5 text-right font-semibold">Раб. дни</th>
+												@if (detailDrawerMode === 'team') {
+													<th class="p-1.5 font-semibold">По сотрудникам</th>
+												}
+											</tr>
+										</thead>
+										<tbody>
+											@for (row of pc.rows; track row.monthKey) {
+												<tr class="border-b border-slate-100 align-top">
+													<td class="p-1.5 font-medium text-ets-heading">
+														{{ formatPlanCorrectionMonthLabel(row.monthKey) }}
+													</td>
+													<td class="p-1.5 text-ets-dark-gray">
+														{{ row.isFixed ? 'Фикс.' : 'Рекомендация' }}
+													</td>
+													<td class="p-1.5 text-right tabular-nums">{{ formatRub(row.approvedMonthlyPlan) }} ₽</td>
+													<td class="p-1.5 text-right tabular-nums">{{ formatRub(row.factSales) }} ₽</td>
+													<td class="p-1.5 text-right tabular-nums">{{ formatPlanCorrectionGap(row.cumulativeGapVsTrajectory) }}</td>
+													<td class="p-1.5 text-right tabular-nums">
+														@if (row.isFixed) {
+															<span class="text-ets-dark-gray">—</span>
+														} @else {
+															{{ formatRub(row.recommendedMonthlyPlan) }} ₽
+														}
+													</td>
+													<td class="p-1.5 text-right tabular-nums">
+														@if (row.isFixed) {
+															<span class="text-ets-dark-gray">—</span>
+														} @else {
+															{{ formatRub(row.recommendedDailyPlan) }} ₽
+														}
+													</td>
+													<td class="p-1.5 text-right tabular-nums">{{ row.workDaysInMonth }}</td>
+													@if (detailDrawerMode === 'team') {
+														<td class="p-1.5">
+															@if (
+																!row.isFixed &&
+																row.perUserRecommendedMonthlyPlan &&
+																row.perUserRecommendedMonthlyPlan.length > 0
+															) {
+																<button
+																	type="button"
+																	class="m-0 cursor-pointer border-0 bg-transparent p-0 text-[0.68rem] font-semibold text-ets-heading underline-offset-2 hover:underline"
+																	(click)="togglePlanCorrectionTeamPerUserRow(row.monthKey)"
+																	[attr.aria-expanded]="planCorrectionTeamExpandedMonthKey === row.monthKey"
+																>
+																	{{
+																		planCorrectionTeamExpandedMonthKey === row.monthKey
+																			? 'Скрыть'
+																			: 'Показать'
+																	}}
+																</button>
+															} @else {
+																<span class="text-ets-dark-gray">—</span>
+															}
+														</td>
+													}
+												</tr>
+												@if (
+													detailDrawerMode === 'team' &&
+													!row.isFixed &&
+													planCorrectionTeamExpandedMonthKey === row.monthKey &&
+													row.perUserRecommendedMonthlyPlan &&
+													row.perUserRecommendedMonthlyPlan.length > 0
+												) {
+													<tr class="border-b border-slate-100 bg-white/90">
+														<td [attr.colspan]="9" class="p-0 pl-4 pr-2 pb-2 pt-1">
+															<table
+																class="w-full max-w-md border-collapse text-left text-[0.65rem] text-ets-dark-gray"
+															>
+																<thead>
+																	<tr class="border-b border-slate-200">
+																		<th class="py-1 pr-2 font-semibold">Сотрудник</th>
+																		<th class="py-1 text-right font-semibold">Рекоменд. мес.</th>
+																	</tr>
+																</thead>
+																<tbody>
+																	@for (
+																		pu of row.perUserRecommendedMonthlyPlan;
+																		track pu.userId
+																	) {
+																		<tr>
+																			<td class="py-0.5 pr-2">
+																				{{ planCorrectionUserLabel(pu.userId) }}
+																			</td>
+																			<td class="py-0.5 text-right tabular-nums">
+																				{{ formatRub(pu.amount) }} ₽
+																			</td>
+																		</tr>
+																	}
+																</tbody>
+															</table>
+														</td>
+													</tr>
+												}
+											}
+										</tbody>
+									</table>
+								}
+							</div>
+						}
+					</div>
 				}
 				@if (detailLoading) {
 					<p class="m-0 shrink-0 text-sm">Загрузка показателей…</p>

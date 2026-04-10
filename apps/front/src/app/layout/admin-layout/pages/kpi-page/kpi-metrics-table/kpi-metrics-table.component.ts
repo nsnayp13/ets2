@@ -132,48 +132,62 @@ export class KpiMetricsTableComponent {
 		return `${p}%`;
 	}
 
-	/** Прогноз показываем для любой строки, где бек заполнил `forecastFact` (как компактный сайдбар KPI New). */
-	kpiForecastFactDisplay(_metricId: string | undefined, row: ManagerKpiMetricValuesGql): string {
+	/** Есть осмысленный прогноз с бэка (`forecastFact`). */
+	private kpiHasBackendForecast(row: ManagerKpiMetricValuesGql): boolean {
 		const forecastFact = row.forecastFact;
-		if (forecastFact == null || !Number.isFinite(Number(forecastFact))) {
-			return '—';
-		}
-		return this.numberFormat.transform(forecastFact);
+		return forecastFact != null && Number.isFinite(Number(forecastFact));
 	}
 
+	/**
+	 * «Прогноз факт»: с бэка `forecastFact`; иначе — как «Факт» (`factAmount`), если прогноз не считался на бэке.
+	 */
+	kpiForecastFactDisplay(_metricId: string | undefined, row: ManagerKpiMetricValuesGql): string {
+		if (this.kpiHasBackendForecast(row)) {
+			return this.numberFormat.transform(row.forecastFact);
+		}
+		const fact = row.factAmount;
+		if (fact == null || !Number.isFinite(Number(fact))) {
+			return '—';
+		}
+		return this.numberFormat.transform(fact);
+	}
+
+	/**
+	 * «Прогноз %»: с бэка `forecastPercent`; иначе — как колонка «норма/факт» (`normFactPercent`).
+	 */
 	kpiForecastPercentDisplay(
 		_metricId: string | undefined,
 		row: ManagerKpiMetricValuesGql,
 	): string {
-		if (row.forecastFact == null || !Number.isFinite(Number(row.forecastFact))) {
-			return '—';
+		if (this.kpiHasBackendForecast(row)) {
+			const forecastPercent = row.forecastPercent;
+			if (forecastPercent == null || !Number.isFinite(Number(forecastPercent))) {
+				return '—';
+			}
+			return `${forecastPercent}%`;
 		}
-		const forecastPercent = row.forecastPercent;
-		if (forecastPercent == null || !Number.isFinite(Number(forecastPercent))) {
-			return '—';
-		}
-		return `${forecastPercent}%`;
+		return this.kpiNormFactDisplay(row);
 	}
 
 	/**
-	 * Как «норма/факт» (`normMet`): `forecastPercent` vs `normPlanPercent` строки (как факт/план, «выше нормы лучше»).
+	 * Подсветка «Прогноз %»: при прогнозе с бэка — `forecastPercent` vs `normPlanPercent`; иначе как «норма/факт».
 	 */
 	kpiForecastPercentCellClass(
 		_metricId: string | undefined,
 		row: ManagerKpiMetricValuesGql,
 	): string {
-		if (row.forecastFact == null || !Number.isFinite(Number(row.forecastFact))) {
-			return '';
+		if (this.kpiHasBackendForecast(row)) {
+			const fp = row.forecastPercent;
+			if (fp == null || !Number.isFinite(Number(fp))) {
+				return '';
+			}
+			const threshold = row.normPlanPercent;
+			if (threshold == null || !Number.isFinite(Number(threshold))) {
+				return '';
+			}
+			return fp >= threshold ? 'kpi-norm--ok' : 'kpi-norm--bad';
 		}
-		const fp = row.forecastPercent;
-		if (fp == null || !Number.isFinite(Number(fp))) {
-			return '';
-		}
-		const threshold = row.normPlanPercent;
-		if (threshold == null || !Number.isFinite(Number(threshold))) {
-			return '';
-		}
-		return fp >= threshold ? 'kpi-norm--ok' : 'kpi-norm--bad';
+		return this.kpiNormCellClass(row);
 	}
 
 	kpiBasePlainRows(b: ManagerKpiBaseGql | null | undefined): { label: string; value: string }[] {

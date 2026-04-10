@@ -204,6 +204,59 @@ export class PlanReportService {
 		return PlanReportService.normalizeMonthSeriesRows(rows);
 	}
 
+	/**
+	 * Помесячные суммы продаж по каждому автору за полный календарный год (12 значений, индекс 0 = январь).
+	 * Один запрос к сводке: `MONTH` + `AUTHOR`.
+	 */
+	async getMonthlySalesByAuthorForCalendarYear(
+		authorIds: number[],
+		year: number,
+	): Promise<Map<number, number[]>> {
+		const empty = (): number[] => Array.from({ length: 12 }, () => 0);
+		if (authorIds.length === 0) {
+			return new Map();
+		}
+		const period: [Date, Date] = [
+			new Date(year, 0, 1, 0, 0, 0, 0),
+			new Date(year, 11, 31, 23, 59, 59, 999),
+		];
+		const rows = await this.realService.summary({
+			period,
+			groupBy: [GroupBy.MONTH, GroupBy.AUTHOR],
+			authorIds,
+		});
+		const out = new Map<number, number[]>();
+		for (const id of authorIds) {
+			out.set(id, empty());
+		}
+		for (const row of rows as Array<{ month?: unknown; authorId?: number; sum?: unknown }>) {
+			const aid = row.authorId;
+			if (aid == null || !authorIds.includes(aid)) {
+				continue;
+			}
+			const m = row.month;
+			let monthStr = '';
+			if (m instanceof Date) {
+				monthStr = m.toISOString().slice(0, 10);
+			} else if (typeof m === 'string') {
+				monthStr = m.length >= 10 ? m.slice(0, 10) : m;
+			}
+			if (monthStr.length < 10) {
+				continue;
+			}
+			const y = Number(monthStr.slice(0, 4));
+			const mo = Number(monthStr.slice(5, 7)) - 1;
+			if (y !== year || mo < 0 || mo >= 12) {
+				continue;
+			}
+			const arr = out.get(aid);
+			if (arr != null) {
+				arr[mo] += Number(row.sum ?? 0);
+			}
+		}
+		return out;
+	}
+
 	private static normalizeMonthSeriesRows(
 		rows: Array<{ month?: unknown; sum?: unknown }>,
 	): Array<{ month: string; sum: number }> {

@@ -1,10 +1,12 @@
 import { Args, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	aggregateManagerKpiReport,
 	ClientEntity,
 	ClientRepository,
+	computeKpiPlanCorrectionEmployeeAlignedWithTeam,
+	computeKpiPlanCorrectionTeam,
 	emptyManagerKpiAggregatedReport,
 	getClientPotentialAbcClass,
 	ManagerService,
@@ -30,7 +32,12 @@ import {
 	managerKpiAggregatedReportToOutput,
 	snapshotHasPositiveMonthlySalesPlan,
 } from './manager-kpi-new-team-report.mapper';
+import { KpiPlanCorrectionMode } from './model/kpi-plan-correction-mode.enum';
 import { ManagerKpiMonthlySalesPointOutput } from './model/manager-kpi-monthly-sales-point.output';
+import { ManagerKpiPlanCorrectionMonthRowOutput } from './model/manager-kpi-plan-correction-month-row.output';
+import { ManagerKpiPlanCorrectionPerUserAmountOutput } from './model/manager-kpi-plan-correction-per-user-amount.output';
+import { ManagerKpiPlanCorrectionRecommendationsInput } from './model/manager-kpi-plan-correction-recommendations.input';
+import { ManagerKpiPlanCorrectionRecommendationsOutput } from './model/manager-kpi-plan-correction-recommendations.output';
 import { ManagerKpiNewCompanyBlockOutput } from './model/manager-kpi-new-company-block.output';
 import { ManagerKpiNewSectionOutput } from './model/manager-kpi-new-section.output';
 import { ManagerKpiNewSectionUserOutput } from './model/manager-kpi-new-section-user.output';
@@ -202,6 +209,61 @@ function ymdLocal(d: Date): string {
 	const mo = String(d.getMonth() + 1).padStart(2, '0');
 	const day = String(d.getDate()).padStart(2, '0');
 	return `${y}-${mo}-${day}`;
+}
+
+/** Шаг 7 задачи: не даём сканировать произвольные годы (локальный календарь сервера). */
+function assertKpiPlanCorrectionYearAllowed(year: number, now: Date): void {
+	const cy = now.getFullYear();
+	if (Math.abs(year - cy) > 1) {
+		throw new BadRequestException(
+			`KPI plan correction: допустимы только год ${cy} и соседние (±1) в локальной TZ сервера.`,
+		);
+	}
+}
+
+/**
+ * Граница «текущего» месяца для отчётного года (план текущего месяца уже зафиксирован; перераспределение — только после него).
+ * Прошлый год — 12 (все месяцы в прошлом); будущий — 0; текущий календарный год — `Date.getMonth()`.
+ */
+function currentMonthIndex0ForKpiReportYear(year: number, now: Date): number {
+	const cy = now.getFullYear();
+	if (year < cy) {
+		return 12;
+	}
+	if (year > cy) {
+		return 0;
+	}
+	return now.getMonth();
+}
+
+function buildWorkDaysPerMonthForYear(periodService: PeriodService, year: number): number[] {
+	return Array.from({ length: 12 }, (_, m) => {
+		const start = new Date(year, m, 1, 0, 0, 0, 0);
+		const end = new Date(year, m + 1, 0, 0, 0, 0, 0);
+		return periodService.getWorkDays(start, end).length;
+	});
+}
+
+function sumApprovedFixedMonths(approved: readonly number[], currentMonthIndex0: number): number {
+	let s = 0;
+	for (let m = 0; m < currentMonthIndex0 && m < 12; m++) {
+		s += approved[m] ?? 0;
+	}
+	return s;
+}
+
+function mapKpiPlanCorrectionPerUser(
+	rec: Record<string, number>,
+): ManagerKpiPlanCorrectionPerUserAmountOutput[] {
+	return Object.entries(rec)
+		.map(([userIdStr, amount]) => {
+			const o = new ManagerKpiPlanCorrectionPerUserAmountOutput();
+			o.userId = Number(userIdStr);
+			o.amount = amount;
+			return o;
+		})
+		.filter(x => Number.isFinite(x.userId))
+		.sort((a, b) => a.userId - b.userId);
 }
 
 function mapUserIdCountRows(raw: unknown): Map<number, number> {
@@ -501,6 +563,194 @@ export class ManagerReportResolver {
 
 		out.sections = sections;
 		return out;
+	}
+
+	@Query(() => ManagerKpiPlanCorrectionRecommendationsOutput, {
+		name: 'managerKpiPlanCorrectionRecommendations',
+		description:
+			'KPI New (drawer): рекомендации по месячным планам относительно траектории годового плана дивизиона (рабочие дни). Фильтр — как у managerKpiNewTeamReport. Год: текущий или ±1; граница fixed/future — локальное «сегодня» на сервере (см. поле currentMonthIndex0 в ответе).',
+		nullable: true,
+	})
+	async managerKpiPlanCorrectionRecommendations(
+		@Args('input', { type: () => ManagerKpiPlanCorrectionRecommendationsInput })
+		input: ManagerKpiPlanCorrectionRecommendationsInput,
+		@Args('filter', { type: () => ManagerReportFilterInput, nullable: true })
+		filter?: ManagerReportFilterInput,
+	): Promise<ManagerKpiPlanCorrectionRecommendationsOutput | null> {
+		const now = new Date();
+		assertKpiPlanCorrectionYearAllowed(input.year, now);
+
+		if (input.mode === KpiPlanCorrectionMode.TEAM && input.sectionId == null) {
+			throw new BadRequestException('sectionId обязателен для mode=TEAM');
+		}
+		if (input.mode === KpiPlanCorrectionMode.EMPLOYEE) {
+			if (input.userId == null || input.sectionId == null) {
+				throw new BadRequestException('userId и sectionId обязательны для mode=EMPLOYEE');
+			}
+		}
+
+		const memberIds = await this.kpiPlanCorrectionKpiReportSectionMemberUserIds(
+			filter,
+			input.sectionId!,
+			now,
+		);
+		if (memberIds.length === 0) {
+			return null;
+		}
+
+		const year = input.year;
+		const currentMonthIndex0 = currentMonthIndex0ForKpiReportYear(year, now);
+		const workDaysPerMonth = buildWorkDaysPerMonthForYear(this.periodService, year);
+		const periodKeys = ManagerService.calendarYearMonthPeriodKeys(year);
+		const monthFirstDays = periodKeys.map(
+			pk => new Date(Number(pk.slice(0, 4)), Number(pk.slice(5, 7)) - 1, 1),
+		);
+		const plansByMonth = await this.managerService.getPlansByUserIdsForMonths(
+			memberIds,
+			monthFirstDays,
+		);
+
+		const sectionPlanRow = this.planReportService.findSectionYearlySalesPlanRow(input.sectionId!);
+		const divisionYearlyPlan = sectionPlanRow?.plan ?? 0;
+		const salesByAuthor = await this.planReportService.getMonthlySalesByAuthorForCalendarYear(
+			memberIds,
+			year,
+		);
+		const approvedByUser: Record<string, number[]> = {};
+		const factByUser: Record<string, number[]> = {};
+		for (const uid of memberIds) {
+			const ap: number[] = [];
+			for (let m = 0; m < 12; m++) {
+				const pk = periodKeys[m];
+				const inner = plansByMonth.get(pk);
+				const v = inner?.get(uid);
+				ap.push(v != null && Number.isFinite(Number(v)) ? Number(v) : 0);
+			}
+			approvedByUser[String(uid)] = ap;
+			factByUser[String(uid)] = salesByAuthor.get(uid) ?? Array.from({ length: 12 }, () => 0);
+		}
+		const teamResult = computeKpiPlanCorrectionTeam({
+			year,
+			currentMonthIndex0,
+			divisionYearlyPlan,
+			workDaysPerMonth,
+			approvedByUser,
+			factByUser,
+			memberUserIds: memberIds.map(String),
+		});
+
+		const mapPlanCorrectionRow = (
+			r: (typeof teamResult.rows)[0],
+			withPerUser: boolean,
+		): ManagerKpiPlanCorrectionMonthRowOutput => {
+			const row = new ManagerKpiPlanCorrectionMonthRowOutput();
+			row.monthIndex0 = r.monthIndex0;
+			row.monthKey = r.monthKey;
+			row.isFixed = r.isFixed;
+			row.workDaysInMonth = r.workDaysInMonth;
+			row.approvedMonthlyPlan = r.approvedMonthlyPlan;
+			row.factSales = r.factSales;
+			row.monthlyTrajectoryTarget = r.monthlyTrajectoryTarget;
+			row.cumulativeTrajectoryTarget = r.cumulativeTrajectoryTarget;
+			row.cumulativeFactSales = r.cumulativeFactSales;
+			row.cumulativeGapVsTrajectory = r.cumulativeGapVsTrajectory;
+			row.recommendedMonthlyPlan = r.recommendedMonthlyPlan;
+			row.recommendedDailyPlan = r.recommendedDailyPlan;
+			row.perUserRecommendedMonthlyPlan = withPerUser
+				? mapKpiPlanCorrectionPerUser(r.perUserRecommendedMonthlyPlan)
+				: null;
+			return row;
+		};
+
+		if (input.mode === KpiPlanCorrectionMode.TEAM) {
+			const out = new ManagerKpiPlanCorrectionRecommendationsOutput();
+			out.year = year;
+			out.currentMonthIndex0 = currentMonthIndex0;
+			out.yearlyTargetUsed = Math.max(0, divisionYearlyPlan);
+			out.workDaysInYear = teamResult.workDaysInYear;
+			out.rows = teamResult.rows.map(r => mapPlanCorrectionRow(r, true));
+			return out;
+		}
+
+		if (!memberIds.includes(input.userId!)) {
+			return null;
+		}
+		const approvedMonthlyPlan = approvedByUser[String(input.userId!)];
+		const factMonthlySales = factByUser[String(input.userId!)];
+		const teamTotals = Array.from({ length: 12 }, (_, m) => {
+			let s = 0;
+			for (const uid of memberIds) {
+				s += approvedByUser[String(uid)][m] ?? 0;
+			}
+			return s;
+		});
+		const monthIndexForShare = currentMonthIndex0 >= 12 ? 11 : currentMonthIndex0;
+		const empCur = approvedMonthlyPlan[monthIndexForShare] ?? 0;
+		const teamCur = teamTotals[monthIndexForShare] ?? 0;
+		const teamRecByMonth = teamResult.rows.map(row => row.recommendedMonthlyPlan);
+		const empResult = computeKpiPlanCorrectionEmployeeAlignedWithTeam({
+			year,
+			currentMonthIndex0,
+			divisionYearlyPlan,
+			workDaysPerMonth,
+			approvedMonthlyPlan,
+			factMonthlySales,
+			teamRecommendedMonthlyByMonth: teamRecByMonth,
+			employeeCurrentMonthPlan: empCur,
+			teamCurrentMonthPlan: teamCur,
+			employeeFixedApprovedSum: sumApprovedFixedMonths(approvedMonthlyPlan, currentMonthIndex0),
+			teamFixedApprovedSum: sumApprovedFixedMonths(teamTotals, currentMonthIndex0),
+		});
+		const out = new ManagerKpiPlanCorrectionRecommendationsOutput();
+		out.year = year;
+		out.currentMonthIndex0 = currentMonthIndex0;
+		out.yearlyTargetUsed = empResult.yearlyTargetUsed;
+		out.workDaysInYear = empResult.workDaysInYear;
+		out.rows = empResult.rows.map(r => {
+			const row = new ManagerKpiPlanCorrectionMonthRowOutput();
+			row.monthIndex0 = r.monthIndex0;
+			row.monthKey = r.monthKey;
+			row.isFixed = r.isFixed;
+			row.workDaysInMonth = r.workDaysInMonth;
+			row.approvedMonthlyPlan = r.approvedMonthlyPlan;
+			row.factSales = r.factSales;
+			row.monthlyTrajectoryTarget = r.monthlyTrajectoryTarget;
+			row.cumulativeTrajectoryTarget = r.cumulativeTrajectoryTarget;
+			row.cumulativeFactSales = r.cumulativeFactSales;
+			row.cumulativeGapVsTrajectory = r.cumulativeGapVsTrajectory;
+			row.recommendedMonthlyPlan = r.recommendedMonthlyPlan;
+			row.recommendedDailyPlan = r.recommendedDailyPlan;
+			row.perUserRecommendedMonthlyPlan = null;
+			return row;
+		});
+		return out;
+	}
+
+	/**
+	 * Участники секции для рекомендаций: как в `managerKpiNewTeamReport` — активные менеджеры с планом продаж
+	 * на текущий месяц > 0 (`snapshotHasPositiveMonthlySalesPlan`), секция пользователя = sectionId.
+	 */
+	private async kpiPlanCorrectionKpiReportSectionMemberUserIds(
+		filter: ManagerReportFilterInput | undefined,
+		sectionId: number,
+		snapshotNow: Date,
+	): Promise<number[]> {
+		const allSnapshots = await this.buildManagerSalesPlanSnapshots(filter, snapshotNow);
+		const withPlan = allSnapshots.filter(snapshotHasPositiveMonthlySalesPlan);
+		if (withPlan.length === 0) {
+			return [];
+		}
+		const snapUserIds = [...new Set(withPlan.map(s => s.userId))];
+		const users = await this.em.find(UserEntity, { id: { $in: snapUserIds } }, { populate: ['section'] });
+		const byId = new Map(users.map(u => [u.id, u]));
+		const out = new Set<number>();
+		for (const snap of withPlan) {
+			const u = byId.get(snap.userId);
+			if (u?.section?.id === sectionId) {
+				out.add(snap.userId);
+			}
+		}
+		return [...out].sort((a, b) => a - b);
 	}
 
 	private async buildManagerSalesPlanSnapshots(

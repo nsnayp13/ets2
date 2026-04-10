@@ -1449,6 +1449,12 @@ export type KitWithQnt = {
   stockType?: Maybe<StockType>;
 };
 
+/** Сотрудник или команда секции */
+export enum KpiPlanCorrectionMode {
+  Employee = 'EMPLOYEE',
+  Team = 'TEAM'
+}
+
 export type LoyaltyAccountCtx = {
   __typename?: 'LoyaltyAccountCtx';
   availablePoints: Scalars['Float']['output'];
@@ -1831,6 +1837,59 @@ export type ManagerKpiNewTeamReportOutput = {
   /** Рабочие дни месяца и года на дату отчёта (прошло / осталось) */
   reportWorkDays: ManagerKpiReportWorkDaysOutput;
   sections: Array<ManagerKpiNewSectionOutput>;
+};
+
+/** Строка месяца: траектория, факт, утверждённый и рекомендуемый план */
+export type ManagerKpiPlanCorrectionMonthRowOutput = {
+  __typename?: 'ManagerKpiPlanCorrectionMonthRowOutput';
+  approvedMonthlyPlan: Scalars['Float']['output'];
+  cumulativeFactSales: Scalars['Float']['output'];
+  /** Только для прошедших и текущего месяца; для будущих — null */
+  cumulativeGapVsTrajectory?: Maybe<Scalars['Float']['output']>;
+  cumulativeTrajectoryTarget: Scalars['Float']['output'];
+  factSales: Scalars['Float']['output'];
+  /** Прошедшие и текущий месяц отчёта (план зафиксирован); только после текущего — зона перераспределённых рекомендаций */
+  isFixed: Scalars['Boolean']['output'];
+  monthIndex0: Scalars['Int']['output'];
+  /** Ключ месяца вида YYYY-MM */
+  monthKey: Scalars['String']['output'];
+  monthlyTrajectoryTarget: Scalars['Float']['output'];
+  /** Только для mode=TEAM; для сотрудника — null */
+  perUserRecommendedMonthlyPlan?: Maybe<Array<ManagerKpiPlanCorrectionPerUserAmountOutput>>;
+  recommendedDailyPlan: Scalars['Float']['output'];
+  recommendedMonthlyPlan: Scalars['Float']['output'];
+  workDaysInMonth: Scalars['Int']['output'];
+};
+
+/** Рекомендуемый месячный план по сотруднику (режим команды) */
+export type ManagerKpiPlanCorrectionPerUserAmountOutput = {
+  __typename?: 'ManagerKpiPlanCorrectionPerUserAmountOutput';
+  amount: Scalars['Float']['output'];
+  userId: Scalars['Int']['output'];
+};
+
+/** Параметры запроса рекомендаций по коррекции месячных планов. EMPLOYEE: обязательны userId и sectionId (годовой план дивизиона и доля в команде). TEAM: обязателен sectionId. */
+export type ManagerKpiPlanCorrectionRecommendationsInput = {
+  mode: KpiPlanCorrectionMode;
+  /** Обязателен при mode=TEAM; при EMPLOYEE — секция для годового плана и суммы fixed команды */
+  sectionId?: InputMaybe<Scalars['Int']['input']>;
+  /** Обязателен при mode=EMPLOYEE */
+  userId?: InputMaybe<Scalars['Int']['input']>;
+  /** Календарный год отчёта; допустимы год ±1 от текущего на сервере (локальный TZ). */
+  year: Scalars['Int']['input'];
+};
+
+export type ManagerKpiPlanCorrectionRecommendationsOutput = {
+  __typename?: 'ManagerKpiPlanCorrectionRecommendationsOutput';
+  /** Индекс текущего календарного месяца 0..11 на сервере (локальное время); месяцы [0, currentMonthIndex0) считаются зафиксированными для перераспределения. Для прошлого года — 12, для будущего — 0. */
+  currentMonthIndex0: Scalars['Int']['output'];
+  rows: Array<ManagerKpiPlanCorrectionMonthRowOutput>;
+  /** Сумма рабочих дней по производственному календарю РФ за год */
+  workDaysInYear: Scalars['Int']['output'];
+  /** Год отчёта */
+  year: Scalars['Int']['output'];
+  /** Использованный годовой ориентир (сотрудник: после resolveEmployeeYearlyTarget; команда: план дивизиона) */
+  yearlyTargetUsed: Scalars['Float']['output'];
 };
 
 export type ManagerKpiReportWorkDaysOutput = {
@@ -3343,6 +3402,8 @@ export type Query = {
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
   /** KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0 */
   managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput;
+  /** KPI New (drawer): рекомендации по месячным планам относительно траектории годового плана дивизиона (рабочие дни). Фильтр — как у managerKpiNewTeamReport. Год: текущий или ±1; граница fixed/future — локальное «сегодня» на сервере (см. поле currentMonthIndex0 в ответе). */
+  managerKpiPlanCorrectionRecommendations?: Maybe<ManagerKpiPlanCorrectionRecommendationsOutput>;
   /** Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential. */
   managerSalesPlanSnapshots: Array<ManagerSalesPlanSnapshotOutput>;
   meeting?: Maybe<MeetingOutput>;
@@ -3633,6 +3694,12 @@ export type QueryLoyaltyReportOrderStatArgs = {
 
 export type QueryManagerKpiNewTeamReportArgs = {
   filter?: InputMaybe<ManagerReportFilterInput>;
+};
+
+
+export type QueryManagerKpiPlanCorrectionRecommendationsArgs = {
+  filter?: InputMaybe<ManagerReportFilterInput>;
+  input: ManagerKpiPlanCorrectionRecommendationsInput;
 };
 
 

@@ -263,6 +263,7 @@ export * from './manager-kpi-aggregate';
 // Report module
 export * from './report/plan-year-sales-config';
 export * from './report/plan-report.service';
+export * from './report/kpi-plan-correction.util';
 
 // Rights module
 export * from './rights/component.entity';

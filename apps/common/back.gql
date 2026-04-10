@@ -1462,6 +1462,12 @@ type KitWithQnt {
   stockType: StockType
 }
 
+"""Сотрудник или команда секции"""
+enum KpiPlanCorrectionMode {
+  EMPLOYEE
+  TEAM
+}
+
 type LoyaltyAccountCtx {
   availablePoints: Float!
   hasLoyalty: Boolean!
@@ -1869,6 +1875,78 @@ type ManagerKpiNewTeamReportOutput {
   """Рабочие дни месяца и года на дату отчёта (прошло / осталось)"""
   reportWorkDays: ManagerKpiReportWorkDaysOutput!
   sections: [ManagerKpiNewSectionOutput!]!
+}
+
+"""Строка месяца: траектория, факт, утверждённый и рекомендуемый план"""
+type ManagerKpiPlanCorrectionMonthRowOutput {
+  approvedMonthlyPlan: Float!
+  cumulativeFactSales: Float!
+
+  """Только для прошедших и текущего месяца; для будущих — null"""
+  cumulativeGapVsTrajectory: Float
+  cumulativeTrajectoryTarget: Float!
+  factSales: Float!
+
+  """
+  Прошедшие и текущий месяц отчёта (план зафиксирован); только после текущего — зона перераспределённых рекомендаций
+  """
+  isFixed: Boolean!
+  monthIndex0: Int!
+
+  """Ключ месяца вида YYYY-MM"""
+  monthKey: String!
+  monthlyTrajectoryTarget: Float!
+
+  """Только для mode=TEAM; для сотрудника — null"""
+  perUserRecommendedMonthlyPlan: [ManagerKpiPlanCorrectionPerUserAmountOutput!]
+  recommendedDailyPlan: Float!
+  recommendedMonthlyPlan: Float!
+  workDaysInMonth: Int!
+}
+
+"""Рекомендуемый месячный план по сотруднику (режим команды)"""
+type ManagerKpiPlanCorrectionPerUserAmountOutput {
+  amount: Float!
+  userId: Int!
+}
+
+"""
+Параметры запроса рекомендаций по коррекции месячных планов. EMPLOYEE: обязательны userId и sectionId (годовой план дивизиона и доля в команде). TEAM: обязателен sectionId.
+"""
+input ManagerKpiPlanCorrectionRecommendationsInput {
+  mode: KpiPlanCorrectionMode!
+
+  """
+  Обязателен при mode=TEAM; при EMPLOYEE — секция для годового плана и суммы fixed команды
+  """
+  sectionId: Int
+
+  """Обязателен при mode=EMPLOYEE"""
+  userId: Int
+
+  """
+  Календарный год отчёта; допустимы год ±1 от текущего на сервере (локальный TZ).
+  """
+  year: Int!
+}
+
+type ManagerKpiPlanCorrectionRecommendationsOutput {
+  """
+  Индекс текущего календарного месяца 0..11 на сервере (локальное время); месяцы [0, currentMonthIndex0) считаются зафиксированными для перераспределения. Для прошлого года — 12, для будущего — 0.
+  """
+  currentMonthIndex0: Int!
+  rows: [ManagerKpiPlanCorrectionMonthRowOutput!]!
+
+  """Сумма рабочих дней по производственному календарю РФ за год"""
+  workDaysInYear: Int!
+
+  """Год отчёта"""
+  year: Int!
+
+  """
+  Использованный годовой ориентир (сотрудник: после resolveEmployeeYearlyTarget; команда: план дивизиона)
+  """
+  yearlyTargetUsed: Float!
 }
 
 type ManagerKpiReportWorkDaysOutput {
@@ -2983,6 +3061,11 @@ type Query {
   KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0
   """
   managerKpiNewTeamReport(filter: ManagerReportFilterInput): ManagerKpiNewTeamReportOutput!
+
+  """
+  KPI New (drawer): рекомендации по месячным планам относительно траектории годового плана дивизиона (рабочие дни). Фильтр — как у managerKpiNewTeamReport. Год: текущий или ±1; граница fixed/future — локальное «сегодня» на сервере (см. поле currentMonthIndex0 в ответе).
+  """
+  managerKpiPlanCorrectionRecommendations(filter: ManagerReportFilterInput, input: ManagerKpiPlanCorrectionRecommendationsInput!): ManagerKpiPlanCorrectionRecommendationsOutput
 
   """
   Планы месяца, summary по авторам и clientIds (текущий месяц и 4 календарных месяца для «купивших»), портфель, ABC по potential.

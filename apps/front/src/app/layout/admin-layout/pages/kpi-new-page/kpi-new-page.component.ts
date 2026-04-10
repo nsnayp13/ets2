@@ -12,14 +12,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import { catchError, filter, map } from 'rxjs/operators';
-import { EMPTY } from 'rxjs';
+import { catchError, filter, finalize, map } from 'rxjs/operators';
+import { EMPTY, Subscription } from 'rxjs';
 import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
-import { KPI_NEW_TEAM_REPORT } from './kpi-new-page.query';
+import { KPI_NEW_TEAM_REPORT, KPI_PLAN_CORRECTION_RECOMMENDATIONS } from './kpi-new-page.query';
 import {
 	kpiTilesForUserRow,
 	kpiTilesFromAggregatedMetrics,
@@ -29,10 +29,12 @@ import { MANAGER_SALES_PLAN_SNAPSHOTS } from '../kpi-page/manager-sales-plan-sna
 import type { ManagerSalesPlanSnapshotGql } from '../kpi-page/models';
 import { KpiMetricsTableComponent } from '../kpi-page/kpi-metrics-table/kpi-metrics-table.component';
 import {
+	KpiPlanCorrectionMode,
 	ManagerKpiAggregatedReportOutput,
 	ManagerKpiMonthlySalesPointOutput,
 	ManagerKpiNewSectionUserOutput,
 	ManagerKpiNewTeamReportOutput,
+	ManagerKpiPlanCorrectionRecommendationsOutput,
 	ManagerKpiReportWorkDaysOutput,
 	ManagerKpiYearlySalesPlanOutput,
 	UserOutput,
@@ -185,6 +187,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	detailDrawerMode: 'employee' | 'team' | 'company' = 'employee';
 	/** Шапка drawer для сотрудника (фото и имя с карточки). */
 	drawerEmployeeUser: UserOutput | null = null;
+	/** Секция колонки KPI (у карточки сотрудника в GraphQL часто нет `section`). */
+	drawerEmployeeSectionId: number | null = null;
 	/** Шапка drawer для команды — руководитель секции. */
 	drawerTeamHeadUser: UserOutput | null = null;
 	/** Подзаголовок в шапке drawer при открытии команды (название секции). */
@@ -194,6 +198,16 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	selectedTeamSectionId: number | null = null;
 	detailSnapshot: ManagerSalesPlanSnapshotGql | null = null;
 	detailLoading = false;
+
+	/** Раскрыт блок «Подробнее» с рекомендациями по плану (сотрудник / команда). */
+	planCorrectionExpanded = false;
+	planCorrectionLoading = false;
+	planCorrectionError: string | null = null;
+	planCorrectionResult: ManagerKpiPlanCorrectionRecommendationsOutput | null = null;
+	private planCorrectionLoadedKey: string | null = null;
+	/** Раскрыта строка с разбивкой per-user (режим команды). */
+	planCorrectionTeamExpandedMonthKey: string | null = null;
+	private planCorrectionQuerySub: Subscription | null = null;
 
 	private readonly salesFactFormatter = new Intl.NumberFormat('ru-RU', {
 		maximumFractionDigits: 0,
@@ -368,6 +382,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 
 		window.setTimeout(() => this.scheduleCompanyMonthlyChartRedraw(), 0);
+
+		this.maybeRefreshPlanCorrectionAfterReportUpdate();
 	}
 
 	private applyRankingOnly(options?: { animateLayout?: boolean }): void {
@@ -1044,12 +1060,18 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		} as UserOutput;
 	}
 
-	onEmployeeCardClick(userId: number, user: UserOutput, sectionTitle: string): void {
+	onEmployeeCardClick(
+		userId: number,
+		user: UserOutput,
+		sectionTitle: string,
+		sectionId: number,
+	): void {
 		this.selectedCompanyKpi = false;
 		this.selectedTeamSectionId = null;
 		this.selectedEmployeeUserId = userId;
 		this.detailDrawerMode = 'employee';
 		this.drawerEmployeeUser = user;
+		this.drawerEmployeeSectionId = sectionId;
 		this.drawerTeamHeadUser = null;
 		this.drawerSectionTitle = sectionTitle.trim();
 		this.detailDrawerTitle = this.userDisplayName(user).trim() || `Сотрудник ${userId}`;
@@ -1068,6 +1090,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.selectedTeamSectionId = col.sectionId;
 		this.detailDrawerMode = 'team';
 		this.drawerEmployeeUser = null;
+		this.drawerEmployeeSectionId = null;
 		this.drawerTeamHeadUser = col.headUser;
 		this.drawerSectionTitle = col.title.trim();
 		const sec = this.drawerSectionTitle.trim();
@@ -1091,6 +1114,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.selectedTeamSectionId = null;
 		this.detailDrawerMode = 'company';
 		this.drawerEmployeeUser = null;
+		this.drawerEmployeeSectionId = null;
 		this.drawerTeamHeadUser = null;
 		this.drawerSectionTitle = '';
 		this.detailDrawerTitle = 'Компания';
@@ -1113,9 +1137,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			this.detailDrawerTitle = '';
 			this.detailDrawerMode = 'employee';
 			this.drawerEmployeeUser = null;
+			this.drawerEmployeeSectionId = null;
 			this.drawerTeamHeadUser = null;
 			this.drawerSectionTitle = '';
 			this.detailLoading = false;
+			this.resetPlanCorrectionBlock();
 		}
 		this.cdr.markForCheck();
 	}
@@ -1149,14 +1175,43 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		<title>Печать KPI</title>
 		${headStyles}
 		<style>
+			/* Сброс высоты цепочки: иначе в Firefox при печати flex-1 / 100vh дают «пустой» столбец и таблица уезжает на 2-ю страницу. */
+			html,
+			body {
+				height: auto !important;
+				min-height: 0 !important;
+				max-height: none !important;
+			}
 			body {
 				margin: 0;
 				padding: 24px;
 				background: #fff;
 			}
 			.print-drawer {
+				display: block !important;
 				max-width: 900px;
 				margin: 0 auto;
+				height: auto !important;
+				min-height: 0 !important;
+			}
+			/* Тело drawer (второй блок): не flex-контейнер на всю высоту окна */
+			.print-drawer > div:nth-child(2) {
+				display: block !important;
+				flex: none !important;
+				flex-grow: 0 !important;
+				flex-shrink: 0 !important;
+				min-height: 0 !important;
+				height: auto !important;
+				max-height: none !important;
+				overflow: visible !important;
+			}
+			.print-drawer .kpi-new-drawer-table-scroll {
+				flex: none !important;
+				flex-grow: 0 !important;
+				min-height: 0 !important;
+				height: auto !important;
+				max-height: none !important;
+				overflow: visible !important;
 			}
 			/* Шапка: как в сайдбаре — в отдельном окне нет p-drawer, img с h-full/w-full иначе раздувается на печати. */
 			.print-drawer > div:first-child {
@@ -1168,6 +1223,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				width: 100% !important;
 				flex: none !important;
 				box-sizing: border-box !important;
+				page-break-after: avoid;
+				break-after: avoid-page;
 			}
 			.print-drawer .h-12.w-12,
 			.print-drawer .h-12.w-12.shrink-0 {
@@ -1230,6 +1287,22 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			}
 			.print-drawer [role='progressbar'] {
 				display: none !important;
+			}
+			@media print {
+				html,
+				body {
+					height: auto !important;
+					min-height: 0 !important;
+					max-height: none !important;
+				}
+				.print-drawer > div:nth-child(2),
+				.print-drawer .kpi-new-drawer-table-scroll {
+					height: auto !important;
+					max-height: none !important;
+					overflow: visible !important;
+					flex: none !important;
+					flex-grow: 0 !important;
+				}
 			}
 		</style>
 	</head>
@@ -1392,6 +1465,23 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.salesFactFormatter.format(t.forecast);
 	}
 
+	/**
+	 * Сумма месячного плана в ₽ для полосы ранжирования: компания/команда — сумма планов на текущий месяц,
+	 * сотрудник — личный план (см. `kpiBase` / агрегаты в отчёте).
+	 */
+	drawerMonthlyPlanAmountVisible(): boolean {
+		const t = this.drawerRankTriple();
+		return t.plan != null && Number.isFinite(Number(t.plan)) && Number(t.plan) > 0;
+	}
+
+	drawerFormatMonthlyPlanAmount(): string {
+		const t = this.drawerRankTriple();
+		if (t.plan == null || !Number.isFinite(Number(t.plan)) || Number(t.plan) <= 0) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.plan);
+	}
+
 	drawerFactToPlanPercentDisplay(): string {
 		const t = this.drawerRankTriple();
 		if (t.plan == null || t.plan <= 0 || t.fact == null) {
@@ -1489,6 +1579,22 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return this.drawerYearlyHasPlan();
 	}
 
+	/** Сумма годового плана в ₽ под заголовком годового блока — компания и команда (`drawerYearlySales`). */
+	drawerYearlyPlanSumVisible(): boolean {
+		return (
+			(this.detailDrawerMode === 'company' || this.detailDrawerMode === 'team') &&
+			this.drawerYearlyHasPlan()
+		);
+	}
+
+	drawerFormatYearlyPlanAmount(): string {
+		const t = this.drawerYearlyTriple();
+		if (t.plan == null || !Number.isFinite(Number(t.plan)) || Number(t.plan) <= 0) {
+			return '—';
+		}
+		return this.salesFactFormatter.format(t.plan);
+	}
+
 	drawerYearlyTriple(): KpiNewTriple {
 		const y = this.drawerYearlySales();
 		if (y == null || !this.drawerYearlyHasPlan()) {
@@ -1582,71 +1688,218 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return `${name}: выполнение ${factP}%`;
 	}
 
-	/**
-	 * Подсказка над таблицей в drawer секции: оставшиеся рабочие дни года и средний дневной ориентир
-	 * догона годового плана — округление (план − факт YTD) / оставшиеся рабочие дни (как месячный догон
-	 * в резолвере); в подписи формула не выводится. Показ только если «отстаём по году»:
-	 * прогноз к году ниже 100% плана (если прогноз есть), иначе — факт ниже плана.
-	 */
-	drawerTeamYearlyCatchUpText(): string | null {
-		if (!this.detailDrawerVisible || this.detailDrawerMode !== 'team') {
-			return null;
-		}
-		if (!this.drawerYearlyHasPlan()) {
-			return null;
-		}
-		const remainingWd = this.reportWorkDays?.year?.remaining;
-		if (
-			remainingWd == null ||
-			!Number.isFinite(Number(remainingWd)) ||
-			Number(remainingWd) <= 0
-		) {
-			return null;
-		}
-		const y = this.drawerYearlySales()!;
-		const plan = Number(y.planAmount);
-		if (!Number.isFinite(plan) || plan <= 0) {
-			return null;
-		}
-		const useForecast = this.rankMetricDef().showForecastInCompanyHeader;
-		const forecast = Number(y.forecastAmount);
-		const fact = Number(y.factAmount);
-		const f = Number.isFinite(fact) ? fact : 0;
-		const laggingByYear =
-			useForecast && Number.isFinite(forecast) && forecast > 0
-				? forecast < plan
-				: f < plan;
-		if (!laggingByYear || f >= plan) {
-			return null;
-		}
-		const gap = plan - f;
-		if (gap <= 0) {
-			return null;
-		}
-		const wd = Number(remainingWd);
-		const daily = Math.round(gap / wd);
-		if (daily <= 0) {
-			return null;
-		}
-		const daysLabel = this.formatRuWorkingDaysLabel(wd);
-		const rub = this.formatRub(daily);
-		return `Осталось ${wd} ${daysLabel}. Рекомендуемый дневной план подразделения — ${rub} ₽.`;
+	private resetPlanCorrectionBlock(): void {
+		this.planCorrectionQuerySub?.unsubscribe();
+		this.planCorrectionQuerySub = null;
+		this.planCorrectionExpanded = false;
+		this.planCorrectionLoading = false;
+		this.planCorrectionError = null;
+		this.planCorrectionResult = null;
+		this.planCorrectionLoadedKey = null;
+		this.planCorrectionTeamExpandedMonthKey = null;
 	}
 
-	private formatRuWorkingDaysLabel(n: number): string {
-		const abs = Math.abs(Math.trunc(n));
-		const mod10 = abs % 10;
-		const mod100 = abs % 100;
-		if (mod100 >= 11 && mod100 <= 14) {
-			return 'рабочих дней';
+	/**
+	 * Календарный год отчёта — тот же, что у помесячного ряда `managerKpiNewTeamReport.company.monthly`.
+	 */
+	kpiReportCalendarYear(): number {
+		const monthly = this.companyMonthlySales;
+		if (monthly.length > 0) {
+			const sorted = [...monthly].sort((a, b) => a.month.localeCompare(b.month));
+			const y = Number.parseInt(sorted[0].month.slice(0, 4), 10);
+			if (Number.isFinite(y) && y >= 2000 && y <= 2100) {
+				return y;
+			}
 		}
-		if (mod10 === 1) {
-			return 'рабочий день';
+		return new Date().getFullYear();
+	}
+
+	private planCorrectionRequestKey(): string | null {
+		const year = this.kpiReportCalendarYear();
+		if (this.detailDrawerMode === 'team') {
+			if (this.selectedTeamSectionId == null) {
+				return null;
+			}
+			return `${year}|team|${this.selectedTeamSectionId}`;
 		}
-		if (mod10 >= 2 && mod10 <= 4) {
-			return 'рабочих дня';
+		if (this.detailDrawerMode === 'employee') {
+			const uid = this.selectedEmployeeUserId;
+			const sid =
+				this.drawerEmployeeSectionId ??
+				this.drawerEmployeeUser?.section?.id ??
+				this.drawerEmployeeUser?.sectionId ??
+				null;
+			if (uid == null || sid == null) {
+				return null;
+			}
+			return `${year}|employee|${uid}|${sid}`;
 		}
-		return 'рабочих дней';
+		return null;
+	}
+
+	private buildPlanCorrectionGraphqlInput():
+		| {
+				year: number;
+				mode: KpiPlanCorrectionMode;
+				userId?: number;
+				sectionId?: number;
+		  }
+		| null {
+		const year = this.kpiReportCalendarYear();
+		if (this.detailDrawerMode === 'team') {
+			if (this.selectedTeamSectionId == null) {
+				return null;
+			}
+			return {
+				year,
+				mode: KpiPlanCorrectionMode.Team,
+				sectionId: this.selectedTeamSectionId,
+			};
+		}
+		if (this.detailDrawerMode === 'employee') {
+			const uid = this.selectedEmployeeUserId;
+			const sid =
+				this.drawerEmployeeSectionId ??
+				this.drawerEmployeeUser?.section?.id ??
+				this.drawerEmployeeUser?.sectionId ??
+				null;
+			if (uid == null || sid == null) {
+				return null;
+			}
+			return {
+				year,
+				mode: KpiPlanCorrectionMode.Employee,
+				userId: uid,
+				sectionId: sid,
+			};
+		}
+		return null;
+	}
+
+	togglePlanCorrectionExpanded(): void {
+		this.planCorrectionExpanded = !this.planCorrectionExpanded;
+		if (!this.planCorrectionExpanded) {
+			this.cdr.markForCheck();
+			return;
+		}
+		const key = this.planCorrectionRequestKey();
+		if (key == null) {
+			this.planCorrectionError =
+				'Не удалось запросить рекомендации: у сотрудника нет секции или не выбрана команда.';
+			this.planCorrectionResult = null;
+			this.planCorrectionLoadedKey = null;
+			this.cdr.markForCheck();
+			return;
+		}
+		this.planCorrectionError = null;
+		if (this.planCorrectionLoadedKey === key && this.planCorrectionResult != null) {
+			this.cdr.markForCheck();
+			return;
+		}
+		this.fetchPlanCorrectionRecommendations(key);
+	}
+
+	togglePlanCorrectionTeamPerUserRow(monthKey: string): void {
+		this.planCorrectionTeamExpandedMonthKey =
+			this.planCorrectionTeamExpandedMonthKey === monthKey ? null : monthKey;
+		this.cdr.markForCheck();
+	}
+
+	private fetchPlanCorrectionRecommendations(cacheKey: string): void {
+		const input = this.buildPlanCorrectionGraphqlInput();
+		if (input == null) {
+			this.planCorrectionError =
+				'Не удалось запросить рекомендации: у сотрудника нет секции или не выбрана команда.';
+			this.cdr.markForCheck();
+			return;
+		}
+
+		this.planCorrectionQuerySub?.unsubscribe();
+		this.planCorrectionLoading = true;
+		this.planCorrectionError = null;
+		this.planCorrectionResult = null;
+		this.cdr.markForCheck();
+
+		this.planCorrectionQuerySub = this.apollo
+			.query<{
+				managerKpiPlanCorrectionRecommendations: ManagerKpiPlanCorrectionRecommendationsOutput | null;
+			}>({
+				query: KPI_PLAN_CORRECTION_RECOMMENDATIONS,
+				variables: {
+					filter: null,
+					input,
+				},
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				finalize(() => {
+					this.planCorrectionLoading = false;
+					this.cdr.markForCheck();
+				}),
+			)
+			.subscribe({
+				next: r => {
+					const payload = r.data?.managerKpiPlanCorrectionRecommendations ?? null;
+					this.planCorrectionResult = payload;
+					if (payload != null) {
+						this.planCorrectionLoadedKey = cacheKey;
+						this.planCorrectionTeamExpandedMonthKey = null;
+						this.planCorrectionError = null;
+					} else {
+						this.planCorrectionLoadedKey = null;
+						this.planCorrectionError = 'Сервер не вернул данные рекомендаций.';
+					}
+				},
+				error: () => {
+					this.planCorrectionResult = null;
+					this.planCorrectionLoadedKey = null;
+					this.planCorrectionError = 'Не удалось загрузить рекомендации по плану.';
+				},
+			});
+	}
+
+	formatPlanCorrectionMonthLabel(monthKey: string): string {
+		const d = new Date(`${monthKey}-01T12:00:00`);
+		if (Number.isNaN(d.getTime())) {
+			return monthKey.length >= 7 ? monthKey.slice(0, 7) : monthKey;
+		}
+		return d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+	}
+
+	formatPlanCorrectionGap(gap: number | null | undefined): string {
+		if (gap == null || !Number.isFinite(gap)) {
+			return '—';
+		}
+		const sign = gap > 0 ? '+' : '';
+		return `${sign}${this.formatRub(gap)} ₽`;
+	}
+
+	planCorrectionUserLabel(userId: number): string {
+		const row = this.reportRows.find(r => r.userId === userId);
+		const m = row?.manager;
+		if (m) {
+			const name = this.userDisplayName(m).trim();
+			if (name) {
+				return name;
+			}
+		}
+		return `Сотрудник ${userId}`;
+	}
+
+	private maybeRefreshPlanCorrectionAfterReportUpdate(): void {
+		if (!this.detailDrawerVisible || !this.planCorrectionExpanded) {
+			return;
+		}
+		if (this.detailDrawerMode === 'company') {
+			return;
+		}
+		const key = this.planCorrectionRequestKey();
+		if (key == null) {
+			return;
+		}
+		if (this.planCorrectionLoadedKey !== key) {
+			this.fetchPlanCorrectionRecommendations(key);
+		}
 	}
 
 	/** Фамилия и имя для drawer (явно lastName + name, без приоритета shortName). */

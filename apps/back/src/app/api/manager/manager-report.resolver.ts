@@ -86,6 +86,11 @@ function taskResponsibleUserId(task: TaskEntity): number {
 	return typeof task.user === 'object' && task.user != null ? task.user.id : 0;
 }
 
+function realizationFiniteSum(v: unknown): number {
+	const x = Number(v);
+	return Number.isFinite(x) ? x : 0;
+}
+
 /** Период для встреч за календарный год до конца текущего дня (dateCreate в MeetingRepository.filter). */
 function meetingCalendarYearToDatePeriod(now: Date): [Date, Date] {
 	const y = now.getFullYear();
@@ -785,6 +790,7 @@ export class ManagerReportResolver {
 			kpiPlanClientCounts,
 			factTodayRows,
 			factWirksamRows,
+			factMonthByAuthorRows,
 			clientMonthSalesRows,
 			clientFourMonthSalesRows,
 			clientPriorFourMonthsSalesRows,
@@ -807,6 +813,11 @@ export class ManagerReportResolver {
 				period: month,
 				groupBy: [GroupBy.AUTHOR],
 				brandIds: [WIRKSAM_BRAND_ID],
+			}),
+			this.realizationService.summary({
+				authorIds: ids,
+				period: month,
+				groupBy: [GroupBy.AUTHOR],
 			}),
 			allManagedClientIds.length === 0
 				? Promise.resolve([])
@@ -960,23 +971,40 @@ export class ManagerReportResolver {
 		const salesFactTodayByAuthorId = new Map<number, number>();
 		for (const row of factTodayRows) {
 			if (row.authorId != null) {
-				salesFactTodayByAuthorId.set(row.authorId, row.sum ?? 0);
+				salesFactTodayByAuthorId.set(row.authorId, realizationFiniteSum(row.sum));
 			}
 		}
 
 		const wirksamFactByAuthorId = new Map<number, number>();
 		for (const row of factWirksamRows) {
 			if (row.authorId != null) {
-				wirksamFactByAuthorId.set(row.authorId, row.sum ?? 0);
+				wirksamFactByAuthorId.set(row.authorId, realizationFiniteSum(row.sum));
 			}
 		}
 
-		/**
-		 * Продажи и наценка за месяц по текущей КБ менеджера (реализации по clientIds портфеля),
-		 * как docs/sales-plan-indicators-tz.md §1–2 — не по author_id (иначе ПДЗ/наценка в Excel и CRM расходятся).
-		 */
-		const salesFactPortfolioByUserId = new Map<number, number>();
-		const markupFactPortfolioByUserId = new Map<number, number>();
+		/** Продажи и наценка за месяц по автору документа (тот же срез, что план на сотрудника). */
+		const salesFactMonthByAuthorId = new Map<number, number>();
+		const markupFactMonthByAuthorId = new Map<number, number>();
+		for (const r of factMonthByAuthorRows) {
+			const aid = r.authorId;
+			if (aid == null || !managerIdSet.has(aid)) {
+				continue;
+			}
+			const sum = realizationFiniteSum(r.sum);
+			const costsum = realizationFiniteSum((r as { costsum?: unknown }).costsum);
+			const rawProfit = (r as { profit?: unknown }).profit;
+			const profit =
+				rawProfit != null && Number.isFinite(Number(rawProfit))
+					? Number(rawProfit)
+					: sum - costsum;
+			salesFactMonthByAuthorId.set(aid, (salesFactMonthByAuthorId.get(aid) ?? 0) + sum);
+			markupFactMonthByAuthorId.set(
+				aid,
+				(markupFactMonthByAuthorId.get(aid) ?? 0) + profit,
+			);
+		}
+
+		/** Клиенты портфеля с заказом в месяце — для счётчиков/конверсии по КБ, не для суммы продаж. */
 		const clientIdsWithPurchaseInMonth = new Set<number>();
 		for (const r of clientMonthSalesRows) {
 			const cid = r.clientId;
@@ -987,20 +1015,9 @@ export class ManagerReportResolver {
 			if (rid == null || !managerIdSet.has(rid)) {
 				continue;
 			}
-			const sum = Number(r.sum ?? 0);
-			if (sum > 0) {
+			if (realizationFiniteSum(r.sum) > 0) {
 				clientIdsWithPurchaseInMonth.add(cid);
 			}
-			const costsum = Number((r as { costsum?: number }).costsum ?? 0);
-			const profit =
-				(r as { profit?: number }).profit != null
-					? Number((r as { profit?: number }).profit)
-					: sum - costsum;
-			salesFactPortfolioByUserId.set(rid, (salesFactPortfolioByUserId.get(rid) ?? 0) + sum);
-			markupFactPortfolioByUserId.set(
-				rid,
-				(markupFactPortfolioByUserId.get(rid) ?? 0) + profit,
-			);
 		}
 
 		const kpiClientsWithOrderCountByUserId = new Map<number, number>();
@@ -1017,7 +1034,7 @@ export class ManagerReportResolver {
 		/** Покупка в любом из 4 календарных месяцев до текущего (без текущего). Нет строки в summary ⇒ не покупали. */
 		const clientIdsWithPurchaseInPriorFourMonths = new Set<number>();
 		for (const r of clientPriorFourMonthsSalesRows) {
-			if (r.clientId != null && Number(r.sum ?? 0) > 0) {
+			if (r.clientId != null && realizationFiniteSum(r.sum) > 0) {
 				clientIdsWithPurchaseInPriorFourMonths.add(r.clientId);
 			}
 		}
@@ -1038,7 +1055,7 @@ export class ManagerReportResolver {
 
 		const clientIdsWithPurchaseInFourMonths = new Set<number>();
 		for (const r of clientFourMonthSalesRows) {
-			if (r.clientId != null && (r.sum ?? 0) > 0) {
+			if (r.clientId != null && realizationFiniteSum(r.sum) > 0) {
 				clientIdsWithPurchaseInFourMonths.add(r.clientId);
 			}
 		}
@@ -1051,13 +1068,13 @@ export class ManagerReportResolver {
 				planRaw == null ? null : Number.isFinite(Number(planRaw)) ? Number(planRaw) : null;
 			row.userId = userId;
 			row.salesPlanAmount = plan;
-			row.salesFactAmount = salesFactPortfolioByUserId.get(userId) ?? 0;
-			row.salesFactTodayAmount = salesFactTodayByAuthorId.get(userId) ?? 0;
-			row.salesForecastAmount = monthlyForecastByWorkDays(
-				this.periodService,
-				row.salesFactAmount,
-				now,
-			);
+			row.salesFactAmount = realizationFiniteSum(salesFactMonthByAuthorId.get(userId));
+			/** Нет положительного факта продаж автора за месяц — месячные денежные прогнозы не экстраполируем. */
+			const noMonthSalesByAuthor = !(row.salesFactAmount > 0);
+			row.salesFactTodayAmount = realizationFiniteSum(salesFactTodayByAuthorId.get(userId));
+			row.salesForecastAmount = noMonthSalesByAuthor
+				? 0
+				: monthlyForecastByWorkDays(this.periodService, row.salesFactAmount, now);
 			row.salesDailyPlanAmount = salesDailyPlanAmount(this.periodService, plan, now);
 			row.salesCatchUpTodayPlanAmount = salesCatchUpTodayPlanAmount(
 				this.periodService,
@@ -1068,19 +1085,15 @@ export class ManagerReportResolver {
 			row.outstandingReceivablesMonthStartAmount = pdzMonthStartByUserId.get(userId) ?? 0;
 			row.outstandingReceivablesCurrentAmount = pdzCurrentByUserId.get(userId) ?? 0;
 			row.markupPlanAmount = plan != null ? plan * MARKUP_PLAN_SHARE : null;
-			row.markupFactAmount = markupFactPortfolioByUserId.get(userId) ?? 0;
-			row.markupForecastAmount = monthlyForecastByWorkDays(
-				this.periodService,
-				row.markupFactAmount,
-				now,
-			);
+			row.markupFactAmount = realizationFiniteSum(markupFactMonthByAuthorId.get(userId));
+			row.markupForecastAmount = noMonthSalesByAuthor
+				? 0
+				: monthlyForecastByWorkDays(this.periodService, row.markupFactAmount, now);
 			row.wirksamSalesPlanAmount = plan != null ? plan * STM_SALES_PLAN_SHARE : null;
-			row.wirksamSalesFactAmount = wirksamFactByAuthorId.get(userId) ?? 0;
-			row.wirksamSalesForecastAmount = monthlyForecastByWorkDays(
-				this.periodService,
-				row.wirksamSalesFactAmount,
-				now,
-			);
+			row.wirksamSalesFactAmount = realizationFiniteSum(wirksamFactByAuthorId.get(userId));
+			row.wirksamSalesForecastAmount = noMonthSalesByAuthor
+				? 0
+				: monthlyForecastByWorkDays(this.periodService, row.wirksamSalesFactAmount, now);
 			row.managedClientCount = clients.length;
 			row.kpiClientsWithPotentialCount = clients.filter(c => (c.potential ?? 0) > 0).length;
 			row.kpiClientsWithPlanCount = kpiPlanClientCounts.get(userId) ?? 0;
@@ -1134,7 +1147,7 @@ export class ManagerReportResolver {
 				if (cid == null) {
 					continue;
 				}
-				const s = r.sum ?? 0;
+				const s = realizationFiniteSum(r.sum);
 				if (clientSetA.has(cid)) {
 					conversionKbAFact += s;
 				}
@@ -1144,18 +1157,22 @@ export class ManagerReportResolver {
 			}
 			row.conversionKbCategoryAPlanAmount = conversionKbAPlan;
 			row.conversionKbCategoryAFactAmount = conversionKbAFact;
-			row.conversionKbCategoryAForecastAmount = monthlyForecastByWorkDays(
-				this.periodService,
-				row.conversionKbCategoryAFactAmount,
-				now,
-			);
+			row.conversionKbCategoryAForecastAmount = noMonthSalesByAuthor
+				? 0
+				: monthlyForecastByWorkDays(
+						this.periodService,
+						row.conversionKbCategoryAFactAmount,
+						now,
+					);
 			row.conversionKbCategoryBPlanAmount = conversionKbBPlan;
 			row.conversionKbCategoryBFactAmount = conversionKbBFact;
-			row.conversionKbCategoryBForecastAmount = monthlyForecastByWorkDays(
-				this.periodService,
-				row.conversionKbCategoryBFactAmount,
-				now,
-			);
+			row.conversionKbCategoryBForecastAmount = noMonthSalesByAuthor
+				? 0
+				: monthlyForecastByWorkDays(
+						this.periodService,
+						row.conversionKbCategoryBFactAmount,
+						now,
+					);
 
 			row.fourMonthsPurchasePlanCount = clients.length;
 			row.fourMonthsPurchaseFactCount = clients.filter(c =>

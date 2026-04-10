@@ -57,6 +57,11 @@ const KPI_TW = {
 	barForecastWarn: 'kpi-new-bar-forecast-warn',
 } as const;
 
+/** Прогноз для отображения: 0 — валидно; `null`/NaN/<0 — нет данных (показываем «—»). */
+function kpiForecastDisplayable(f: number | null | undefined): f is number {
+	return f != null && Number.isFinite(Number(f)) && Number(f) >= 0;
+}
+
 /** Строка отчёта KPI New — псевдо-снимок из `sections[].users` (`user` + `currentMonth`) для карточек и ранжирования. */
 export type KpiNewPageSnapshot = ManagerSalesPlanSnapshotGql;
 
@@ -587,8 +592,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			t.plan == null ||
 			t.plan <= 0 ||
-			t.forecast == null ||
-			t.forecast <= 0
+			!kpiForecastDisplayable(t.forecast)
 		) {
 			return null;
 		}
@@ -654,7 +658,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			sums.planSum <= 0 ||
-			sums.forecastSum <= 0
+			!kpiForecastDisplayable(sums.forecastSum)
 		) {
 			return null;
 		}
@@ -691,7 +695,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
-		if (plan <= 0 || forecast <= 0) {
+		if (plan <= 0 || !kpiForecastDisplayable(forecast)) {
 			return null;
 		}
 		return (forecast / plan) * 100;
@@ -709,7 +713,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const exec =
 			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
 		const fc =
-			plan <= 0 || forecast <= 0
+			plan <= 0 || !kpiForecastDisplayable(forecast)
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecast, plan);
 		let s = `${this.rankMetricDef().yearlyPopoverTitle}\nФакт выполнения: ${exec}`;
@@ -746,7 +750,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
-		if (plan <= 0 || forecast <= 0) {
+		if (plan <= 0 || !kpiForecastDisplayable(forecast)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -761,7 +765,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
 		const factP = this.companyYearlyProgressPercent();
-		if (this.companyYearlyPlanBarSplit() != null && plan > 0 && forecast > 0) {
+		if (
+			this.rankMetricDef().showForecastInCompanyHeader &&
+			plan > 0 &&
+			kpiForecastDisplayable(forecast)
+		) {
 			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
@@ -782,7 +790,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (
 			!this.rankMetricDef().showForecastInCompanyHeader ||
 			sums.planSum <= 0 ||
-			sums.forecastSum <= 0
+			!kpiForecastDisplayable(sums.forecastSum)
 		) {
 			return null;
 		}
@@ -1459,7 +1467,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	drawerFormatForecastAmount(): string {
 		const t = this.drawerRankTriple();
-		if (t.forecast == null || t.forecast <= 0) {
+		if (!kpiForecastDisplayable(t.forecast)) {
 			return '—';
 		}
 		return this.salesFactFormatter.format(t.forecast);
@@ -1492,7 +1500,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	drawerForecastToPlanPercentDisplay(): string {
 		const t = this.drawerRankTriple();
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 			return '—';
 		}
 		return this.formatFactToPlanPercentLabel(t.forecast, t.plan);
@@ -1517,7 +1525,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	drawerForecastSegmentClass(): string {
 		const t = this.drawerRankTriple();
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (t.forecast / t.plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -1530,11 +1538,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			t.plan != null && t.plan > 0 && t.fact != null
 				? Math.max(0, Math.min(100, Math.round(((t.fact / t.plan) * 100) * 10) / 10))
 				: 0;
-		if (this.drawerPlanBarSplit() != null) {
-			const frc =
-				t.plan != null && t.plan > 0 && t.forecast != null && t.forecast > 0
-					? Math.round(((t.forecast / t.plan) * 100) * 10) / 10
-					: 0;
+		if (
+			this.rankMetricDef().showForecastInCompanyHeader &&
+			t.plan != null &&
+			t.plan > 0 &&
+			kpiForecastDisplayable(t.forecast)
+		) {
+			const frc = Math.round(((t.forecast / t.plan) * 100) * 10) / 10;
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
 		return `${name}: выполнение плана ${factP}%`;
@@ -1617,7 +1627,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	drawerYearlyFormatForecastAmount(): string {
 		const t = this.drawerYearlyTriple();
-		if (t.forecast == null || t.forecast <= 0) {
+		if (!kpiForecastDisplayable(t.forecast)) {
 			return '—';
 		}
 		return this.salesFactFormatter.format(t.forecast);
@@ -1633,7 +1643,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	drawerYearlyForecastToPlanPercentDisplay(): string {
 		const t = this.drawerYearlyTriple();
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 			return '—';
 		}
 		return this.formatFactToPlanPercentLabel(t.forecast, t.plan);
@@ -1664,7 +1674,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
-		if (plan <= 0 || forecast <= 0) {
+		if (plan <= 0 || !kpiForecastDisplayable(forecast)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -1676,15 +1686,16 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			t.plan != null && t.plan > 0 && t.fact != null
 				? Math.max(0, Math.min(100, Math.round(((t.fact / t.plan) * 100) * 10) / 10))
 				: 0;
-		if (this.drawerYearlyPlanBarSplit() != null) {
-			const frc =
-				t.plan != null && t.plan > 0 && t.forecast != null && t.forecast > 0
-					? Math.round(((t.forecast / t.plan) * 100) * 10) / 10
-					: 0;
-			const name = this.rankMetricDef().yearlyBarAriaMetricName;
+		const name = this.rankMetricDef().yearlyBarAriaMetricName;
+		if (
+			this.rankMetricDef().showForecastInCompanyHeader &&
+			t.plan != null &&
+			t.plan > 0 &&
+			kpiForecastDisplayable(t.forecast)
+		) {
+			const frc = Math.round(((t.forecast / t.plan) * 100) * 10) / 10;
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
-		const name = this.rankMetricDef().yearlyBarAriaMetricName;
 		return `${name}: выполнение ${factP}%`;
 	}
 
@@ -2029,7 +2040,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const exec =
 			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
 		const fc =
-			planSum <= 0 || forecastSum <= 0
+			planSum <= 0 || !kpiForecastDisplayable(forecastSum)
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
 		return this.monthlyKpiPopoverBody(exec, fc);
@@ -2041,7 +2052,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const exec =
 			planSum <= 0 ? '—' : this.formatFactToPlanPercentLabel(factSum, planSum);
 		const fc =
-			planSum <= 0 || forecastSum <= 0
+			planSum <= 0 || !kpiForecastDisplayable(forecastSum)
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecastSum, planSum);
 		return this.monthlyKpiPopoverBody(exec, fc);
@@ -2055,7 +2066,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				? '—'
 				: this.formatFactToPlanPercentLabel(t.fact, t.plan);
 		const fc =
-			t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0
+			t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)
 				? '—'
 				: this.formatFactToPlanPercentLabel(t.forecast, t.plan);
 		return this.monthlyKpiPopoverBody(exec, fc);
@@ -2073,7 +2084,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	forecastToPlanPercentForUser(userId: number, metricId: KpiNewMetricId): number {
 		const t = this.getTriple(userId, metricId);
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 			return 0;
 		}
 		const raw = (t.forecast / t.plan) * 100;
@@ -2082,7 +2093,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	forecastSegmentClassForUser(userId: number, metricId: KpiNewMetricId): string {
 		const t = this.getTriple(userId, metricId);
-		if (t.plan == null || t.plan <= 0 || t.forecast == null || t.forecast <= 0) {
+		if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (t.forecast / t.plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -2090,7 +2101,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	sectionTeamForecastSegmentClass(col: KpiNewSectionColumn, metricId: KpiNewMetricId): string {
 		const { planSum, forecastSum } = this.sectionTripleSums(col, metricId);
-		if (planSum <= 0 || forecastSum <= 0) {
+		if (planSum <= 0 || !kpiForecastDisplayable(forecastSum)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (forecastSum / planSum) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -2183,10 +2194,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	 * (месячный план/прогноз, тот же {@link rankMetricId}, что и полоса/ранжирование).
 	 */
 	companyHeadPhotoForecastAccentActive(): boolean {
-		if (
-			!this.rankMetricDef().showForecastInCompanyHeader ||
-			this.metricPlanBarSplitCompany(this.rankMetricId) == null
-		) {
+		if (!this.rankMetricDef().showForecastInCompanyHeader) {
+			return false;
+		}
+		if (!this.companyHasPlanForPercentRow()) {
 			return false;
 		}
 		return this.companyForecastSegmentClass(this.rankMetricId) !== KPI_TW.barForecastGood;
@@ -2194,10 +2205,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** @see {@link companyHeadPhotoForecastAccentActive} — шапка столбца секции. */
 	sectionHeadPhotoForecastAccentActive(col: KpiNewSectionColumn): boolean {
-		if (
-			!this.rankMetricDef().showForecastInCompanyHeader ||
-			this.metricPlanBarSplitSection(col, this.rankMetricId) == null
-		) {
+		if (!this.rankMetricDef().showForecastInCompanyHeader) {
+			return false;
+		}
+		if (!this.sectionHasPlanForPercentRow(col)) {
 			return false;
 		}
 		return (
@@ -2207,10 +2218,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** @see {@link companyHeadPhotoForecastAccentActive} — аватар в списке сотрудников. */
 	memberPhotoForecastAccentActive(userId: number): boolean {
-		if (
-			!this.rankMetricDef().showForecastInCompanyHeader ||
-			this.metricPlanBarSplitUser(userId, this.rankMetricId) == null
-		) {
+		if (!this.rankMetricDef().showForecastInCompanyHeader) {
+			return false;
+		}
+		if (!this.memberHasPlanForPercentRow(userId)) {
 			return false;
 		}
 		return (
@@ -2275,7 +2286,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	memberBarAriaLabel(userId: number, metricId: KpiNewMetricId): string {
 		const name = KPI_NEW_METRIC_BY_ID[metricId].shortBarLabel;
 		const factP = this.planProgressPercentForUser(userId, metricId);
-		if (this.metricPlanBarSplitUser(userId, metricId) != null) {
+		const t = this.getTriple(userId, metricId);
+		if (
+			KPI_NEW_METRIC_BY_ID[metricId].showForecastInCompanyHeader &&
+			t.plan != null &&
+			t.plan > 0 &&
+			kpiForecastDisplayable(t.forecast)
+		) {
 			const frc = this.forecastToPlanPercentForUser(userId, metricId);
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
@@ -2291,7 +2308,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		const raw = (sums.forecastSum / sums.planSum) * 100;
 		const frc = Math.round(raw * 10) / 10;
-		if (this.metricPlanBarSplitSection(col, metricId) != null) {
+		if (
+			KPI_NEW_METRIC_BY_ID[metricId].showForecastInCompanyHeader &&
+			kpiForecastDisplayable(sums.forecastSum)
+		) {
 			return `Команда (${name}): факт к плану ${factP}%, прогноз ${frc}%`;
 		}
 		return `Команда (${name}): выполнение ${factP}%`;
@@ -2326,7 +2346,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const y = this.effectiveSectionYearly(col);
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
-		if (plan <= 0 || forecast <= 0) {
+		if (plan <= 0 || !kpiForecastDisplayable(forecast)) {
 			return null;
 		}
 		return (forecast / plan) * 100;
@@ -2341,7 +2361,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const exec =
 			plan <= 0 ? '—' : this.formatFactToPlanPercentLabel(fact, plan);
 		const fc =
-			plan <= 0 || forecast <= 0
+			plan <= 0 || !kpiForecastDisplayable(forecast)
 				? '—'
 				: this.formatFactToPlanPercentLabel(forecast, plan);
 		let s = `${this.rankMetricDef().yearlyPopoverTitle}\nФакт выполнения: ${exec}`;
@@ -2390,7 +2410,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const y = this.effectiveSectionYearly(col);
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
-		if (plan <= 0 || forecast <= 0) {
+		if (plan <= 0 || !kpiForecastDisplayable(forecast)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (forecast / plan) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -2402,7 +2422,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		const plan = y.planAmount ?? 0;
 		const forecast = y.forecastAmount;
 		const factP = this.sectionYearlyProgressPercent(col);
-		if (this.sectionYearlyPlanBarSplit(col) != null && plan > 0 && forecast > 0) {
+		if (
+			this.rankMetricDef().showForecastInCompanyHeader &&
+			plan > 0 &&
+			kpiForecastDisplayable(forecast)
+		) {
 			const frc = Math.round(((forecast / plan) * 100) * 10) / 10;
 			return `${name}: факт к плану ${factP}%, прогноз к плану ${frc}%`;
 		}
@@ -2447,7 +2471,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	companyForecastSegmentClass(metricId: KpiNewMetricId): string {
 		const { planSum, forecastSum } = this.companyTripleSums(metricId);
-		if (planSum <= 0 || forecastSum <= 0) {
+		if (planSum <= 0 || !kpiForecastDisplayable(forecastSum)) {
 			return KPI_TW.barForecastWarn;
 		}
 		return (forecastSum / planSum) * 100 > 100 ? KPI_TW.barForecastGood : KPI_TW.barForecastWarn;
@@ -2462,7 +2486,10 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		}
 		const raw = (sums.forecastSum / sums.planSum) * 100;
 		const frc = Math.round(raw * 10) / 10;
-		if (this.metricPlanBarSplitCompany(metricId) != null) {
+		if (
+			KPI_NEW_METRIC_BY_ID[metricId].showForecastInCompanyHeader &&
+			kpiForecastDisplayable(sums.forecastSum)
+		) {
 			return `Компания (${title}): факт к плану ${factP}%, прогноз ${frc}%`;
 		}
 		return `Компания (${title}): выполнение ${factP}%`;
@@ -2482,7 +2509,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	companyForecastToPlanPercentFloor(): number | null {
 		const sums = this.companyTripleSums(this.rankMetricId);
-		if (!this.rankMetricDef().showForecastInCompanyHeader || sums.forecastSum <= 0) {
+		if (
+			!this.rankMetricDef().showForecastInCompanyHeader ||
+			sums.planSum <= 0 ||
+			!kpiForecastDisplayable(sums.forecastSum)
+		) {
 			return null;
 		}
 		const raw = (sums.forecastSum / sums.planSum) * 100;

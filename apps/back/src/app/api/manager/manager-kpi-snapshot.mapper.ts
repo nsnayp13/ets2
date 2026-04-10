@@ -28,6 +28,17 @@ function roundToSingleDecimal(value: number): number {
 	return Math.round(value * 10) / 10;
 }
 
+/** Факт для GraphQL Float!/Int!: не null/NaN в ответе (вместо этого 0). */
+function kpiFiniteFact(n: unknown): number {
+	const x = Number(n);
+	return Number.isFinite(x) ? x : 0;
+}
+
+function kpiFiniteFactInt(n: unknown): number {
+	const x = Math.trunc(Number(n));
+	return Number.isFinite(x) ? Math.max(0, x) : 0;
+}
+
 /** Потолок встреч A/B/C в месяце: число клиентов портфеля в классах A+B+C. */
 function portfolioAbcClientCeilingCount(row: ManagerSalesPlanSnapshotOutput): number {
 	const b = parseAbcBreakdownString(row.managedPortfolioClientsAbcBreakdown);
@@ -73,10 +84,11 @@ function metricFromPlanFact(
 	abc?: string | null,
 	forecastFact?: number | null,
 ): ManagerKpiMetricValuesOutput {
-	const normFact = pctFactOverPlan(plan, fact);
+	const factN = kpiFiniteFact(fact);
+	const normFact = pctFactOverPlan(plan, factN);
 	const m = new ManagerKpiMetricValuesOutput();
 	m.planAmount = plan ?? null;
-	m.factAmount = fact;
+	m.factAmount = factN;
 	m.forecastFact = forecastFact ?? null;
 	m.forecastPercent = forecastPercentOverPlan(plan, forecastFact);
 	m.normPlanPercent = normPlanPct;
@@ -107,7 +119,7 @@ function pdzMetric(row: ManagerSalesPlanSnapshotOutput): ManagerKpiMetricValuesO
 		salesPlan != null && Number.isFinite(Number(salesPlan)) && Number(salesPlan) > 0
 			? Math.round(Number(salesPlan) * PDZ_TO_SALES_PLAN_SHARE)
 			: null;
-	const pdzFact = row.outstandingReceivablesCurrentAmount;
+	const pdzFact = kpiFiniteFact(row.outstandingReceivablesCurrentAmount);
 	const normFact =
 		pdzPlan != null && pdzPlan > 0 ? Math.round((pdzFact / pdzPlan) * 100) : null;
 	const m = new ManagerKpiMetricValuesOutput();
@@ -129,8 +141,8 @@ function pdzMetric(row: ManagerSalesPlanSnapshotOutput): ManagerKpiMetricValuesO
 function portfolioClientsWithoutMeetingsMetric(
 	row: ManagerSalesPlanSnapshotOutput,
 ): ManagerKpiMetricValuesOutput {
-	const total = row.managedClientCount;
-	const without = row.meetingsYtdPortfolioClientsWithoutMeetingsCount;
+	const total = kpiFiniteFactInt(row.managedClientCount);
+	const without = kpiFiniteFactInt(row.meetingsYtdPortfolioClientsWithoutMeetingsCount);
 	const normFact =
 		total > 0 ? Math.round(((total - without) / total) * 100) : null;
 	const threshold = KPI_METRIC_NORM_PERCENT.PORTFOLIO_WITHOUT_MEETINGS;
@@ -149,66 +161,71 @@ function portfolioClientsWithoutMeetingsMetric(
 export function buildManagerKpiBase(row: ManagerSalesPlanSnapshotOutput): ManagerKpiBaseOutput {
 	const b = new ManagerKpiBaseOutput();
 	b.salesMonthlyPlanAmount = row.salesPlanAmount ?? null;
-	b.salesMonthlyFactAmount = row.salesFactAmount;
-	b.salesFactTodayAmount = row.salesFactTodayAmount;
-	b.salesForecastAmount = row.salesForecastAmount;
-	b.salesDailyPlanAmount = row.salesDailyPlanAmount;
-	b.salesCatchUpTodayPlanAmount = row.salesCatchUpTodayPlanAmount;
+	b.salesMonthlyFactAmount = kpiFiniteFact(row.salesFactAmount);
+	b.salesFactTodayAmount = kpiFiniteFact(row.salesFactTodayAmount);
+	b.salesForecastAmount = kpiFiniteFact(row.salesForecastAmount);
+	b.salesDailyPlanAmount = kpiFiniteFact(row.salesDailyPlanAmount);
+	b.salesCatchUpTodayPlanAmount = kpiFiniteFact(row.salesCatchUpTodayPlanAmount);
 
 	b.markupMonthlyPlanAmount = row.markupPlanAmount ?? null;
-	b.markupMonthlyFactAmount = row.markupFactAmount;
+	b.markupMonthlyFactAmount = kpiFiniteFact(row.markupFactAmount);
 
 	b.stmSalesMonthlyPlanAmount = row.wirksamSalesPlanAmount ?? null;
-	b.stmSalesMonthlyFactAmount = row.wirksamSalesFactAmount;
-	b.stmSalesForecastAmount = row.wirksamSalesForecastAmount;
+	b.stmSalesMonthlyFactAmount = kpiFiniteFact(row.wirksamSalesFactAmount);
+	b.stmSalesForecastAmount = kpiFiniteFact(row.wirksamSalesForecastAmount);
 
-	b.receivablesCurrentAmount = row.outstandingReceivablesCurrentAmount;
-	b.receivablesMonthStartAmount = row.outstandingReceivablesMonthStartAmount;
+	b.receivablesCurrentAmount = kpiFiniteFact(row.outstandingReceivablesCurrentAmount);
+	b.receivablesMonthStartAmount = kpiFiniteFact(row.outstandingReceivablesMonthStartAmount);
 
-	b.managedClientCount = row.managedClientCount;
-	b.managedPotentialSum = row.managedPotentialSum;
-	b.kpiClientsWithPotentialCount = row.kpiClientsWithPotentialCount;
-	b.kpiClientsWithPlanCount = row.kpiClientsWithPlanCount;
-	b.kpiClientsWithOrderCount = row.kpiClientsWithOrderCount;
+	b.managedClientCount = kpiFiniteFactInt(row.managedClientCount);
+	b.managedPotentialSum = kpiFiniteFact(row.managedPotentialSum);
+	b.kpiClientsWithPotentialCount = kpiFiniteFactInt(row.kpiClientsWithPotentialCount);
+	b.kpiClientsWithPlanCount = kpiFiniteFactInt(row.kpiClientsWithPlanCount);
+	b.kpiClientsWithOrderCount = kpiFiniteFactInt(row.kpiClientsWithOrderCount);
 	b.managedPortfolioClientsAbcBreakdown = row.managedPortfolioClientsAbcBreakdown;
 
-	b.meetingsYearToDatePlanCount = row.meetingsYtdCumulativePlanCount;
-	b.meetingsYearToDateFactCount = row.meetingsYtdPortfolioFactCount;
+	b.meetingsYearToDatePlanCount = kpiFiniteFactInt(row.meetingsYtdCumulativePlanCount);
+	b.meetingsYearToDateFactCount = kpiFiniteFactInt(row.meetingsYtdPortfolioFactCount);
 	b.meetingsYearToDateFactAbcBreakdown = row.meetingsYtdPortfolioFactAbcBreakdown;
 
-	b.meetingsCurrentMonthAbcPlanCount = row.meetingsCurrentMonthAbcPlanCount;
-	b.meetingsCurrentMonthAbcFactCount = row.meetingsCurrentMonthAbcFactCount;
+	b.meetingsCurrentMonthAbcPlanCount = kpiFiniteFactInt(row.meetingsCurrentMonthAbcPlanCount);
+	b.meetingsCurrentMonthAbcFactCount = kpiFiniteFactInt(row.meetingsCurrentMonthAbcFactCount);
 	b.meetingsCurrentMonthAbcFactAbcBreakdown = row.meetingsCurrentMonthAbcFactAbcBreakdown;
 
-	b.portfolioClientsWithoutMeetingsYearToDateCount =
-		row.meetingsYtdPortfolioClientsWithoutMeetingsCount;
+	b.portfolioClientsWithoutMeetingsYearToDateCount = kpiFiniteFactInt(
+		row.meetingsYtdPortfolioClientsWithoutMeetingsCount,
+	);
 	b.portfolioClientsWithoutMeetingsAbcBreakdown =
 		row.meetingsYtdPortfolioClientsWithoutMeetingsAbcBreakdown;
 
-	b.callsCurrentBasePlanCount = row.callsCurrentBasePlanCount;
-	b.callsCurrentBaseFactCount = row.callsCurrentBaseFactCount;
+	b.callsCurrentBasePlanCount = kpiFiniteFactInt(row.callsCurrentBasePlanCount);
+	b.callsCurrentBaseFactCount = kpiFiniteFactInt(row.callsCurrentBaseFactCount);
 
-	b.conversionKbCategoryAPlanAmount = row.conversionKbCategoryAPlanAmount;
-	b.conversionKbCategoryAFactAmount = row.conversionKbCategoryAFactAmount;
-	b.conversionKbCategoryBPlanAmount = row.conversionKbCategoryBPlanAmount;
-	b.conversionKbCategoryBFactAmount = row.conversionKbCategoryBFactAmount;
+	b.conversionKbCategoryAPlanAmount = kpiFiniteFact(row.conversionKbCategoryAPlanAmount);
+	b.conversionKbCategoryAFactAmount = kpiFiniteFact(row.conversionKbCategoryAFactAmount);
+	b.conversionKbCategoryBPlanAmount = kpiFiniteFact(row.conversionKbCategoryBPlanAmount);
+	b.conversionKbCategoryBFactAmount = kpiFiniteFact(row.conversionKbCategoryBFactAmount);
 
-	b.workingKbCategoryAPlanCount = row.workingKbCategoryAPlanCount;
-	b.workingKbCategoryAFactCount = row.workingKbCategoryAFactCount;
-	b.workingKbCategoryBPlanCount = row.workingKbCategoryBPlanCount;
-	b.workingKbCategoryBFactCount = row.workingKbCategoryBFactCount;
+	b.workingKbCategoryAPlanCount = kpiFiniteFactInt(row.workingKbCategoryAPlanCount);
+	b.workingKbCategoryAFactCount = kpiFiniteFactInt(row.workingKbCategoryAFactCount);
+	b.workingKbCategoryBPlanCount = kpiFiniteFactInt(row.workingKbCategoryBPlanCount);
+	b.workingKbCategoryBFactCount = kpiFiniteFactInt(row.workingKbCategoryBFactCount);
 
-	b.fourMonthsPurchasePlanCount = row.fourMonthsPurchasePlanCount;
-	b.fourMonthsPurchaseFactCount = row.fourMonthsPurchaseFactCount;
+	b.fourMonthsPurchasePlanCount = kpiFiniteFactInt(row.fourMonthsPurchasePlanCount);
+	b.fourMonthsPurchaseFactCount = kpiFiniteFactInt(row.fourMonthsPurchaseFactCount);
 
-	b.potentialSalesCorrespondencePlanAmount = row.potentialSalesCorrespondencePlanAmount;
-	b.potentialSalesCorrespondenceFactAmount = row.potentialSalesCorrespondenceFactAmount;
+	b.potentialSalesCorrespondencePlanAmount = kpiFiniteFact(
+		row.potentialSalesCorrespondencePlanAmount,
+	);
+	b.potentialSalesCorrespondenceFactAmount = kpiFiniteFact(
+		row.potentialSalesCorrespondenceFactAmount,
+	);
 
-	b.clientInfoFillPlanCount = row.clientInfoFillPlanCount;
-	b.clientInfoFillFactCount = row.clientInfoFillFactCount;
+	b.clientInfoFillPlanCount = kpiFiniteFactInt(row.clientInfoFillPlanCount);
+	b.clientInfoFillFactCount = kpiFiniteFactInt(row.clientInfoFillFactCount);
 
-	b.crmTaskHandlingPlanCount = row.crmTaskHandlingPlanCount;
-	b.crmTaskHandlingFactCount = row.crmTaskHandlingFactCount;
+	b.crmTaskHandlingPlanCount = kpiFiniteFactInt(row.crmTaskHandlingPlanCount);
+	b.crmTaskHandlingFactCount = kpiFiniteFactInt(row.crmTaskHandlingFactCount);
 	return b;
 }
 
@@ -426,7 +443,7 @@ export function buildManagerKpiMetrics(
 	);
 
 	const dailyPlan = row.salesDailyPlanAmount;
-	const dailyFact = row.salesFactTodayAmount;
+	const dailyFact = kpiFiniteFact(row.salesFactTodayAmount);
 	const dailyNormFact = pctFactOverPlan(dailyPlan, dailyFact);
 	out.salesDailyVsPlanDay = (() => {
 		const m = new ManagerKpiMetricValuesOutput();
@@ -463,15 +480,16 @@ export function buildManagerKpiCardStrip(
 	row: ManagerSalesPlanSnapshotOutput,
 ): ManagerKpiCardStripOutput {
 	const plan = row.salesPlanAmount ?? 0;
-	const fact = row.salesFactAmount;
-	const forecast = row.salesForecastAmount;
+	const fact = kpiFiniteFact(row.salesFactAmount);
+	const forecast = kpiFiniteFact(row.salesForecastAmount);
 
 	const monthPlanCompletionPercent = plan > 0 && fact > 0 ? Math.round((fact / plan) * 100) : 0;
 
-	const marginToSalesPercent = fact > 0 ? Math.round((row.markupFactAmount / fact) * 100) : 0;
+	const marginToSalesPercent =
+		fact > 0 ? Math.round((kpiFiniteFact(row.markupFactAmount) / fact) * 100) : 0;
 
-	const pdzStart = row.outstandingReceivablesMonthStartAmount;
-	const pdzNow = row.outstandingReceivablesCurrentAmount;
+	const pdzStart = kpiFiniteFact(row.outstandingReceivablesMonthStartAmount);
+	const pdzNow = kpiFiniteFact(row.outstandingReceivablesCurrentAmount);
 	let pdzArrowPercent = 50;
 	if (pdzStart === 0) {
 		pdzArrowPercent = pdzNow === 0 ? 50 : 100;
@@ -485,8 +503,8 @@ export function buildManagerKpiCardStrip(
 	const barForecastShareOfPlanPercent = plan > 0 && forecastT > 0 ? (forecastT / plan) * 100 : 0;
 
 	const stmPlan = row.wirksamSalesPlanAmount ?? 0;
-	const stmFact = row.wirksamSalesFactAmount;
-	const stmForecast = row.wirksamSalesForecastAmount;
+	const stmFact = kpiFiniteFact(row.wirksamSalesFactAmount);
+	const stmForecast = kpiFiniteFact(row.wirksamSalesForecastAmount);
 	const stmMonthPlanCompletionPercent =
 		stmPlan > 0 && stmFact > 0 ? Math.round((stmFact / stmPlan) * 100) : 0;
 	const stmForecastT = stmForecast;
@@ -501,8 +519,8 @@ export function buildManagerKpiCardStrip(
 	let stmPercDeg = Math.round((180 * stmMonthPlanCompletionPercent) / 100);
 	stmPercDeg = Math.max(0, Math.min(180, stmPercDeg));
 
-	const planDay = Number(row.salesDailyPlanAmount);
-	const factToday = Number(row.salesFactTodayAmount);
+	const planDay = kpiFiniteFact(row.salesDailyPlanAmount);
+	const factToday = kpiFiniteFact(row.salesFactTodayAmount);
 	let salesDailyPlanCompletionPercent = 0;
 	if (Number.isFinite(planDay) && planDay > 0 && Number.isFinite(factToday) && factToday >= 0) {
 		salesDailyPlanCompletionPercent = Math.round((factToday / planDay) * 100);
@@ -513,10 +531,10 @@ export function buildManagerKpiCardStrip(
 	);
 
 	const c = new ManagerKpiCardStripOutput();
-	c.clientsWithPotential = row.kpiClientsWithPotentialCount;
-	c.clientsWithPlan = row.kpiClientsWithPlanCount;
-	c.clientsWithOrder = row.kpiClientsWithOrderCount;
-	c.managedPotentialSum = row.managedPotentialSum;
+	c.clientsWithPotential = kpiFiniteFactInt(row.kpiClientsWithPotentialCount);
+	c.clientsWithPlan = kpiFiniteFactInt(row.kpiClientsWithPlanCount);
+	c.clientsWithOrder = kpiFiniteFactInt(row.kpiClientsWithOrderCount);
+	c.managedPotentialSum = kpiFiniteFact(row.managedPotentialSum);
 	c.salesMonthlyPlanAmount = plan;
 	c.salesMonthlyFactAmount = fact;
 	c.salesForecastAmount = forecast;

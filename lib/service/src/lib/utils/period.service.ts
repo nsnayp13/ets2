@@ -3,13 +3,45 @@ import { periodToDate, Period } from '@ets/types/ts';
 
 @Injectable()
 export class PeriodService {
-	// проверено на 2025
-	private holidays = [
-		1, 2, 3, 4, 5, 6, 7, 8, 53, 54, 67, 68, 121, 122, 123, 124, 128, 129, 130, 131, 163, 164,
-		165, 166, 306, 307, 308, 365,
-	];
+	/**
+	 * Производственный календарь РФ (5/2): `holidays` — нерабочие дни года (номер дня года 1…365/366),
+	 * `workingWeekends` — субботы/воскресенья, которые являются рабочими (переносы).
+	 * Для каждого года — отдельно (ПП о переносах, сдвиг дней недели).
+	 */
+	private readonly productionCalendarByYear: Readonly<
+		Record<number, { holidays: readonly number[]; workingWeekends: readonly number[] }>
+	> = {
+		2025: {
+			holidays: [
+				1, 2, 3, 4, 5, 6, 7, 8, 53, 54, 67, 68, 121, 122, 123, 124, 128, 129, 130, 131, 163, 164,
+				165, 166, 306, 307, 308, 365,
+			],
+			workingWeekends: [122, 365, 128, 164, 307, 305],
+		},
+		2026: {
+			holidays: [
+				1, 2, 3, 4, 5, 6, 7, 8, 9, 53, 54, 67, 68, 121, 122, 123, 129, 130, 131, 163, 164, 165, 308,
+				365,
+			],
+			/** В 2026 нет рабочих суббот/воскресений вне праздничных блоков (переносы 3→9 янв и 4 янв→31 дек дают выходные в будни). */
+			workingWeekends: [],
+		},
+	};
 
-	private working_weekends = [122, 365, 128, 164, 307];
+	private productionCalendarForYear(year: number): {
+		holidays: readonly number[];
+		workingWeekends: readonly number[];
+	} {
+		return this.productionCalendarByYear[year] ?? this.productionCalendarByYear[2026];
+	}
+
+	private isWorkingDayCore(dayOfYear: number, dayOfWeek: number, year: number): boolean {
+		const { holidays, workingWeekends } = this.productionCalendarForYear(year);
+		const isHoliday = holidays.includes(dayOfYear);
+		const isWorkingWeekend = workingWeekends.includes(dayOfYear);
+		const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+		return !isHoliday && (!isWeekend || isWorkingWeekend);
+	}
 
 	// Рабочие часы: 9:00 - 18:00 (9 часов в день)
 	private readonly WORK_START_HOUR = 9;
@@ -26,16 +58,10 @@ export class PeriodService {
 		const currentDate = new Date(startDate);
 
 		while (currentDate <= endDate) {
+			const y = currentDate.getFullYear();
 			const dayOfYear = this.getDayOfYear(currentDate);
 			const dayOfWeek = currentDate.getDay();
-
-			// Проверяем, является ли день рабочим
-			const isHoliday = this.holidays.includes(dayOfYear);
-			const isWorkingWeekend = this.working_weekends.includes(dayOfYear);
-			const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // 0 = воскресенье, 6 = суббота
-
-			// День рабочий если: не праздник И (не выходной ИЛИ рабочий выходной)
-			if (!isHoliday && (!isWeekend || isWorkingWeekend)) {
+			if (this.isWorkingDayCore(dayOfYear, dayOfWeek, y)) {
 				workDays.push(new Date(currentDate));
 			}
 
@@ -128,12 +154,8 @@ export class PeriodService {
 		const dateInTimezone = this.convertUTCToTimezone(date, timezone);
 		const dayOfYear = this.getDayOfYearInTimezone(date, timezone);
 		const dayOfWeek = dateInTimezone.getUTCDay();
-
-		const isHoliday = this.holidays.includes(dayOfYear);
-		const isWorkingWeekend = this.working_weekends.includes(dayOfYear);
-		const isWeekend = dayOfWeek === 0 || dayOfWeek === 6; // 0 = воскресенье, 6 = суббота
-
-		return !isHoliday && (!isWeekend || isWorkingWeekend);
+		const year = dateInTimezone.getUTCFullYear();
+		return this.isWorkingDayCore(dayOfYear, dayOfWeek, year);
 	}
 
 	/**
@@ -188,14 +210,7 @@ export class PeriodService {
 	 * Проверяет, является ли день рабочим
 	 */
 	private isWorkingDay(date: Date): boolean {
-		const dayOfYear = this.getDayOfYear(date);
-		const dayOfWeek = date.getDay();
-
-		const isHoliday = this.holidays.includes(dayOfYear);
-		const isWorkingWeekend = this.working_weekends.includes(dayOfYear);
-		const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-
-		return !isHoliday && (!isWeekend || isWorkingWeekend);
+		return this.isWorkingDayCore(this.getDayOfYear(date), date.getDay(), date.getFullYear());
 	}
 
 	/**

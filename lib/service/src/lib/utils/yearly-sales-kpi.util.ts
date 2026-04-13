@@ -116,7 +116,10 @@ export function yearlyForecastSalesByWorkDays(
 }
 
 /**
- * Рабочие дни: в месяце и в году — прошло (с 1-го по сегодня) и осталось (с сегодня по конец периода), как в месячном KPI.
+ * Рабочие дни для отображения (KPI New `reportWorkDays`): без двойного учёта «сегодня».
+ * `passed` — завершённые рабочие дни с начала периода по **вчера** включительно;
+ * `remaining` — с **сегодня** по конец периода (сегодня только здесь), в том же смысле, что «оставшиеся рабочие дни» в `salesCatchUpTodayPlanAmount` (бек).
+ * Сумма `passed + remaining` по году/месяцу равна числу рабочих дней в этом году/месяце по календарю.
  */
 export function managerKpiReportWorkDays(
 	periodService: PeriodService,
@@ -129,14 +132,23 @@ export function managerKpiReportWorkDays(
 	const yearStart = new Date(y, 0, 1, 0, 0, 0, 0);
 	const yearEnd = new Date(y, 11, 31, 0, 0, 0, 0);
 	const todayStart = new Date(y, m, now.getDate(), 0, 0, 0, 0);
+	const yesterdayStart = new Date(todayStart);
+	yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+
+	const monthPassed =
+		yesterdayStart >= monthStart
+			? periodService.getWorkDays(monthStart, yesterdayStart).length
+			: 0;
+	const yearPassed =
+		yesterdayStart >= yearStart ? periodService.getWorkDays(yearStart, yesterdayStart).length : 0;
 
 	return {
 		month: {
-			passed: periodService.getWorkDays(monthStart, todayStart).length,
+			passed: monthPassed,
 			remaining: periodService.getWorkDays(todayStart, monthEnd).length,
 		},
 		year: {
-			passed: periodService.getWorkDays(yearStart, todayStart).length,
+			passed: yearPassed,
 			remaining: periodService.getWorkDays(todayStart, yearEnd).length,
 		},
 	};

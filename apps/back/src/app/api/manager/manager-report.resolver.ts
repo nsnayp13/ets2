@@ -23,6 +23,7 @@ import {
 	UserEntity,
 	MeetingService,
 	PlanReportService,
+	CallService,
 	UserFilterType,
 	UserService,
 } from '@ets/service';
@@ -395,6 +396,7 @@ export class ManagerReportResolver {
 		private readonly taskRepository: TaskRepository,
 		private readonly meetingService: MeetingService,
 		private readonly planReportService: PlanReportService,
+		private readonly callService: CallService,
 	) {}
 
 	@Query(() => [ManagerSalesPlanSnapshotOutput], {
@@ -800,6 +802,7 @@ export class ManagerReportResolver {
 			pdzMonthStartByUserId,
 			pdzCurrentByUserId,
 			callsCurrentBaseFactByUserId,
+			callsNewClientsFactByUserId,
 		] = await Promise.all([
 			this.managerService.getPlansByUserIdForMonth(month[0]),
 			kpiClientsWithPlanCountByUserId(this.em, ids, planMonthKey),
@@ -861,6 +864,7 @@ export class ManagerReportResolver {
 				month,
 				CALLS_CURRENT_BASE_MIN_DURATION_SEC,
 			),
+			this.callService.countPortfolioNewClientsWithQualifyingCallsByUserId(ids, month, month),
 		]);
 
 		const clientIdToResponsibleId = new Map<number, number>();
@@ -1109,6 +1113,7 @@ export class ManagerReportResolver {
 
 			row.callsCurrentBasePlanCount = clients.length;
 			row.callsCurrentBaseFactCount = callsCurrentBaseFactByUserId.get(userId) ?? 0;
+			row.callsNewClientsFactCount = callsNewClientsFactByUserId.get(userId) ?? 0;
 			row.salesNewClientsFactCount = salesNewClientsFactByUserId.get(userId) ?? 0;
 
 			const clientIdsA: number[] = [];

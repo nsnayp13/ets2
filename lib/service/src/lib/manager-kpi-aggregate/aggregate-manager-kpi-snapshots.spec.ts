@@ -68,6 +68,8 @@ function base(over: Partial<ManagerKpiBaseLike> = {}): ManagerKpiBaseLike {
 		__typename: 'ManagerKpiBaseOutput',
 		callsCurrentBaseFactCount: 0,
 		callsCurrentBasePlanCount: 0,
+		callsNewClientsFactCount: 0,
+		callsNewClientsPlanCount: null,
 		clientInfoFillFactCount: 0,
 		clientInfoFillPlanCount: 0,
 		conversionKbCategoryAFactAmount: 0,

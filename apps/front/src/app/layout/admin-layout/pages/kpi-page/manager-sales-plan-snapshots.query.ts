@@ -49,6 +49,8 @@ export const MANAGER_SALES_PLAN_SNAPSHOTS = gql`
 				portfolioClientsWithoutMeetingsAbcBreakdown
 				callsCurrentBasePlanCount
 				callsCurrentBaseFactCount
+				callsNewClientsPlanCount
+				callsNewClientsFactCount
 				conversionKbCategoryAPlanAmount
 				conversionKbCategoryAFactAmount
 				conversionKbCategoryBPlanAmount

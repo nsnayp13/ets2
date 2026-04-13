@@ -47,6 +47,11 @@ export class ManagerKpiBaseOutput {
 	@Field(() => Int) callsCurrentBasePlanCount!: number;
 	@Field(() => Int) callsCurrentBaseFactCount!: number;
 
+	/** План «звонки новым клиентам» (шт./мес. от месячного плана продаж, ₽); null если плана продаж нет. */
+	@Field(() => Int, { nullable: true }) callsNewClientsPlanCount?: number | null;
+	/** Факт: клиенты, созданные в месяце, с звонком менеджера >30 с в этом месяце (см. CallService). */
+	@Field(() => Int) callsNewClientsFactCount!: number;
+
 	@Field(() => Float) conversionKbCategoryAPlanAmount!: number;
 	@Field(() => Float) conversionKbCategoryAFactAmount!: number;
 	@Field(() => Float) conversionKbCategoryBPlanAmount!: number;

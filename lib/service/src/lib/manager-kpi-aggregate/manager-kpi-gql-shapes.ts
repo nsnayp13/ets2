@@ -20,6 +20,8 @@ export type ManagerKpiBaseLike = {
 	__typename?: string;
 	callsCurrentBaseFactCount: number;
 	callsCurrentBasePlanCount: number;
+	callsNewClientsFactCount: number;
+	callsNewClientsPlanCount?: number | null;
 	clientInfoFillFactCount: number;
 	clientInfoFillPlanCount: number;
 	conversionKbCategoryAFactAmount: number;

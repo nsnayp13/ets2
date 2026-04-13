@@ -648,4 +648,63 @@ export class CallService {
 			// Не прерываем процесс создания звонка при ошибке
 		}
 	}
+
+	/**
+	 * Факт KPI «звонки новым клиентам» (число **клиентов**, не звонков):
+	 * уникальные `company_department`, у которых `created_at` попадает в `clientCreatedPeriod`,
+	 * и за `callPeriod` есть звонок того же менеджера (`calls.user_id` = `company_department.responsible_id`),
+	 * с привязкой к карточке, `duration > minDurationGtSec`, дата звонка по `dc` или `date_create`
+	 * (как в `CallRepository.filter` и `callsCurrentBaseFactCountByUserId`).
+	 */
+	async countPortfolioNewClientsWithQualifyingCallsByUserId(
+		userIds: number[],
+		callPeriod: [Date, Date],
+		clientCreatedPeriod: [Date, Date],
+		minDurationGtSec = 30,
+	): Promise<Map<number, number>> {
+		if (userIds.length === 0) {
+			return new Map();
+		}
+		const [callFrom, callTo] = callPeriod;
+		const [createdFrom, createdTo] = clientCreatedPeriod;
+		const placeholders = userIds.map(() => '?').join(', ');
+		const sql = `
+			select c.user_id::int as user_id,
+				count(distinct c.company_department_id)::int as cnt
+			from cstmr.calls c
+			inner join cstmr.company_department cd
+				on cd.id = c.company_department_id
+				and cd.responsible_id = c.user_id
+			where c.user_id in (${placeholders})
+				and c.company_department_id is not null
+				and c.duration is not null
+				and c.duration > ?
+				and (
+					(c.dc is not null and c.dc >= ? and c.dc <= ?)
+					or (c.date_create is not null and c.date_create >= ? and c.date_create <= ?)
+				)
+				and cd.created_at >= ? and cd.created_at <= ?
+			group by c.user_id`;
+		const params = [
+			...userIds,
+			minDurationGtSec,
+			callFrom,
+			callTo,
+			callFrom,
+			callTo,
+			createdFrom,
+			createdTo,
+		];
+		const raw = await this.em.getConnection().execute(sql, params);
+		const rows = Array.isArray(raw) ? raw : [];
+		const m = new Map<number, number>();
+		for (const row of rows as { user_id?: number; cnt?: number | string }[]) {
+			const uid = Number(row.user_id);
+			const cnt = Number(row.cnt ?? 0);
+			if (Number.isFinite(uid)) {
+				m.set(uid, Number.isFinite(cnt) ? cnt : 0);
+			}
+		}
+		return m;
+	}
 }

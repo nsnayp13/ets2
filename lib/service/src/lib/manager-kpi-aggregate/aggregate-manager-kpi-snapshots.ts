@@ -60,6 +60,13 @@ function applyTeamRecalculatedCountForecasts(
 		kpiBase.callsCurrentBasePlanCount,
 		kpiBase.callsCurrentBasePlanCount,
 	);
+	const callsNewPlanTeam = kpiBase.callsNewClientsPlanCount ?? 0;
+	setCappedMonthly(
+		kpiMetrics.callsNewClients,
+		kpiBase.callsNewClientsFactCount,
+		callsNewPlanTeam,
+		callsNewPlanTeam,
+	);
 	setCappedMonthly(
 		kpiMetrics.workingKbCategoryA,
 		kpiBase.workingKbCategoryAFactCount,
@@ -218,6 +225,8 @@ function aggregateKpiBase(snaps: ManagerSalesPlanSnapshotForAggregate[]): Manage
 		__typename: 'ManagerKpiBaseOutput',
 		callsCurrentBaseFactCount: field(b => b.callsCurrentBaseFactCount),
 		callsCurrentBasePlanCount: field(b => b.callsCurrentBasePlanCount),
+		callsNewClientsFactCount: field(b => b.callsNewClientsFactCount),
+		callsNewClientsPlanCount: opt(b => b.callsNewClientsPlanCount),
 		clientInfoFillFactCount: field(b => b.clientInfoFillFactCount),
 		clientInfoFillPlanCount: field(b => b.clientInfoFillPlanCount),
 		conversionKbCategoryAFactAmount: field(b => b.conversionKbCategoryAFactAmount),
@@ -392,6 +401,8 @@ function emptyKpiBaseLike(): ManagerKpiBaseLike {
 		__typename: 'ManagerKpiBaseOutput',
 		callsCurrentBaseFactCount: 0,
 		callsCurrentBasePlanCount: 0,
+		callsNewClientsFactCount: 0,
+		callsNewClientsPlanCount: null,
 		clientInfoFillFactCount: 0,
 		clientInfoFillPlanCount: 0,
 		conversionKbCategoryAFactAmount: 0,

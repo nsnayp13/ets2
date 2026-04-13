@@ -200,6 +200,10 @@ export function buildManagerKpiBase(row: ManagerSalesPlanSnapshotOutput): Manage
 
 	b.callsCurrentBasePlanCount = kpiFiniteFactInt(row.callsCurrentBasePlanCount);
 	b.callsCurrentBaseFactCount = kpiFiniteFactInt(row.callsCurrentBaseFactCount);
+	b.callsNewClientsPlanCount = kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub(
+		row.salesPlanAmount,
+	);
+	b.callsNewClientsFactCount = kpiFiniteFactInt(row.callsNewClientsFactCount);
 
 	b.conversionKbCategoryAPlanAmount = kpiFiniteFact(row.conversionKbCategoryAPlanAmount);
 	b.conversionKbCategoryAFactAmount = kpiFiniteFact(row.conversionKbCategoryAFactAmount);
@@ -284,11 +288,24 @@ export function buildManagerKpiMetrics(
 		null,
 		callsForecast,
 	);
+	const callsNewPlan = kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub(row.salesPlanAmount);
+	const callsNewFact = row.callsNewClientsFactCount;
+	const callsNewForecast =
+		forecastCtx != null && callsNewPlan != null && callsNewPlan > 0
+			? Math.min(
+					Math.round(
+						monthlyForecastByWorkDays(forecastCtx.periodService, callsNewFact, forecastCtx.now),
+					),
+					callsNewPlan,
+				)
+			: undefined;
 	out.callsNewClients = metricFromPlanFact(
-		kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub(row.salesPlanAmount),
-		0,
+		callsNewPlan,
+		callsNewFact,
 		n95,
 		false,
+		null,
+		callsNewForecast,
 	);
 	out.callQuality = stubMetric(KPI_METRIC_NORM_PERCENT.CALL_QUALITY);
 

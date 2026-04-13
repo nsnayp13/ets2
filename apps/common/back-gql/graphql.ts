@@ -1654,6 +1654,8 @@ export type ManagerKpiBaseOutput = {
   __typename?: 'ManagerKpiBaseOutput';
   callsCurrentBaseFactCount: Scalars['Int']['output'];
   callsCurrentBasePlanCount: Scalars['Int']['output'];
+  callsNewClientsFactCount: Scalars['Int']['output'];
+  callsNewClientsPlanCount?: Maybe<Scalars['Int']['output']>;
   clientInfoFillFactCount: Scalars['Int']['output'];
   clientInfoFillPlanCount: Scalars['Int']['output'];
   conversionKbCategoryAFactAmount: Scalars['Float']['output'];
@@ -1750,9 +1752,9 @@ export type ManagerKpiMetricValuesOutput = {
   factAbcBreakdown?: Maybe<Scalars['String']['output']>;
   /** Факт */
   factAmount: Scalars['Float']['output'];
-  /** Прогноз факта: для счётчиков — экстраполяция по рабочим дням текущего месяца (как денежные метрики); встречи YTD — экстраполяция на конец года по рабочим дням года. Звонки по текущей КБ и рабочая КБ A/B: forecastFact ≤ план (число клиентов). Встречи в текущем месяце A/B/C: forecastFact ≤ клиентов A+B+C. Продажи новым и «4 месяца»: без верхнего cap (прогноз % может быть >100%). Иначе null. */
+  /** Прогноз факта: для счётчиков — экстраполяция по рабочим дням текущего месяца (как денежные метрики); встречи YTD — экстраполяция на конец года по рабочим дням года. Звонки по текущей КБ, звонки новым клиентам и рабочая КБ A/B: forecastFact ≤ план (число клиентов). Встречи в текущем месяце A/B/C: forecastFact ≤ клиентов A+B+C. Продажи новым и «4 месяца»: без верхнего cap (прогноз % может быть >100%). Иначе null. */
   forecastFact?: Maybe<Scalars['Float']['output']>;
-  /** forecastFact/planAmount×100, округление до 1 знака. Звонки КБ и рабочая КБ: не выше 100% при ненулевом плане (числитель уже capped по плану). Встречи месяца A/B/C: к месячному плану строки. null при отсутствии плана или прогноза. */
+  /** forecastFact/planAmount×100, округление до 1 знака. Звонки КБ, звонки новым клиентам и рабочая КБ: не выше 100% при ненулевом плане (числитель уже capped по плану). Встречи месяца A/B/C: к месячному плану строки. null при отсутствии плана или прогноза. */
   forecastPercent?: Maybe<Scalars['Float']['output']>;
   /** норма/факт — обычно round(факт/план×100) к колонке «План»; ПДЗ — норма/план = целевые 5% от плана продаж, норма/факт = ПДЗ/денежный план×100; «без встреч YTD» — доля клиентов со встречей (охват), %. */
   normFactPercent?: Maybe<Scalars['Float']['output']>;

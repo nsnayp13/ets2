@@ -243,6 +243,17 @@ export class KpiMetricsTableComponent {
 				value: int(b.callsCurrentBaseFactCount),
 			},
 			{
+				label: 'Звонки новым клиентам: план (шт.)',
+				value:
+					b.callsNewClientsPlanCount != null && Number.isFinite(b.callsNewClientsPlanCount)
+						? int(b.callsNewClientsPlanCount)
+						: '—',
+			},
+			{
+				label: 'Звонки новым клиентам: факт (клиентов)',
+				value: int(b.callsNewClientsFactCount),
+			},
+			{
 				label: 'Конверсия КБ A: факт продаж, ₽',
 				value: money(b.conversionKbCategoryAFactAmount),
 			},

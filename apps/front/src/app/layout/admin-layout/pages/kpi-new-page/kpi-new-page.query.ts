@@ -45,6 +45,8 @@ const KPI_NEW_TR_KPI_BASE = gql`
 		portfolioClientsWithoutMeetingsAbcBreakdown
 		callsCurrentBasePlanCount
 		callsCurrentBaseFactCount
+		callsNewClientsPlanCount
+		callsNewClientsFactCount
 		conversionKbCategoryAPlanAmount
 		conversionKbCategoryAFactAmount
 		conversionKbCategoryBPlanAmount

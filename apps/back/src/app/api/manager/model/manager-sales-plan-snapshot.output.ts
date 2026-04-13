@@ -53,6 +53,11 @@ export class ManagerSalesPlanSnapshotOutput {
 	clientInfoFillPlanCount!: number;
 	callsCurrentBasePlanCount!: number;
 	callsCurrentBaseFactCount!: number;
+	/**
+	 * Факт «звонки новым клиентам»: число клиентов портфеля, созданных в отчётном месяце,
+	 * с хотя бы одним звонком менеджера в этом месяце, duration > 30 с, дата по dc/date_create.
+	 */
+	callsNewClientsFactCount!: number;
 	/** Факт «продажи новым клиентам»: купили в текущем месяце, не покупали 4 пред. календарных месяца. */
 	salesNewClientsFactCount!: number;
 	clientInfoFillFactCount!: number;

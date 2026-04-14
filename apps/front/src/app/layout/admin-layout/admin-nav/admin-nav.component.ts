@@ -47,6 +47,10 @@ const NAV_GROUPS: NavGroup[] = [
 				path: '/layout/admin/kpi-new',
 				componentRight: 'statMonitorAccess',
 			},
+			{
+				label: 'Диаграмма постов (демо)',
+				path: '/layout/admin/posts-gantt-demo',
+			},
 			{ label: 'Звонки', path: '/layout/admin/calls', componentRight: 'manager_calls' },
 			{ label: 'Акции менеджеров', path: '/layout/admin/promotions' },
 		],

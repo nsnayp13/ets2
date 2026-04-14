@@ -39,6 +39,8 @@ import {
 	ManagerKpiYearlySalesPlanOutput,
 	UserOutput,
 } from '@common/back-gql/graphql';
+import type { EChartsOption } from 'echarts';
+import { NgxEchartsModule } from 'ngx-echarts';
 import { environment } from '../../../../../environments/environment';
 import {
 	emptyMetricRecord,
@@ -99,6 +101,7 @@ export interface KpiNewSectionColumn {
 		SelectModule,
 		CheckboxModule,
 		TooltipModule,
+		NgxEchartsModule,
 		KpiMetricsTableComponent,
 		KpiAnimatedMetricValueComponent,
 	],
@@ -204,14 +207,15 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	detailSnapshot: ManagerSalesPlanSnapshotGql | null = null;
 	detailLoading = false;
 
-	/** Раскрыт блок «Подробнее» с рекомендациями по плану (сотрудник / команда). */
-	planCorrectionExpanded = false;
+	/** Раскрыт интерактивный график план/факт по месяцам (календарный год) в drawer. */
+	drawerChartsExpanded = false;
+	/** Опции ECharts для drawer: факт, утверждённый план (сплошная линия), рекомендованный план (пунктир с текущего месяца). */
+	drawerSalesChartOptions: EChartsOption | null = null;
+
 	planCorrectionLoading = false;
 	planCorrectionError: string | null = null;
 	planCorrectionResult: ManagerKpiPlanCorrectionRecommendationsOutput | null = null;
 	private planCorrectionLoadedKey: string | null = null;
-	/** Раскрыта строка с разбивкой per-user (режим команды). */
-	planCorrectionTeamExpandedMonthKey: string | null = null;
 	private planCorrectionQuerySub: Subscription | null = null;
 
 	private readonly salesFactFormatter = new Intl.NumberFormat('ru-RU', {
@@ -897,6 +901,338 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.companyChartResizeObs.observe(wrap);
 	}
 
+	/**
+	 * Цвет столбца «факт» по той же логике, что сегменты полосы KPI:
+	 * зелёный — не хуже плана (факт ≥ план), красный — ниже плана при ненулевом плане,
+	 * серый — как трек полосы (`--kpi-new-bar-track`), если сравнивать с планом нельзя (план ≤ 0).
+	 */
+	private drawerFactBarColorForPlan(plan: number, fact: number): string {
+		const p = Number(plan);
+		const f = Number(fact);
+		if (!Number.isFinite(p) || p <= 0) {
+			return '#cbd5e1';
+		}
+		if (!Number.isFinite(f)) {
+			return '#cbd5e1';
+		}
+		return f >= p ? '#279b52' : '#e30613';
+	}
+
+	/**
+	 * Цвет столбца «факт» для одного месяца: в **текущем** месяце отчёта — как сегмент **прогноза**
+	 * на полосе KPI ({@link forecastSegmentClassForUser} / {@link sectionTeamForecastSegmentClass});
+	 * в остальных — как выполнение факта к утверждённому плану месяца.
+	 */
+	private drawerFactBarColorForChartRow(r: {
+		monthIndex0: number;
+		approvedMonthlyPlan?: number | null;
+		factSales?: number | null;
+	}): string {
+		const pc = this.planCorrectionResult;
+		const cur = pc?.currentMonthIndex0;
+		const isCurrentReportMonth =
+			cur != null && cur >= 0 && cur < 12 && r.monthIndex0 === cur;
+		if (isCurrentReportMonth) {
+			return this.drawerCurrentMonthBarForecastFillColor();
+		}
+		return this.drawerFactBarColorForPlan(Number(r.approvedMonthlyPlan ?? 0), Number(r.factSales ?? 0));
+	}
+
+	/** Зелёный/красный сегмента прогноза на полосе; серый трек, если прогноза нет. */
+	private drawerCurrentMonthBarForecastFillColor(): string {
+		const mid = this.rankMetricId;
+		if (this.detailDrawerMode === 'employee' && this.selectedEmployeeUserId != null) {
+			const t = this.getTriple(this.selectedEmployeeUserId, mid);
+			if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
+				return '#cbd5e1';
+			}
+			return (t.forecast / t.plan) * 100 > 100 ? '#279b52' : '#e30613';
+		}
+		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
+			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
+			if (col == null) {
+				return '#cbd5e1';
+			}
+			const { planSum, forecastSum } = this.sectionTripleSums(col, mid);
+			if (planSum <= 0 || !kpiForecastDisplayable(forecastSum)) {
+				return '#cbd5e1';
+			}
+			return (forecastSum / planSum) * 100 > 100 ? '#279b52' : '#e30613';
+		}
+		return '#cbd5e1';
+	}
+
+	private rebuildDrawerSalesChartOptions(): void {
+		const pc = this.planCorrectionResult;
+		const rows = pc?.rows;
+		if (!rows?.length) {
+			this.drawerSalesChartOptions = null;
+			return;
+		}
+		const sorted = [...rows].sort((a, b) => a.monthIndex0 - b.monthIndex0);
+		const categories = sorted.map(r => this.formatPlanCorrectionChartMonthShort(r.monthKey));
+		/** Линия плана только в месяцах с ненулевым утверждённым планом; иначе разрыв (`connectNulls: false`). */
+		const planLineData: Array<number | null> = sorted.map(r => {
+			const p = Math.round(r.approvedMonthlyPlan ?? 0);
+			return p > 0 ? p : null;
+		});
+		const hasApprovedPlanAnyMonth = planLineData.some(v => v != null);
+		const curIdx = pc!.currentMonthIndex0;
+		const hasFuturePlanMonths = sorted.some(r => !r.isFixed);
+		/** Пунктир: будущие месяцы — `recommendedMonthlyPlan`; точка на текущем зафиксированном месяце — стык со сплошной линией. */
+		const recommendedLineData: Array<number | null> = hasFuturePlanMonths
+			? sorted.map(r => {
+					if (!r.isFixed) {
+						return Math.round(r.recommendedMonthlyPlan ?? 0);
+					}
+					if (curIdx >= 0 && curIdx < 12 && r.monthIndex0 === curIdx) {
+						return Math.round(r.recommendedMonthlyPlan ?? 0);
+					}
+					return null;
+				})
+			: [];
+		const hasRecommendedPlanLine =
+			hasFuturePlanMonths && recommendedLineData.some(v => v != null);
+		const factBarData = sorted.map(r => {
+			const fact = r.factSales ?? 0;
+			return {
+				value: Math.round(fact),
+				itemStyle: { color: this.drawerFactBarColorForChartRow(r) },
+			};
+		});
+		const rub = (v: number) => `${this.formatRub(v)} ₽`;
+		const drawerCurrentMonthForecastAmount = (): number | null => {
+			const mid = this.rankMetricId;
+			if (this.detailDrawerMode === 'employee' && this.selectedEmployeeUserId != null) {
+				const t = this.getTriple(this.selectedEmployeeUserId, mid);
+				return kpiForecastDisplayable(t.forecast) ? Number(t.forecast) : null;
+			}
+			if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
+				const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
+				if (col == null) {
+					return null;
+				}
+				const { forecastSum } = this.sectionTripleSums(col, mid);
+				return kpiForecastDisplayable(forecastSum) ? Number(forecastSum) : null;
+			}
+			return null;
+		};
+
+		const tooltipFormatter = (params: unknown): string => {
+			const arr = Array.isArray(params) ? params : [params];
+			if (arr.length === 0) {
+				return '';
+			}
+			const lead = arr[0] as {
+				dataIndex?: number;
+				axisValueLabel?: string;
+				axisValue?: string;
+			};
+			const idx = lead.dataIndex ?? 0;
+			const row = sorted[idx];
+			const head = String(lead.axisValueLabel ?? lead.axisValue ?? '');
+			if (row == null) {
+				return `<div style="font-size:12px;line-height:1.45">${head}</div>`;
+			}
+			const plan = Math.round(row.approvedMonthlyPlan ?? 0);
+			const fact = Math.round(row.factSales ?? 0);
+			const rec = Math.round(row.recommendedMonthlyPlan ?? 0);
+			const daily = Math.round(row.recommendedDailyPlan ?? 0);
+			const wd =
+				row.workDaysInMonth != null && Number.isFinite(Number(row.workDaysInMonth))
+					? Math.round(Number(row.workDaysInMonth))
+					: null;
+			const isCurrentReportMonth = curIdx >= 0 && curIdx < 12 && row.monthIndex0 === curIdx;
+			const forecastAmount = isCurrentReportMonth ? drawerCurrentMonthForecastAmount() : null;
+			const lines =
+				row.isFixed === true
+					? [
+							`Утверждённый план: ${plan > 0 ? rub(plan) : '—'}`,
+							`Факт продаж: ${rub(fact)}`,
+							`Выполнение плана: ${
+								plan > 0 ? this.formatFactToPlanPercentLabel(fact, plan) : '—'
+							}`,
+							`Рабочих дней в месяце: ${wd != null ? String(wd) : '—'}`,
+							...(forecastAmount != null
+								? [
+										`Прогноз выполнения плана (сумма): ${rub(forecastAmount)}`,
+										`Прогноз выполнения плана (%): ${
+											plan > 0
+												? this.formatFactToPlanPercentLabel(forecastAmount, plan)
+												: '—'
+										}`,
+									]
+								: []),
+						]
+					: [
+							`Рекомендованный план: ${rub(rec)}`,
+							`Рабочих дней в месяце: ${wd != null ? String(wd) : '—'}`,
+							`Рекомендованный дневной план: ${rub(daily)}`,
+						];
+			return `<div style="font-size:12px;line-height:1.45">${head}<br/>${lines.join('<br/>')}</div>`;
+		};
+
+		const series: EChartsOption['series'] = [
+			{
+				name: 'Факт продаж',
+				type: 'bar',
+				barMaxWidth: 22,
+				data: factBarData,
+				z: 1,
+				emphasis: { focus: 'series' },
+			},
+		];
+		const legendData = ['Факт продаж'];
+		if (hasApprovedPlanAnyMonth) {
+			legendData.push('Утверждённый план');
+			series.push({
+				name: 'Утверждённый план',
+				type: 'line',
+				smooth: true,
+				connectNulls: false,
+				symbol: 'circle',
+				symbolSize: 7,
+				lineStyle: { width: 2, color: '#4c5057', type: 'solid' },
+				itemStyle: { color: '#4c5057' },
+				data: planLineData,
+				z: 4,
+				emphasis: { focus: 'series' },
+			});
+		}
+		if (hasRecommendedPlanLine) {
+			legendData.push('Рекомендованный план');
+			series.push({
+				name: 'Рекомендованный план',
+				type: 'line',
+				smooth: true,
+				connectNulls: false,
+				symbol: 'circle',
+				symbolSize: 7,
+				lineStyle: { width: 2, color: '#4c5057', type: 'dashed' },
+				itemStyle: { color: '#4c5057' },
+				data: recommendedLineData,
+				z: 3,
+				emphasis: { focus: 'series' },
+			});
+		}
+
+		const legendRows = Math.ceil(legendData.length / 2);
+		const gridTop = 28 + Math.min(legendRows, 3) * 16;
+
+		this.drawerSalesChartOptions = {
+			animationDurationUpdate: 280,
+			tooltip: {
+				trigger: 'axis',
+				axisPointer: { type: 'cross', crossStyle: { color: '#64748b' } },
+				formatter: tooltipFormatter,
+			},
+			legend: {
+				data: legendData,
+				top: 0,
+				textStyle: { fontSize: 11, color: '#475569' },
+			},
+			grid: { left: 52, right: 14, top: gridTop, bottom: 28 },
+			xAxis: {
+				type: 'category',
+				data: categories,
+				axisLabel: { fontSize: 10, color: '#64748b', interval: 0, rotate: 0 },
+				axisPointer: { type: 'shadow' },
+			},
+			yAxis: {
+				type: 'value',
+				axisLabel: {
+					fontSize: 10,
+					color: '#64748b',
+					formatter: (v: number) => this.formatChartAxisRub(v),
+				},
+				splitLine: { lineStyle: { color: '#e2e8f0' } },
+			},
+			series,
+		};
+	}
+
+	private formatPlanCorrectionChartMonthShort(monthKey: string): string {
+		const d = new Date(`${monthKey}-01T12:00:00`);
+		if (Number.isNaN(d.getTime())) {
+			return monthKey.length >= 7 ? monthKey.slice(5, 7) : monthKey;
+		}
+		return d.toLocaleDateString('ru-RU', { month: 'short' });
+	}
+
+	/** Загрузка рекомендаций по плану при открытии drawer (сотрудник/команда) или «Показать графики» (один запрос на ключ). */
+	private ensurePlanCorrectionLoadedForCurrentDrawer(): void {
+		const key = this.planCorrectionRequestKey();
+		if (key == null) {
+			this.planCorrectionError =
+				'Не удалось запросить рекомендации: у сотрудника нет секции или не выбрана команда.';
+			this.planCorrectionResult = null;
+			this.planCorrectionLoadedKey = null;
+			this.drawerSalesChartOptions = null;
+			this.cdr.markForCheck();
+			return;
+		}
+		this.planCorrectionError = null;
+		if (this.planCorrectionLoadedKey === key && this.planCorrectionResult != null) {
+			this.rebuildDrawerSalesChartOptions();
+			this.cdr.markForCheck();
+			return;
+		}
+		this.fetchPlanCorrectionRecommendations(key);
+	}
+
+	toggleDrawerChartsExpanded(): void {
+		this.drawerChartsExpanded = !this.drawerChartsExpanded;
+		if (!this.drawerChartsExpanded) {
+			this.drawerSalesChartOptions = null;
+			this.cdr.markForCheck();
+			return;
+		}
+		this.ensurePlanCorrectionLoadedForCurrentDrawer();
+		this.cdr.markForCheck();
+	}
+
+	drawerMonthlySalesChartTitle(): string {
+		const y = this.kpiReportCalendarYear();
+		if (this.detailDrawerMode === 'employee' && this.drawerEmployeeUser) {
+			const name = this.userDisplayName(this.drawerEmployeeUser).trim();
+			return name
+				? `План и факт продаж по месяцам, ${y} г. — ${name}`
+				: `План и факт продаж по месяцам, ${y} г.`;
+		}
+		if (this.detailDrawerMode === 'team') {
+			const sec = this.drawerSectionTitle.trim();
+			return sec
+				? `План и факт продаж по месяцам, ${y} г. — ${sec}`
+				: `План и факт продаж по месяцам, ${y} г.`;
+		}
+		return `План и факт продаж по месяцам, ${y} г.`;
+	}
+
+	drawerSalesChartAriaLabel(): string {
+		const rows = this.planCorrectionResult?.rows;
+		if (!rows?.length) {
+			return 'Нет данных по месяцам';
+		}
+		const sorted = [...rows].sort((a, b) => a.monthIndex0 - b.monthIndex0);
+		return sorted
+			.map(r => {
+				const m = this.formatPlanCorrectionMonthLabel(r.monthKey);
+				const fact = `${this.formatRub(r.factSales)} ₽`;
+				if (r.isFixed === true) {
+					const plan = `${this.formatRub(r.approvedMonthlyPlan)} ₽`;
+					return `${m}: факт ${fact}, утверждённый план ${plan}`;
+				}
+				const rec = `${this.formatRub(r.recommendedMonthlyPlan)} ₽`;
+				const daily = `${this.formatRub(r.recommendedDailyPlan)} ₽`;
+				const wd =
+					r.workDaysInMonth != null && Number.isFinite(Number(r.workDaysInMonth))
+						? String(Math.round(Number(r.workDaysInMonth)))
+						: '—';
+				return `${m}: факт ${fact}, рекоменд. план ${rec}, раб. дней ${wd}, рекоменд. дневной ${daily}`;
+			})
+			.join('; ');
+	}
+
 	private formatChartMonthLabel(iso: string): string {
 		const d = new Date(`${iso}T12:00:00`);
 		if (Number.isNaN(d.getTime())) {
@@ -923,13 +1259,25 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private drawCompanyMonthlySalesChart(): void {
 		const canvas = this.companyMonthlyChart?.nativeElement;
 		const wrap = this.companyChartWrap?.nativeElement;
-		if (!canvas || !wrap || this.companyMonthlySales.length === 0) {
+		this.drawMonthlySalesBarChart(canvas, wrap, this.companyMonthlySales, el =>
+			this.ensureCompanyChartResizeObserver(el),
+		);
+	}
+
+	/** Canvas-график продаж по месяцам YTD для карточки «Компания» (aside). */
+	private drawMonthlySalesBarChart(
+		canvas: HTMLCanvasElement | undefined | null,
+		wrap: HTMLElement | undefined | null,
+		series: ReadonlyArray<Pick<ManagerKpiMonthlySalesPointOutput, 'month' | 'sum'>>,
+		ensureResizeObserver?: (wrap: HTMLElement) => void,
+	): void {
+		if (!canvas || !wrap || series.length === 0) {
 			return;
 		}
 
-		this.ensureCompanyChartResizeObserver(wrap);
+		ensureResizeObserver?.(wrap);
 
-		const sorted = [...this.companyMonthlySales].sort((a, b) => a.month.localeCompare(b.month));
+		const sorted = [...series].sort((a, b) => a.month.localeCompare(b.month));
 		const sums = sorted.map(p => p.sum);
 		const maxVal = Math.max(...sums, 1);
 
@@ -1085,6 +1433,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.detailDrawerTitle = this.userDisplayName(user).trim() || `Сотрудник ${userId}`;
 		this.detailDrawerVisible = true;
 		this.loadEmployeeDetailSnapshot(userId);
+		this.ensurePlanCorrectionLoadedForCurrentDrawer();
 		this.cdr.markForCheck();
 	}
 
@@ -1109,6 +1458,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			-Math.abs(col.sectionId),
 		);
 		this.detailLoading = false;
+		this.ensurePlanCorrectionLoadedForCurrentDrawer();
 		this.cdr.markForCheck();
 	}
 
@@ -1149,7 +1499,20 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			this.drawerTeamHeadUser = null;
 			this.drawerSectionTitle = '';
 			this.detailLoading = false;
+			this.drawerChartsExpanded = false;
+			this.drawerSalesChartOptions = null;
 			this.resetPlanCorrectionBlock();
+		} else if (
+			this.detailDrawerMode === 'employee' ||
+			this.detailDrawerMode === 'team'
+		) {
+			this.ensurePlanCorrectionLoadedForCurrentDrawer();
+			window.setTimeout(() => {
+				if (this.drawerChartsExpanded && this.planCorrectionResult) {
+					this.rebuildDrawerSalesChartOptions();
+					this.cdr.markForCheck();
+				}
+			}, 0);
 		}
 		this.cdr.markForCheck();
 	}
@@ -1294,6 +1657,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				display: none !important;
 			}
 			.print-drawer [role='progressbar'] {
+				display: none !important;
+			}
+			.print-drawer .kpi-new-drawer-charts-print-hide {
 				display: none !important;
 			}
 			@media print {
@@ -1702,12 +2068,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private resetPlanCorrectionBlock(): void {
 		this.planCorrectionQuerySub?.unsubscribe();
 		this.planCorrectionQuerySub = null;
-		this.planCorrectionExpanded = false;
 		this.planCorrectionLoading = false;
 		this.planCorrectionError = null;
 		this.planCorrectionResult = null;
 		this.planCorrectionLoadedKey = null;
-		this.planCorrectionTeamExpandedMonthKey = null;
+		this.drawerSalesChartOptions = null;
 	}
 
 	/**
@@ -1787,35 +2152,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return null;
 	}
 
-	togglePlanCorrectionExpanded(): void {
-		this.planCorrectionExpanded = !this.planCorrectionExpanded;
-		if (!this.planCorrectionExpanded) {
-			this.cdr.markForCheck();
-			return;
-		}
-		const key = this.planCorrectionRequestKey();
-		if (key == null) {
-			this.planCorrectionError =
-				'Не удалось запросить рекомендации: у сотрудника нет секции или не выбрана команда.';
-			this.planCorrectionResult = null;
-			this.planCorrectionLoadedKey = null;
-			this.cdr.markForCheck();
-			return;
-		}
-		this.planCorrectionError = null;
-		if (this.planCorrectionLoadedKey === key && this.planCorrectionResult != null) {
-			this.cdr.markForCheck();
-			return;
-		}
-		this.fetchPlanCorrectionRecommendations(key);
-	}
-
-	togglePlanCorrectionTeamPerUserRow(monthKey: string): void {
-		this.planCorrectionTeamExpandedMonthKey =
-			this.planCorrectionTeamExpandedMonthKey === monthKey ? null : monthKey;
-		this.cdr.markForCheck();
-	}
-
 	private fetchPlanCorrectionRecommendations(cacheKey: string): void {
 		const input = this.buildPlanCorrectionGraphqlInput();
 		if (input == null) {
@@ -1829,6 +2165,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		this.planCorrectionLoading = true;
 		this.planCorrectionError = null;
 		this.planCorrectionResult = null;
+		this.drawerSalesChartOptions = null;
 		this.cdr.markForCheck();
 
 		this.planCorrectionQuerySub = this.apollo
@@ -1854,17 +2191,19 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 					this.planCorrectionResult = payload;
 					if (payload != null) {
 						this.planCorrectionLoadedKey = cacheKey;
-						this.planCorrectionTeamExpandedMonthKey = null;
 						this.planCorrectionError = null;
+						this.rebuildDrawerSalesChartOptions();
 					} else {
 						this.planCorrectionLoadedKey = null;
 						this.planCorrectionError = 'Сервер не вернул данные рекомендаций.';
+						this.drawerSalesChartOptions = null;
 					}
 				},
 				error: () => {
 					this.planCorrectionResult = null;
 					this.planCorrectionLoadedKey = null;
 					this.planCorrectionError = 'Не удалось загрузить рекомендации по плану.';
+					this.drawerSalesChartOptions = null;
 				},
 			});
 	}
@@ -1877,31 +2216,11 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
 	}
 
-	formatPlanCorrectionGap(gap: number | null | undefined): string {
-		if (gap == null || !Number.isFinite(gap)) {
-			return '—';
-		}
-		const sign = gap > 0 ? '+' : '';
-		return `${sign}${this.formatRub(gap)} ₽`;
-	}
-
-	planCorrectionUserLabel(userId: number): string {
-		const row = this.reportRows.find(r => r.userId === userId);
-		const m = row?.manager;
-		if (m) {
-			const name = this.userDisplayName(m).trim();
-			if (name) {
-				return name;
-			}
-		}
-		return `Сотрудник ${userId}`;
-	}
-
 	private maybeRefreshPlanCorrectionAfterReportUpdate(): void {
-		if (!this.detailDrawerVisible || !this.planCorrectionExpanded) {
-			return;
-		}
-		if (this.detailDrawerMode === 'company') {
+		if (
+			!this.detailDrawerVisible ||
+			(this.detailDrawerMode !== 'employee' && this.detailDrawerMode !== 'team')
+		) {
 			return;
 		}
 		const key = this.planCorrectionRequestKey();

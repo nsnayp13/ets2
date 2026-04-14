@@ -176,6 +176,13 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'posts-gantt-demo',
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/posts-gantt-demo/posts-gantt-demo-page.component'
+					).then(m => m.PostsGanttDemoPageComponent),
+			},
+			{
 				path: 'clients-tables',
 				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>

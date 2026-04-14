@@ -1,0 +1,320 @@
+<div class="sto-app">
+	<section class="sto-board sto-panel" [class.sto-board--compact]="diagramCompact()">
+		<div class="sto-board-toolbar">
+			<label class="sto-toggle-pill" for="stoAllowCrossPost">
+				<input
+					id="stoAllowCrossPost"
+					type="checkbox"
+					[checked]="model.allowCrossPostRepair"
+					(change)="onAllowCrossPost($any($event.target).checked)"
+				/>
+				<span>Ремонт/резерв на другом посту</span>
+			</label>
+			<span class="sto-board-toolbar-spacer" aria-hidden="true"></span>
+			<button type="button" class="sto-button sto-secondary" (click)="clearAllJobs()">Очистить все заявки</button>
+			<button
+				type="button"
+				class="sto-diagram-toggle"
+				[attr.aria-expanded]="!diagramCompact()"
+				[attr.aria-label]="diagramCompact() ? 'Развернуть диаграмму' : 'Компактный вид диаграммы'"
+				(click)="toggleDiagramCompact()"
+			>
+				<i
+					class="pi"
+					[class.pi-chevron-up]="!diagramCompact()"
+					[class.pi-chevron-down]="diagramCompact()"
+					aria-hidden="true"
+				></i>
+			</button>
+		</div>
+		<p class="sto-model-hint" role="note">
+			<strong>План постов:</strong> 9:00–18:00 (18:00 не входит). Новая заявка — двойной клик по свободной ячейке.
+		</p>
+		<div class="sto-board-scroll" #boardScroll>
+			<div class="sto-grid" [style.--sto-total-slots]="totalSlots" #gridRoot>
+				<div class="sto-sticky-corner sto-cell sto-corner-cell" style="grid-column: 1; grid-row: 1" aria-hidden="true"></div>
+				@for (day of model.days; track $index; let dayIndex = $index) {
+					<div
+						class="sto-sticky-head sto-day-head sto-cell"
+						style="grid-row: 1"
+						[style.grid-column]="dayHeadColumn(dayIndex)"
+						(mouseenter)="onDayHeadEnter($event, dayIndex)"
+						(mouseleave)="hideTooltip()"
+					>
+						<div class="sto-day-name">{{ day.dayLabel }}, {{ day.shortDateLabel }}</div>
+						<div class="sto-day-load">{{ dayLoadText(dayIndex) }}</div>
+					</div>
+				}
+				<div class="sto-sticky-corner sto-cell sto-corner-cell" style="grid-column: 1; grid-row: 2" aria-hidden="true"></div>
+				@for (slotIndex of slotRange(); track slotIndex) {
+					<div
+						class="sto-sticky-head sto-hour-head sto-cell"
+						style="grid-row: 2"
+						[style.grid-column]="slotIndex + 2"
+					>
+						{{ hourLabel(slotIndex) }}
+					</div>
+				}
+				@for (post of model.posts; track post.id; let rowIndex = $index) {
+					<div
+						class="sto-row-label sto-cell"
+						style="grid-column: 1"
+						[style.grid-row]="rowIndex + 3"
+						[attr.aria-label]="post.name"
+					></div>
+					@for (slotIndex of slotRange(); track slotIndex) {
+						<div
+							class="sto-slot sto-cell"
+							[class.sto-day-end]="isDayEndSlot(slotIndex)"
+							[class.sto-drop-allowed]="slotDropAllowed(post.id, slotIndex)"
+							[class.sto-drop-active]="slotDropActive(post.id, slotIndex)"
+							[class.sto-resize-preview]="slotResizePreview(post.id, slotIndex)"
+							[class.sto-blocked]="slotBlocked(post.id, slotIndex)"
+							[style.grid-column]="slotIndex + 2"
+							[style.grid-row]="rowIndex + 3"
+							[attr.data-slot-post]="post.id"
+							[attr.data-slot-i]="slotIndex"
+							(dragenter)="onSlotDragEnter($event, post.id, slotIndex)"
+							(dragover)="onSlotDragOver($event, post.id, slotIndex)"
+							(dragleave)="onSlotDragLeave($event)"
+							(drop)="onSlotDrop($event, post.id, slotIndex)"
+							(dblclick)="onSlotDblClick(post.id, slotIndex)"
+							(mouseenter)="onSlotEnter($event, post.id, slotIndex)"
+							(mouseleave)="onSlotLeave()"
+						>
+							@if (!slotOccupied(post.id, slotIndex)) {
+								<span class="sto-slot-mark">+</span>
+							}
+						</div>
+					}
+				}
+				<div class="sto-overlay">
+					@for (b of blockLayouts(); track b.trackId) {
+						<article
+							class="sto-block"
+							[class.sto-done]="b.done"
+							[class.sto-reserved]="b.reserved"
+							[class.sto-dragging]="b.dragging"
+							[class.sto-resizing]="b.resizing"
+							[style.left.px]="b.left"
+							[style.top.px]="b.top"
+							[style.width.px]="b.width"
+							[style.background]="b.background"
+							(pointerdown)="onBlockPointerDown($event, b.entry)"
+							(mouseenter)="onBlockEnter($event, b.entry)"
+							(mouseleave)="onBlockLeave()"
+						>
+							@if (!b.done && !b.reserved && canResizeStageUi(b.entry.stage)) {
+								<div class="sto-resize-handle sto-left"></div>
+								<div class="sto-resize-handle sto-right"></div>
+							}
+							<div class="sto-block-headline">{{ stageCaptionUi(b.entry.stage) }}</div>
+							<div>
+								<div class="sto-block-title">{{ b.entry.job.name }}</div>
+								@if (b.entry.job.car && b.entry.job.car !== '—') {
+									<div class="sto-block-sub">{{ b.entry.job.car }}</div>
+								}
+								@if (b.reserveTimer) {
+									<div
+										class="sto-block-timer"
+										[class.sto-warn]="b.reserveTimer.tone === 'warn'"
+										[class.sto-danger]="b.reserveTimer.tone === 'danger'"
+									>
+										{{ b.reserveTimer.label }}
+									</div>
+								}
+							</div>
+						</article>
+					}
+					@if (nowLineLeftPx() !== null) {
+						<div class="sto-now-line" [style.left.px]="nowLineLeftPx()!"></div>
+					}
+				</div>
+			</div>
+		</div>
+
+		<div class="sto-kanban-wrap">
+			<p class="sto-model-hint sto-model-hint--kanban" role="note">
+				<strong>Стадия сделки (воронка):</strong> логистика и КПП; не задаёт автоматически, какие блоки есть на
+				сетке — на карточке видно запланированные окна разбора и ремонта.
+			</p>
+			<div class="sto-kanban-board" role="region" aria-label="Стадии сделок по воронке ремонта">
+				@for (col of kanbanColumnsWithJobs(); track col.id) {
+					<div class="sto-kanban-col" [style.--kb-accent]="col.accent">
+						<header class="sto-kanban-col-head">
+							<h3 class="sto-kanban-col-title">{{ col.title }}</h3>
+							<span class="sto-kanban-col-count">{{ col.jobs.length }}</span>
+						</header>
+						<div class="sto-kanban-col-scroll">
+							@if (col.jobs.length === 0) {
+								<p class="sto-kanban-empty">Нет заявок</p>
+							}
+							@for (job of col.jobs; track job.id) {
+								<article
+									class="sto-kanban-card"
+									[class.sto-kanban-card--drag]="draggedJobId() === job.id"
+									[draggable]="kanbanCardDraggable(job)"
+									[class.sto-kanban-card--no-drag]="!kanbanCardDraggable(job)"
+									(dragstart)="onJobDragStart($event, job.id)"
+									(dragend)="onJobDragEnd()"
+									(mouseenter)="onJobCardEnter($event, job)"
+									(mouseleave)="hideTooltip()"
+								>
+									<div class="sto-kanban-card-body">
+										<div class="sto-kanban-card-title-row">
+											<span
+												class="sto-kanban-swatch"
+												[style.background]="colorFor(job.colorId)"
+												aria-hidden="true"
+											></span>
+											<p class="sto-kanban-card-name">{{ job.name }}</p>
+										</div>
+										<div
+											class="sto-kanban-strip"
+											[class.sto-kanban-strip--refusal]="isKanbanRefusal(job)"
+											[attr.aria-label]="kanbanStripAriaLabel(job)"
+										>
+											<div class="sto-kanban-strip-seg sto-kanban-strip-seg--diag">
+												@if (job.stageDiagnostic) {
+													<span class="sto-kanban-strip-text">{{ formatWindowFor(job.stageDiagnostic) }}</span>
+												} @else {
+													<span class="sto-kanban-strip-text sto-kanban-strip-text--ghost">—</span>
+												}
+											</div>
+											<div
+												class="sto-kanban-strip-seg sto-kanban-strip-seg--repair"
+												[class.sto-kanban-strip-seg--repair-empty]="!job.stageRepair"
+												[class.sto-kanban-strip-seg--repair-solid]="
+													job.stageRepair &&
+													(job.stageRepair.status === 'confirmed' || job.stageRepair.status === 'done')
+												"
+												[class.sto-kanban-strip-seg--repair-stripes]="job.stageRepair?.status === 'reserved'"
+												[style.background]="kanbanStripRepairReservedBackground(job)"
+											>
+												@if (job.stageRepair) {
+													<span class="sto-kanban-strip-text">{{ formatWindowFor(job.stageRepair) }}</span>
+												} @else {
+													<span class="sto-kanban-strip-text sto-kanban-strip-text--ghost">—</span>
+												}
+											</div>
+										</div>
+										@if (reservationCountdown(job); as cd) {
+											<div
+												class="sto-kanban-approval-timer"
+												[class.sto-warn]="cd.tone === 'warn'"
+												[class.sto-danger]="cd.tone === 'danger'"
+											>
+												{{ cd.label }}
+											</div>
+										}
+										@if (jobActions(job).length) {
+											<div class="sto-kanban-card-actions">
+												@for (a of jobActions(job); track a.action) {
+													<button
+														type="button"
+														class="sto-kanban-mini-btn"
+														[class.sto-danger]="a.variant === 'danger'"
+														(click)="runJobAction(job.id, a.action); $event.stopPropagation()"
+													>
+														{{ a.label }}
+													</button>
+												}
+											</div>
+										}
+									</div>
+								</article>
+							}
+						</div>
+					</div>
+				}
+			</div>
+		</div>
+	</section>
+</div>
+
+<div
+	class="sto-tooltip"
+	[class.sto-visible]="tooltipVisible()"
+	[style.left.px]="tooltipX()"
+	[style.top.px]="tooltipY()"
+	[innerHTML]="tooltipSafeHtml()"
+></div>
+
+@if (quickModalOpen()) {
+	<div class="sto-modal-backdrop" (click)="onModalBackdrop($event)">
+		<form class="sto-mini-modal" (click)="$event.stopPropagation()" (submit)="onQuickSubmit($event)">
+			<div>
+				<h3>{{ quickModalTitle() }}</h3>
+			</div>
+			<div class="sto-field">
+				<label for="stoQuickName">Название</label>
+				<input id="stoQuickName" name="quickName" required [(ngModel)]="quickName" placeholder="Например: КПП клиента" />
+			</div>
+			<div class="sto-field-row">
+				<div class="sto-field">
+					<label for="stoQuickDuration">Дефектовка, часов</label>
+					<input
+						id="stoQuickDuration"
+						name="quickDuration"
+						type="number"
+						min="1"
+						step="1"
+						[(ngModel)]="quickDuration"
+						(input)="syncQuickCreatePreview()"
+					/>
+				</div>
+				<div class="sto-field">
+					<label>&nbsp;</label>
+					<label class="sto-checkbox-row" for="stoQuickFastAgreement">
+						<input
+							id="stoQuickFastAgreement"
+							name="quickFastAgreement"
+							type="checkbox"
+							[(ngModel)]="quickFastAgreement"
+							(change)="syncQuickCreatePreview()"
+						/>
+						<span>Быстрое согласование</span>
+					</label>
+				</div>
+			</div>
+			<p class="sto-modal-fast-agreement-hint">Включено — резерв ремонта ставится сразу после дефектовки; выключено — зазор полдня.</p>
+			<div class="sto-modal-hint" [class.sto-warn]="quickHintWarn()" [innerHTML]="quickHintSafeHtml()"></div>
+			<div class="sto-modal-nearest">
+				<div class="sto-modal-nearest-title">Выберите пост</div>
+				<div class="sto-modal-nearest-sub">Сортировка по быстрому ремонту: раньше конец — выше.</div>
+				@for (row of quickNearestPostRows(); track row.postId; let postIdx = $index) {
+					<div
+						class="sto-modal-nearest-post"
+						[class.sto-modal-nearest-post--follows]="postIdx > 0"
+						[class.sto-modal-nearest-post--muted]="row.missingChain"
+					>
+						<label class="sto-modal-nearest-pick">
+							<input
+								type="radio"
+								name="stoQuickPickPost"
+								[value]="row.postId"
+								[(ngModel)]="quickSelectedPostId"
+								(change)="syncQuickCreatePreview()"
+							/>
+							<span class="sto-modal-nearest-post-name">{{ row.postName }}</span>
+						</label>
+						<div class="sto-modal-nearest-row">
+							<span class="sto-modal-nearest-label">Дефектовка</span>
+							<span class="sto-modal-nearest-value">{{ row.diagnosticLine }}</span>
+						</div>
+						<div class="sto-modal-nearest-row">
+							<span class="sto-modal-nearest-label">Ремонт</span>
+							<span class="sto-modal-nearest-value">{{ row.repairLine }}</span>
+						</div>
+					</div>
+				}
+			</div>
+			<div class="sto-modal-actions">
+				<button type="button" class="sto-button sto-secondary" (click)="closeQuickModal()">Отмена</button>
+				<button type="submit" class="sto-button sto-primary" [disabled]="!quickCanConfirmCreate()">
+					Подтвердить
+				</button>
+			</div>
+		</form>
+	</div>
+}

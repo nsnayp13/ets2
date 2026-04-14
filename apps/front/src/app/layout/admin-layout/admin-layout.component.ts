@@ -43,7 +43,9 @@ function getLeafRoute(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
 				<ets-admin-nav />
 			}
 			<div class="admin-layout__content">
-				<router-outlet />
+				<div class="admin-layout__outlet-shell">
+					<router-outlet />
+				</div>
 			</div>
 			<ng-container></ng-container>
 			<lib-popup-dynamic-layout></lib-popup-dynamic-layout>
@@ -59,7 +61,22 @@ function getLeafRoute(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
 			}
 			.admin-layout__content {
 				flex: 1;
+				min-height: 0;
+				display: flex;
+				flex-direction: column;
 				overflow: auto;
+			}
+			.admin-layout__outlet-shell {
+				flex: 1 1 auto;
+				min-height: 0;
+				display: flex;
+				flex-direction: column;
+			}
+			.admin-layout__outlet-shell > router-outlet + * {
+				flex: 1 1 auto;
+				min-height: 0;
+				display: flex;
+				flex-direction: column;
 			}
 		`,
 	],

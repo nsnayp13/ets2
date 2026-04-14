@@ -2,7 +2,8 @@
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"outDir": "../../dist/out-tsc",
-		"types": ["node"]
+		"types": ["node"],
+		"resolveJsonModule": true
 	},
 	"files": ["src/main.ts", "src/main.server.ts", "server.ts"],
 	"include": ["src/**/*.d.ts", "src/**/*.ts", "src/**/*.tsx"],

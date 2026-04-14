@@ -79,4 +79,5 @@ apps/web-components/dev-extreme/node_modules
 
 nas
 _scripts/
+scripts/bitrix24-exports/
 .vscode/extensions.json

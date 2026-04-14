@@ -99,3 +99,8 @@
 	line-height: 1.25;
 }
 
+/* Кнопки «Планы продаж» / «Графики» в drawer KPI New */
+:host ::ng-deep .kpi-new-drawer-toggle-btn.p-button {
+	white-space: nowrap;
+}
+

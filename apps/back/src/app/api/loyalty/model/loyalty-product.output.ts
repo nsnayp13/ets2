@@ -49,7 +49,9 @@ export class LoyaltyProductOutput {
 
 	files?: FileOutput[] | null;
 
-	@Field(() => [LoyaltyProductImageOutput])
+	@Field(() => [LoyaltyProductImageOutput], {
+		deprecationReason: 'Legacy field. Use fileIds/files from FileEntity instead.',
+	})
 	images!: LoyaltyProductImageOutput[];
 
 	@Field(() => [LoyaltyProductParamOutput])

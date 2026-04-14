@@ -11,6 +11,7 @@ import { FileEntity } from '../file/file.entity';
 import {
 	Bitrix24Config,
 	BitrixDealCategory,
+	CoreConfig,
 	REFUND_DEAL_STAGE_TO_STATUS,
 } from '@ets/config';
 
@@ -23,6 +24,7 @@ export class RefundRequestBitrixService {
 		private readonly bitrixService: BitrixService,
 		private readonly chatMessageService: RefundRequestChatMessageService,
 		private readonly bitrix24Config: Bitrix24Config,
+		private readonly coreConfig: CoreConfig,
 	) {}
 
 	async createDealAndChat(refundRequestId: RefundRequestId): Promise<{
@@ -207,9 +209,9 @@ export class RefundRequestBitrixService {
 			{ populate: ['refundRequest'] },
 		);
 		const messageRefundId = message.refundRequest.id;
-		if (messageRefundId !== refundRequestId) {
+		if (!this.isSameRefundRequestId(messageRefundId, refundRequestId)) {
 			this.logger.warn(
-				`Message ${messageId} belongs to refund ${messageRefundId}, not ${refundRequestId}. Skipping send to Bitrix to avoid wrong chat.`,
+				`Message ${messageId} belongs to refund ${String(messageRefundId)} (${typeof messageRefundId}), not ${String(refundRequestId)} (${typeof refundRequestId}). Skipping send to Bitrix to avoid wrong chat.`,
 			);
 			return;
 		}
@@ -313,12 +315,48 @@ export class RefundRequestBitrixService {
 				continue;
 			}
 
+			const incomingText = typeof msg.message?.text === 'string' ? msg.message.text : '';
+			const incomingFiles = Array.isArray(msg.message?.files) ? msg.message.files : [];
+			console.log(
+				'[BitrixChat] incoming normalized message:',
+				this.safeLogJson(
+					{
+						bitrixMessageId: bitrixMsgId,
+						bitrixChatId: msg.chat.id,
+						refundRequestId: refundRequest.id,
+						text: incomingText,
+						filesCount: incomingFiles.length,
+						files: incomingFiles,
+					},
+				),
+			);
+
+			if (!incomingText.trim() && incomingFiles.length > 0) {
+				this.logger.warn(
+					`Incoming Bitrix message ${bitrixMsgId} has files but empty text. Internal message text will be empty string.`,
+				);
+			}
+
 			const savedMessage = await this.chatMessageService.sendMessage({
 				refundRequestId: refundRequest.id,
-				text: msg.message.text || '',
+				text: incomingText,
 				userType: 'manager',
 				userId: 0,
 			});
+			console.log(
+				'[BitrixChat] created internal message:',
+				this.safeLogJson(
+					{
+						id: savedMessage.id,
+						refundRequestId: refundRequest.id,
+						text: savedMessage.text,
+						userType: savedMessage.userType,
+						userId: savedMessage.userId,
+						fileIds: savedMessage.fileIds ?? [],
+						dateCreate: savedMessage.dateCreate,
+					},
+				),
+			);
 
 			savedMessage.bitrixMessageId = bitrixMsgId;
 			await this.em.flush();
@@ -334,8 +372,8 @@ export class RefundRequestBitrixService {
 						downloadJobs.push({
 							fileUrl,
 							fileName,
-							refundRequestId: refundRequest.id,
-							messageId: savedMessage.id,
+							refundRequestId: Number(refundRequest.id),
+							messageId: Number(savedMessage.id),
 						});
 					}
 				}
@@ -363,6 +401,30 @@ export class RefundRequestBitrixService {
 
 	/** Шаблон в названии сделки: #rr<refundRequestId> — по нему связываем сделку с заявкой на возврат */
 	private static readonly DEAL_TITLE_REFUND_PATTERN = /#rr(\d+)/i;
+
+	/**
+	 * int8 из Postgres может приходить как string/bigint в рантайме — строгое `!==` даёт ложные расхождения.
+	 */
+	private isSameRefundRequestId(a: unknown, b: RefundRequestId): boolean {
+		const na = this.coerceRefundRequestId(a);
+		const nb = this.coerceRefundRequestId(b);
+		return na != null && nb != null && na === nb;
+	}
+
+	private coerceRefundRequestId(value: unknown): RefundRequestId | null {
+		if (typeof value === 'number' && Number.isFinite(value)) {
+			return Math.trunc(value);
+		}
+		if (typeof value === 'bigint') {
+			const n = Number(value);
+			return Number.isSafeInteger(n) ? n : null;
+		}
+		if (typeof value === 'string') {
+			const parsed = Number.parseInt(value, 10);
+			return Number.isNaN(parsed) ? null : parsed;
+		}
+		return null;
+	}
 
 	/** Сумма возврата по позициям заявки (priceFromDocument * qty). */
 	/** Название сделки в Bitrix: компания, подразделение, ответственный (shortname). */
@@ -490,18 +552,23 @@ export class RefundRequestBitrixService {
 		}
 
 		const buffer = new Uint8Array(await response.arrayBuffer());
-		const ext = fileName.split('.').pop() || 'bin';
-		const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-		const relativePath = `uploads/refund-attachments/${uniqueName}`;
+		const originalName = (fileName || '').trim() || 'file';
+		const ext = this.extractFileExt(originalName);
+		const uniqueName = `${Date.now()}_${Math.random().toString(36).slice(2)}${ext ? `.${ext}` : ''}`;
+		const relativePath = `uploads/refund/attachments/${uniqueName}`;
 
 		const fs = await import('fs/promises');
 		const path = await import('path');
-		const fullDir = path.join(process.cwd(), 'nas', 'uploads', 'refund-attachments');
+		const baseFolder = this.coreConfig.folderNas;
+		const baseDir = path.isAbsolute(baseFolder)
+			? baseFolder
+			: path.resolve(process.cwd(), baseFolder);
+		const fullDir = path.join(baseDir, 'uploads', 'refund', 'attachments');
 		await fs.mkdir(fullDir, { recursive: true });
 		await fs.writeFile(path.join(fullDir, uniqueName), buffer);
 
 		const file = new FileEntity();
-		file.filename = fileName;
+		file.filename = originalName;
 		file.filepath = relativePath;
 		file.mimeType = this.guessMimeType(ext);
 		file.saved = true;
@@ -515,6 +582,20 @@ export class RefundRequestBitrixService {
 
 		this.logger.log(`Downloaded and saved attachment ${file.id} from Bitrix for refund ${refundRequestId}`);
 		return file.id;
+	}
+
+	private extractFileExt(fileName: string): string {
+		const cleanName = fileName.split(/[?#]/, 1)[0] ?? '';
+		const ext = cleanName.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]+/g, '') ?? '';
+		return ext || 'bin';
+	}
+
+	private safeLogJson(value: unknown): string {
+		return JSON.stringify(
+			value,
+			(_key, v) => (typeof v === 'bigint' ? v.toString() : v),
+			2,
+		);
 	}
 
 	/**
@@ -572,8 +653,18 @@ export class RefundRequestBitrixService {
 		return null;
 	}
 
+	/**
+	 * Публичный URL файла для imconnector.send.messages: Bitrix скачивает по `url` со своих серверов.
+	 * Статика бэка: {@link apps/back/src/main.ts} — `/uploads` → FOLDER_NAS/uploads; в БД filepath вида `uploads/...`.
+	 * База — APP_URL (прод: https://api.etsgroup.ru), не сайт etsgroup.ru.
+	 */
 	private getPublicFileUrl(file: FileEntity): string {
-		return `https://etsgroup.ru/${file.filepath}`;
+		const base = (this.coreConfig.appUrl ?? '').trim().replace(/\/+$/, '');
+		const rel = (file.filepath ?? '').trim().replace(/^\/+/, '');
+		if (!base || !rel) {
+			this.logger.warn(`getPublicFileUrl: missing base or filepath (filepath=${file.filepath})`);
+		}
+		return `${base}/${rel}`;
 	}
 
 	private guessMimeType(ext: string): string {

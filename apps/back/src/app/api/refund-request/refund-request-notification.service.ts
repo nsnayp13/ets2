@@ -16,6 +16,10 @@ export class RefundRequestNotificationService {
 	private readonly logger = new Logger(RefundRequestNotificationService.name);
 	private readonly qualityManagerStatusIds = [6, 7, 8];
 
+	private isNotificationsDisabledForRefunds(): boolean {
+		return this.coreConfig.env === 'development';
+	}
+
 	constructor(
 		private readonly em: EntityManager,
 		private readonly coreConfig: CoreConfig,
@@ -25,6 +29,12 @@ export class RefundRequestNotificationService {
 	) {}
 
 	async notifyNewRefundRequest(refundRequestId: RefundRequestId): Promise<void> {
+		if (this.isNotificationsDisabledForRefunds()) {
+			this.logger.debug(
+				`Skip refund notification (new request ${String(refundRequestId)}) in development mode`,
+			);
+			return;
+		}
 		const refund = await this.loadRefund(refundRequestId);
 		if (!refund) {
 			return;
@@ -39,6 +49,12 @@ export class RefundRequestNotificationService {
 	}
 
 	async notifyChatMessage(refundRequestId: RefundRequestId, senderUserType: 'customer' | 'manager'): Promise<void> {
+		if (this.isNotificationsDisabledForRefunds()) {
+			this.logger.debug(
+				`Skip refund notification (chat ${String(refundRequestId)}) in development mode`,
+			);
+			return;
+		}
 		const refund = await this.loadRefund(refundRequestId);
 		if (!refund) {
 			return;
@@ -68,6 +84,12 @@ export class RefundRequestNotificationService {
 	}
 
 	async notifyStatusChanged(refundRequestId: RefundRequestId): Promise<void> {
+		if (this.isNotificationsDisabledForRefunds()) {
+			this.logger.debug(
+				`Skip refund notification (status ${String(refundRequestId)}) in development mode`,
+			);
+			return;
+		}
 		const refund = await this.loadRefund(refundRequestId);
 		if (!refund?.status) {
 			return;

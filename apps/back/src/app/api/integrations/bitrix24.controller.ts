@@ -10,6 +10,9 @@ import { Queue } from 'bullmq';
 @Controller('integrations/bitrix24')
 export class Bitrix24Controller {
 	private readonly logger = new Logger(Bitrix24Controller.name);
+	private get isRefundIntegrationEnabled(): boolean {
+		return this.bitrix24Config.refundIntegrationEnabled;
+	}
 
 	constructor(
 		private readonly bitrixService: BitrixService,
@@ -56,7 +59,13 @@ export class Bitrix24Controller {
 	@ApiOperation({ summary: 'Webhook для входящих сообщений Open Lines (imconnector)' })
 	@ApiResponse({ status: 200, description: 'Сообщение принято' })
 	async handleOpenLineWebhook(@Body() body: any): Promise<{ success: boolean }> {
+		if (!this.isRefundIntegrationEnabled) {
+			return { success: true };
+		}
 		try {
+			// Сырой payload от Bitrix (Open Lines / imconnector) — для отладки в консоли процесса back
+			console.log('[Bitrix24] POST webhook/openline body:', JSON.stringify(body, null, 2));
+
 			const event = (body.event || '').toUpperCase();
 
 			if (
@@ -197,6 +206,13 @@ export class Bitrix24Controller {
 	@ApiOperation({ summary: 'Одноразовая регистрация коннектора Open Lines и подписки на события' })
 	@ApiResponse({ status: 200, description: 'Результат регистрации' })
 	async setupRefundConnector(): Promise<{ success: boolean; message: string; results?: any }> {
+		if (!this.isRefundIntegrationEnabled) {
+			return {
+				success: false,
+				message:
+					'Интеграция Bitrix24 по возвратам отключена (BITRIX24_REFUND_INTEGRATION_ENABLED=false)',
+			};
+		}
 		try {
 			const appUrl = this.coreConfig.appUrl.replace(/\/+$/, '');
 			const connectorId = this.bitrix24Config.refundConnectorId;

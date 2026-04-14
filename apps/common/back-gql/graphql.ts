@@ -1558,6 +1558,7 @@ export type LoyaltyProductOutput = {
   fileIds?: Maybe<Array<Scalars['Int']['output']>>;
   files?: Maybe<Array<FileOutput>>;
   id: Scalars['String']['output'];
+  /** @deprecated Legacy field. Use fileIds/files from FileEntity instead. */
   images: Array<LoyaltyProductImageOutput>;
   max?: Maybe<Scalars['Int']['output']>;
   name: Scalars['String']['output'];
@@ -1587,6 +1588,7 @@ export type LoyaltyProductParamOutput = {
   brand: Scalars['String']['output'];
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['String']['output'];
+  /** @deprecated Legacy field. Use parent loyalty product fileIds/files. */
   images: Array<LoyaltyProductImageOutput>;
   max?: Maybe<Scalars['Float']['output']>;
   name: Scalars['String']['output'];
@@ -4154,6 +4156,7 @@ export type RefundRequestCreateInput = {
   formData: RefundRequestGenerateDocumentInput;
   otherAttachmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
   otherAttachments?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  qualityAttachments?: InputMaybe<RefundRequestQualityAttachmentsInput>;
   recentRequestIds?: InputMaybe<Array<Scalars['RefundRequestId']['input']>>;
   returnLetterFileId: Scalars['String']['input'];
   returnLetterFileName?: InputMaybe<Scalars['String']['input']>;
@@ -4196,6 +4199,7 @@ export type RefundRequestGenerateDocumentInput = {
   contractor: RefundRequestContractorInput;
   document: RefundRequestDocumentInput;
   products: Array<RefundRequestProductInput>;
+  qualitySubtype?: InputMaybe<RefundRequestQualitySubtype>;
   reasonId: Scalars['Int']['input'];
 };
 
@@ -4227,6 +4231,7 @@ export type RefundRequestOutput = {
   id: Scalars['RefundRequestId']['output'];
   products?: Maybe<Array<RefundRequestProductOutput>>;
   qty: Scalars['Float']['output'];
+  qualitySubtype?: Maybe<RefundRequestQualitySubtype>;
   reason?: Maybe<RefundRequestReasonOutput>;
   reasonId?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
@@ -4256,6 +4261,24 @@ export type RefundRequestProductOutput = {
   qty: Scalars['Float']['output'];
   refundRequestId: Scalars['RefundRequestId']['output'];
 };
+
+export type RefundRequestQualityAttachmentsInput = {
+  afterInstallationDamagePhotos?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  afterInstallationMileagePhoto?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  afterInstallationOrderNarad?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  afterInstallationRelatedComponentPhotos?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  afterInstallationStoConclusion?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  afterInstallationVinPhoto?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  beforeInstallationArticlePhoto?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  beforeInstallationDamagePhotos?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  beforeInstallationPackagePhoto?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+};
+
+/** Подтип причины возврата "Качество": до установки или после установки. */
+export enum RefundRequestQualitySubtype {
+  AfterInstallation = 'AFTER_INSTALLATION',
+  BeforeInstallation = 'BEFORE_INSTALLATION'
+}
 
 export type RefundRequestReasonOutput = {
   __typename?: 'RefundRequestReasonOutput';

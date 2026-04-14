@@ -1,6 +1,7 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { RefundRequestGenerateDocumentInput } from '../generate-refund-document/refund-request-generate-document.input';
 import { RefundRequestAttachmentRefInput } from './refund-request-attachment-ref.input';
+import { RefundRequestQualityAttachmentsInput } from './refund-request-quality-attachments.input';
 import { Type } from 'class-transformer';
 import { RefundRequestIdScalar } from '../../refund-request-id.scalar';
 import type { RefundRequestId } from '../refund-request-id.type';
@@ -28,6 +29,11 @@ export class RefundRequestCreateInput {
 	@Field(() => [RefundRequestAttachmentRefInput], { nullable: true })
 	@Type(() => RefundRequestAttachmentRefInput)
 	otherAttachments?: RefundRequestAttachmentRefInput[] | null;
+
+	/** Дополнительные вложения для подтипов причины "Качество". */
+	@Field(() => RefundRequestQualityAttachmentsInput, { nullable: true })
+	@Type(() => RefundRequestQualityAttachmentsInput)
+	qualityAttachments?: RefundRequestQualityAttachmentsInput | null;
 
 	/** Открытые возвраты по выбранному УПД, которые нужно закрыть при создании новой заявки. */
 	@Field(() => [RefundRequestIdScalar], { nullable: true })

@@ -26,6 +26,8 @@ export type RefundRequestCreateProductType = {
 	gtd?: string | null;
 };
 
+export type RefundRequestQualitySubtypeType = 'before_installation' | 'after_installation';
+
 export type RefundRequestCreateType = {
 	contractorCode1c?: string | null;
 	contactFullName?: string | null;
@@ -35,6 +37,7 @@ export type RefundRequestCreateType = {
 	documentNumber: string;
 	documentDate: string | number;
 	reasonId: number;
+	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 	brandCode?: string | null;
 	products: RefundRequestCreateProductType[];
 	returnLetterFileId: string;

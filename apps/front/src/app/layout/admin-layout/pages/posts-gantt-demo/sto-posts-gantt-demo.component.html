@@ -1,8 +1,15 @@
-<div class="sto-app">
-	<section class="sto-board sto-panel" [class.sto-board--compact]="diagramCompact()">
-		<div class="sto-board-toolbar">
-			<label class="sto-toggle-pill" for="stoAllowCrossPost">
+<div class="sto-app flex min-h-0 flex-1 flex-col items-stretch gap-0 p-0">
+	<section
+		class="sto-board rounded-xl border border-white/75 bg-white/90 shadow-[var(--sto-shadow)] backdrop-blur-[10px]"
+		[class.sto-board--compact]="diagramCompact()"
+	>
+		<div class="sto-board-toolbar flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[#e3edf6] px-3 py-2">
+			<label
+				class="sto-toggle-pill inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--sto-line)] bg-white px-2.5 py-1.5 text-xs text-[var(--sto-text)]"
+				for="stoAllowCrossPost"
+			>
 				<input
+					class="m-0"
 					id="stoAllowCrossPost"
 					type="checkbox"
 					[checked]="model.allowCrossPostRepair"
@@ -10,8 +17,14 @@
 				/>
 				<span>Ремонт/резерв на другом посту</span>
 			</label>
-			<span class="sto-board-toolbar-spacer" aria-hidden="true"></span>
-			<button type="button" class="sto-button sto-secondary" (click)="clearAllJobs()">Очистить все заявки</button>
+			<span class="sto-board-toolbar-spacer min-w-2 flex-1" aria-hidden="true"></span>
+			<button
+				type="button"
+				class="cursor-pointer rounded-full border-0 bg-[#eff5fb] px-3.5 py-2 text-inherit text-[var(--sto-text)]"
+				(click)="clearAllJobs()"
+			>
+				Очистить все заявки
+			</button>
 			<button
 				type="button"
 				class="sto-diagram-toggle"
@@ -27,10 +40,10 @@
 				></i>
 			</button>
 		</div>
-		<p class="sto-model-hint" role="note">
-			<strong>План постов:</strong> 9:00–18:00 (18:00 не входит). Новая заявка — двойной клик по свободной ячейке.
+		<p class="sto-model-hint m-0 border-b border-[#e3edf6] bg-[var(--sto-panel-soft)] px-3 py-1.5 text-xs leading-[1.35] text-[var(--sto-muted)]" role="note">
+			<strong class="font-semibold text-[var(--sto-text)]">План постов:</strong> 9:00–18:00 (18:00 не входит). Новая заявка — двойной клик по свободной ячейке.
 		</p>
-		<div class="sto-board-scroll" #boardScroll>
+		<div class="sto-board-scroll min-h-[140px] flex-[1_1_58%] overflow-auto px-3 pb-2" #boardScroll>
 			<div class="sto-grid" [style.--sto-total-slots]="totalSlots" #gridRoot>
 				<div class="sto-sticky-corner sto-cell sto-corner-cell" style="grid-column: 1; grid-row: 1" aria-hidden="true"></div>
 				@for (day of model.days; track $index; let dayIndex = $index) {
@@ -133,9 +146,9 @@
 			</div>
 		</div>
 
-		<div class="sto-kanban-wrap">
-			<p class="sto-model-hint sto-model-hint--kanban" role="note">
-				<strong>Стадия сделки (воронка):</strong> логистика и КПП; не задаёт автоматически, какие блоки есть на
+		<div class="sto-kanban-wrap min-w-0 flex-1 overflow-hidden border-t border-[#e3edf6] px-2 pb-1.5">
+			<p class="sto-model-hint sto-model-hint--kanban m-0 border-t border-[#e3edf6] bg-[var(--sto-panel-soft)] px-3 py-1.5 text-xs leading-[1.35] text-[var(--sto-muted)]" role="note">
+				<strong class="font-semibold text-[var(--sto-text)]">Стадия сделки (воронка):</strong> логистика и КПП; не задаёт автоматически, какие блоки есть на
 				сетке — на карточке видно запланированные окна разбора и ремонта.
 			</p>
 			<div class="sto-kanban-board" role="region" aria-label="Стадии сделок по воронке ремонта">
@@ -212,8 +225,12 @@
 												@for (a of jobActions(job); track a.action) {
 													<button
 														type="button"
-														class="sto-kanban-mini-btn"
-														[class.sto-danger]="a.variant === 'danger'"
+														class="cursor-pointer rounded-full border-0 px-2 py-1 text-[0.625rem] font-semibold transition-colors"
+														[ngClass]="
+															a.variant === 'danger'
+																? 'bg-red-50 text-red-700 hover:bg-red-100'
+																: 'bg-blue-50 text-[var(--kpi-new-blue)] hover:bg-blue-100'
+														"
 														(click)="runJobAction(job.id, a.action); $event.stopPropagation()"
 													>
 														{{ a.label }}
@@ -241,19 +258,31 @@
 ></div>
 
 @if (quickModalOpen()) {
-	<div class="sto-modal-backdrop" (click)="onModalBackdrop($event)">
-		<form class="sto-mini-modal" (click)="$event.stopPropagation()" (submit)="onQuickSubmit($event)">
+	<div class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/30 p-4" (click)="onModalBackdrop($event)">
+		<form
+			class="grid w-full max-w-[420px] gap-3 rounded-xl border border-[#e2ebf3] bg-white p-4 shadow-[0_24px_48px_rgba(15,23,42,0.18)]"
+			(click)="$event.stopPropagation()"
+			(submit)="onQuickSubmit($event)"
+		>
 			<div>
-				<h3>{{ quickModalTitle() }}</h3>
+				<h3 class="m-0 text-base font-bold text-[var(--sto-text)]">{{ quickModalTitle() }}</h3>
 			</div>
-			<div class="sto-field">
-				<label for="stoQuickName">Название</label>
-				<input id="stoQuickName" name="quickName" required [(ngModel)]="quickName" placeholder="Например: КПП клиента" />
+			<div class="grid gap-1.5">
+				<label class="text-xs text-[var(--sto-muted)]" for="stoQuickName">Название</label>
+				<input
+					class="box-border w-full rounded-xl border border-[#d9e4ef] bg-[#fbfdff] px-3 py-2.5 text-inherit text-[var(--sto-text)]"
+					id="stoQuickName"
+					name="quickName"
+					required
+					[(ngModel)]="quickName"
+					placeholder="Например: КПП клиента"
+				/>
 			</div>
-			<div class="sto-field-row">
-				<div class="sto-field">
-					<label for="stoQuickDuration">Дефектовка, часов</label>
+			<div class="grid grid-cols-2 gap-2.5">
+				<div class="grid gap-1.5">
+					<label class="text-xs text-[var(--sto-muted)]" for="stoQuickDuration">Дефектовка, часов</label>
 					<input
+						class="box-border w-full rounded-xl border border-[#d9e4ef] bg-[#fbfdff] px-3 py-2.5 text-inherit text-[var(--sto-text)]"
 						id="stoQuickDuration"
 						name="quickDuration"
 						type="number"
@@ -263,10 +292,11 @@
 						(input)="syncQuickCreatePreview()"
 					/>
 				</div>
-				<div class="sto-field">
-					<label>&nbsp;</label>
-					<label class="sto-checkbox-row" for="stoQuickFastAgreement">
+				<div class="grid gap-1.5">
+					<label class="text-xs text-[var(--sto-muted)]">&nbsp;</label>
+					<label class="flex cursor-pointer items-center gap-2 px-0.5 py-0.5 text-xs text-[var(--sto-text)]" for="stoQuickFastAgreement">
 						<input
+							class="m-0"
 							id="stoQuickFastAgreement"
 							name="quickFastAgreement"
 							type="checkbox"
@@ -277,41 +307,65 @@
 					</label>
 				</div>
 			</div>
-			<p class="sto-modal-fast-agreement-hint">Включено — резерв ремонта ставится сразу после дефектовки; выключено — зазор полдня.</p>
-			<div class="sto-modal-hint" [class.sto-warn]="quickHintWarn()" [innerHTML]="quickHintSafeHtml()"></div>
-			<div class="sto-modal-nearest">
-				<div class="sto-modal-nearest-title">Выберите пост</div>
-				<div class="sto-modal-nearest-sub">Сортировка по быстрому ремонту: раньше конец — выше.</div>
+			<p class="m-0 text-[0.6875rem] leading-[1.45] text-[var(--sto-muted)]">
+				Включено — резерв ремонта ставится сразу после дефектовки; выключено — зазор полдня.
+			</p>
+			<div
+				class="rounded-xl border px-3 py-2.5 text-xs leading-[1.4]"
+				[ngClass]="
+					quickHintWarn()
+						? 'border-amber-200 bg-amber-50 text-amber-700'
+						: 'border-[#dce7f2] bg-[#f7fbff] text-[var(--sto-muted)]'
+				"
+				[innerHTML]="quickHintSafeHtml()"
+			></div>
+			<div class="grid gap-2 rounded-xl border border-[#d0dde8] bg-[#f4f8fc] px-3 py-2.5 text-xs leading-[1.45] text-[var(--sto-text)]">
+				<div class="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--sto-muted)]">Выберите пост</div>
+				<div class="text-[0.6875rem] leading-[1.4] text-[var(--sto-muted)]">Сортировка по быстрому ремонту: раньше конец — выше.</div>
 				@for (row of quickNearestPostRows(); track row.postId; let postIdx = $index) {
 					<div
-						class="sto-modal-nearest-post"
-						[class.sto-modal-nearest-post--follows]="postIdx > 0"
-						[class.sto-modal-nearest-post--muted]="row.missingChain"
+						class="mt-1.5"
+						[ngClass]="postIdx > 0 ? 'border-t border-[#dce7f2] pt-2' : ''"
 					>
-						<label class="sto-modal-nearest-pick">
+						<label class="mb-1.5 flex cursor-pointer items-start gap-2">
 							<input
+								class="mt-1 shrink-0"
 								type="radio"
 								name="stoQuickPickPost"
 								[value]="row.postId"
 								[(ngModel)]="quickSelectedPostId"
 								(change)="syncQuickCreatePreview()"
 							/>
-							<span class="sto-modal-nearest-post-name">{{ row.postName }}</span>
+							<span class="mb-0 text-[0.8125rem] font-bold text-[var(--sto-text)]">{{ row.postName }}</span>
 						</label>
-						<div class="sto-modal-nearest-row">
-							<span class="sto-modal-nearest-label">Дефектовка</span>
-							<span class="sto-modal-nearest-value">{{ row.diagnosticLine }}</span>
+						<div class="grid grid-cols-[7.5rem_1fr] items-start gap-2">
+							<span class="font-semibold text-[var(--sto-muted)]">Дефектовка</span>
+							<span class="break-words" [ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''">
+								{{ row.diagnosticLine }}
+							</span>
 						</div>
-						<div class="sto-modal-nearest-row">
-							<span class="sto-modal-nearest-label">Ремонт</span>
-							<span class="sto-modal-nearest-value">{{ row.repairLine }}</span>
+						<div class="grid grid-cols-[7.5rem_1fr] items-start gap-2">
+							<span class="font-semibold text-[var(--sto-muted)]">Ремонт</span>
+							<span class="break-words" [ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''">
+								{{ row.repairLine }}
+							</span>
 						</div>
 					</div>
 				}
 			</div>
-			<div class="sto-modal-actions">
-				<button type="button" class="sto-button sto-secondary" (click)="closeQuickModal()">Отмена</button>
-				<button type="submit" class="sto-button sto-primary" [disabled]="!quickCanConfirmCreate()">
+			<div class="flex justify-end gap-2">
+				<button
+					type="button"
+					class="cursor-pointer rounded-full border-0 bg-[#eff5fb] px-3.5 py-2 text-inherit text-[var(--sto-text)]"
+					(click)="closeQuickModal()"
+				>
+					Отмена
+				</button>
+				<button
+					type="submit"
+					class="cursor-pointer rounded-full border-0 bg-[var(--kpi-new-blue)] px-3.5 py-2 text-inherit text-white disabled:cursor-not-allowed disabled:opacity-60"
+					[disabled]="!quickCanConfirmCreate()"
+				>
 					Подтвердить
 				</button>
 			</div>

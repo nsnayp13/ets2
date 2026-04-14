@@ -284,7 +284,7 @@ export class AddLoyaltyStatComponent implements OnInit {
 		const params = (v.articles as { article: unknown; parameter: unknown }[]).map(
 			a => ({
 				productId: Number(a.article),
-				paramValue: a.parameter ? String(a.parameter) : undefined,
+				paramValue: a.parameter ? String(a.parameter) : null,
 			}),
 		);
 

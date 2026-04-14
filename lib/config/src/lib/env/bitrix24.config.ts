@@ -5,6 +5,21 @@ import { configValidationUtility } from '../config-validation.utility';
 
 @Injectable()
 export class Bitrix24Config {
+	@IsOptional()
+	readonly refundIntegrationEnabled: boolean = (() => {
+		const raw = this.configService.get<string>('BITRIX24_REFUND_INTEGRATION_ENABLED');
+		if (raw === undefined || raw === null || raw.trim() === '') {
+			return true;
+		}
+		const parsed = configValidationUtility.convertToBoolean(raw);
+		if (parsed === null) {
+			throw new Error(
+				'Validation failed: BITRIX24_REFUND_INTEGRATION_ENABLED must be true/false/1/0/enabled/disabled',
+			);
+		}
+		return parsed;
+	})();
+
 	@IsNotEmpty({ message: 'BITRIX24_DOMAIN is required for OAuth integration' })
 	@IsString()
 	domain: string = this.configService.get<string>('BITRIX24_DOMAIN') ?? '';

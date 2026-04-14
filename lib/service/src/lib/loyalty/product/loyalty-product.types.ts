@@ -3,7 +3,7 @@
  */
 export interface LoyaltyProductParamItem {
 	productId: number;
-	paramValue?: string;
+	paramValue?: string | null;
 }
 
 export interface LoyaltyProductCreateType {

@@ -70,17 +70,14 @@
 				]
 			},
 				"development": {
-					"outputMode": "static",
-					"server": false,
-					"ssr": false,
+					"outputMode": "server",
+					"server": "apps/front/src/main.server.ts",
+					"ssr": {
+						"entry": "apps/front/server.ts"
+					},
 					"assets": [
 						"apps/front/src/assets",
-						"apps/front/src/manifest.webmanifest",
-						{
-							"glob": "**/*",
-							"input": "nas/uploads",
-							"output": "/uploads"
-						}
+						"apps/front/src/manifest.webmanifest"
 					],
 					"optimization": {
 						"scripts": false,

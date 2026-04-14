@@ -14,6 +14,7 @@ import { RefundBrandResponsibleEntity } from '../refund/refund-brand-responsible
 import {
 	RefundRequestCreateType,
 	RefundRequestFilterType,
+	RefundRequestQualitySubtypeType,
 } from './refund-request.types';
 import { RefundRequestRepository } from './refund-request.repository';
 
@@ -25,6 +26,10 @@ export class RefundRequestService {
 	static readonly ONE_C_CREATE_STATUS_IDS = [6, 7, 8];
 	private static readonly QUALITY_REASON_ID = 2;
 	private static readonly QUALITY_FALLBACK_RESPONSIBLE_ID = 39;
+	private static readonly QUALITY_SUBTYPE_VALUES: RefundRequestQualitySubtypeType[] = [
+		'before_installation',
+		'after_installation',
+	];
 
 	constructor(
 		private readonly em: EntityManager,
@@ -140,6 +145,7 @@ export class RefundRequestService {
 		if (!reason) {
 			throw new BadRequestException(`Причина возврата с id ${input.reasonId} не найдена`);
 		}
+		const qualitySubtype = this.validateAndNormalizeQualitySubtype(input.reasonId, input.qualitySubtype);
 
 		const status = await this.em.findOne(RefundRequestStatusEntity, {
 			id: RefundRequestService.CREATED_STATUS_ID,
@@ -172,6 +178,7 @@ export class RefundRequestService {
 			documentNumber: input.documentNumber?.trim() ?? '',
 			documentDate,
 			reason,
+			qualitySubtype,
 			status,
 			dateCreate: new Date(),
 			brand: brand ?? undefined,
@@ -283,6 +290,51 @@ export class RefundRequestService {
 
 		const date = new Date(rawValue);
 		return Number.isNaN(date.getTime()) ? null : date;
+	}
+
+	private validateAndNormalizeQualitySubtype(
+		reasonId: number,
+		value: RefundRequestQualitySubtypeType | string | null | undefined,
+	): RefundRequestQualitySubtypeType | null {
+		if (reasonId !== RefundRequestService.QUALITY_REASON_ID) {
+			return null;
+		}
+
+		if (!value) {
+			throw new BadRequestException(
+				'Для причины возврата "Качество" требуется указать подтип качества',
+			);
+		}
+		const normalized = this.normalizeQualitySubtype(value);
+		if (!normalized) {
+			throw new BadRequestException('Передан некорректный подтип причины "Качество"');
+		}
+
+		return normalized;
+	}
+
+	private normalizeQualitySubtype(
+		value: RefundRequestQualitySubtypeType | string,
+	): RefundRequestQualitySubtypeType | null {
+		const raw = String(value).trim();
+		if (!raw) return null;
+
+		const variants = new Set<string>([
+			raw,
+			raw.toLowerCase(),
+			raw.toUpperCase(),
+			raw.replace(/-/g, '_'),
+			raw.replace(/-/g, '_').toLowerCase(),
+			raw.replace(/-/g, '_').toUpperCase(),
+		]);
+
+		if (variants.has('before_installation') || variants.has('BEFORE_INSTALLATION')) {
+			return 'before_installation';
+		}
+		if (variants.has('after_installation') || variants.has('AFTER_INSTALLATION')) {
+			return 'after_installation';
+		}
+		return null;
 	}
 
 	private async closeRecentRequests(

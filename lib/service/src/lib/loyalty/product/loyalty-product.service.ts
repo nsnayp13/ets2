@@ -59,7 +59,7 @@ export class LoyaltyProductService {
 				const param = this.em.create(LoyaltyProductParamEntity, {
 					loyaltyProduct: product,
 					product: catalogProduct,
-					paramValue: p.paramValue ?? undefined,
+					paramValue: p.paramValue ?? null,
 				});
 				await this.em.persist(param);
 			}
@@ -96,7 +96,7 @@ export class LoyaltyProductService {
 		if (dto.params !== undefined) {
 			const existingParams = product.loyaltyProductParams.getItems();
 			const incomingIds = new Set(
-				(dto.params as { productId: number; paramValue?: string }[]).map(
+				(dto.params as { productId: number; paramValue?: string | null }[]).map(
 					(x) => x.productId,
 				),
 			);
@@ -116,12 +116,12 @@ export class LoyaltyProductService {
 					(ep) => ep.product.id === p.productId,
 				);
 				if (existingParam) {
-					existingParam.paramValue = p.paramValue ?? undefined;
+					existingParam.paramValue = p.paramValue ?? null;
 				} else {
 					const param = this.em.create(LoyaltyProductParamEntity, {
 						loyaltyProduct: product,
 						product: catalogProduct,
-						paramValue: p.paramValue ?? undefined,
+						paramValue: p.paramValue ?? null,
 					});
 					await this.em.persist(param);
 				}

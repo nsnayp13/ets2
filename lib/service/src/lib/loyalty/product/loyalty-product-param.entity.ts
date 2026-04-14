@@ -16,7 +16,7 @@ export class LoyaltyProductParamEntity {
 	loyaltyProduct!: LoyaltyProductEntity;
 
 	@Property({ nullable: true })
-	paramValue?: string;
+	paramValue: string | null = null;
 
 	@OneToOne({ entity: () => ProductEntity })
 	product!: ProductEntity;

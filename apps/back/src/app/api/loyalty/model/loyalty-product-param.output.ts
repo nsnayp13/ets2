@@ -17,7 +17,9 @@ export class LoyaltyProductParamOutput {
 	@Field()
 	name!: string;
 
-	@Field(() => [LoyaltyProductImageOutput])
+	@Field(() => [LoyaltyProductImageOutput], {
+		deprecationReason: 'Legacy field. Use parent loyalty product fileIds/files.',
+	})
 	images!: LoyaltyProductImageOutput[];
 
 	@Field()

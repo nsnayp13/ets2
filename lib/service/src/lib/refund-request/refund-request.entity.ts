@@ -6,6 +6,7 @@ import { RefundRequestReasonEntity } from './refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request-status.entity';
 import { RefundRequestRepository } from './refund-request.repository';
 import { RefundRequestId } from './refund-request-id.type';
+import { RefundRequestQualitySubtypeType } from './refund-request.types';
 
 @Entity({ schema: 'public', tableName: 'refund_request', repository: () => RefundRequestRepository })
 export class RefundRequestEntity {
@@ -32,6 +33,9 @@ export class RefundRequestEntity {
 
 	@ManyToOne(() => RefundRequestReasonEntity)
 	reason!: RefundRequestReasonEntity;
+
+	@Property({ nullable: true, length: 64 })
+	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 
 	@ManyToOne(() => RefundRequestStatusEntity)
 	status!: RefundRequestStatusEntity;

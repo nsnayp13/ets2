@@ -1564,7 +1564,7 @@ type LoyaltyProductOutput {
   fileIds: [Int!]
   files: [FileOutput!]
   id: String!
-  images: [LoyaltyProductImageOutput!]!
+  images: [LoyaltyProductImageOutput!]! @deprecated(reason: "Legacy field. Use fileIds/files from FileEntity instead.")
   max: Int
   name: String!
   onOrder: Boolean
@@ -1592,7 +1592,7 @@ type LoyaltyProductParamOutput {
   brand: String!
   description: String
   id: String!
-  images: [LoyaltyProductImageOutput!]!
+  images: [LoyaltyProductImageOutput!]! @deprecated(reason: "Legacy field. Use parent loyalty product fileIds/files.")
   max: Float
   name: String!
   oem: String!
@@ -3427,6 +3427,7 @@ input RefundRequestCreateInput {
   formData: RefundRequestGenerateDocumentInput!
   otherAttachmentIds: [String!]
   otherAttachments: [RefundRequestAttachmentRefInput!]
+  qualityAttachments: RefundRequestQualityAttachmentsInput
   recentRequestIds: [RefundRequestId!]
   returnLetterFileId: String!
   returnLetterFileName: String
@@ -3467,6 +3468,7 @@ input RefundRequestGenerateDocumentInput {
   contractor: RefundRequestContractorInput!
   document: RefundRequestDocumentInput!
   products: [RefundRequestProductInput!]!
+  qualitySubtype: RefundRequestQualitySubtype
   reasonId: Int!
 }
 
@@ -3499,6 +3501,7 @@ type RefundRequestOutput {
   id: RefundRequestId!
   products: [RefundRequestProductOutput!]
   qty: Float!
+  qualitySubtype: RefundRequestQualitySubtype
   reason: RefundRequestReasonOutput
   reasonId: Int
   responsible: UserOutput
@@ -3526,6 +3529,24 @@ type RefundRequestProductOutput {
   productId: Int
   qty: Float!
   refundRequestId: RefundRequestId!
+}
+
+input RefundRequestQualityAttachmentsInput {
+  afterInstallationDamagePhotos: [RefundRequestAttachmentRefInput!]
+  afterInstallationMileagePhoto: [RefundRequestAttachmentRefInput!]
+  afterInstallationOrderNarad: [RefundRequestAttachmentRefInput!]
+  afterInstallationRelatedComponentPhotos: [RefundRequestAttachmentRefInput!]
+  afterInstallationStoConclusion: [RefundRequestAttachmentRefInput!]
+  afterInstallationVinPhoto: [RefundRequestAttachmentRefInput!]
+  beforeInstallationArticlePhoto: [RefundRequestAttachmentRefInput!]
+  beforeInstallationDamagePhotos: [RefundRequestAttachmentRefInput!]
+  beforeInstallationPackagePhoto: [RefundRequestAttachmentRefInput!]
+}
+
+"""Подтип причины возврата "Качество": до установки или после установки."""
+enum RefundRequestQualitySubtype {
+  AFTER_INSTALLATION
+  BEFORE_INSTALLATION
 }
 
 type RefundRequestReasonOutput {

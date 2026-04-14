@@ -7,6 +7,10 @@ import { LoyaltyProductImagesRepository } from './loyalty-product-images.reposit
 	tableName: 'loyalty_product_images',
 	repository: () => LoyaltyProductImagesRepository,
 })
+/**
+ * @deprecated Legacy source of loyalty images.
+ * New flow uses `LoyaltyProductEntity.fileIds` -> `public.file`.
+ */
 export class LoyaltyProductImagesEntity {
 	@PrimaryKey({ columnType: 'int8' })
 	id!: string;

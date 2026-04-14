@@ -18,6 +18,17 @@ const TEMPLATE_REL_PATHS = [
 
 const DOCX_NAME = 'Возврат_ЕТС.docx';
 const TXT_NAME = 'Возврат_ЕТС.txt';
+const QUALITY_REASON_ID = 2;
+const QUALITY_APPROVAL_DOC_NAME = 'Заявление_на_согласование_возврата.docx';
+const QUALITY_APPROVAL_FALLBACK_NAME = 'Заявление_на_согласование_возврата.txt';
+const QUALITY_BEFORE_ATTACHMENT_NAME = 'Приложение_Качество_до_установки.txt';
+const QUALITY_AFTER_ATTACHMENT_NAME = 'Приложение_Качество_после_установки.txt';
+const BRAND_TEMPLATE_ARCHIVE_PREFIX = 'Бланк_производителя_';
+
+type ArchiveEntry = {
+	name: string;
+	content: Buffer | string;
+};
 
 @Injectable()
 export class RefundDocumentGenerateService {
@@ -43,29 +54,15 @@ export class RefundDocumentGenerateService {
 
 		const archive = archiver('zip', { zlib: { level: 6 } });
 		const outStream = createWriteStream(zipPath);
+		const entries = await this.buildArchiveEntries(input);
 
 		await new Promise<void>((resolve, reject) => {
 			outStream.on('close', () => resolve());
 			archive.on('error', err => reject(err));
 			archive.pipe(outStream);
 
-			const txtContent = this.buildTxtContent(input);
-			archive.append(txtContent, { name: TXT_NAME });
-
-			const templatePath = this.resolveTemplatePath();
-			if (templatePath) {
-				try {
-					const docxBuffer = this.fillWordTemplate(templatePath, input);
-					if (docxBuffer) {
-						archive.append(docxBuffer, { name: DOCX_NAME });
-					}
-				} catch (err) {
-					this.logger.warn(
-						`Refund Word template fill failed: ${err instanceof Error ? err.message : String(err)}`,
-					);
-				}
-			} else {
-				this.logger.debug('Refund Word template not found, only .txt added to zip');
+			for (const entry of entries) {
+				archive.append(entry.content, { name: entry.name });
 			}
 
 			archive.finalize();
@@ -73,6 +70,90 @@ export class RefundDocumentGenerateService {
 
 		this.logger.log(`Generated refund documents zip: ${zipPath}`);
 		return token;
+	}
+
+	private async buildArchiveEntries(
+		input: RefundRequestGenerateDocumentInput,
+	): Promise<ArchiveEntry[]> {
+		const entries: ArchiveEntry[] = [];
+		const txtContent = this.buildTxtContent(input);
+		entries.push({ name: TXT_NAME, content: txtContent });
+
+		const templatePath = this.resolveTemplatePath();
+		if (templatePath) {
+			try {
+				const docxBuffer = this.fillWordTemplate(templatePath, input);
+				if (docxBuffer) {
+					entries.push({ name: DOCX_NAME, content: docxBuffer });
+				}
+			} catch (err) {
+				this.logger.warn(
+					`Refund Word template fill failed: ${err instanceof Error ? err.message : String(err)}`,
+				);
+			}
+		} else {
+			this.logger.debug('Refund Word template not found, only .txt added to zip');
+		}
+
+		if (input.reasonId === QUALITY_REASON_ID) {
+			const approvalTemplate = await this.readOptionalTemplate([
+				'apps/back/refund-templates/quality/quality_approval_form.docx',
+				'apps/back/refund-templates/quality/approval_form.docx',
+				'refund-templates/quality/quality_approval_form.docx',
+				'refund-templates/quality/approval_form.docx',
+			]);
+			if (approvalTemplate) {
+				entries.push({
+					name: QUALITY_APPROVAL_DOC_NAME,
+					content: approvalTemplate.content,
+				});
+			} else {
+				entries.push({
+					name: QUALITY_APPROVAL_FALLBACK_NAME,
+					content:
+						'Шаблон заявления на согласование возврата отсутствует. Добавьте DOCX в refund-templates/quality/approval_form.docx',
+				});
+			}
+
+			if (input.qualitySubtype === 'before_installation') {
+				entries.push({
+					name: QUALITY_BEFORE_ATTACHMENT_NAME,
+					content: [
+						'Ветка: Качество до установки.',
+						'Приложите дополнительные фото до установки.',
+					].join('\r\n'),
+				});
+			}
+
+			if (input.qualitySubtype === 'after_installation') {
+				entries.push({
+					name: QUALITY_AFTER_ATTACHMENT_NAME,
+					content: [
+						'Ветка: Качество после установки.',
+						'Приложите дополнительные фото после установки.',
+						'Приложите дополнительные документы после установки.',
+					].join('\r\n'),
+				});
+			}
+		}
+
+		const brandCode = String(input.brand ?? '').trim();
+		if (brandCode) {
+			const brandTemplate = await this.readOptionalTemplate([
+				`apps/back/refund-templates/brands/${this.normalizeTemplateName(brandCode)}.docx`,
+				`refund-templates/brands/${this.normalizeTemplateName(brandCode)}.docx`,
+				`apps/back/refund-templates/brands/${brandCode}.docx`,
+				`refund-templates/brands/${brandCode}.docx`,
+			]);
+			if (brandTemplate) {
+				entries.push({
+					name: `${BRAND_TEMPLATE_ARCHIVE_PREFIX}${this.normalizeTemplateName(brandCode)}.docx`,
+					content: brandTemplate.content,
+				});
+			}
+		}
+
+		return entries;
 	}
 
 	/** Путь к шаблону refund_template.docx (как в siteapi) */
@@ -85,6 +166,36 @@ export class RefundDocumentGenerateService {
 			}
 		}
 		return null;
+	}
+
+	private async readOptionalTemplate(
+		relativePaths: string[],
+	): Promise<{ path: string; content: Buffer } | null> {
+		const cwd = process.cwd();
+		for (const rel of relativePaths) {
+			const candidate = pathJoin(cwd, rel);
+			if (!existsSync(candidate)) {
+				continue;
+			}
+			try {
+				return { path: candidate, content: await fs.readFile(candidate) };
+			} catch (error) {
+				this.logger.warn(
+					`Cannot read refund template ${candidate}: ${
+						error instanceof Error ? error.message : String(error)
+					}`,
+				);
+			}
+		}
+
+		return null;
+	}
+
+	private normalizeTemplateName(value: string): string {
+		return value
+			.toLowerCase()
+			.replace(/\s+/g, '_')
+			.replace(/[^a-zа-я0-9_()-]/gi, '');
 	}
 
 	/**
@@ -255,6 +366,15 @@ export class RefundDocumentGenerateService {
 			`Должность: ${input.contact?.position ?? '—'}`,
 			'',
 			`Причина возврата: ${input.reasonId === 1 ? 'Нет потребности' : input.reasonId === 2 ? 'Качество' : '—'}`,
+			input.reasonId === QUALITY_REASON_ID
+				? `Подтип качества: ${
+						input.qualitySubtype === 'before_installation'
+							? 'До установки'
+							: input.qualitySubtype === 'after_installation'
+								? 'После установки'
+								: '—'
+					}`
+				: '',
 			input.brand ? `Производитель (бренд): ${input.brand}` : '',
 			'',
 			'Позиции для возврата:',

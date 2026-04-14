@@ -13,6 +13,7 @@ export class RefundRequestOutputMapper {
 		output.customerId = entity.customer?.id != null ? Number(entity.customer.id) : null;
 		output.brandId = entity.brand?.id != null ? Number(entity.brand.id) : null;
 		output.reasonId = entity.reason?.id != null ? Number(entity.reason.id) : null;
+		output.qualitySubtype = entity.qualitySubtype ?? null;
 		output.statusId = entity.status?.id != null ? Number(entity.status.id) : null;
 		output.contactFullName = entity.contactFullName;
 		output.contactFullNameRp = entity.contactFullNameRp ?? null;

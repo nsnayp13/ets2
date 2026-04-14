@@ -6,6 +6,9 @@
  * - Создаёт записи в таблице file
  * - Обновляет loyalty_product.file_ids
  *
+ * Если в public.file уже есть filepath, но файла нет на диске (NAS) — скачивает снова и пишет байты
+ * (иначе превью в FileService даёт ENOENT).
+ *
  * Запуск: node scripts/migrate-loyalty-images.js
  * или:    node scripts/migrate-loyalty-images.js --env .env.production
  */
@@ -18,6 +21,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { URL } = require('url');
+const { randomUUID } = require('crypto');
 
 // --- Конфигурация ---
 const ENV_FILE = process.argv.includes('--env')
@@ -92,6 +96,24 @@ function guessFilename(imagePath, imageName) {
 	return base || `image_${Date.now()}`;
 }
 
+function sanitizeFilename(filename) {
+	return String(filename || '').replace(/[^\p{L}\p{N}._ -]/gu, '_').trim();
+}
+
+function splitNameExt(filename) {
+	const ext = path.extname(filename || '');
+	const name = ext ? filename.slice(0, -ext.length) : filename;
+	return { name, ext };
+}
+
+function buildGeneratedFilename(productId, legacyFilename) {
+	const safeLegacy = sanitizeFilename(legacyFilename || 'image.bin');
+	const { name, ext } = splitNameExt(safeLegacy);
+	const safeBase = sanitizeFilename(name || 'image');
+	const finalExt = ext || '.bin';
+	return `${productId}_${Date.now()}_${randomUUID()}_${safeBase}${finalExt}`;
+}
+
 // --- Основная логика ---
 
 async function main() {
@@ -108,9 +130,15 @@ async function main() {
 	try {
 		// 1. Получаем все изображения с привязкой к продукту
 		const { rows: images } = await client.query(`
-			SELECT id, loyalty_product_id, name, path
-			FROM public.loyalty_product_images
-			ORDER BY loyalty_product_id, id
+			SELECT
+				img.id,
+				img.loyalty_product_id,
+				img.name,
+				img.path,
+				lp.file_ids AS current_file_ids
+			FROM public.loyalty_product_images img
+			LEFT JOIN public.loyalty_product lp ON lp.id = img.loyalty_product_id
+			ORDER BY img.loyalty_product_id, img.id
 		`);
 
 		if (images.length === 0) {
@@ -130,12 +158,36 @@ async function main() {
 
 		console.log(`[info] Продуктов с изображениями: ${byProduct.size}`);
 
-		// 3. Для каждого продукта скачиваем файлы и создаём FileEntity
+		// 3. Для каждого продукта:
+		//    - находим совпадения по legacy имени файла и убираем ТОЛЬКО связь из file_ids
+		//    - public.file не удаляем
+		//    - скачиваем legacy-файлы заново с новыми UUID-именами и привязываем
 		let processedImages = 0;
 		let skippedImages = 0;
+		let unlinkedFileIds = 0;
 
 		for (const [productId, productImages] of byProduct) {
-			const fileIds = [];
+			const newFileIds = [];
+			const currentFileIds = Array.isArray(productImages[0]?.current_file_ids)
+				? productImages[0].current_file_ids
+						.map((id) => Number(id))
+						.filter((id) => Number.isFinite(id))
+				: [];
+			const currentFileIdSet = new Set(currentFileIds);
+			const idsToUnlink = new Set();
+			const currentFileRowsById = new Map();
+			if (currentFileIds.length > 0) {
+				const { rows: currentFileRows } = await client.query(
+					`SELECT id, filename, filepath FROM public.file WHERE id = ANY($1::int[])`,
+					[currentFileIds],
+				);
+				for (const row of currentFileRows) {
+					const id = Number(row.id);
+					if (Number.isFinite(id)) {
+						currentFileRowsById.set(id, row);
+					}
+				}
+			}
 
 			for (const img of productImages) {
 				const imgPath = img.path;
@@ -144,24 +196,43 @@ async function main() {
 					? imgPath
 					: `${MEDIA_BASE_URL}${imgPath.startsWith('/') ? '' : '/'}${imgPath}`;
 
-				const filename = guessFilename(imgPath, img.name);
-				const destPath = path.join(UPLOAD_DIR, filename);
-				const relativeFilepath = `${UPLOAD_SUBDIR}/${filename}`.replace(/\\/g, '/');
+				// Это legacy-имя/путь, по которым ищем старые file-строки для удаления/отвязки
+				const legacyFilename = guessFilename(imgPath, img.name);
 
-				// Проверяем, нет ли уже записи с таким filepath
-				const { rows: existing } = await client.query(
-					`SELECT id FROM public.file WHERE filepath = $1 LIMIT 1`,
-					[relativeFilepath],
-				);
+				// Ищем совпадения ТОЛЬКО по имени файла среди уже привязанных file_ids товара.
+				// Путь не используем для матчинга, т.к. папки legacy/new могут различаться.
+				let hasMatch = false;
+				for (const currentFileId of currentFileIdSet) {
+					const currentFileRow = currentFileRowsById.get(currentFileId);
+					if (!currentFileRow) continue;
+					const filename = String(currentFileRow.filename || '');
+					const filepathBasename = path.basename(String(currentFileRow.filepath || ''));
+					if (filename === legacyFilename || filepathBasename === legacyFilename) {
+						hasMatch = true;
+						if (!idsToUnlink.has(currentFileId)) {
+							idsToUnlink.add(currentFileId);
+							unlinkedFileIds++;
+							console.log(
+								`  [unlink] product=${productId} file_id=${currentFileId} matched legacy name=${legacyFilename}`,
+							);
+						}
+					}
+				}
 
-				if (existing.length > 0) {
-					console.log(`  [skip] Файл уже существует в БД: ${relativeFilepath} (id=${existing[0].id})`);
-					fileIds.push(existing[0].id);
-					skippedImages++;
+				// Новую загрузку/связь делаем только если реально было совпадение со старым именем.
+				if (!hasMatch) {
+					console.log(
+						`  [no_match] product=${productId} legacy name=${legacyFilename}, пропускаем без изменений`,
+					);
 					continue;
 				}
 
-				// Скачиваем файл
+				// Создаём новый файл с новым UUID-именем
+				const generatedFilename = buildGeneratedFilename(productId, legacyFilename);
+				const destPath = path.join(UPLOAD_DIR, generatedFilename);
+				const relativeFilepath = `${UPLOAD_SUBDIR}/${generatedFilename}`.replace(/\\/g, '/');
+
+				// Скачиваем legacy-файл
 				let buffer, mimeType;
 				try {
 					console.log(`  [download] ${fileUrl}`);
@@ -181,33 +252,44 @@ async function main() {
 					`INSERT INTO public.file (filename, filepath, mime_type, saved, created_at)
 					 VALUES ($1, $2, $3, false, now())
 					 RETURNING id`,
-					[filename, relativeFilepath, mimeType],
+					[generatedFilename, relativeFilepath, mimeType],
 				);
 
-				const newFileId = inserted[0].id;
-				fileIds.push(newFileId);
+				const newFileId = Number(inserted[0].id);
+				newFileIds.push(newFileId);
 				processedImages++;
 				console.log(`  [file_created] id=${newFileId}, path=${relativeFilepath}`);
 			}
 
-			if (fileIds.length === 0) {
-				console.log(`[product ${productId}] Нет успешно обработанных файлов, file_ids не обновляем`);
+			if (newFileIds.length === 0 && idsToUnlink.size === 0) {
+				console.log(`[product ${productId}] Нет изменений по file_ids`);
 				continue;
 			}
 
-			// 4. Обновляем loyalty_product.file_ids
-			const fileIdsArray = `{${fileIds.join(',')}}`;
+			// 4. Обновляем loyalty_product.file_ids:
+			//    - убираем старые legacy file_ids (только совпавшие)
+			//    - добавляем новые file_ids с UUID-именами
+			const keptCurrentIds = currentFileIds.filter((id) => !idsToUnlink.has(id));
+			const nextFileIds = Array.from(
+				new Set(
+					[...keptCurrentIds, ...newFileIds]
+						.map((id) => Number(id))
+						.filter((id) => Number.isFinite(id)),
+				),
+			);
+			const fileIdsArray = nextFileIds.length ? `{${nextFileIds.join(',')}}` : null;
 			await client.query(
 				`UPDATE public.loyalty_product SET file_ids = $1 WHERE id = $2`,
 				[fileIdsArray, productId],
 			);
 
-			console.log(`[product ${productId}] file_ids обновлён: [${fileIds.join(', ')}]`);
+			console.log(`[product ${productId}] file_ids обновлён: [${nextFileIds.join(', ')}]`);
 		}
 
 		console.log('\n[done] Миграция завершена');
-		console.log(`  Обработано изображений: ${processedImages}`);
-		console.log(`  Пропущено (ошибка/дубль): ${skippedImages}`);
+		console.log(`  Обработано изображений (созданы новые file rows): ${processedImages}`);
+		console.log(`  Удалено связей из loyalty_product.file_ids: ${unlinkedFileIds}`);
+		console.log(`  Пропущено (ошибка скачивания): ${skippedImages}`);
 
 	} finally {
 		await client.end();

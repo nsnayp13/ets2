@@ -4,6 +4,8 @@ import { RefundRequestContractorInput } from './refund-request-contractor.input'
 import { RefundRequestContactInput } from './refund-request-contact.input';
 import { RefundRequestDocumentInput } from './refund-request-document.input';
 import { RefundRequestProductInput } from './refund-request-product.input';
+import { RefundRequestQualitySubtype } from '../refund-request-quality-subtype.enum';
+import type { RefundRequestQualitySubtypeType } from '@ets/service';
 
 @InputType()
 export class RefundRequestGenerateDocumentInput {
@@ -21,6 +23,9 @@ export class RefundRequestGenerateDocumentInput {
 
 	@Field(() => Int)
 	reasonId: number;
+
+	@Field(() => RefundRequestQualitySubtype, { nullable: true })
+	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 
 	@Field(() => String, { nullable: true })
 	brand?: string | null;

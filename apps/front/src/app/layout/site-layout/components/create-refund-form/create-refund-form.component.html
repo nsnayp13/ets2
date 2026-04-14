@@ -59,7 +59,7 @@
 				<select
 					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
 					[ngModel]="selectedContact()"
-					(ngModelChange)="selectedContact.set($event)"
+					(ngModelChange)="onContactChange($event)"
 				>
 					<option [ngValue]="null">Не выбрано</option>
 					@for (contact of contactsList(); track $index) {
@@ -70,24 +70,26 @@
 				</select>
 			</div>
 
-			<div class="space-y-2">
-				<label class="block text-sm font-medium text-gray-700">Документ (УПД)</label>
-				<p class="text-xs text-gray-500">
-					В списке представлены документы за последний год. Если вы нашли номер документа, возможно, по нему уже оформлен возврат — уточните номер корректировки у вашего менеджера.
-				</p>
-				<select
-					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
-					[ngModel]="selectedDocumentOption()"
-					(ngModelChange)="onDocumentChange($event)"
-				>
-					<option [ngValue]="null">Не выбрано</option>
-					@for (doc of updsList(); track docKey(doc)) {
-						<option [ngValue]="doc">
-							{{ getDocLabel(doc) }} от {{ formatDate(getDocDate(doc)) }}
-						</option>
-					}
-				</select>
-			</div>
+			@if (selectedContact()) {
+				<div class="space-y-2">
+					<label class="block text-sm font-medium text-gray-700">Документ (УПД)</label>
+					<p class="text-xs text-gray-500">
+						В списке представлены документы за последний год. Если вы нашли номер документа, возможно, по нему уже оформлен возврат — уточните номер корректировки у вашего менеджера.
+					</p>
+					<select
+						class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+						[ngModel]="selectedDocumentOption()"
+						(ngModelChange)="onDocumentChange($event)"
+					>
+						<option [ngValue]="null">Не выбрано</option>
+						@for (doc of updsList(); track docKey(doc)) {
+							<option [ngValue]="doc">
+								{{ getDocLabel(doc) }} от {{ formatDate(getDocDate(doc)) }}
+							</option>
+						}
+					</select>
+				</div>
+			}
 
 			@if (selectedDocumentLoading()) {
 				<div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
@@ -107,7 +109,7 @@
 					<select
 						class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
 						[ngModel]="selectedReason()"
-						(ngModelChange)="selectedReason.set($event)"
+						(ngModelChange)="onReasonChange($event)"
 					>
 						<option [ngValue]="null">Не выбрано</option>
 						<option [ngValue]="'1'">Нет потребности</option>
@@ -117,21 +119,44 @@
 
 				@if (selectedReason() === '2') {
 					<div class="space-y-2">
-						<label class="block text-sm font-medium text-gray-700">Производитель (бренд)</label>
+						<label class="block text-sm font-medium text-gray-700">
+							Подтип качества <span class="text-red-600">*</span>
+						</label>
 						<select
 							class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
-							[ngModel]="selectedBrand()"
-							(ngModelChange)="selectedBrand.set($event)"
+							[ngModel]="selectedQualitySubtype()"
+							(ngModelChange)="onQualitySubtypeChange($event)"
 						>
 							<option [ngValue]="null">Не выбрано</option>
-							@for (b of brandsList(); track b) {
-								<option [ngValue]="b">{{ b }}</option>
+							@for (qualitySubtypeOption of qualitySubtypeOptions; track qualitySubtypeOption.value) {
+								<option [ngValue]="qualitySubtypeOption.value">
+									{{ qualitySubtypeOption.label }}
+								</option>
 							}
 						</select>
+						@if (!selectedQualitySubtype()) {
+							<p class="text-xs text-red-600">Выберите подтип качества для продолжения.</p>
+						}
 					</div>
+
+					@if (selectedQualitySubtype()) {
+						<div class="space-y-2">
+							<label class="block text-sm font-medium text-gray-700">Производитель (бренд)</label>
+							<select
+								class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
+								[ngModel]="selectedBrand()"
+								(ngModelChange)="selectedBrand.set($event)"
+							>
+								<option [ngValue]="null">Не выбрано</option>
+								@for (b of brandsList(); track b) {
+									<option [ngValue]="b">{{ b }}</option>
+								}
+							</select>
+						</div>
+					}
 				}
 
-				@if (selectedReason() === '1' || (selectedReason() === '2' && selectedBrand())) {
+				@if ((selectedReason() === '1' && selectedReason()) || (selectedReason() === '2' && selectedBrand())) {
 					<div class="space-y-2">
 						<label class="block text-sm font-medium text-gray-700">Позиции для возврата</label>
 						<div class="overflow-x-auto rounded border border-gray-200">
@@ -174,6 +199,7 @@
 						</div>
 					</div>
 				}
+
 			}
 		</div>
 	}
@@ -200,6 +226,9 @@
 					}
 				</button>
 			</div>
+			<p class="text-xs text-gray-500">
+				Сначала скачайте архив документов, затем приложите подписанные и дополнительные файлы в поля ниже.
+			</p>
 
 			<!-- Приложенные документы: письмо на возврат (обязательно) и прочие (необязательно) -->
 			<div class="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-4">
@@ -228,6 +257,9 @@
 							(change)="onReturnLetterSelected($event)"
 						/>
 					}
+					@if (!requiredAttachmentsValidation().hasReturnLetter) {
+						<p class="text-xs text-red-600">Загрузите обязательное письмо на возврат.</p>
+					}
 				</div>
 
 				<div class="space-y-2">
@@ -252,6 +284,274 @@
 						(change)="onOtherDocumentsSelected($event)"
 					/>
 				</div>
+
+				@if (
+					selectedReason() === '2' &&
+					selectedQualitySubtype() === qualitySubtypeEnum.BeforeInstallation
+				) {
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Приложить фото упаковки детали с этикеткой</label>
+						@for (f of beforeInstallationPackagePhotoFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeBeforeInstallationPackagePhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onBeforeInstallationPackagePhotoSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresBeforeInstallation &&
+							!requiredAttachmentsValidation().beforeInstallation.packagePhoto
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Приложить фото детали с нанесенным на нее артикулом</label>
+						@for (f of beforeInstallationArticlePhotoFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeBeforeInstallationArticlePhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onBeforeInstallationArticlePhotoSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresBeforeInstallation &&
+							!requiredAttachmentsValidation().beforeInstallation.articlePhoto
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Приложить фото повреждений детали (загрузить до 5 штук)</label>
+						@for (f of beforeInstallationDamagePhotosFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeBeforeInstallationDamagePhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onBeforeInstallationDamagePhotosSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresBeforeInstallation &&
+							!requiredAttachmentsValidation().beforeInstallation.damagePhotos
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+				}
+
+				@if (
+					selectedReason() === '2' &&
+					selectedQualitySubtype() === qualitySubtypeEnum.AfterInstallation
+				) {
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Прикрепить фото VIN автомобиля</label>
+						@for (f of afterInstallationVinPhotoFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationVinPhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationVinPhotoSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresAfterInstallation &&
+							!requiredAttachmentsValidation().afterInstallation.vinPhoto
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Прикрепить фото пробега авто</label>
+						@for (f of afterInstallationMileagePhotoFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationMileagePhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationMileagePhotoSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresAfterInstallation &&
+							!requiredAttachmentsValidation().afterInstallation.mileagePhoto
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Прикрепить заключение СТО о неисправности</label>
+						@for (f of afterInstallationStoConclusionFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationStoConclusion($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationStoConclusionSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresAfterInstallation &&
+							!requiredAttachmentsValidation().afterInstallation.stoConclusion
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Прикрепить заказ-наряд на установку</label>
+						@for (f of afterInstallationOrderNaradFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationOrderNarad($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationOrderNaradSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresAfterInstallation &&
+							!requiredAttachmentsValidation().afterInstallation.orderNarad
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">Прикрепить фото повреждений (загрузить до 50 штук)</label>
+						@for (f of afterInstallationDamagePhotosFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationDamagePhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationDamagePhotosSelected($event)"
+						/>
+						@if (
+							requiredAttachmentsValidation().requiresAfterInstallation &&
+							!requiredAttachmentsValidation().afterInstallation.damagePhotos
+						) {
+							<p class="text-xs text-red-600">Поле обязательно для отправки заявки.</p>
+						}
+					</div>
+
+					<div class="space-y-2">
+						<label class="block text-sm font-medium text-gray-700">
+							Прикрепить фото повреждений сопряженных компонентов (если есть) (загрузить до 5 штук)
+						</label>
+						@for (f of afterInstallationRelatedComponentPhotosFiles(); track $index) {
+							<div class="flex items-center gap-2 text-sm text-gray-600">
+								<span>{{ f.name }}</span>
+								<button
+									type="button"
+									class="text-red-600 hover:underline"
+									(click)="removeAfterInstallationRelatedComponentPhoto($index)"
+								>
+									Удалить
+								</button>
+							</div>
+						}
+						<input
+							type="file"
+							class="block w-full max-w-md text-sm text-gray-600 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-gray-700"
+							accept=".pdf,.jpg,.jpeg,.png"
+							multiple
+							(change)="onAfterInstallationRelatedComponentPhotosSelected($event)"
+						/>
+						<p class="text-xs text-gray-500">Поле необязательное — заполняется при наличии повреждений.</p>
+					</div>
+				}
 			</div>
 
 			@if (submitRequestError()) {
@@ -273,6 +573,11 @@
 					}
 				</button>
 			</div>
+			@if (!canSubmitRequest()) {
+				<p class="text-xs text-gray-500">
+					Кнопка активируется после заполнения обязательных полей и загрузки обязательных вложений.
+				</p>
+			}
 		</div>
 	}
 </div>

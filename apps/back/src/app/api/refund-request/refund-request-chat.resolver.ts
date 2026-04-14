@@ -20,7 +20,7 @@ import { FileOutputMapper } from '../file/mappers/file-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES, BITRIX_CHAT_JOBS } from '@ets/config';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS, Bitrix24Config } from '@ets/config';
 import { RefundRequestIdScalar } from './refund-request-id.scalar';
 import { RefundRequestChatReadInput } from './model/refund-request-chat-read.input';
 import { RefundRequestViewerMode } from './model/refund-request-viewer-mode.enum';
@@ -33,6 +33,7 @@ export class RefundRequestChatResolver {
 		private readonly chatService: RefundRequestChatMessageService,
 		private readonly refundRequestService: RefundRequestService,
 		private readonly refundRequestNotificationService: RefundRequestNotificationService,
+		private readonly bitrix24Config: Bitrix24Config,
 		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
 
@@ -98,10 +99,12 @@ export class RefundRequestChatResolver {
 			fileIds: input.fileIds ?? null,
 		});
 
-		await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.SEND_MESSAGE_TO_BITRIX, {
-			messageId: message.id,
-			refundRequestId: input.refundRequestId,
-		});
+		if (this.bitrix24Config.refundIntegrationEnabled) {
+			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.SEND_MESSAGE_TO_BITRIX, {
+				messageId: message.id,
+				refundRequestId: input.refundRequestId,
+			});
+		}
 		await this.refundRequestNotificationService.notifyChatMessage(
 			input.refundRequestId,
 			senderUserType,

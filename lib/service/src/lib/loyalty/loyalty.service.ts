@@ -421,7 +421,6 @@ export class LoyaltyService {
 
 		const products = await this.em
 			.createQueryBuilder(LoyaltyProductEntity)
-			.leftJoinAndSelect('images', 'images')
 			.leftJoinAndSelect('loyaltyProductParams', 'loyaltyProductParams')
 			.leftJoinAndSelect('loyaltyProductParams.product', 'product')
 			.leftJoinAndSelect('product.loyaltyOffers', 'offers')
@@ -440,7 +439,7 @@ export class LoyaltyService {
 					},
 				},
 			})
-			.orderBy({ basketProgramMinSum: 'asc', images: { id: 'asc' } })
+			.orderBy({ basketProgramMinSum: 'asc' })
 			.getResult();
 
 		const fileIds = Array.from(
@@ -473,13 +472,11 @@ export class LoyaltyService {
 							.map(path => ({ path }))
 					: [];
 
-			const legacyImages = i.images.map(im => ({ path: im.path }));
-
 			return {
 				name: i.name,
 				description: i.description,
 				basketProgramMinSum: i.basketProgramMinSum,
-				images: legacyImages.length > 0 ? legacyImages : imagesFromFiles,
+				images: imagesFromFiles,
 				loyaltyProductParams: i.loyaltyProductParams.map(lp => {
 					let srok = 0;
 

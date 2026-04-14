@@ -52,20 +52,30 @@ export class BitrixChatHandlerService {
 	@CreateRequestContext()
 	async processIncoming(job: Job): Promise<void> {
 		const payload = job.data;
+		// То же, что ушло в очередь из back (connector, line, messages) — в консоль процесса workers
+		console.log('[BitrixChat] INCOMING_MESSAGE_FROM_BITRIX job.data:', JSON.stringify(payload, null, 2));
+
 		await job.log(`Processing incoming message from Bitrix`);
-		const downloadJobs = await this.refundBitrixService.processIncomingMessage(payload);
-		if (downloadJobs.length > 0) {
-			for (const d of downloadJobs) {
-				await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.DOWNLOAD_ATTACHMENT_FROM_BITRIX, {
-					fileUrl: d.fileUrl,
-					fileName: d.fileName,
-					refundRequestId: d.refundRequestId,
-					messageId: d.messageId,
-				});
+		try {
+			const downloadJobs = await this.refundBitrixService.processIncomingMessage(payload);
+			if (downloadJobs.length > 0) {
+				for (const d of downloadJobs) {
+					await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.DOWNLOAD_ATTACHMENT_FROM_BITRIX, {
+						fileUrl: d.fileUrl,
+						fileName: d.fileName,
+						refundRequestId: d.refundRequestId,
+						messageId: d.messageId,
+					});
+				}
+				await job.log(`Queued ${downloadJobs.length} attachment(s) for download`);
+				console.log('[BitrixChat] queued download jobs:', JSON.stringify(downloadJobs, null, 2));
 			}
-			await job.log(`Queued ${downloadJobs.length} attachment(s) for download`);
+			await job.log(`Incoming message processed`);
+		} catch (error) {
+			const message = error instanceof Error ? error.stack || error.message : String(error);
+			this.logger.error(`[BitrixChat] processIncoming failed for job ${String(job.id)}: ${message}`);
+			throw error;
 		}
-		await job.log(`Incoming message processed`);
 	}
 
 	@CreateRequestContext()

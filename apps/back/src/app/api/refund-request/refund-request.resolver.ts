@@ -15,7 +15,7 @@ import {
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
-import { BULL_QUEUES, BITRIX_CHAT_JOBS, ORDER_1C_JOBS } from '@ets/config';
+import { BULL_QUEUES, BITRIX_CHAT_JOBS, ORDER_1C_JOBS, Bitrix24Config } from '@ets/config';
 import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
 import { ClientDataLoader } from '../client/loaders/client.loader';
@@ -38,6 +38,7 @@ import { RefundRequestFindUpdsOutput } from './model/find-upds/refund-request-fi
 import { RefundRequestUpdDocumentOutput } from './model/find-upds/refund-request-upd-document.output';
 import { mapFindUpdsResponse } from './model/find-upds/find-upds.mapper';
 import { RefundRequestCreateInput } from './model/create-refund-request/refund-request-create.input';
+import { RefundRequestAttachmentRefInput } from './model/create-refund-request/refund-request-attachment-ref.input';
 import { RefundRequestCreateOutput } from './model/create-refund-request/refund-request-create.output';
 import { RefundRequestOutput } from './model/refund-request.output';
 import { RefundRequestFilterInput } from './model/refund-request-filter.input';
@@ -73,6 +74,7 @@ export class RefundRequestResolver {
 		private readonly refundDocumentGenerateService: RefundDocumentGenerateService,
 		private readonly refundAttachmentUploadService: RefundAttachmentUploadService,
 		private readonly refundRequestNotificationService: RefundRequestNotificationService,
+		private readonly bitrix24Config: Bitrix24Config,
 		@InjectQueue(BULL_QUEUES.ORDERS_1C) private readonly orders1cQueue: Queue,
 		@InjectQueue(BULL_QUEUES.BITRIX_CHAT) private readonly bitrixChatQueue: Queue,
 	) {}
@@ -219,10 +221,12 @@ export class RefundRequestResolver {
 
 		const initialMessageIds = await this.createInitialChatMessages(account.id, payload, refundId);
 
-		await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
-			refundRequestId: refundId,
-			initialMessageIds,
-		});
+		if (this.bitrix24Config.refundIntegrationEnabled) {
+			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
+				refundRequestId: refundId,
+				initialMessageIds,
+			});
+		}
 		await this.refundRequestNotificationService.notifyNewRefundRequest(refundId);
 
 		return {
@@ -540,6 +544,7 @@ export class RefundRequestResolver {
 			documentNumber: input.formData.document?.documentNumber ?? '',
 			documentDate: input.formData.document?.documentDate ?? '',
 			reasonId: input.formData.reasonId,
+			qualitySubtype: input.formData.qualitySubtype ?? null,
 			brandCode: input.formData.brand ?? null,
 			products: input.formData.products ?? [],
 			returnLetterFileId: input.returnLetterFileId,
@@ -554,24 +559,15 @@ export class RefundRequestResolver {
 		refundRequestId: RefundRequestId,
 	): Promise<number[]> {
 		const messageIds: number[] = [];
-		const attachments = await this.refundAttachmentUploadService.materializeToFileEntities([
-			{
-				id: input.returnLetterFileId,
-				fileName: input.returnLetterFileName ?? 'Письмо на возврат',
-			},
-			...(
-				input.otherAttachments?.length
-					? input.otherAttachments
-					: (input.otherAttachmentIds ?? []).map(id => ({ id, fileName: id }))
-			),
-		]);
-
-		if (!attachments.length) {
-			return messageIds;
-		}
-
-		const [returnLetter, ...otherFiles] = attachments;
-		if (returnLetter) {
+		const returnLetterAttachments =
+			await this.refundAttachmentUploadService.materializeToFileEntities([
+				{
+					id: input.returnLetterFileId,
+					fileName: input.returnLetterFileName ?? 'Письмо на возврат',
+				},
+			]);
+		const returnLetter = returnLetterAttachments[0];
+		if (returnLetter?.id) {
 			const message = await this.refundRequestChatMessageService.sendMessage({
 				refundRequestId,
 				text: 'Письмо на возврат',
@@ -582,6 +578,9 @@ export class RefundRequestResolver {
 			messageIds.push(message.id);
 		}
 
+		const otherFiles = await this.refundAttachmentUploadService.materializeToFileEntities(
+			this.getOtherAttachmentRefs(input),
+		);
 		if (otherFiles.length > 0) {
 			const message = await this.refundRequestChatMessageService.sendMessage({
 				refundRequestId,
@@ -593,7 +592,71 @@ export class RefundRequestResolver {
 			messageIds.push(message.id);
 		}
 
+		const qualityAttachmentGroups: Array<{ text: string; refs: RefundRequestAttachmentRefInput[] }> = [
+			{
+				text: 'Фото упаковки детали с этикеткой',
+				refs: input.qualityAttachments?.beforeInstallationPackagePhoto ?? [],
+			},
+			{
+				text: 'Фото детали с нанесенным на нее артикулом',
+				refs: input.qualityAttachments?.beforeInstallationArticlePhoto ?? [],
+			},
+			{
+				text: 'Фото повреждений детали',
+				refs: input.qualityAttachments?.beforeInstallationDamagePhotos ?? [],
+			},
+			{
+				text: 'Фото VIN автомобиля',
+				refs: input.qualityAttachments?.afterInstallationVinPhoto ?? [],
+			},
+			{
+				text: 'Фото пробега автомобиля',
+				refs: input.qualityAttachments?.afterInstallationMileagePhoto ?? [],
+			},
+			{
+				text: 'Заключение СТО о неисправности',
+				refs: input.qualityAttachments?.afterInstallationStoConclusion ?? [],
+			},
+			{
+				text: 'Заказ-наряд на установку',
+				refs: input.qualityAttachments?.afterInstallationOrderNarad ?? [],
+			},
+			{
+				text: 'Фото повреждений',
+				refs: input.qualityAttachments?.afterInstallationDamagePhotos ?? [],
+			},
+			{
+				text: 'Фото повреждений сопряженных компонентов',
+				refs: input.qualityAttachments?.afterInstallationRelatedComponentPhotos ?? [],
+			},
+		];
+
+		for (const group of qualityAttachmentGroups) {
+			if (!group.refs.length) {
+				continue;
+			}
+			const files = await this.refundAttachmentUploadService.materializeToFileEntities(group.refs);
+			if (!files.length) {
+				continue;
+			}
+			const message = await this.refundRequestChatMessageService.sendMessage({
+				refundRequestId,
+				text: group.text,
+				userType: 'customer',
+				userId: accountId,
+				fileIds: files.map(file => file.id),
+			});
+			messageIds.push(message.id);
+		}
+
 		return messageIds;
+	}
+
+	private getOtherAttachmentRefs(input: RefundRequestCreateInput): RefundRequestAttachmentRefInput[] {
+		if (input.otherAttachments?.length) {
+			return input.otherAttachments;
+		}
+		return (input.otherAttachmentIds ?? []).map(id => ({ id, fileName: id }));
 	}
 
 	private async enqueueRefundOnecCreateIfNeeded(
@@ -650,6 +713,7 @@ export class RefundRequestResolver {
 				documentDate,
 			},
 			reasonId: refund.reason.id,
+			qualitySubtype: refund.qualitySubtype ?? undefined,
 			brand: brand?.code ?? undefined,
 			products: (products ?? []).map(product => ({
 				article: product.product?.oem ?? undefined,

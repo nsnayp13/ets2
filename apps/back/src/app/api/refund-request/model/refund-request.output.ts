@@ -2,6 +2,8 @@ import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-type-json';
 import type { RefundRequestId } from './refund-request-id.type';
 import { RefundRequestIdScalar } from '../refund-request-id.scalar';
+import { RefundRequestQualitySubtype } from './refund-request-quality-subtype.enum';
+import type { RefundRequestQualitySubtypeType } from '@ets/service';
 
 @ObjectType()
 export class RefundRequestOutput {
@@ -22,6 +24,9 @@ export class RefundRequestOutput {
 
 	@Field(() => Int, { nullable: true })
 	reasonId?: number | null;
+
+	@Field(() => RefundRequestQualitySubtype, { nullable: true })
+	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 
 	@Field(() => Int, { nullable: true })
 	statusId?: number | null;

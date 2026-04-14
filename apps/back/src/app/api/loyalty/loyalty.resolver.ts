@@ -283,7 +283,7 @@ export class LoyaltyResolver {
 			basketProgramMinSum: input.basketProgramMinSum,
 			typeId: input.typeId,
 			max: input.max,
-			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue ?? null })),
 			fileIds: input.fileIds ?? null,
 		};
 		const entity = await this.loyaltyProductService.create(dto);
@@ -309,7 +309,7 @@ export class LoyaltyResolver {
 			basketProgramMinSum: input.basketProgramMinSum,
 			typeId: input.typeId,
 			max: input.max,
-			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue })),
+			params: input.params?.map(p => ({ productId: p.productId, paramValue: p.paramValue ?? null })),
 			fileIds: input.fileIds ?? null,
 		};
 		const entity = await this.loyaltyProductService.update(input.id, dto);

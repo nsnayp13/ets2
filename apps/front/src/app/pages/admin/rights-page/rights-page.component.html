@@ -41,10 +41,19 @@
 				} @else {
 					<!-- Выбор роли (модуль 5) -->
 					<div class="mb-6">
-						<label class="block text-sm font-medium mb-2">
-							Роль
-							<span class="text-red-500">*</span>
-						</label>
+						<div class="flex items-center gap-3 mb-2">
+							<label class="block text-sm font-medium">
+								Роль
+								<span class="text-red-500">*</span>
+							</label>
+							<p-button
+								label="Добавить роль"
+								icon="pi pi-plus"
+								severity="secondary"
+								size="small"
+								(click)="openAddRoleRow()"
+							></p-button>
+						</div>
 						<p-select
 							[options]="roleSelectOptions()"
 							[ngModel]="selectedRoleId()"
@@ -56,6 +65,43 @@
 							styleClass="w-full max-w-md"
 							[showClear]="true"
 						></p-select>
+						@if (addingNewRole()) {
+							<div
+								class="mt-3 flex items-center gap-3 p-3 rounded border border-gray-300 bg-gray-50 max-w-2xl"
+								[formGroup]="addRoleForm"
+							>
+								<input
+									type="text"
+									pInputText
+									formControlName="title"
+									class="flex-1 text-sm"
+									placeholder="Название роли"
+								/>
+								<input
+									type="text"
+									pInputText
+									formControlName="name"
+									class="flex-1 text-sm"
+									placeholder="Ключ роли"
+								/>
+								<div class="flex items-center gap-2">
+									<p-button
+										label="Отмена"
+										severity="secondary"
+										size="small"
+										(click)="cancelAddRoleRow()"
+									></p-button>
+									<p-button
+										label="Сохранить"
+										icon="pi pi-check"
+										size="small"
+										[loading]="addRoleSaving()"
+										[disabled]="addRoleForm.invalid || addRoleSaving()"
+										(click)="saveNewRole()"
+									></p-button>
+								</div>
+							</div>
+						}
 					</div>
 				}
 

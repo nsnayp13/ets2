@@ -52,6 +52,7 @@ import {
 	type KpiNewTriple,
 } from './kpi-new-metric-registry';
 import { KpiAnimatedMetricValueComponent } from './kpi-animated-metric-value.component';
+import { AuthStore } from '../../../stores/auth.store';
 
 /** Классы сегментов полосы прогноза — см. `kpi-new-page.component.css`. */
 const KPI_TW = {
@@ -112,6 +113,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly authStore = inject(AuthStore);
 
 	@ViewChild('kpiRoot', { read: ElementRef }) private kpiRoot?: ElementRef<HTMLElement>;
 	@ViewChild('detailDrawerHeadRef', { read: ElementRef })
@@ -184,6 +186,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private kpiTileGridCompany: KpiNewTileView[] = [];
 
 	sectionColumns: KpiNewSectionColumn[] = [];
+	private readonly viewerTeamSectionIds = new Set<number>();
 	/** Сводная таблица в drawer открыта для «Компании» (агрегация всех userIds отчёта). */
 	selectedCompanyKpi = false;
 
@@ -367,6 +370,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			this.companyChartResizeObs = null;
 		}
 		this.lastReportSections = payload.sections;
+		this.rebuildViewerTeamSections(payload.sections);
 		this.reportRows = this.flattenSectionUsersToSnapshots(payload.sections);
 		const map = new Map<number, Record<KpiNewMetricId, KpiNewTriple>>();
 		for (const row of this.reportRows) {
@@ -853,6 +857,48 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			}
 		}
 		return rows;
+	}
+
+	private rebuildViewerTeamSections(
+		sections: ManagerKpiNewTeamReportOutput['sections'],
+	): void {
+		this.viewerTeamSectionIds.clear();
+		const viewerUserId = this.authStore.profile()?.userId ?? null;
+		if (viewerUserId == null) {
+			return;
+		}
+		for (const section of sections) {
+			if (section.users.some(u => u.user.id === viewerUserId)) {
+				this.viewerTeamSectionIds.add(section.sectionId);
+			}
+		}
+	}
+
+	private hasGlobalKpiSumsViewAccess(): boolean {
+		return this.authStore.hasComponentRight('kpi_view_sum');
+	}
+
+	private canViewSectionAbsoluteSums(sectionId: number): boolean {
+		if (this.hasGlobalKpiSumsViewAccess()) {
+			return true;
+		}
+		return this.viewerTeamSectionIds.has(sectionId);
+	}
+
+	canOpenTeamDrawer(sectionId: number): boolean {
+		return this.canViewSectionAbsoluteSums(sectionId);
+	}
+
+	canOpenEmployeeDrawer(_userId: number, sectionId: number): boolean {
+		return this.canViewSectionAbsoluteSums(sectionId);
+	}
+
+	canShowSectionAbsoluteSums(sectionId: number): boolean {
+		return this.canViewSectionAbsoluteSums(sectionId);
+	}
+
+	canShowEmployeeAbsoluteSums(sectionId: number): boolean {
+		return this.canViewSectionAbsoluteSums(sectionId);
 	}
 
 	private sectionUserRowToSnapshot(u: ManagerKpiNewSectionUserOutput): KpiNewPageSnapshot {
@@ -1422,6 +1468,9 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		sectionTitle: string,
 		sectionId: number,
 	): void {
+		if (!this.canOpenEmployeeDrawer(userId, sectionId)) {
+			return;
+		}
 		this.selectedCompanyKpi = false;
 		this.selectedTeamSectionId = null;
 		this.selectedEmployeeUserId = userId;
@@ -1439,7 +1488,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 
 	/** Клик по шапке столбца (руководитель + блок команды): таблица KPI с агрегацией по сотрудникам секции. */
 	onSectionColumnHeadClick(col: KpiNewSectionColumn): void {
-		if (col.snapshots.length === 0) {
+		if (col.snapshots.length === 0 || !this.canOpenTeamDrawer(col.sectionId)) {
 			return;
 		}
 		this.selectedCompanyKpi = false;

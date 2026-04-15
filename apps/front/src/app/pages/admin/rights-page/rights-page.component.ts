@@ -50,6 +50,7 @@ import {
 	CREATE_COMPONENT_FOR_MODULE5,
 	UPDATE_COMPONENT,
 } from './rights-page.graphql.create-component';
+import { CREATE_ROLE_FOR_MODULE5 } from './rights-page.graphql.create-role';
 
 // Типы на основе GraphQL схемы
 type ComponentOutput = {
@@ -120,6 +121,8 @@ export class RightsPageComponent {
 	editingComponentId = signal<number | null>(null);
 	addComponentSaving = signal<boolean>(false);
 	editComponentSaving = signal<boolean>(false);
+	addingNewRole = signal<boolean>(false);
+	addRoleSaving = signal<boolean>(false);
 
 	/** Показывать тоггл «Доступ» только когда выбран пользователь или роль. */
 	showAccessToggles = computed(
@@ -147,6 +150,11 @@ export class RightsPageComponent {
 
 	editComponentForm = this.fb.group({
 		componentId: [0, Validators.required],
+		name: ['', [Validators.required]],
+		title: ['', [Validators.required]],
+	});
+
+	addRoleForm = this.fb.group({
 		name: ['', [Validators.required]],
 		title: ['', [Validators.required]],
 	});
@@ -366,25 +374,27 @@ export class RightsPageComponent {
 			.valueChanges.pipe(map(result => result.data.roles))
 			.subscribe({
 				next: roles => {
-					// Сортируем роли по priority, затем по title или name
-					const sortedRoles = [...roles].sort((a, b) => {
-						const aPriority = a.priority ?? null;
-						const bPriority = b.priority ?? null;
-						if (aPriority !== null && bPriority !== null) {
-							return aPriority - bPriority;
-						}
-						if (aPriority !== null) return -1;
-						if (bPriority !== null) return 1;
-						const aTitle = a.title || a.name;
-						const bTitle = b.title || b.name;
-						return aTitle.localeCompare(bTitle);
-					});
-					this.roles.set(sortedRoles);
+					this.roles.set(this.sortRoles(roles));
 				},
 				error: error => {
 					this.logger.error('[RightsPage] Ошибка загрузки ролей:', error);
 				},
 			});
+	}
+
+	private sortRoles(roles: RoleOutput[]): RoleOutput[] {
+		return [...roles].sort((a, b) => {
+			const aPriority = a.priority ?? null;
+			const bPriority = b.priority ?? null;
+			if (aPriority !== null && bPriority !== null) {
+				return aPriority - bPriority;
+			}
+			if (aPriority !== null) return -1;
+			if (bPriority !== null) return 1;
+			const aTitle = a.title || a.name;
+			const bTitle = b.title || b.name;
+			return aTitle.localeCompare(bTitle);
+		});
 	}
 
 	loadUserRoles(userId: number) {
@@ -659,6 +669,62 @@ export class RightsPageComponent {
 
 	cancelAddRow() {
 		this.addingNewRow.set(false);
+	}
+
+	openAddRoleRow() {
+		this.addRoleForm.reset({ name: '', title: '' });
+		this.addingNewRole.set(true);
+	}
+
+	cancelAddRoleRow() {
+		this.addingNewRole.set(false);
+	}
+
+	saveNewRole() {
+		if (this.addRoleForm.invalid) {
+			this.addRoleForm.markAllAsTouched();
+			return;
+		}
+		const raw = this.addRoleForm.getRawValue();
+		const name = raw.name != null ? String(raw.name).trim() : '';
+		const title = raw.title != null ? String(raw.title).trim() : '';
+		if (!name || !title) {
+			return;
+		}
+		this.addRoleSaving.set(true);
+		this.apollo
+			.mutate({
+				mutation: CREATE_ROLE_FOR_MODULE5,
+				variables: {
+					input: {
+						name,
+						title,
+					},
+				},
+			})
+			.subscribe({
+				next: result => {
+					const created = (result.data as any)?.createRoleForModule5 as
+						| RoleOutput
+						| undefined;
+					if (created) {
+						const nextRoles = this.sortRoles([...this.roles(), created]);
+						this.roles.set(nextRoles);
+						this.selectedRoleId.set(created.id);
+						this.notificationToastService.addToast('Роль добавлена', 'ok');
+						this.addingNewRole.set(false);
+					}
+					this.addRoleSaving.set(false);
+				},
+				error: error => {
+					this.logger.error('[RightsPage] Ошибка создания роли:', error);
+					this.notificationToastService.addToast(
+						'Ошибка создания роли: ' + error.message,
+						'error',
+					);
+					this.addRoleSaving.set(false);
+				},
+			});
 	}
 
 	saveNewRow() {

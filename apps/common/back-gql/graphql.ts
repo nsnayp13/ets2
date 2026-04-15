@@ -2090,6 +2090,7 @@ export type Mutation = {
   createRefundBrandResponsible: RefundBrandResponsibleOutput;
   /** Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload. */
   createRefundRequest: RefundRequestCreateOutput;
+  createRoleForModule5: RoleOutput;
   createTask: TaskOutput;
   createTaskComment: TaskCommentOutput;
   createTasksForClients: Array<TaskOutput>;
@@ -2324,6 +2325,11 @@ export type MutationCreateRefundBrandResponsibleArgs = {
 
 export type MutationCreateRefundRequestArgs = {
   input: RefundRequestCreateInput;
+};
+
+
+export type MutationCreateRoleForModule5Args = {
+  input: RoleCreateInput;
 };
 
 
@@ -4367,6 +4373,17 @@ export type RetryPriceListUploadResult = {
   error?: Maybe<Scalars['String']['output']>;
   jobId?: Maybe<Scalars['String']['output']>;
   success: Scalars['Boolean']['output'];
+};
+
+export type RoleCreateInput = {
+  /** Описание роли */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Ключ роли (name) */
+  name: Scalars['String']['input'];
+  /** Приоритет сортировки */
+  priority?: InputMaybe<Scalars['Int']['input']>;
+  /** Название (лейбл) для отображения */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник */

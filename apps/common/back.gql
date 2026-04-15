@@ -2165,6 +2165,7 @@ type Mutation {
   Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload.
   """
   createRefundRequest(input: RefundRequestCreateInput!): RefundRequestCreateOutput!
+  createRoleForModule5(input: RoleCreateInput!): RoleOutput!
   createTask(input: TaskCreateInput!): TaskOutput!
   createTaskComment(taskId: String!, text: String!): TaskCommentOutput!
   createTasksForClients(input: TaskCreateForClientsInput!): [TaskOutput!]!
@@ -3633,6 +3634,20 @@ type RetryPriceListUploadResult {
   error: String
   jobId: String
   success: Boolean!
+}
+
+input RoleCreateInput {
+  """Описание роли"""
+  description: String
+
+  """Ключ роли (name)"""
+  name: String!
+
+  """Приоритет сортировки"""
+  priority: Int
+
+  """Название (лейбл) для отображения"""
+  title: String
 }
 
 """Роли для фронта, чтобы разграничить кто зашел клиент или сотрудник"""

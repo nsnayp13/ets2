@@ -1,8 +1,12 @@
-import { Resolver, Query, Args, Int } from '@nestjs/graphql';
-import { RoleRepository } from '@ets/service';
+import { Resolver, Query, Args, Int, Mutation } from '@nestjs/graphql';
+import { BadRequestException } from '@nestjs/common';
+import { RoleRepository, ModuleEntity, RoleEntity } from '@ets/service';
 import { RoleOutput } from './model/role.output';
 import { RoleOutputMapper } from './mappers/role-output.mapper';
 import { EntityManager } from '@mikro-orm/postgresql';
+import { RoleCreateInput } from './model/role-create.input';
+
+const MODULE_ID = 5;
 
 @Resolver(() => RoleOutput)
 export class RoleResolver {
@@ -35,5 +39,39 @@ export class RoleResolver {
 		// Популируем связь module для доступа к module.id
 		await this.em.populate(entities, ['module']);
 		return this.roleOutputMapper.entityToOutput(entities[0]);
+	}
+
+	@Mutation(() => RoleOutput)
+	async createRoleForModule5(
+		@Args('input', { type: () => RoleCreateInput }) input: RoleCreateInput,
+	): Promise<RoleOutput> {
+		const name = input?.name != null ? String(input.name).trim() : '';
+		const title = input?.title != null ? String(input.title).trim() : null;
+		const description =
+			input?.description != null ? String(input.description).trim() : null;
+
+		if (!name) {
+			throw new BadRequestException('Поле name (ключ) обязательно');
+		}
+
+		const module = await this.em.getRepository(ModuleEntity).findOne(MODULE_ID);
+		if (!module) {
+			throw new BadRequestException(`Модуль ${MODULE_ID} не найден`);
+		}
+
+		const role = new RoleEntity();
+		role.name = name;
+		role.title = title ?? null;
+		role.description = description ?? null;
+		if (input.priority !== undefined) {
+			role.priority = input.priority;
+		}
+		role.module = module;
+
+		this.em.persist(role);
+		await this.em.flush();
+		await this.em.populate(role, ['module']);
+
+		return this.roleOutputMapper.entityToOutput(role);
 	}
 }

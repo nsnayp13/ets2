@@ -497,9 +497,9 @@
 							[attr.data-kpi-flip-id]="'h-' + col.sectionId"
 							role="button"
 							tabindex="0"
-							(click)="onSectionColumnHeadClick(col)"
-							(keydown.enter)="onSectionColumnHeadClick(col)"
-							(keydown.space)="$event.preventDefault(); onSectionColumnHeadClick(col)"
+							(click)="canOpenTeamDrawer(col.sectionId) && onSectionColumnHeadClick(col)"
+							(keydown.enter)="canOpenTeamDrawer(col.sectionId) && onSectionColumnHeadClick(col)"
+							(keydown.space)="$event.preventDefault(); canOpenTeamDrawer(col.sectionId) && onSectionColumnHeadClick(col)"
 						>
 							<div class="flex w-full min-w-0 items-center gap-2.5" [class.gap-2]="compactBoardView">
 								<div class="flex min-w-0 flex-1 items-center gap-3" [class.gap-2]="compactBoardView">
@@ -567,16 +567,25 @@
 											>
 												@if (sectionHasPlanForPercentRow(col)) {
 													@if (showCardSums) {
-														<div
-															class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-															[class.text-[0.62rem]]="compactBoardView"
-														>
-															<ets-kpi-animated-metric-value
-																[numeric]="sectionAggregateFactNumber(col)"
-																[resetSignal]="rankMetricId"
-																mode="compactMoney"
-															/>
-														</div>
+														@if (canShowSectionAbsoluteSums(col.sectionId)) {
+															<div
+																class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																[class.text-[0.62rem]]="compactBoardView"
+															>
+																<ets-kpi-animated-metric-value
+																	[numeric]="sectionAggregateFactNumber(col)"
+																	[resetSignal]="rankMetricId"
+																	mode="compactMoney"
+																/>
+															</div>
+														} @else {
+															<div
+																class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																[class.text-[0.62rem]]="compactBoardView"
+															>
+																xxx
+															</div>
+														}
 													}
 													<span
 														class="cursor-help text-base font-semibold leading-tight tabular-nums kpi-new-text-blue"
@@ -603,16 +612,25 @@
 												>
 													@if (sectionForecastToPlanRawPercent(col) != null) {
 														@if (showCardSums) {
-															<div
-																class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-																[class.text-[0.62rem]]="compactBoardView"
-															>
-																<ets-kpi-animated-metric-value
-																	[numeric]="sectionAggregateForecastNumber(col)"
-																	[resetSignal]="rankMetricId"
-																	mode="compactMoney"
-																/>
-															</div>
+															@if (canShowSectionAbsoluteSums(col.sectionId)) {
+																<div
+																	class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																	[class.text-[0.62rem]]="compactBoardView"
+																>
+																	<ets-kpi-animated-metric-value
+																		[numeric]="sectionAggregateForecastNumber(col)"
+																		[resetSignal]="rankMetricId"
+																		mode="compactMoney"
+																	/>
+																</div>
+															} @else {
+																<div
+																	class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																	[class.text-[0.62rem]]="compactBoardView"
+																>
+																	xxx
+																</div>
+															}
 														}
 														<span
 															class="cursor-help text-base font-semibold leading-tight tabular-nums"
@@ -692,16 +710,25 @@
 													class="flex w-full min-w-0 flex-col items-start gap-0.5 text-left kpi-new-text-blue"
 												>
 													@if (showCardSums) {
-														<div
-															class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-															[class.text-[0.62rem]]="compactBoardView"
-														>
-															<ets-kpi-animated-metric-value
-																[numeric]="effectiveSectionYearly(col).factAmount"
-																[resetSignal]="rankMetricId"
-																mode="compactMoney"
-															/>
-														</div>
+														@if (canShowSectionAbsoluteSums(col.sectionId)) {
+															<div
+																class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																[class.text-[0.62rem]]="compactBoardView"
+															>
+																<ets-kpi-animated-metric-value
+																	[numeric]="effectiveSectionYearly(col).factAmount"
+																	[resetSignal]="rankMetricId"
+																	mode="compactMoney"
+																/>
+															</div>
+														} @else {
+															<div
+																class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																[class.text-[0.62rem]]="compactBoardView"
+															>
+																xxx
+															</div>
+														}
 													}
 													<span
 														class="cursor-help text-base font-semibold leading-tight tabular-nums kpi-new-text-blue"
@@ -721,18 +748,27 @@
 													>
 														@if (sectionYearlyForecastToPlanRawPercent(col) != null) {
 															@if (showCardSums) {
-																<div
-																	class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-																	[class.text-[0.62rem]]="compactBoardView"
-																>
-																	<ets-kpi-animated-metric-value
-																		[numeric]="
-																			effectiveSectionYearly(col).forecastAmount
-																		"
-																		[resetSignal]="rankMetricId"
-																		mode="compactMoney"
-																	/>
-																</div>
+																@if (canShowSectionAbsoluteSums(col.sectionId)) {
+																	<div
+																		class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																		[class.text-[0.62rem]]="compactBoardView"
+																	>
+																		<ets-kpi-animated-metric-value
+																			[numeric]="
+																				effectiveSectionYearly(col).forecastAmount
+																			"
+																			[resetSignal]="rankMetricId"
+																			mode="compactMoney"
+																		/>
+																	</div>
+																} @else {
+																	<div
+																		class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																		[class.text-[0.62rem]]="compactBoardView"
+																	>
+																		xxx
+																	</div>
+																}
 															}
 															<span
 																class="cursor-help text-base font-semibold leading-tight tabular-nums"
@@ -815,13 +851,18 @@
 										role="button"
 										tabindex="0"
 										(click)="
-											onEmployeeCardClick(row.userId, u, col.title, col.sectionId);
+											canOpenEmployeeDrawer(row.userId, col.sectionId) &&
+												onEmployeeCardClick(row.userId, u, col.title, col.sectionId);
 											$event.stopPropagation()
 										"
-										(keydown.enter)="onEmployeeCardClick(row.userId, u, col.title, col.sectionId)"
+										(keydown.enter)="
+											canOpenEmployeeDrawer(row.userId, col.sectionId) &&
+												onEmployeeCardClick(row.userId, u, col.title, col.sectionId)
+										"
 										(keydown.space)="
 											$event.preventDefault();
-											onEmployeeCardClick(row.userId, u, col.title, col.sectionId)
+											canOpenEmployeeDrawer(row.userId, col.sectionId) &&
+												onEmployeeCardClick(row.userId, u, col.title, col.sectionId)
 										"
 									>
 										<div class="flex items-center gap-3" [class.gap-2]="compactBoardView">
@@ -878,16 +919,25 @@
 														>
 															@if (memberHasPlanForPercentRow(row.userId)) {
 																@if (showCardSums) {
-																	<div
-																		class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-																		[class.text-[0.62rem]]="compactBoardView"
-																	>
-																		<ets-kpi-animated-metric-value
-																			[numeric]="salesFactNumber(row.userId)"
-																			[resetSignal]="rankMetricId"
-																			mode="money0"
-																		/>
-																	</div>
+																	@if (canShowEmployeeAbsoluteSums(col.sectionId)) {
+																		<div
+																			class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																			[class.text-[0.62rem]]="compactBoardView"
+																		>
+																			<ets-kpi-animated-metric-value
+																				[numeric]="salesFactNumber(row.userId)"
+																				[resetSignal]="rankMetricId"
+																				mode="money0"
+																			/>
+																		</div>
+																	} @else {
+																		<div
+																			class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																			[class.text-[0.62rem]]="compactBoardView"
+																		>
+																			xxx
+																		</div>
+																	}
 																}
 																<span
 																	class="cursor-help text-base font-semibold leading-tight tabular-nums kpi-new-text-blue"
@@ -914,18 +964,27 @@
 															>
 																@if (memberForecastToPlanRawPercent(row.userId) != null) {
 																	@if (showCardSums) {
-																		<div
-																			class="text-[0.7rem] font-semibold leading-snug tabular-nums"
-																			[class.text-[0.62rem]]="compactBoardView"
-																		>
-																			<ets-kpi-animated-metric-value
-																				[numeric]="
-																					memberForecastSumNumber(row.userId)
-																				"
-																				[resetSignal]="rankMetricId"
-																				mode="money0"
-																			/>
-																		</div>
+																		@if (canShowEmployeeAbsoluteSums(col.sectionId)) {
+																			<div
+																				class="text-[0.7rem] font-semibold leading-snug tabular-nums"
+																				[class.text-[0.62rem]]="compactBoardView"
+																			>
+																				<ets-kpi-animated-metric-value
+																					[numeric]="
+																						memberForecastSumNumber(row.userId)
+																					"
+																					[resetSignal]="rankMetricId"
+																					mode="money0"
+																				/>
+																			</div>
+																		} @else {
+																			<div
+																				class="text-[0.7rem] font-semibold leading-snug tabular-nums text-ets-dark-gray"
+																				[class.text-[0.62rem]]="compactBoardView"
+																			>
+																				xxx
+																			</div>
+																		}
 																	}
 																	<span
 																		class="cursor-help text-base font-semibold leading-tight tabular-nums"

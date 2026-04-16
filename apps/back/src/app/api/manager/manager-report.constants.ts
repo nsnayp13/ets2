@@ -13,11 +13,8 @@ export {
 /** Доля плана по наценке от общего плана продаж (п. 2 ТЗ). */
 export const MARKUP_PLAN_SHARE = 0.35;
 
-/**
- * Эталонная норма встреч с клиентами портфеля в «среднем» месяце (масштабируется по рабочим дням месяца
- * и суммируется YTD в `portfolioMeetingsYtdPlanCount` / `portfolioMeetingsPlanCountForCalendarMonth`).
- */
-export const PORTFOLIO_MEETINGS_PLAN_PER_MONTH = 5;
+/** Норма и годовой план встреч портфеля — единый источник в `@ets/service` (`yearly-sales-kpi.util`). */
+export { PORTFOLIO_MEETINGS_PLAN_PER_MONTH, PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT } from '@ets/service';
 
 /** Норматив суммы ПДЗ: доля от месячного плана продаж (колонка «План» строки ПДЗ). */
 export const PDZ_TO_SALES_PLAN_SHARE = 0.05;

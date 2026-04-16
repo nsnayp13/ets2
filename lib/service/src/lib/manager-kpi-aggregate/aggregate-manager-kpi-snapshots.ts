@@ -3,7 +3,10 @@
  * `apps/front/.../aggregate-team-kpi-snapshots.ts`, без Nest/GraphQL.
  */
 import type { PeriodService } from '../utils/period.service';
-import { monthlyForecastByWorkDays } from '../utils/yearly-sales-kpi.util';
+import {
+	monthlyForecastByWorkDays,
+	PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT,
+} from '../utils/yearly-sales-kpi.util';
 import { mergeAbcBreakdownStrings, parseAbcBreakdownString } from './abc-breakdown-merge';
 import { KPI_TABLE_NORM } from './kpi-table-norm';
 import type {
@@ -144,6 +147,21 @@ function metricMergeStandard(
 		factAbcBreakdown: mergeAbcBreakdownStrings(rows.map(r => r.factAbcBreakdown)),
 		normMet,
 	};
+}
+
+/** Свод встреч YTD: как {@link metricMergeStandard}, но прогноз % к Σ годового плана (60 встреч × число менеджеров). */
+function metricMergeMeetingsYearToDate(rows: ManagerKpiMetricValuesLike[]): ManagerKpiMetricValuesLike {
+	const merged = metricMergeStandard(rows, false);
+	const n = rows.length;
+	const ff = merged.forecastFact;
+	if (ff == null || !Number.isFinite(Number(ff)) || n <= 0) {
+		return merged;
+	}
+	const annualDenominator = PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT * n;
+	if (annualDenominator > 0) {
+		merged.forecastPercent = Math.round((Number(ff) / annualDenominator) * 100 * 10) / 10;
+	}
+	return merged;
 }
 
 /** Свод норма/факт по команде для «обычных» строк KPI (факт/план × 100). */
@@ -323,10 +341,7 @@ function aggregateKpiMetrics(snaps: ManagerSalesPlanSnapshotForAggregate[]): Man
 			pick(x => x.callQuality),
 			false,
 		),
-		meetingsYearToDate: metricMergeStandard(
-			pick(x => x.meetingsYearToDate),
-			false,
-		),
+		meetingsYearToDate: metricMergeMeetingsYearToDate(pick(x => x.meetingsYearToDate)),
 		meetingsCurrentMonthAbc: metricMergeStandard(
 			pick(x => x.meetingsCurrentMonthAbc),
 			false,

@@ -26,6 +26,7 @@ import {
 	CallService,
 	UserFilterType,
 	UserService,
+	SectionEntity,
 } from '@ets/service';
 import { GroupBy, Period } from '@ets/types/ts';
 import { attachManagerKpiEnvelope } from './manager-kpi-snapshot.mapper';
@@ -774,6 +775,19 @@ export class ManagerReportResolver {
 		if (ids.length === 0) {
 			return [];
 		}
+		/** Руководитель секции (`mngr.department.head_user_id`) — личный план встреч (месяц/YTD) не нормируется, 0. */
+		const meetingPlanExemptUserIds = new Set<number>();
+		if (ids.length > 0) {
+			const headedSections = await this.em.find(SectionEntity, {
+				userHead: { id: { $in: ids } },
+			});
+			for (const s of headedSections) {
+				const hid = s.userHead?.id;
+				if (hid != null) {
+					meetingPlanExemptUserIds.add(hid);
+				}
+			}
+		}
 		const now = snapshotNow;
 		const month = this.periodService.toDate(Period.THIS_MONTH);
 		const todayPeriod = this.periodService.toDate(Period.TODAY);
@@ -1187,18 +1201,22 @@ export class ManagerReportResolver {
 			row.crmTaskHandlingPlanCount = crmTasksCreatedInMonthByUserId.get(userId) ?? 0;
 			row.crmTaskHandlingFactCount = crmTasksClosedInMonthByUserId.get(userId) ?? 0;
 
-			row.meetingsCurrentMonthAbcPlanCount = portfolioMeetingsPlanCountForCalendarMonth(
-				this.periodService,
-				now.getFullYear(),
-				now.getMonth(),
-				PORTFOLIO_MEETINGS_PLAN_PER_MONTH,
-			);
+			row.meetingsCurrentMonthAbcPlanCount = meetingPlanExemptUserIds.has(userId)
+				? 0
+				: portfolioMeetingsPlanCountForCalendarMonth(
+						this.periodService,
+						now.getFullYear(),
+						now.getMonth(),
+						PORTFOLIO_MEETINGS_PLAN_PER_MONTH,
+					);
 			row.meetingsCurrentMonthAbcFactCount = meetingsMonthFactByUserId.get(userId) ?? 0;
 			row.meetingsCurrentMonthAbcFactAbcBreakdown = formatMeetingsPortfolioFactAbcBreakdown(
 				meetingsMonthFactAbcByUserId.get(userId) ?? emptyMeetingsFactAbcBucket(),
 			);
 
-			row.meetingsYtdCumulativePlanCount = meetingsCumulativePlanCount;
+			row.meetingsYtdCumulativePlanCount = meetingPlanExemptUserIds.has(userId)
+				? 0
+				: meetingsCumulativePlanCount;
 			row.meetingsYtdPortfolioFactCount = meetingsPortfolioFactByUserId.get(userId) ?? 0;
 			row.meetingsYtdPortfolioFactAbcBreakdown = formatMeetingsPortfolioFactAbcBreakdown(
 				meetingsFactAbcByUserId.get(userId) ?? emptyMeetingsFactAbcBucket(),

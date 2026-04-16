@@ -76,11 +76,12 @@ export function getPromotionsConfig(): Promotion[] {
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],
+								user: { isHead: false },
 							},
 						],
 						excludeSummaryFilters: [
 							{
-								period: [new Date('2020-01-01T00:00:00'), new Date('2026-03-31T23:59:59')],
+								period: [new Date('2025-04-01T00:00:00'), new Date('2026-03-31T23:59:59')],
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],
@@ -130,11 +131,12 @@ export function getPromotionsConfig(): Promotion[] {
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],
+								user: { isHead: false },
 							},
 						],
 						excludeSummaryFilters: [
 							{
-								period: [new Date('2020-01-01T00:00:00'), new Date('2026-02-28T23:59:59')],
+								period: [new Date('2025-03-01T00:00:00'), new Date('2026-02-28T23:59:59')],
 								minSum: 1,
 								groupIds: [WIRKSAM_CLUTCH_GROUP_ID],
 								brandIds: [WIRKSAM_BRAND_ID],

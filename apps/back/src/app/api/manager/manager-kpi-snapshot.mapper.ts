@@ -9,6 +9,7 @@ import {
 	kpiCallsNewClientsPlanCountFromMonthlySalesPlanRub,
 	kpiSalesNewClientsPlanCountFromMonthlySalesPlanRub,
 	PDZ_TO_SALES_PLAN_SHARE,
+	PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT,
 } from './manager-report.constants';
 import { ManagerKpiBaseOutput } from './model/manager-kpi-base.output';
 import { ManagerKpiCardStripOutput } from './model/manager-kpi-card-strip.output';
@@ -83,6 +84,8 @@ function metricFromPlanFact(
 	lowerIsBetter: boolean,
 	abc?: string | null,
 	forecastFact?: number | null,
+	/** Если задано, `forecastPercent` = прогноз / это значение (план для строки остаётся `plan`). */
+	forecastPercentPlan?: number | null,
 ): ManagerKpiMetricValuesOutput {
 	const factN = kpiFiniteFact(fact);
 	const normFact = pctFactOverPlan(plan, factN);
@@ -90,7 +93,8 @@ function metricFromPlanFact(
 	m.planAmount = plan ?? null;
 	m.factAmount = factN;
 	m.forecastFact = forecastFact ?? null;
-	m.forecastPercent = forecastPercentOverPlan(plan, forecastFact);
+	const planForForecastPct = forecastPercentPlan ?? plan;
+	m.forecastPercent = forecastPercentOverPlan(planForForecastPct, forecastFact);
 	m.normPlanPercent = normPlanPct;
 	m.normFactPercent = normFact;
 	m.factAbcBreakdown = abc ?? null;
@@ -311,8 +315,9 @@ export function buildManagerKpiMetrics(
 
 	const ytdPlan = row.meetingsYtdCumulativePlanCount;
 	const ytdFact = row.meetingsYtdPortfolioFactCount;
+	// Прогноз YTD по рабочим дням года — даже при плане 0 (руководитель секции без личной нормы встреч).
 	const ytdForecast =
-		forecastCtx != null && ytdPlan > 0
+		forecastCtx != null
 			? yearlyForecastSalesByWorkDays(forecastCtx.periodService, ytdFact, forecastCtx.now)
 			: undefined;
 	out.meetingsYearToDate = metricFromPlanFact(
@@ -322,13 +327,14 @@ export function buildManagerKpiMetrics(
 		false,
 		row.meetingsYtdPortfolioFactAbcBreakdown || null,
 		ytdForecast,
+		PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT,
 	);
 
 	const mAbcPlan = row.meetingsCurrentMonthAbcPlanCount;
 	const mAbcFact = row.meetingsCurrentMonthAbcFactCount;
 	const mAbcCeiling = portfolioAbcClientCeilingCount(row);
 	const mAbcForecast =
-		forecastCtx != null && mAbcPlan > 0
+		forecastCtx != null
 			? Math.min(
 					Math.round(
 						monthlyForecastByWorkDays(forecastCtx.periodService, mAbcFact, forecastCtx.now),

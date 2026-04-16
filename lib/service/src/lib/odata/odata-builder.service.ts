@@ -12,6 +12,17 @@ type DepthLevels = 0 | 1 | 2; // Ограничение уровней влож�
 
 type IncrementDepth<T extends DepthLevels> = T extends 0 ? 1 : T extends 1 ? 2 : never;
 
+/** Опции выборки полей в `findBy` / `findAll` OData-репозитория. */
+export type OdataRepositorySelectOptions<T> = {
+	select: Array<NestedKeys<T>>;
+	/**
+	 * По умолчанию true: для сегментов `$select` вида `ТЧ/Поле` дополнительно добавляется `$expand=ТЧ`.
+	 * Для ряда справочников 1С (например `Catalog_КонтактныеЛицаПартнеров`) корректен только `$select` с
+	 * `РолиКонтактногоЛица/РольКонтактногоЛица_Key` без `$expand` — передайте `false`.
+	 */
+	addExpandForNestedSelect?: boolean;
+};
+
 type NestedKeys<T, Depth extends DepthLevels = 0> = Depth extends 2 // Проверка на максимальную глубину вложенности
 	? ''
 	: T extends object
@@ -186,7 +197,7 @@ export class OdataRepository<T> {
 		}
 	}
 
-	findBy(filter: Partial<T>, options: { select: Array<NestedKeys<T>> } | null = null): this {
+	findBy(filter: Partial<T>, options: OdataRepositorySelectOptions<T> | null = null): this {
 		Object.keys(filter).map(k => {
 			if (isObject(filter[k])) {
 				const keys = Object.keys(filter[k]);
@@ -208,31 +219,37 @@ export class OdataRepository<T> {
 				this.selectKeys.add(key);
 			});
 
-			const expands = Array.from(this.selectKeys).filter(key => key.toString().includes('/'));
-			expands.map(key => {
-				const path = key.split('/');
-				if (path.length == 2) {
-					this.expandKeys.add(path[0]);
-				}
-			});
+			const addExpand = options.addExpandForNestedSelect !== false;
+			if (addExpand) {
+				const expands = Array.from(this.selectKeys).filter(key => key.toString().includes('/'));
+				expands.map(key => {
+					const path = key.split('/');
+					if (path.length == 2) {
+						this.expandKeys.add(path[0]);
+					}
+				});
+			}
 		}
 		return this;
 	}
 
-	findAll(options: { select: Array<NestedKeys<T>> } | null = null): this {
+	findAll(options: OdataRepositorySelectOptions<T> | null = null): this {
 		if (options && options.select) {
 			options.select.map(k => {
 				const key = k.toString().replace('.', '/');
 				this.selectKeys.add(key);
 			});
 
-			const expands = Array.from(this.selectKeys).filter(key => key.toString().includes('/'));
-			expands.map(key => {
-				const path = key.split('/');
-				if (path.length == 2) {
-					this.expandKeys.add(path[0]);
-				}
-			});
+			const addExpand = options.addExpandForNestedSelect !== false;
+			if (addExpand) {
+				const expands = Array.from(this.selectKeys).filter(key => key.toString().includes('/'));
+				expands.map(key => {
+					const path = key.split('/');
+					if (path.length == 2) {
+						this.expandKeys.add(path[0]);
+					}
+				});
+			}
 		}
 		return this;
 	}

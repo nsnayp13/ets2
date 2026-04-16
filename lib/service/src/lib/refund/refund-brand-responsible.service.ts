@@ -19,7 +19,23 @@ export class RefundBrandResponsibleService {
 		);
 	}
 
-	async create(userId: number, brandId: number): Promise<RefundBrandResponsibleEntity> {
+	/** Документы настроек возврата по бренду (архив заявки по качеству). */
+	async findByBrandIdForQualityArchive(brandId: number): Promise<RefundBrandResponsibleEntity | null> {
+		if (!Number.isFinite(brandId) || brandId <= 0) {
+			return null;
+		}
+		return this.em.findOne(
+			RefundBrandResponsibleEntity,
+			{ brand: brandId },
+			{ populate: ['brand'] },
+		);
+	}
+
+	async create(
+		userId: number,
+		brandId: number,
+		fileIds?: number[] | null,
+	): Promise<RefundBrandResponsibleEntity> {
 		// Валидация входных данных
 		if (userId === undefined || userId === null || brandId === undefined || brandId === null) {
 			throw new Error(
@@ -34,8 +50,13 @@ export class RefundBrandResponsibleService {
 			.getSingleResult();
 
 		if (existing) {
-			// Загружаем с populate если нужно
 			await this.em.populate(existing, ['user', 'brand']);
+			// Та же пара user+brand уже есть — дописываем новые file_ids, иначе загрузка «теряется»
+			if (fileIds !== undefined && fileIds?.length) {
+				const merged = [...new Set([...(existing.fileIds ?? []), ...fileIds])];
+				existing.fileIds = merged.length ? merged : null;
+				await this.em.flush();
+			}
 			return existing;
 		}
 
@@ -53,6 +74,9 @@ export class RefundBrandResponsibleService {
 		const entity = new RefundBrandResponsibleEntity();
 		entity.user = user;
 		entity.brand = brand;
+		if (fileIds !== undefined) {
+			entity.fileIds = fileIds?.length ? fileIds : null;
+		}
 
 		try {
 			await this.em.persistAndFlush(entity);
@@ -72,8 +96,12 @@ export class RefundBrandResponsibleService {
 
 				if (existingList && existingList.length > 0) {
 					const existing = existingList[0];
-					// Загружаем с populate если нужно
 					await this.em.populate(existing, ['user', 'brand']);
+					if (fileIds !== undefined && fileIds?.length) {
+						const merged = [...new Set([...(existing.fileIds ?? []), ...fileIds])];
+						existing.fileIds = merged.length ? merged : null;
+						await this.em.flush();
+					}
 					return existing;
 				}
 
@@ -87,6 +115,11 @@ export class RefundBrandResponsibleService {
 				if (existingByBrandList && existingByBrandList.length > 0) {
 					const existingByBrand = existingByBrandList[0];
 					await this.em.populate(existingByBrand, ['user', 'brand']);
+					if (fileIds !== undefined && fileIds?.length) {
+						const merged = [...new Set([...(existingByBrand.fileIds ?? []), ...fileIds])];
+						existingByBrand.fileIds = merged.length ? merged : null;
+						await this.em.flush();
+					}
 					return existingByBrand;
 				}
 
@@ -105,6 +138,7 @@ export class RefundBrandResponsibleService {
 		id: number,
 		userId: number,
 		brandId: number,
+		fileIds?: number[] | null,
 	): Promise<RefundBrandResponsibleEntity> {
 		// Валидация входных данных
 		if (userId === undefined || userId === null || brandId === undefined || brandId === null) {
@@ -121,13 +155,23 @@ export class RefundBrandResponsibleService {
 			throw new Error(`RefundBrandResponsible with id ${id} not found`);
 		}
 
-		// Проверяем, не изменились ли значения
-		if (entity.user?.id === userId && entity.brand?.id === brandId) {
-			// Значения не изменились, просто возвращаем существующую сущность
+		const sameUserBrand = entity.user?.id === userId && entity.brand?.id === brandId;
+
+		// Только список файлов изменился — раньше здесь был ранний return без flush, fileIds не сохранялись
+		if (sameUserBrand) {
+			if (fileIds !== undefined) {
+				const next = fileIds?.length ? fileIds : null;
+				const prevSorted = JSON.stringify([...(entity.fileIds ?? [])].sort((a, b) => a - b));
+				const nextSorted = JSON.stringify([...(next ?? [])].sort((a, b) => a - b));
+				if (prevSorted !== nextSorted) {
+					entity.fileIds = next;
+					await this.em.flush();
+				}
+			}
+			await this.em.populate(entity, ['user', 'brand']);
 			return entity;
 		}
 
-		// Загружаем полные сущности для user и brand
 		const user = await this.em.findOne(UserEntity, userId);
 		const brand = await this.em.findOne(BrandEntity, brandId);
 
@@ -138,9 +182,11 @@ export class RefundBrandResponsibleService {
 			throw new Error(`Brand with id ${brandId} not found`);
 		}
 
-		// Обновляем связи
 		entity.user = user;
 		entity.brand = brand;
+		if (fileIds !== undefined) {
+			entity.fileIds = fileIds?.length ? fileIds : null;
+		}
 
 		try {
 			await this.em.flush();
@@ -182,5 +228,29 @@ export class RefundBrandResponsibleService {
 
 		await this.em.removeAndFlush(entity);
 		return true;
+	}
+
+	async appendFileId(responsibleId: number, fileId: number): Promise<RefundBrandResponsibleEntity> {
+		const entity = await this.em.findOne(RefundBrandResponsibleEntity, responsibleId as any);
+		if (!entity) {
+			throw new Error(`RefundBrandResponsible with id ${responsibleId} not found`);
+		}
+		const next = [...(entity.fileIds ?? []), fileId].filter(
+			(v, i, a) => a.indexOf(v) === i,
+		);
+		entity.fileIds = next;
+		await this.em.flush();
+		return entity;
+	}
+
+	async removeFileId(responsibleId: number, fileId: number): Promise<RefundBrandResponsibleEntity> {
+		const entity = await this.em.findOne(RefundBrandResponsibleEntity, responsibleId as any);
+		if (!entity) {
+			throw new Error(`RefundBrandResponsible with id ${responsibleId} not found`);
+		}
+		const next = (entity.fileIds ?? []).filter(id => id !== fileId);
+		entity.fileIds = next.length ? next : null;
+		await this.em.flush();
+		return entity;
 	}
 }

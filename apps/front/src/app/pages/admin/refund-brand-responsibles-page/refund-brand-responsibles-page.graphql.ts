@@ -6,17 +6,29 @@ export const GET_REFUND_BRAND_RESPONSIBLES = gql`
 			id
 			userId
 			brandId
+			fileIds
 			user {
 				id
+				shortName
+				fullName
 				name
 				secondName
 				lastName
-				email
+				department {
+					id
+					title
+				}
 			}
 			brand {
 				id
 				name
 				code
+			}
+			files {
+				id
+				filename
+				filepath
+				mimeType
 			}
 		}
 	}
@@ -28,6 +40,11 @@ export const CREATE_REFUND_BRAND_RESPONSIBLE = gql`
 			id
 			userId
 			brandId
+			fileIds
+			files {
+				id
+				filename
+			}
 		}
 	}
 `;
@@ -38,6 +55,11 @@ export const UPDATE_REFUND_BRAND_RESPONSIBLE = gql`
 			id
 			userId
 			brandId
+			fileIds
+			files {
+				id
+				filename
+			}
 		}
 	}
 `;
@@ -45,32 +67,5 @@ export const UPDATE_REFUND_BRAND_RESPONSIBLE = gql`
 export const DELETE_REFUND_BRAND_RESPONSIBLE = gql`
 	mutation DeleteRefundBrandResponsible($id: Int!) {
 		deleteRefundBrandResponsible(id: $id)
-	}
-`;
-
-export const GET_REFUND_DOCUMENTS = gql`
-	query GetRefundDocuments($refundBrandResponsibleId: Int) {
-		refundDocuments(refundBrandResponsibleId: $refundBrandResponsibleId) {
-			id
-			refundBrandResponsibleId
-			fileName
-			filePath
-		}
-	}
-`;
-
-export const UPLOAD_REFUND_DOCUMENT = gql`
-	mutation UploadRefundDocument($input: RefundDocumentUploadInput!) {
-		uploadRefundDocument(input: $input) {
-			id
-			fileName
-			filePath
-		}
-	}
-`;
-
-export const DELETE_REFUND_DOCUMENT = gql`
-	mutation DeleteRefundDocument($id: Int!) {
-		deleteRefundDocument(id: $id)
 	}
 `;

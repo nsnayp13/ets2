@@ -56,7 +56,7 @@ const REFUND_COLUMNS: Any[] = [
 		visible: true,
 		allowFiltering: false,
 		allowSorting: false,
-		width: 120,
+		width: 150,
 	},
 ];
 

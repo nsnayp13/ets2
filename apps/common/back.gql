@@ -2135,7 +2135,7 @@ type Mutation {
   cancelRefundRequest(refundRequestId: RefundRequestId!): RefundRequestOutput!
 
   """Смена статуса заявки менеджером."""
-  changeRefundRequestStatus(refundRequestId: RefundRequestId!, statusId: Int!): RefundRequestOutput!
+  changeRefundRequestStatus(deliverToWarehouse: Boolean, refundRequestId: RefundRequestId!, statusId: Int!): RefundRequestOutput!
   companyWizardCreate(input: CompanyWizardCreateInput!): CompanyOutput!
   createAccount(input: AccountCreateInput!): AccountOutput!
   createAddress(input: AddressCreateInput!): AddressOutput!
@@ -2237,7 +2237,6 @@ type Mutation {
   updateRefundBrandResponsible(input: RefundBrandResponsibleUpdateInput!): RefundBrandResponsibleOutput!
   updateTask(input: TaskUpdateInput!): TaskOutput!
   updateUser(input: UserUpdateInput!): UserOutput!
-  uploadRefundDocument(input: RefundDocumentUploadInput!): RefundDocumentOutput!
 }
 
 type OfferCalculated {
@@ -3328,49 +3327,33 @@ input RealizationSummaryFilterInputClientCtx {
   user: UserFilterInput
 }
 
-type RefundBrandResponsibleBrandOutput {
-  code: String
-  id: Int!
-  name: String!
-}
-
 input RefundBrandResponsibleCreateInput {
   brandId: Int!
+  fileIds: [Int!]
   userId: Int!
 }
 
 type RefundBrandResponsibleOutput {
-  brand: RefundBrandResponsibleBrandOutput!
+  brand: BrandOutput
   brandId: Int!
+  fileIds: [Int!]!
+  files: [FileOutput!]
   id: Int!
-  user: RefundBrandResponsibleUserOutput!
+  user: UserOutput
   userId: Int!
 }
 
 input RefundBrandResponsibleUpdateInput {
   brandId: Int!
+  fileIds: [Int!]
   id: Int!
   userId: Int!
-}
-
-type RefundBrandResponsibleUserOutput {
-  email: String
-  id: Int!
-  lastName: String
-  name: String
-  secondName: String
 }
 
 type RefundDocumentOutput {
   fileName: String!
   filePath: String
   id: Int!
-  refundBrandResponsibleId: Int!
-}
-
-input RefundDocumentUploadInput {
-  fileName: String!
-  filePath: String!
   refundBrandResponsibleId: Int!
 }
 
@@ -3443,6 +3426,7 @@ type RefundRequestCreateOutput {
 input RefundRequestDocumentInput {
   documentDate: String!
   documentNumber: String!
+  realizationId: Int
 }
 
 input RefundRequestFilterInput {
@@ -3464,7 +3448,10 @@ type RefundRequestFindUpdsOutput {
 }
 
 input RefundRequestGenerateDocumentInput {
-  brand: String
+  """
+  Идентификатор бренда (`prdt.brand.id`), обязателен для причины «Качество».
+  """
+  brandId: Int
   contact: RefundRequestContactInput!
   contractor: RefundRequestContractorInput!
   document: RefundRequestDocumentInput!
@@ -3495,14 +3482,20 @@ type RefundRequestOutput {
   customer: AccountOutput
   customerId: Int
   dateCreate: DateTime
+  deliverToWarehouse: Boolean
   documentDate: DateTime
   documentNumber: String!
   documentOriginDate: DateTime
   documentOriginNumber: String
+  hasUnreadCustomerChat: Boolean!
   id: RefundRequestId!
   products: [RefundRequestProductOutput!]
   qty: Float!
   qualitySubtype: RefundRequestQualitySubtype
+  realization: RefundRequestRealizationOutput
+  realizationAuthor: UserOutput
+  realizationId: Int
+  realizationOnecId: String
   reason: RefundRequestReasonOutput
   reasonId: Int
   responsible: UserOutput
@@ -3514,10 +3507,12 @@ type RefundRequestOutput {
 
 input RefundRequestProductInput {
   article: String
-  brand: String
+  brandId: Int
   gtd: String
   name: String
+  nomenclatureCode: String
   price: Float
+  productId: Int
   qtyPurchased: Int!
   qtyReturn: Int!
 }
@@ -3548,6 +3543,10 @@ input RefundRequestQualityAttachmentsInput {
 enum RefundRequestQualitySubtype {
   AFTER_INSTALLATION
   BEFORE_INSTALLATION
+}
+
+type RefundRequestRealizationOutput {
+  id: Int!
 }
 
 type RefundRequestReasonOutput {
@@ -3589,6 +3588,7 @@ type RefundRequestUpdDocumentOutput {
   operationType: String
   organization: String
   products: RefundRequestUpdProductsOutput!
+  realizationId: Int
   recentRequestIds: [RefundRequestUpdRecentRequestIdOutput!]
   sourceDocumentDate: String
   sourceDocumentNumber: String
@@ -3596,6 +3596,9 @@ type RefundRequestUpdDocumentOutput {
 
 type RefundRequestUpdProductItemOutput {
   article: String!
+
+  """Идентификатор `prdt.brand` после сопоставления."""
+  brandId: Int
 
   """Номер ГТД (таможенная декларация)"""
   gtdNumber: String
@@ -3605,10 +3608,18 @@ type RefundRequestUpdProductItemOutput {
   nomenclatureName: String!
 
   """
+  Ref_Key номенклатуры 1С — для сопоставления с каталогом ETS (`product_1c`).
+  """
+  nomenclatureRefKey: String
+
+  """
   Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта).
   """
   onecArticle: String
   price: Float!
+
+  """Идентификатор `prdt.product` после сопоставления."""
+  productId: Int
   quantity: Float!
   sum: Float
   vat: Float

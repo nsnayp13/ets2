@@ -8,6 +8,7 @@ export const FIND_UPDS = gql`
 	query FindUpds($contractorCode: String!, $dateBegin: String!, $dateEnd: String!) {
 		findUpds(contractorCode: $contractorCode, dateBegin: $dateBegin, dateEnd: $dateEnd) {
 			updDocuments {
+				realizationId
 				documentNumber
 				documentDate
 				onecId

@@ -1,12 +1,39 @@
 <ng-template #viewLinkTpl let-data>
 	@if (data != null) {
-		<a
-			href="javascript:void(0)"
-			class="dxTemplateCell text-primary cursor-pointer hover:underline"
-			(click)="openRefund(data)"
-		>
-			Посмотреть
-		</a>
+		<span class="inline-flex items-center gap-2">
+			@if (data.hasUnreadCustomerChat) {
+				<span
+					class="inline-flex shrink-0"
+					style="color: #16a34a"
+					title="Непрочитанные сообщения от клиента — откройте заявку и ответьте в чате"
+				>
+					<!-- SVG: в ячейке DevExtreme шрифт PrimeIcons не подхватывается; inline — надёжно -->
+					<svg
+						xmlns="http://www.w3.org/2000/svg"
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<rect width="20" height="16" x="2" y="4" rx="2" />
+						<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+					</svg>
+				</span>
+			}
+			<a
+				href="javascript:void(0)"
+				class="dxTemplateCell hover:underline"
+				style="color: #2563eb; font-weight: 600; cursor: pointer"
+				(click)="openRefund(data)"
+			>
+				Открыть
+			</a>
+		</span>
 	}
 </ng-template>
 

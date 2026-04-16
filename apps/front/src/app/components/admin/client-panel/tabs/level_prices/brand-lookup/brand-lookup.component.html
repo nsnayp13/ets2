@@ -10,7 +10,7 @@
 	placeholder="Выберите бренд"
 	[showClear]="true"
 	[filter]="true"
-	[appendTo]="'body'"
+	[overlayOptions]="mergedOverlayOptions"
 	filterPlaceholder="Введите минимум 2 символа для поиска..."
 	[disabled]="disabled"
 	[loading]="loadingById() || searching()"

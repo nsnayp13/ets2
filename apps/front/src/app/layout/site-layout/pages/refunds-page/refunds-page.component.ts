@@ -1,6 +1,6 @@
 import { Component, effect, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import type { RefundRequestOutput, Scalars } from '@common/back-gql/graphql';
 import { GET_REFUND_REQUESTS } from '../../graphql';
@@ -25,20 +25,23 @@ export interface RefundRequestSummary {
 	standalone: true,
 	imports: [CommonModule, RouterLink],
 	template: `
-		<div class="max-w-7xl mx-auto">
+		<div class="max-w-7xl mx-auto py-4">
 			<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-				<div>
-					<h1 class="text-2xl font-semibold">Мои возвраты</h1>
-					<p class="text-sm text-gray-500 mt-1">
-						Аккаунт:
-						<strong class="text-gray-800">{{ accountName() }}</strong>
-					</p>
-				</div>
+				@if (!isPlainListMode()) {
+					<div>
+						<h1 class="text-2xl font-semibold">Мои возвраты</h1>
+						<p class="text-sm text-gray-500 mt-1">
+							Аккаунт:
+							<strong class="text-gray-800">{{ accountName() }}</strong>
+						</p>
+					</div>
+				}
 				<a
 					routerLink="/layout/profile/refunds/new"
-					class="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
+					queryParamsHandling="merge"
+					class="inline-flex items-center px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 transition-colors"
 				>
-					Создать возврат
+					Подать заявку на возврат
 				</a>
 			</div>
 
@@ -105,6 +108,7 @@ export interface RefundRequestSummary {
 										<td class="px-4 py-2.5">
 											<a
 												[routerLink]="['/layout/profile/refunds', row.uuid ?? row.id]"
+												queryParamsHandling="merge"
 												class="text-blue-600 hover:underline font-medium"
 											>
 												Открыть
@@ -123,6 +127,7 @@ export interface RefundRequestSummary {
 export class RefundsPageComponent {
 	private readonly apollo = inject(Apollo);
 	private readonly accountStore = inject(AccountStore);
+	private readonly route = inject(ActivatedRoute);
 
 	private readonly _loading = signal(true);
 	private readonly _error = signal<string | null>(null);
@@ -132,6 +137,9 @@ export class RefundsPageComponent {
 	readonly error = this._error.asReadonly();
 	readonly refunds = this._refunds.asReadonly();
 	readonly accountName = computed(() => this.accountStore.clientName() ?? '—');
+	readonly isPlainListMode = computed(
+		() => this.route.snapshot.queryParamMap.get('headless') === 'true',
+	);
 
 	constructor() {
 		effect(() => {

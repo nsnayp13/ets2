@@ -1,9 +1,21 @@
-import { ObjectType, Field, Float } from '@nestjs/graphql';
+import { ObjectType, Field, Float, Int } from '@nestjs/graphql';
 
 @ObjectType()
 export class RefundRequestUpdProductItemOutput {
+	@Field(() => String, {
+		nullable: true,
+		description: 'Ref_Key номенклатуры 1С — для сопоставления с каталогом ETS (`product_1c`).',
+	})
+	nomenclatureRefKey?: string | null;
+
 	@Field(() => String)
 	nomenclatureCode: string;
+
+	@Field(() => Int, { nullable: true, description: 'Идентификатор `prdt.product` после сопоставления.' })
+	productId?: number | null;
+
+	@Field(() => Int, { nullable: true, description: 'Идентификатор `prdt.brand` после сопоставления.' })
+	brandId?: number | null;
 
 	@Field(() => String, { nullable: true })
 	manufacturerCode?: string;

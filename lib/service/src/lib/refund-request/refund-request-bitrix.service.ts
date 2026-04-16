@@ -19,6 +19,13 @@ import {
 export class RefundRequestBitrixService {
 	private readonly logger = new Logger(RefundRequestBitrixService.name);
 
+	private mergeRefundBitrix(
+		current: RefundRequestEntity['bitrix'],
+		patch: Partial<NonNullable<RefundRequestEntity['bitrix']>>,
+	): NonNullable<RefundRequestEntity['bitrix']> {
+		return { ...(current ?? {}), ...patch };
+	}
+
 	constructor(
 		private readonly em: EntityManager,
 		private readonly bitrixService: BitrixService,
@@ -61,7 +68,7 @@ export class RefundRequestBitrixService {
 
 		const chatId = refundRequest.uuid!;
 
-		refundRequest.bitrix = { chatId };
+		refundRequest.bitrix = this.mergeRefundBitrix(refundRequest.bitrix, { chatId });
 		await this.em.flush();
 
 		const connectorId = this.bitrix24Config.refundConnectorId;
@@ -129,11 +136,10 @@ export class RefundRequestBitrixService {
 				const { success, leadId, dealId, rawCrmLeadCreateResult, rawDialogGetResult } =
 					await this.bitrixService.createLeadFromOpenLineChat(bitrixChatId);
 				if (leadId != null || dealId != null) {
-					refundRequest.bitrix = {
-						...(refundRequest.bitrix ?? {}),
-						...(leadId != null && { leadId }),
-						...(dealId != null && { dealId: String(dealId) }),
-					};
+					refundRequest.bitrix = this.mergeRefundBitrix(refundRequest.bitrix, {
+						...(leadId != null ? { leadId } : {}),
+						...(dealId != null ? { dealId: String(dealId) } : {}),
+					});
 					await this.em.flush();
 				}
 				// Сразу обновляем сделку: название (TITLE), сумма (OPPORTUNITY) — не ждём REFUND_DEAL_STAGE_CHANGED
@@ -503,7 +509,7 @@ export class RefundRequestBitrixService {
 		}
 
 		if (!refundRequest.bitrix?.dealId) {
-			refundRequest.bitrix = { ...(refundRequest.bitrix || {}), dealId };
+			refundRequest.bitrix = this.mergeRefundBitrix(refundRequest.bitrix, { dealId });
 			await this.em.flush();
 			this.logger.log(`Linked deal ${dealId} to refund request ${refundRequest.id} (title contained #rr${refundRequest.id})`);
 		}

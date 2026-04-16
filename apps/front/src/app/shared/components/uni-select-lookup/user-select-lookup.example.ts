@@ -71,6 +71,20 @@ import { GET_USER_LOOKUP, GET_USERS_LOOKUP } from './users-select-lookup.graphql
 /**
  * Фабрика для создания конфигурации lookup пользователей
  */
+/** Фамилия и имя (без email). */
+export function formatUserDisplayName(user: UserOutput): string {
+	const last = user.lastName?.trim() ?? '';
+	const first = user.name?.trim() ?? '';
+	if (last || first) {
+		return [last, first].filter(Boolean).join(' ');
+	}
+	return (
+		user.fullName?.trim() ||
+		user.shortName?.trim() ||
+		`Пользователь #${user.id}`
+	);
+}
+
 export function createUserLookupConfig(
 	options?: Partial<LookupConfig<UserOutput>>,
 ): LookupConfig<UserOutput> {
@@ -78,17 +92,9 @@ export function createUserLookupConfig(
 		minSearchLength: 3,
 		debounceTime: 300,
 		placeholder: 'Выберите пользователя',
-		filterPlaceholder: 'Введите минимум 3 символа для поиска по имени или email...',
-		labelFn: (user: UserOutput) => {
-			const parts = [
-				user.fullName ||
-					user.shortName ||
-					`${user.name || ''} ${user.lastName || ''}`.trim(),
-				user.email,
-				user.department?.title,
-			].filter(Boolean);
-			return parts.join(' · ') || `Пользователь #${user.id}`;
-		},
+		filterPlaceholder: 'Введите минимум 3 символа для поиска по фамилии или имени...',
+		labelFn: (user: UserOutput) => formatUserDisplayName(user),
+		subtitleFn: (user: UserOutput) => user.department?.title?.trim() || undefined,
 		idFn: (user: UserOutput) => user.id,
 		createFilterFromSearch: (_searchText: string) => {
 			// Базовый фильтр для поиска

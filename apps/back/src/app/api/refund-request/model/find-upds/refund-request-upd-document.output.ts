@@ -1,4 +1,4 @@
-import { ObjectType, Field } from '@nestjs/graphql';
+import { ObjectType, Field, Int } from '@nestjs/graphql';
 import { RefundRequestUpdProductsOutput } from './refund-request-upd-products.output';
 import { RefundRequestUpdRecentRequestIdOutput } from './refund-request-upd-recent-request-id.output';
 
@@ -34,6 +34,10 @@ export class RefundRequestUpdDocumentOutput {
 	/** GUID документа реализации в 1С (Ref_Key); нужен для загрузки строк через OData. */
 	@Field(() => String, { nullable: true })
 	onecId?: string | null;
+
+	/** id строки `ordr.realization` в БД ETS. */
+	@Field(() => Int, { nullable: true })
+	realizationId?: number | null;
 
 	@Field(() => String)
 	documentDate: string;

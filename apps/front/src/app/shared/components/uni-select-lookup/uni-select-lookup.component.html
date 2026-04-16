@@ -1,36 +1,49 @@
-<!-- Общий шаблон для отображения опции -->
+<!-- Общий шаблон для отображения опции: слева фото, справа основная строка + опционально подпись -->
 <ng-template #optionTemplate let-option>
-	<div class="flex items-center gap-2">
-		<!-- Индикатор активности -->
-		<span
-			class="inline-block w-2 h-2 rounded-full shrink-0"
-			[ngClass]="{
-				'bg-green-500': option.active !== false,
-				'bg-red-500': option.active === false,
-			}"
-			[title]="option.active === false ? 'Неактивен' : 'Активен'"
-		></span>
-		<!-- Фото -->
-		@if (showPhoto) {
-			@if (option.photo) {
-				<img
-					[src]="option.photo"
-					alt=""
-					class="w-6 h-6 rounded-full object-cover shrink-0"
-					onerror="this.style.display='none'"
-				/>
-			} @else {
-				<span
-					class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-gray-300 text-xs font-medium text-gray-600 shrink-0"
-				>
-					{{ getInitials(option.label) }}
-				</span>
+	<div class="flex items-start gap-3 min-w-0 py-0.5">
+		<div class="relative shrink-0">
+			@if (showPhoto) {
+				@if (option.photo) {
+					<img
+						[src]="option.photo"
+						alt=""
+						class="w-9 h-9 rounded-full object-cover"
+						onerror="this.style.display='none'"
+					/>
+				} @else {
+					<span
+						class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-gray-300 text-sm font-medium text-gray-600"
+					>
+						{{ getInitials(option.label) }}
+					</span>
+				}
 			}
-		}
-		<!-- Текст -->
-		<span class="flex-1 truncate" [title]="option.label" [ngClass]="textFontClass">
-			{{ truncateLabel(option.label) }}
-		</span>
+			@if (option.active === false) {
+				<span
+					class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-white"
+					title="Неактивен"
+				></span>
+			} @else if (option.active === true) {
+				<span
+					class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-white"
+					title="Активен"
+				></span>
+			}
+		</div>
+		<div class="flex-1 min-w-0 flex flex-col gap-0.5 justify-center">
+			<span
+				class="truncate leading-tight font-medium"
+				[title]="option.label"
+				[ngClass]="textFontClass"
+			>
+				{{ truncateLabel(option.label) }}
+			</span>
+			@if (option.subtitle) {
+				<span class="text-xs text-slate-500 leading-tight truncate" [title]="option.subtitle">{{
+					option.subtitle
+				}}</span>
+			}
+		</div>
 	</div>
 </ng-template>
 
@@ -84,7 +97,7 @@
 					[placeholder]="config.placeholder || 'Выберите значение'"
 					[showClear]="true"
 					[filter]="true"
-					[appendTo]="'body'"
+					[overlayOptions]="mergedOverlayOptions"
 					[filterPlaceholder]="
 						config.filterPlaceholder ||
 						`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
@@ -155,10 +168,10 @@
 		[placeholder]="config.placeholder || 'Выберите значение'"
 		[showClear]="true"
 		[filter]="true"
-		[appendTo]="'body'"
+		[overlayOptions]="mergedOverlayOptions"
 		[filterPlaceholder]="
 			config.filterPlaceholder ||
-			`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
+				`Введите минимум ${config.minSearchLength || 2} символа для поиска...`
 		"
 		[disabled]="isDisabled"
 		[loading]="loadingById() || searching()"

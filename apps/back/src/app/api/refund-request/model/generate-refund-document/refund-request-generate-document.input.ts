@@ -27,8 +27,11 @@ export class RefundRequestGenerateDocumentInput {
 	@Field(() => RefundRequestQualitySubtype, { nullable: true })
 	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 
-	@Field(() => String, { nullable: true })
-	brand?: string | null;
+	@Field(() => Int, {
+		nullable: true,
+		description: 'Идентификатор бренда (`prdt.brand.id`), обязателен для причины «Качество».',
+	})
+	brandId?: number | null;
 
 	@Field(() => [RefundRequestProductInput])
 	@Type(() => RefundRequestProductInput)

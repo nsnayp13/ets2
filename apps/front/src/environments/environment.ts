@@ -7,4 +7,6 @@ export const environment = {
 	apiUrlImages: 'https://siteapi.etsgroup.ru',
 	/** URL Bull Board для ссылок на задачи в очереди PRICELIST_UPLOADS */
 	bullBoardUrl: 'http://localhost:3022',
+	/** База тонкого клиента 1С КА (как в форме прайс-листа), без завершающего `/` */
+	onecKaWwwBaseUrl: 'http://10.0.20.167/ka_www',
 };

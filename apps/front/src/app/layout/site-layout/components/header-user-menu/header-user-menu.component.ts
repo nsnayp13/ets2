@@ -64,6 +64,7 @@ import { GET_ACCOUNT_SEARCH } from '../../graphql';
 				</a>
 				<a
 					routerLink="/layout/profile/refunds"
+					queryParamsHandling="merge"
 					pButton
 					type="button"
 					icon="pi pi-replay"

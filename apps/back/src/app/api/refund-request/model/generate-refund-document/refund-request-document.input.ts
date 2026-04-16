@@ -1,4 +1,4 @@
-import { InputType, Field } from '@nestjs/graphql';
+import { InputType, Field, Int } from '@nestjs/graphql';
 
 @InputType()
 export class RefundRequestDocumentInput {
@@ -7,4 +7,8 @@ export class RefundRequestDocumentInput {
 
 	@Field(() => String)
 	documentDate: string;
+
+	/** Выбранная строка `ordr.realization` (как в `findUpds.realizationId`). */
+	@Field(() => Int, { nullable: true })
+	realizationId?: number | null;
 }

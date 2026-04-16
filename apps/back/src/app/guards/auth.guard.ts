@@ -218,12 +218,13 @@ export class AuthGuard implements CanActivate {
 		);
 		if (oldToken) {
 			let account = await this.accountRepo.findByIdWithClient(oldToken.customer.id);
-			if (customerHeader) {
+			const requestedAccountId = accountId ?? customerHeader;
+			if (requestedAccountId) {
 				const customerAccount = await this.accountRepo.findByIdWithClient(
-					Number(customerHeader),
+					Number(requestedAccountId),
 				);
 				if (!customerAccount) {
-					throw new UnauthorizedException(`Account ${customerHeader} not found`);
+					throw new UnauthorizedException(`Account ${requestedAccountId} not found`);
 				}
 				req['accountOrigin'] = account;
 				account = customerAccount;
@@ -455,9 +456,10 @@ export class AuthGuard implements CanActivate {
 			if (oldToken) {
 				let account = await this.accountRepo.findByIdWithClient(oldToken.customer.id);
 				const customerHeader = headers['customer'] ?? headers['Customer'];
-				if (customerHeader) {
+				const requestedAccountId = accountId ?? customerHeader;
+				if (requestedAccountId) {
 					const customerAccount = await this.accountRepo.findByIdWithClient(
-						Number(customerHeader),
+						Number(requestedAccountId),
 					);
 					if (!customerAccount) {
 						return null;

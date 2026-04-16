@@ -62,6 +62,11 @@ export class RefundRequestRepository extends EntityRepository<RefundRequestEntit
 
 		qb.orderBy({ dateCreate: 'desc', id: 'desc' });
 
-		return qb.getResultList();
+		const list = await qb.getResultList();
+		/* QueryBuilder без populate не всегда отдаёт ManyToOne как Reference с id — FK в маппере/realizationId терялся. */
+		if (list.length) {
+			await this.em.populate(list, ['realization']);
+		}
+		return list;
 	}
 }

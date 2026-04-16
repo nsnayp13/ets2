@@ -11,6 +11,8 @@ export interface LookupOption {
 	value: number;
 	photo?: string | null;
 	active?: boolean | null;
+	/** Вторая строка (мелкий текст), напр. подразделение */
+	subtitle?: string | null;
 }
 
 /** Функция для проверки прав на редактирование */
@@ -28,6 +30,8 @@ export interface LookupConfig<TItem = unknown, TFilter = Record<string, unknown>
 	filterPlaceholder?: string;
 	/** Функция для преобразования данных в label */
 	labelFn: (item: TItem) => string;
+	/** Вторая строка под label (опционально), напр. подразделение */
+	subtitleFn?: (item: TItem) => string | null | undefined;
 	/** Функция для получения ID из данных */
 	idFn: (item: TItem) => number;
 	/** Функция для создания фильтра из поискового текста */

@@ -129,7 +129,7 @@ const NAV_GROUPS: NavGroup[] = [
 				componentRight: 'refundResponsibleAccess',
 			},
 			{
-				label: 'Настройки документов на возврат по брендам',
+				label: 'Настройки возврата по качеству',
 				path: '/layout/admin/refund-brand-responsibles',
 				componentRight: 'refundResponsibleAccess',
 			},

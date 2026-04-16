@@ -4,6 +4,7 @@ import { gql } from 'apollo-angular';
 export const FIND_UPD_DOCUMENT_BY_ONEC_ID = gql`
 	query FindUpdDocumentByOnecId($contractorCode: String!, $onecId: String!) {
 		findUpdDocumentByOnecId(contractorCode: $contractorCode, onecId: $onecId) {
+			realizationId
 			documentNumber
 			documentDate
 			onecId
@@ -19,7 +20,10 @@ export const FIND_UPD_DOCUMENT_BY_ONEC_ID = gql`
 			hasBase
 			products {
 				list {
+					nomenclatureRefKey
 					nomenclatureCode
+					productId
+					brandId
 					manufacturerCode
 					manufacturer
 					article

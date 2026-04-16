@@ -1,29 +1,29 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createWriteStream, existsSync, readFileSync } from 'node:fs';
 import { promises as fs } from 'node:fs';
-import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
+import {
+	basename as pathBasename,
+	join as pathJoin,
+	resolve as pathResolve,
+	isAbsolute as pathIsAbsolute,
+} from 'path';
 import { randomUUID } from 'crypto';
 import archiver from 'archiver';
 import Docxtemplater from 'docxtemplater';
 import PizZip from 'pizzip';
 import { CoreConfig } from '@ets/config';
+import { RefundBrandResponsibleService } from '@ets/service';
+import { FileService } from '../file/file.service';
 import type { RefundRequestGenerateDocumentInput } from './model/generate-refund-document/refund-request-generate-document.input';
 import type { RefundRequestProductInput } from './model/generate-refund-document/refund-request-product.input';
 
-/** Пути к шаблону Word (от корня репозитория или от apps/back) */
-const TEMPLATE_REL_PATHS = [
-	'apps/back/refund-templates/refund_template.docx',
-	'refund-templates/refund_template.docx',
-];
+/** Имена файлов основного письма (лежат в каталоге refund-templates, см. resolveRefundTemplateFile). */
+const MAIN_LETTER_TEMPLATE = 'refund_template.docx';
+const MAIN_LETTER_QUALITY_BEFORE = 'refund_before.docx';
+const MAIN_LETTER_QUALITY_AFTER = 'refund_after.docx';
 
 const DOCX_NAME = 'Возврат_ЕТС.docx';
-const TXT_NAME = 'Возврат_ЕТС.txt';
 const QUALITY_REASON_ID = 2;
-const QUALITY_APPROVAL_DOC_NAME = 'Заявление_на_согласование_возврата.docx';
-const QUALITY_APPROVAL_FALLBACK_NAME = 'Заявление_на_согласование_возврата.txt';
-const QUALITY_BEFORE_ATTACHMENT_NAME = 'Приложение_Качество_до_установки.txt';
-const QUALITY_AFTER_ATTACHMENT_NAME = 'Приложение_Качество_после_установки.txt';
-const BRAND_TEMPLATE_ARCHIVE_PREFIX = 'Бланк_производителя_';
 
 type ArchiveEntry = {
 	name: string;
@@ -34,12 +34,16 @@ type ArchiveEntry = {
 export class RefundDocumentGenerateService {
 	private readonly logger = new Logger(RefundDocumentGenerateService.name);
 
-	constructor(private readonly coreConfig: CoreConfig) {}
+	constructor(
+		private readonly coreConfig: CoreConfig,
+		private readonly refundBrandResponsibleService: RefundBrandResponsibleService,
+		private readonly fileService: FileService,
+	) {}
 
 	/**
 	 * Генерирует документы по данным формы, упаковывает в zip,
 	 * сохраняет в uploads/refund/tmp (FOLDER_NAS/uploads/refund/tmp) и возвращает token для скачивания.
-	 * В архив кладётся заполненный Word (если шаблон есть) и текстовый файл.
+	 * В архиве только основной docx (`refund_template` / `refund_before` / `refund_after`) и при «Качестве» — файлы из настроек бренда (рядом в корне zip, без .txt и без лишних вложений).
 	 */
 	async generate(input: RefundRequestGenerateDocumentInput): Promise<string> {
 		const token = randomUUID();
@@ -76,10 +80,8 @@ export class RefundDocumentGenerateService {
 		input: RefundRequestGenerateDocumentInput,
 	): Promise<ArchiveEntry[]> {
 		const entries: ArchiveEntry[] = [];
-		const txtContent = this.buildTxtContent(input);
-		entries.push({ name: TXT_NAME, content: txtContent });
 
-		const templatePath = this.resolveTemplatePath();
+		const templatePath = this.resolveMainRefundLetterTemplatePath(input);
 		if (templatePath) {
 			try {
 				const docxBuffer = this.fillWordTemplate(templatePath, input);
@@ -92,75 +94,139 @@ export class RefundDocumentGenerateService {
 				);
 			}
 		} else {
-			this.logger.debug('Refund Word template not found, only .txt added to zip');
+			this.logger.warn(
+				`Основной шаблон письма не найден (${this.getRefundTemplateDirs().join('; ')}) — в архиве не будет docx.`,
+			);
 		}
 
-		if (input.reasonId === QUALITY_REASON_ID) {
-			const approvalTemplate = await this.readOptionalTemplate([
-				'apps/back/refund-templates/quality/quality_approval_form.docx',
-				'apps/back/refund-templates/quality/approval_form.docx',
-				'refund-templates/quality/quality_approval_form.docx',
-				'refund-templates/quality/approval_form.docx',
-			]);
-			if (approvalTemplate) {
-				entries.push({
-					name: QUALITY_APPROVAL_DOC_NAME,
-					content: approvalTemplate.content,
-				});
-			} else {
-				entries.push({
-					name: QUALITY_APPROVAL_FALLBACK_NAME,
-					content:
-						'Шаблон заявления на согласование возврата отсутствует. Добавьте DOCX в refund-templates/quality/approval_form.docx',
-				});
-			}
-
-			if (input.qualitySubtype === 'before_installation') {
-				entries.push({
-					name: QUALITY_BEFORE_ATTACHMENT_NAME,
-					content: [
-						'Ветка: Качество до установки.',
-						'Приложите дополнительные фото до установки.',
-					].join('\r\n'),
-				});
-			}
-
-			if (input.qualitySubtype === 'after_installation') {
-				entries.push({
-					name: QUALITY_AFTER_ATTACHMENT_NAME,
-					content: [
-						'Ветка: Качество после установки.',
-						'Приложите дополнительные фото после установки.',
-						'Приложите дополнительные документы после установки.',
-					].join('\r\n'),
-				});
-			}
-		}
-
-		const brandCode = String(input.brand ?? '').trim();
-		if (brandCode) {
-			const brandTemplate = await this.readOptionalTemplate([
-				`apps/back/refund-templates/brands/${this.normalizeTemplateName(brandCode)}.docx`,
-				`refund-templates/brands/${this.normalizeTemplateName(brandCode)}.docx`,
-				`apps/back/refund-templates/brands/${brandCode}.docx`,
-				`refund-templates/brands/${brandCode}.docx`,
-			]);
-			if (brandTemplate) {
-				entries.push({
-					name: `${BRAND_TEMPLATE_ARCHIVE_PREFIX}${this.normalizeTemplateName(brandCode)}.docx`,
-					content: brandTemplate.content,
-				});
-			}
+		if (Number(input.reasonId) === QUALITY_REASON_ID) {
+			await this.appendRefundBrandResponsibleFilesToArchive(input, entries);
 		}
 
 		return entries;
 	}
 
-	/** Путь к шаблону refund_template.docx (как в siteapi) */
-	private resolveTemplatePath(): string | null {
+	private async appendRefundBrandResponsibleFilesToArchive(
+		input: RefundRequestGenerateDocumentInput,
+		entries: ArchiveEntry[],
+	): Promise<void> {
+		const bid = input.brandId;
+		if (bid == null || !Number.isFinite(Number(bid))) {
+			return;
+		}
+		const row = await this.refundBrandResponsibleService.findByBrandIdForQualityArchive(
+			Number(bid),
+		);
+		const ids = row?.fileIds?.filter(id => id != null && id > 0) ?? [];
+		if (!ids.length) {
+			return;
+		}
+		const usedNames = new Set(entries.map(e => e.name));
+		for (const fileId of ids) {
+			const data = await this.fileService.readFileBufferById(fileId);
+			if (!data) {
+				continue;
+			}
+			let name = this.sanitizeZipEntryFileName(data.filename);
+			let archiveName = name;
+			let counter = 1;
+			while (usedNames.has(archiveName)) {
+				const dot = name.lastIndexOf('.');
+				const stem = dot > 0 ? name.slice(0, dot) : name;
+				const ext = dot > 0 ? name.slice(dot) : '';
+				name = `${stem}_${counter}${ext}`;
+				archiveName = name;
+				counter++;
+			}
+			usedNames.add(archiveName);
+			entries.push({ name: archiveName, content: data.buffer });
+		}
+	}
+
+	private sanitizeZipEntryFileName(name: string): string {
+		const base = pathBasename(String(name).replace(/\0/g, ''));
+		return base.replace(/[^\p{L}\p{N} ._()[\]-]/gu, '_') || 'file';
+	}
+
+	/**
+	 * Шаблон для `Возврат_ЕТС.docx`: не качество → refund_template;
+	 * качество → refund_before / refund_after по подтипу (refund_template не используется).
+	 */
+	private resolveMainRefundLetterTemplatePath(
+		input: RefundRequestGenerateDocumentInput,
+	): string | null {
+		const reasonId = Number(input.reasonId);
+
+		if (reasonId === QUALITY_REASON_ID) {
+			const subtype = this.normalizeQualitySubtype(input.qualitySubtype);
+			const fileName =
+				subtype === 'before_installation'
+					? MAIN_LETTER_QUALITY_BEFORE
+					: subtype === 'after_installation'
+						? MAIN_LETTER_QUALITY_AFTER
+						: null;
+
+			if (!fileName) {
+				this.logger.warn(
+					'Возврат по качеству: не удалось определить подтип (до/после установки) — основной docx письма не выбран. Ожидаются значения GraphQL BEFORE_INSTALLATION / AFTER_INSTALLATION или строки before_installation / after_installation.',
+				);
+				return null;
+			}
+
+			const found = this.findRefundTemplateFile(fileName);
+			if (found) {
+				return found;
+			}
+			this.logger.warn(
+				`Возврат по качеству: не найден файл шаблона «${fileName}» в каталогах refund-templates (${this.getRefundTemplateDirs().join('; ')})`,
+			);
+			return null;
+		}
+
+		return this.findRefundTemplateFile(MAIN_LETTER_TEMPLATE);
+	}
+
+	/**
+	 * GraphQL отдаёт имена enum (BEFORE_INSTALLATION), в БД/TS часто snake_case.
+	 */
+	private normalizeQualitySubtype(
+		raw: string | null | undefined,
+	): 'before_installation' | 'after_installation' | null {
+		if (raw == null || raw === '') {
+			return null;
+		}
+		const s = String(raw).trim();
+		if (
+			s === 'before_installation' ||
+			s === 'BEFORE_INSTALLATION' ||
+			s.toUpperCase() === 'BEFORE_INSTALLATION'
+		) {
+			return 'before_installation';
+		}
+		if (
+			s === 'after_installation' ||
+			s === 'AFTER_INSTALLATION' ||
+			s.toUpperCase() === 'AFTER_INSTALLATION'
+		) {
+			return 'after_installation';
+		}
+		return null;
+	}
+
+	private getRefundTemplateDirs(): string[] {
 		const cwd = process.cwd();
-		for (const rel of TEMPLATE_REL_PATHS) {
-			const candidate = pathJoin(cwd, rel);
+		const dirs = [
+			pathJoin(cwd, 'apps/back/refund-templates'),
+			pathJoin(cwd, 'refund-templates'),
+			pathJoin(__dirname, 'refund-templates'),
+			pathJoin(cwd, 'dist/apps/back/refund-templates'),
+		];
+		return [...new Set(dirs)];
+	}
+
+	private findRefundTemplateFile(fileName: string): string | null {
+		for (const dir of this.getRefundTemplateDirs()) {
+			const candidate = pathJoin(dir, fileName);
 			if (existsSync(candidate)) {
 				return candidate;
 			}
@@ -168,48 +234,23 @@ export class RefundDocumentGenerateService {
 		return null;
 	}
 
-	private async readOptionalTemplate(
-		relativePaths: string[],
-	): Promise<{ path: string; content: Buffer } | null> {
-		const cwd = process.cwd();
-		for (const rel of relativePaths) {
-			const candidate = pathJoin(cwd, rel);
-			if (!existsSync(candidate)) {
-				continue;
-			}
-			try {
-				return { path: candidate, content: await fs.readFile(candidate) };
-			} catch (error) {
-				this.logger.warn(
-					`Cannot read refund template ${candidate}: ${
-						error instanceof Error ? error.message : String(error)
-					}`,
-				);
-			}
-		}
-
-		return null;
-	}
-
-	private normalizeTemplateName(value: string): string {
-		return value
-			.toLowerCase()
-			.replace(/\s+/g, '_')
-			.replace(/[^a-zа-я0-9_()-]/gi, '');
-	}
-
 	/**
 	 * Заполняет шаблон Word теми же переменными, что и в siteapi RefundService::createDocument.
-	 * Шаблон должен содержать плейсхолдеры ${...} и строку таблицы с ${#items} ... ${/items}.
+	 * Поддерживаются:
+	 * - цикл docxtemplater `${#items}` … `${/items}` в строке таблицы;
+	 * - легаси-шаблон siteapi (PhpWord `cloneRowAndSetValues('counter', …)`): одна строка с `${counter}`, … без цикла — строка дублируется здесь до рендера.
 	 */
-	private fillWordTemplate(
-		templatePath: string,
+	private fillWordTemplateBuffer(
+		templateBuffer: Buffer,
 		input: RefundRequestGenerateDocumentInput,
 	): Buffer | null {
-		const content = readFileSync(templatePath, 'binary');
-		const zip = new PizZip(content);
+		const expandedBuffer = this.expandLegacyPhpWordProductRowsInDocx(templateBuffer, input);
+		const zip = new PizZip(expandedBuffer);
+		// `paragraphLoop: true` повторяет только один абзац (w:p). Цикл `{#items}`…`{/items}` в **разных
+		// ячейках одной строки таблицы** тогда не размножает строку — в «письме/Возврат_ЕТС» остаётся одна позиция.
+		// Для таблицы позиций нужен `false`: тогда docxtemplater расширяет секцию на всю строку (w:tr), см. README.
 		const doc = new Docxtemplater(zip, {
-			paragraphLoop: true,
+			paragraphLoop: false,
 			linebreaks: true,
 			delimiters: { start: '${', end: '}' },
 		});
@@ -222,10 +263,224 @@ export class RefundDocumentGenerateService {
 		}) as Buffer;
 	}
 
+	private fillWordTemplate(
+		templatePath: string,
+		input: RefundRequestGenerateDocumentInput,
+	): Buffer | null {
+		const content = readFileSync(templatePath);
+		return this.fillWordTemplateBuffer(content, input);
+	}
+
+	/**
+	 * В siteapi строка таблицы клонировалась в PHP; без `${#items}` docxtemplater заполняет только
+	 * скаляры из первой позиции — в Word остаётся одна строка. Дублируем `w:tr` с `${counter}` в XML.
+	 */
+	private expandLegacyPhpWordProductRowsInDocx(
+		templateBuffer: Buffer,
+		input: RefundRequestGenerateDocumentInput,
+	): Buffer {
+		const products = this.productsMarkedForReturn(input);
+		if (products.length <= 1) {
+			return templateBuffer;
+		}
+
+		const zip = new PizZip(templateBuffer);
+		// Только основной документ: в header/footer `indexOf('<w:tr')` ловил бы `<w:trPr>` и ломал XML.
+		let touched = false;
+
+		for (const name of Object.keys(zip.files)) {
+			if (name !== 'word/document.xml' || zip.files[name].dir) {
+				continue;
+			}
+			const file = zip.files[name];
+			const xml = file.asText();
+			const next = this.expandLegacyPhpWordProductRowsInPartXml(xml, products);
+			if (next !== xml) {
+				zip.file(name, next);
+				touched = true;
+			}
+		}
+
+		if (touched) {
+			this.logger.debug(
+				`Refund docx: размножена строка таблицы (легаси PhpWord, ${products.length} поз.)`,
+			);
+		}
+
+		return zip.generate({
+			type: 'nodebuffer',
+			compression: 'DEFLATE',
+			compressionOptions: { level: 6 },
+		}) as Buffer;
+	}
+
+	/** Части document/header/footer: если уже есть цикл `${#items}`, XML не трогаем. */
+	private expandLegacyPhpWordProductRowsInPartXml(
+		xml: string,
+		products: RefundRequestProductInput[],
+	): string {
+		if (/\$\{#items\}/.test(xml) || /\$\{\/items\}/.test(xml)) {
+			return xml;
+		}
+		const anchorPos = this.findLegacyRefundProductTableRowAnchorPosition(xml);
+		if (anchorPos === -1) {
+			return xml;
+		}
+
+		const slice = this.findWTrSliceContaining(xml, anchorPos);
+		if (!slice) {
+			return xml;
+		}
+
+		const rowTpl = xml.slice(slice.start, slice.end);
+		/** Строки с правильным `counter` (1…n). Нельзя вызывать `buildItemsRows([p])` на одну позицию — всегда получится counter=1. */
+		const itemRows = this.buildItemsRows(products);
+		const rows = itemRows.map(row => this.substituteLegacyRefundRowPlaceholders(rowTpl, row));
+
+		return xml.slice(0, slice.start) + rows.join('') + xml.slice(slice.end);
+	}
+
+	/**
+	 * Строка таблицы с позициями: либо цельный `${counter}` (refund_template), либо Word разбил тег на
+	 * несколько `<w:t>` + `w:proofErr` (refund_before / refund_after) — тогда подстроки `${counter}` в XML нет.
+	 */
+	private findLegacyRefundProductTableRowAnchorPosition(xml: string): number {
+		const i = xml.indexOf('${counter}');
+		if (i !== -1) {
+			return i;
+		}
+		const j = xml.indexOf('<w:t>counter</w:t>');
+		return j;
+	}
+
+	private findWTrSliceContaining(xml: string, needleOrPos: string | number): { start: number; end: number } | null {
+		const pos = typeof needleOrPos === 'number' ? needleOrPos : xml.indexOf(needleOrPos);
+		if (pos === -1) {
+			return null;
+		}
+		const rowStart = this.lastWTrElementOpenBefore(xml, pos);
+		if (rowStart === -1) {
+			return null;
+		}
+		const rowEnd = this.findClosingWTrEnd(xml, rowStart);
+		if (rowEnd === -1 || rowEnd <= rowStart) {
+			return null;
+		}
+		return { start: rowStart, end: rowEnd };
+	}
+
+	/** Открывающий тег строки таблицы Word `<w:tr …>`, не свойство `<w:trPr>`. */
+	private nextWTrElementOpen(xml: string, fromIndex: number): number {
+		let i = fromIndex;
+		while (i < xml.length) {
+			const idx = xml.indexOf('<w:tr', i);
+			if (idx === -1) {
+				return -1;
+			}
+			const after = xml.charAt(idx + 5);
+			if (after === ' ' || after === '\t' || after === '\r' || after === '\n' || after === '>' || after === '/') {
+				return idx;
+			}
+			i = idx + 5;
+		}
+		return -1;
+	}
+
+	private lastWTrElementOpenBefore(xml: string, beforePos: number): number {
+		let last = -1;
+		let pos = 0;
+		while (true) {
+			const idx = this.nextWTrElementOpen(xml, pos);
+			if (idx === -1 || idx >= beforePos) {
+				break;
+			}
+			last = idx;
+			pos = idx + 5;
+		}
+		return last;
+	}
+
+	private findClosingWTrEnd(xml: string, trOpenStart: number): number {
+		let depth = 1;
+		let p = trOpenStart + 5;
+
+		while (p < xml.length) {
+			const nextOpen = this.nextWTrElementOpen(xml, p);
+			const nextClose = xml.indexOf('</w:tr>', p);
+			if (nextClose === -1) {
+				return -1;
+			}
+			if (nextOpen !== -1 && nextOpen < nextClose) {
+				depth++;
+				p = nextOpen + 5;
+			} else {
+				depth--;
+				if (depth === 0) {
+					return nextClose + '</w:tr>'.length;
+				}
+				p = nextClose + 7;
+			}
+		}
+		return -1;
+	}
+
+	/**
+	 * Word иногда дробит `${name}` на `<w:t>${</w:t>…<w:t>name</w:t>…<w:t>}</w:t>` — тогда простой split не срабатывает.
+	 */
+	private replaceWordSplitDocxPlaceholderInRow(rowXml: string, fieldName: string, value: string): string {
+		const escapedName = fieldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const re = new RegExp(
+			`<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>\\$\\{</w:t>\\s*</w:r>[\\s\\S]*?<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>${escapedName}</w:t>\\s*</w:r>[\\s\\S]*?<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>\\}</w:t>\\s*</w:r>`,
+			'g',
+		);
+		return rowXml.replace(re, `<w:r><w:t>${value}</w:t></w:r>`);
+	}
+
+	private substituteLegacyRefundField(rowXml: string, fieldName: string, valueForWText: string): string {
+		const token = '${' + fieldName + '}';
+		if (rowXml.includes(token)) {
+			return rowXml.split(token).join(valueForWText);
+		}
+		return this.replaceWordSplitDocxPlaceholderInRow(rowXml, fieldName, valueForWText);
+	}
+
+	private substituteLegacyRefundRowPlaceholders(
+		rowXml: string,
+		row: {
+			counter: number;
+			number: string;
+			name: string;
+			declaration: string;
+			qty: number;
+			price: number;
+		},
+	): string {
+		const esc = (s: string) =>
+			s
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;');
+
+		let s = rowXml;
+		s = this.substituteLegacyRefundField(s, 'counter', String(row.counter));
+		s = this.substituteLegacyRefundField(s, 'number', esc(String(row.number)));
+		s = this.substituteLegacyRefundField(s, 'name', esc(String(row.name)));
+		s = this.substituteLegacyRefundField(s, 'declaration', esc(String(row.declaration)));
+		s = this.substituteLegacyRefundField(s, 'qty', String(row.qty));
+		s = this.substituteLegacyRefundField(s, 'price', String(row.price));
+		return s;
+	}
+
 	/**
 	 * Данные для шаблона Word — те же поля, что в siteapi RefundService::createDocument / addTable.
 	 * Все значения — примитивы (строки/числа), без undefined.
 	 */
+	/** Только строки, реально отмеченные к возврату (защита и от старых клиентов без фильтра). */
+	private productsMarkedForReturn(input: RefundRequestGenerateDocumentInput): RefundRequestProductInput[] {
+		return (input.products ?? []).filter(p => (p.qtyReturn ?? 0) > 0);
+	}
+
 	private buildTemplateData(
 		input: RefundRequestGenerateDocumentInput,
 	): Record<string, string | number | Array<Record<string, string | number>>> {
@@ -244,7 +499,7 @@ export class RefundDocumentGenerateService {
 		const documentDateFormatted = this.formatDateDmY(documentDateRaw);
 		const itemsReceivedDate = documentDateFormatted;
 
-		const products = input.products ?? [];
+		const products = this.productsMarkedForReturn(input);
 		const itemsPlural = products.length > 1;
 		const items = this.buildItemsRows(products);
 		const first = items[0];
@@ -351,49 +606,5 @@ export class RefundDocumentGenerateService {
 			year: 'numeric',
 		}).format(d);
 		return `«${day}» ${monthYear}`;
-	}
-
-	private buildTxtContent(input: RefundRequestGenerateDocumentInput): string {
-		const lines: string[] = [
-			'Заявка на возврат',
-			'',
-			`Контрагент: ${input.contractor?.title ?? input.contractor?.code1c ?? '—'}`,
-			`Код 1С: ${input.contractor?.code1c ?? '—'}`,
-			'',
-			`Документ УПД: ${input.document?.documentNumber ?? '—'} от ${input.document?.documentDate ?? '—'}`,
-			'',
-			`Контактное лицо: ${input.contact?.fullName ?? '—'}`,
-			`Должность: ${input.contact?.position ?? '—'}`,
-			'',
-			`Причина возврата: ${input.reasonId === 1 ? 'Нет потребности' : input.reasonId === 2 ? 'Качество' : '—'}`,
-			input.reasonId === QUALITY_REASON_ID
-				? `Подтип качества: ${
-						input.qualitySubtype === 'before_installation'
-							? 'До установки'
-							: input.qualitySubtype === 'after_installation'
-								? 'После установки'
-								: '—'
-					}`
-				: '',
-			input.brand ? `Производитель (бренд): ${input.brand}` : '',
-			'',
-			'Позиции для возврата:',
-			'—'.repeat(60),
-		];
-
-		const header = 'Артикул\tНаименование\tКуплено шт\tК возврату шт\tЦена';
-		lines.push(header);
-		for (const p of input.products ?? []) {
-			lines.push(
-				[
-					p.article ?? '—',
-					p.name ?? '—',
-					String(p.qtyPurchased ?? 0),
-					String(p.qtyReturn ?? 0),
-					p.price != null ? String(p.price) : '—',
-				].join('\t'),
-			);
-		}
-		return lines.filter(Boolean).join('\r\n');
 	}
 }

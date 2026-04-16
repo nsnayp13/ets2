@@ -58,6 +58,30 @@ export class RefundRequestOutput {
 	@Field(() => GraphQLISODateTime, { nullable: true })
 	documentOriginDate?: Date | null;
 
+	/** PK строки `ordr.realization`, связанной с заявкой (не Bitrix). */
+	@Field(() => Int, { nullable: true })
+	realizationId?: number | null;
+
+	/** Ref_Key документа реализации в 1С (`ordr.realization.onec_id`) — для ссылки в тонком клиенте на фронте. */
+	@Field(() => String, { nullable: true })
+	realizationOnecId?: string | null;
+
+	/**
+	 * Флаг менеджера при согласовании (например «везти на склад»).
+	 * Хранится в колонке БД, не в jsonb Bitrix.
+	 */
+	@Field(() => Boolean, { nullable: true })
+	deliverToWarehouse?: boolean | null;
+
+	/** Есть непрочитанные сообщения от клиента в чате заявки (для менеджера). */
+	@Field(() => Boolean)
+	hasUnreadCustomerChat!: boolean;
+
 	@Field(() => GraphQLJSON, { nullable: true })
-	bitrix?: { dealId?: string; chatId?: string; contactId?: string; leadId?: number } | null;
+	bitrix?: {
+		dealId?: string;
+		chatId?: string;
+		contactId?: string;
+		leadId?: number;
+	} | null;
 }

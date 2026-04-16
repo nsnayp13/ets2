@@ -2151,7 +2151,6 @@ export type Mutation = {
   updateRefundBrandResponsible: RefundBrandResponsibleOutput;
   updateTask: TaskOutput;
   updateUser: UserOutput;
-  uploadRefundDocument: RefundDocumentOutput;
 };
 
 
@@ -2212,6 +2211,7 @@ export type MutationCancelRefundRequestArgs = {
 
 
 export type MutationChangeRefundRequestStatusArgs = {
+  deliverToWarehouse?: InputMaybe<Scalars['Boolean']['input']>;
   refundRequestId: Scalars['RefundRequestId']['input'];
   statusId: Scalars['Int']['input'];
 };
@@ -2608,11 +2608,6 @@ export type MutationUpdateTaskArgs = {
 
 export type MutationUpdateUserArgs = {
   input: UserUpdateInput;
-};
-
-
-export type MutationUploadRefundDocumentArgs = {
-  input: RefundDocumentUploadInput;
 };
 
 export type OfferCalculated = {
@@ -4056,40 +4051,28 @@ export type RealizationSummaryFilterInputClientCtx = {
   user?: InputMaybe<UserFilterInput>;
 };
 
-export type RefundBrandResponsibleBrandOutput = {
-  __typename?: 'RefundBrandResponsibleBrandOutput';
-  code?: Maybe<Scalars['String']['output']>;
-  id: Scalars['Int']['output'];
-  name: Scalars['String']['output'];
-};
-
 export type RefundBrandResponsibleCreateInput = {
   brandId: Scalars['Int']['input'];
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   userId: Scalars['Int']['input'];
 };
 
 export type RefundBrandResponsibleOutput = {
   __typename?: 'RefundBrandResponsibleOutput';
-  brand: RefundBrandResponsibleBrandOutput;
+  brand?: Maybe<BrandOutput>;
   brandId: Scalars['Int']['output'];
+  fileIds: Array<Scalars['Int']['output']>;
+  files?: Maybe<Array<FileOutput>>;
   id: Scalars['Int']['output'];
-  user: RefundBrandResponsibleUserOutput;
+  user?: Maybe<UserOutput>;
   userId: Scalars['Int']['output'];
 };
 
 export type RefundBrandResponsibleUpdateInput = {
   brandId: Scalars['Int']['input'];
+  fileIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   id: Scalars['Int']['input'];
   userId: Scalars['Int']['input'];
-};
-
-export type RefundBrandResponsibleUserOutput = {
-  __typename?: 'RefundBrandResponsibleUserOutput';
-  email?: Maybe<Scalars['String']['output']>;
-  id: Scalars['Int']['output'];
-  lastName?: Maybe<Scalars['String']['output']>;
-  name?: Maybe<Scalars['String']['output']>;
-  secondName?: Maybe<Scalars['String']['output']>;
 };
 
 export type RefundDocumentOutput = {
@@ -4098,12 +4081,6 @@ export type RefundDocumentOutput = {
   filePath?: Maybe<Scalars['String']['output']>;
   id: Scalars['Int']['output'];
   refundBrandResponsibleId: Scalars['Int']['output'];
-};
-
-export type RefundDocumentUploadInput = {
-  fileName: Scalars['String']['input'];
-  filePath: Scalars['String']['input'];
-  refundBrandResponsibleId: Scalars['Int']['input'];
 };
 
 export type RefundRequestAttachmentRefInput = {
@@ -4178,6 +4155,7 @@ export type RefundRequestCreateOutput = {
 export type RefundRequestDocumentInput = {
   documentDate: Scalars['String']['input'];
   documentNumber: Scalars['String']['input'];
+  realizationId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type RefundRequestFilterInput = {
@@ -4200,7 +4178,8 @@ export type RefundRequestFindUpdsOutput = {
 };
 
 export type RefundRequestGenerateDocumentInput = {
-  brand?: InputMaybe<Scalars['String']['input']>;
+  /** Идентификатор бренда (`prdt.brand.id`), обязателен для причины «Качество». */
+  brandId?: InputMaybe<Scalars['Int']['input']>;
   contact: RefundRequestContactInput;
   contractor: RefundRequestContractorInput;
   document: RefundRequestDocumentInput;
@@ -4230,14 +4209,20 @@ export type RefundRequestOutput = {
   customer?: Maybe<AccountOutput>;
   customerId?: Maybe<Scalars['Int']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
+  deliverToWarehouse?: Maybe<Scalars['Boolean']['output']>;
   documentDate?: Maybe<Scalars['DateTime']['output']>;
   documentNumber: Scalars['String']['output'];
   documentOriginDate?: Maybe<Scalars['DateTime']['output']>;
   documentOriginNumber?: Maybe<Scalars['String']['output']>;
+  hasUnreadCustomerChat: Scalars['Boolean']['output'];
   id: Scalars['RefundRequestId']['output'];
   products?: Maybe<Array<RefundRequestProductOutput>>;
   qty: Scalars['Float']['output'];
   qualitySubtype?: Maybe<RefundRequestQualitySubtype>;
+  realization?: Maybe<RefundRequestRealizationOutput>;
+  realizationAuthor?: Maybe<UserOutput>;
+  realizationId?: Maybe<Scalars['Int']['output']>;
+  realizationOnecId?: Maybe<Scalars['String']['output']>;
   reason?: Maybe<RefundRequestReasonOutput>;
   reasonId?: Maybe<Scalars['Int']['output']>;
   responsible?: Maybe<UserOutput>;
@@ -4249,10 +4234,12 @@ export type RefundRequestOutput = {
 
 export type RefundRequestProductInput = {
   article?: InputMaybe<Scalars['String']['input']>;
-  brand?: InputMaybe<Scalars['String']['input']>;
+  brandId?: InputMaybe<Scalars['Int']['input']>;
   gtd?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  nomenclatureCode?: InputMaybe<Scalars['String']['input']>;
   price?: InputMaybe<Scalars['Float']['input']>;
+  productId?: InputMaybe<Scalars['Int']['input']>;
   qtyPurchased: Scalars['Int']['input'];
   qtyReturn: Scalars['Int']['input'];
 };
@@ -4285,6 +4272,11 @@ export enum RefundRequestQualitySubtype {
   AfterInstallation = 'AFTER_INSTALLATION',
   BeforeInstallation = 'BEFORE_INSTALLATION'
 }
+
+export type RefundRequestRealizationOutput = {
+  __typename?: 'RefundRequestRealizationOutput';
+  id: Scalars['Int']['output'];
+};
 
 export type RefundRequestReasonOutput = {
   __typename?: 'RefundRequestReasonOutput';
@@ -4328,6 +4320,7 @@ export type RefundRequestUpdDocumentOutput = {
   operationType?: Maybe<Scalars['String']['output']>;
   organization?: Maybe<Scalars['String']['output']>;
   products: RefundRequestUpdProductsOutput;
+  realizationId?: Maybe<Scalars['Int']['output']>;
   recentRequestIds?: Maybe<Array<RefundRequestUpdRecentRequestIdOutput>>;
   sourceDocumentDate?: Maybe<Scalars['String']['output']>;
   sourceDocumentNumber?: Maybe<Scalars['String']['output']>;
@@ -4336,15 +4329,21 @@ export type RefundRequestUpdDocumentOutput = {
 export type RefundRequestUpdProductItemOutput = {
   __typename?: 'RefundRequestUpdProductItemOutput';
   article: Scalars['String']['output'];
+  /** Идентификатор `prdt.brand` после сопоставления. */
+  brandId?: Maybe<Scalars['Int']['output']>;
   /** Номер ГТД (таможенная декларация) */
   gtdNumber?: Maybe<Scalars['String']['output']>;
   manufacturer?: Maybe<Scalars['String']['output']>;
   manufacturerCode?: Maybe<Scalars['String']['output']>;
   nomenclatureCode: Scalars['String']['output'];
   nomenclatureName: Scalars['String']['output'];
+  /** Ref_Key номенклатуры 1С — для сопоставления с каталогом ETS (`product_1c`). */
+  nomenclatureRefKey?: Maybe<Scalars['String']['output']>;
   /** Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта). */
   onecArticle?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
+  /** Идентификатор `prdt.product` после сопоставления. */
+  productId?: Maybe<Scalars['Int']['output']>;
   quantity: Scalars['Float']['output'];
   sum?: Maybe<Scalars['Float']['output']>;
   vat?: Maybe<Scalars['Float']['output']>;

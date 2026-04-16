@@ -32,6 +32,7 @@ import {
 import { RealizationSummaryByClientDataLoader } from './api/realization/loaders/realization-summary-by-client.loader';
 import { RealizationByClientDataLoader } from './api/realization/loaders/realization-by-client.loader';
 import { RealizationCostSumDataLoader } from './api/realization/loaders/realization-cost-sum.loader';
+import { RealizationByIdDataLoader } from './api/realization/loaders/realization-by-id.loader';
 import { RealizationOutputMapper } from './api/realization/mappers/realization-output.mapper';
 import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentPublicResolver } from './api/department/department-public.resolver';
@@ -42,6 +43,7 @@ import { PartnerPeriodMapResolver } from './api/partner-period-map/partner-perio
 import { PartnerPeriodMapOutputMapper } from './api/partner-period-map/mappers/partner-period-map-output.mapper';
 import { ComponentResolver } from './api/component/component.resolver';
 import { RefundBrandResponsibleResolver } from './api/refund-brand-responsible/refund-brand-responsible.resolver';
+import { RefundBrandResponsibleOutputResolver } from './api/refund-brand-responsible/refund-brand-responsible-output.resolver';
 import { ComponentOutputMapper } from './api/component/mappers/component-output.mapper';
 import { CurrencyResolver } from './api/currency/currency.resolver';
 import { CurrencyOutputMapper } from './api/currency/mappers/currency-output.mapper';
@@ -93,6 +95,7 @@ import { RefundRequestNotificationService } from './api/refund-request/refund-re
 import { RefundRequestOutputMapper } from './api/refund-request/mappers/refund-request-output.mapper';
 import { RefundRequestProductOutputMapper } from './api/refund-request/mappers/refund-request-product-output.mapper';
 import { RefundRequestProductsDataLoader } from './api/refund-request/loaders/refund-request-products.loader';
+import { RefundRequestChatUnreadDataLoader } from './api/refund-request/loaders/refund-request-chat-unread.loader';
 import { ManagerReportResolver } from './api/manager/manager-report.resolver';
 import { ClientResolver } from './api/client/client.resolver';
 import { CompanyResolver } from './api/company/company.resolver';
@@ -487,6 +490,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		PartnerPeriodMapOutputMapper,
 		ComponentResolver,
 		RefundBrandResponsibleResolver,
+		RefundBrandResponsibleOutputResolver,
 		ComponentOutputMapper,
 		CurrencyResolver,
 		CurrencyOutputMapper,
@@ -516,6 +520,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RealizationSummaryByClientDataLoader,
 		RealizationByClientDataLoader,
 		RealizationCostSumDataLoader,
+		RealizationByIdDataLoader,
 		RealizationOutputMapper,
 		LoyaltyResolver,
 		LoyaltyProductOutputResolver,
@@ -542,6 +547,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RefundRequestOutputMapper,
 		RefundRequestProductOutputMapper,
 		RefundRequestProductsDataLoader,
+		RefundRequestChatUnreadDataLoader,
 		RefundAttachmentUploadService,
 		RefundRequestNotificationService,
 		ManagerReportResolver,

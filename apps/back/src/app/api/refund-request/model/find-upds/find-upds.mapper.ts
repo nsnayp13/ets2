@@ -21,6 +21,8 @@ export interface RawUpdDocument {
 	НомерУПД: string;
 	/** GUID в 1С (Ref_Key документа реализации). */
 	onecId?: string | null;
+	/** id строки `ordr.realization` (только для строк из БД / списка реализаций). */
+	realizationId?: number;
 	ДатаУПД: string;
 	ФИОРуководитель?: string;
 	ДолжностьРуководитель?: string;
@@ -30,6 +32,8 @@ export interface RawUpdDocument {
 
 /** 1С может присылать числа строками ("24", "331"). */
 export interface RawUpdProductItem {
+	/** Ref_Key номенклатуры 1С (если есть); для сопоставления с `product_1c`. */
+	НоменклатураRefKey?: string | null;
 	НоменклатураКод: string;
 	НоменклатураПроизводительКод?: string;
 	НоменклатураПроизводитель?: string;
@@ -103,6 +107,7 @@ function mapProductItem(
 	r: RawUpdProductItem,
 ): RefundRequestUpdDocumentOutput['products']['list'][number] {
 	return {
+		nomenclatureRefKey: r.НоменклатураRefKey?.trim() ? r.НоменклатураRefKey.trim() : null,
 		nomenclatureCode: r.НоменклатураКод,
 		manufacturerCode: r.НоменклатураПроизводительКод,
 		manufacturer: r.НоменклатураПроизводитель,
@@ -129,6 +134,7 @@ function mapDocument(d: RawUpdDocument): RefundRequestUpdDocumentOutput {
 		hasBase: d.ЕстьОснование,
 		documentNumber: d.НомерУПД,
 		onecId: d.onecId?.trim() ? d.onecId.trim() : null,
+		realizationId: d.realizationId ?? null,
 		documentDate: normalizeDate(d.ДатаУПД) ?? '',
 		directorFullName: d.ФИОРуководитель,
 		directorPosition: d.ДолжностьРуководитель,

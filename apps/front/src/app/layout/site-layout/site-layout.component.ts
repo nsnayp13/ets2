@@ -1,6 +1,13 @@
-import { Component, OnInit, inject, PLATFORM_ID } from '@angular/core';
+import { Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import {
+	ActivatedRouteSnapshot,
+	NavigationEnd,
+	Router,
+	RouterOutlet,
+} from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { AccountStore, BasketStore, LoyaltyStore, CitySignalStore } from './stores';
 import {
 	AccountHashRoutingService,
@@ -14,6 +21,14 @@ import {
 	SiteFooterComponent,
 } from './components';
 import { CityModalComponent } from '../../shared/components/city-modal/city-modal.component';
+
+function getLeafRoute(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {
+	let current = route;
+	while (current.firstChild) {
+		current = current.firstChild;
+	}
+	return current;
+}
 
 /**
  * SiteLayout — layout-компонент публичной зоны.
@@ -56,8 +71,12 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 	template: `
 		<div class="site-layout">
 			<ets-city-modal />
-			<ets-header />
-			<main class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0  mt-[73px]" >
+			@if (showSiteChrome()) {
+				<ets-header />
+			}
+			<main
+				class="site-layout__content pt-14 px-0 py-0 md:px-6 md:py-0 {{ showSiteChrome() ? 'mt-[73px]' : 'mt-0' }}"
+			>
 				<div class="max-w-7xl mx-auto flex flex-col w-full">
 					<!-- <img
 						class="w-full rounded-xl"
@@ -68,7 +87,9 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 				</div>
 			</main>
 			<ets-websocket-connection-strip />
-			<ets-site-footer />
+			@if (showSiteChrome()) {
+				<ets-site-footer />
+			}
 		</div>
 	`,
 	styles: [
@@ -87,13 +108,24 @@ import { CityModalComponent } from '../../shared/components/city-modal/city-moda
 	],
 })
 export class SiteLayoutComponent implements OnInit {
+	private readonly router = inject(Router);
+	private readonly destroyRef = inject(DestroyRef);
 	private readonly accountStore = inject(AccountStore);
 	private readonly accountSubscription = inject(AccountSubscriptionService);
 	private readonly accountHashRouting = inject(AccountHashRoutingService);
 	private readonly cityStore = inject(CitySignalStore);
 	private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+	readonly showSiteChrome = signal(true);
 
 	async ngOnInit(): Promise<void> {
+		this.updateShowSiteChrome();
+		this.router.events
+			.pipe(
+				filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+				takeUntilDestroyed(this.destroyRef),
+			)
+			.subscribe(() => this.updateShowSiteChrome());
+
 		// На сервере (SSR) не инициализируем — нет localStorage, нет смысла
 		if (!this.isBrowser) return;
 
@@ -105,5 +137,11 @@ export class SiteLayoutComponent implements OnInit {
 
 		// Определение города (браузер → IP) и загрузка списка подразделений для плашки
 		void this.cityStore.loadAndDetect();
+	}
+
+	private updateShowSiteChrome(): void {
+		const leaf = getLeafRoute(this.router.routerState.snapshot.root);
+		const isHeadless = leaf.queryParams['headless'] === 'true';
+		this.showSiteChrome.set(!isHeadless);
 	}
 }

@@ -47,54 +47,39 @@ export class FileService {
 		return { buffer, mimeType: fileEntity.mimeType };
 	}
 
+	/** Чтение файла с NAS по id `public.file` (для вложений в zip и т.п.). */
+	@CreateRequestContext()
+	async readFileBufferById(
+		id: number,
+	): Promise<{ buffer: Buffer; mimeType: string; filename: string } | null> {
+		const fileEntity = await this.em.findOne(FileEntity, { id });
+		if (!fileEntity) {
+			this.logger.warn(`readFileBufferById: file id=${id} not found`);
+			return null;
+		}
+		try {
+			const { buffer, mimeType } = await this.getFileBuffer(fileEntity);
+			return { buffer, mimeType, filename: fileEntity.filename };
+		} catch (e) {
+			this.logger.warn(
+				`readFileBufferById: cannot read id=${id} path=${fileEntity.filepath}: ${(e as Error).message}`,
+			);
+			return null;
+		}
+	}
+
 	@CreateRequestContext()
 	async uploadFile(dto: UploadFileDto, userId: number): Promise<FileEntity> {
 		try {
-			// 1. Декодируем base64
 			const buffer = Buffer.from(dto.base64, 'base64');
-
-			// 2. Сохраняем в nas папку
-			const baseFolder = this.coreConfig.folderNas;
-			const baseDir = pathIsAbsolute(baseFolder)
-				? baseFolder
-				: pathResolve(process.cwd(), baseFolder);
-
-		const subFolder = dto.folder ? dto.folder : 'files';
-		const uploadDir = pathJoin(baseDir, 'uploads', subFolder);
-		await fs.mkdir(uploadDir, { recursive: true });
-
-		const timestamp = Date.now();
-		const safeName = dto.filename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-		const newFileName = `${userId}_${timestamp}_${randomUUID()}_${safeName}`;
-		const filePath = pathJoin(uploadDir, newFileName);
-
-		await fs.writeFile(filePath, buffer);
-
-		this.logger.log(
-			`[REST API] File saved: ${newFileName} for user ${userId}, path: ${filePath}`,
-		);
-
-		// 3. Создаем FileEntity
-		// В БД сохраняем относительный путь с прямыми слешами: uploads/<folder>/...
-		const relativePath = pathJoin('uploads', subFolder, newFileName).replace(/\\/g, '/');
-			const fileEntity = new FileEntity();
-			fileEntity.filename = dto.filename;
-			fileEntity.filepath = relativePath;
-			fileEntity.mimeType = dto.mimeType;
-			fileEntity.saved = false;
-
-			await this.em.persistAndFlush(fileEntity);
-
-			this.logger.log(
-				`[REST API] Created file entity: id=${fileEntity.id}, filename=${fileEntity.filename}, filepath=${fileEntity.filepath}`,
-			);
-
-			// 4. Возвращаем с previewUrl (base64 для отображения)
-			const previewUrl = `data:${dto.mimeType};base64,${dto.base64}`;
-			return {
-				...fileEntity,
-				previewUrl,
-			} as FileEntity & { previewUrl: string };
+			return await this.saveBufferAsFileEntity({
+				buffer,
+				originalFilename: dto.filename,
+				mimeType: dto.mimeType,
+				userId,
+				subFolder: dto.folder ? dto.folder : 'files',
+				previewBase64: dto.base64,
+			});
 		} catch (error) {
 			this.logger.error(
 				`Failed to upload file: ${(error as Error).message}`,
@@ -102,6 +87,93 @@ export class FileService {
 			);
 			throw error;
 		}
+	}
+
+	/**
+	 * Сохраняет произвольный буфер в `uploads/<subFolder>/` и создаёт `FileEntity` (multipart, сервисы без base64).
+	 */
+	@CreateRequestContext()
+	async uploadBuffer(params: {
+		buffer: Buffer;
+		originalFilename: string;
+		mimeType: string;
+		userId: number;
+		/** Подкаталог внутри uploads (только [a-zA-Z0-9_-], как в UploadFileDto.folder) */
+		subFolder: string;
+	}): Promise<FileEntity> {
+		return this.saveBufferAsFileEntity({
+			buffer: params.buffer,
+			originalFilename: params.originalFilename,
+			mimeType: params.mimeType,
+			userId: params.userId,
+			subFolder: params.subFolder,
+			previewBase64: undefined,
+		});
+	}
+
+	private async saveBufferAsFileEntity(params: {
+		buffer: Buffer;
+		originalFilename: string;
+		mimeType: string;
+		userId: number;
+		subFolder: string;
+		previewBase64?: string;
+	}): Promise<FileEntity> {
+		const baseFolder = this.coreConfig.folderNas;
+		const baseDir = pathIsAbsolute(baseFolder)
+			? baseFolder
+			: pathResolve(process.cwd(), baseFolder);
+
+		const uploadDir = pathJoin(baseDir, 'uploads', params.subFolder);
+		await fs.mkdir(uploadDir, { recursive: true });
+
+		const timestamp = Date.now();
+		const safeName = params.originalFilename.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+		const newFileName = `${params.userId}_${timestamp}_${randomUUID()}_${safeName}`;
+		const filePath = pathJoin(uploadDir, newFileName);
+
+		await fs.writeFile(filePath, params.buffer);
+
+		this.logger.log(
+			`[FileService] File saved: ${newFileName} for user ${params.userId}, path: ${filePath}`,
+		);
+
+		const relativePath = pathJoin('uploads', params.subFolder, newFileName).replace(/\\/g, '/');
+		const fileEntity = new FileEntity();
+		fileEntity.filename = params.originalFilename;
+		fileEntity.filepath = relativePath;
+		fileEntity.mimeType = params.mimeType;
+		fileEntity.saved = false;
+
+		await this.em.persistAndFlush(fileEntity);
+
+		this.logger.log(
+			`[FileService] Created file entity: id=${fileEntity.id}, filename=${fileEntity.filename}, filepath=${fileEntity.filepath}`,
+		);
+
+		if (params.previewBase64 !== undefined) {
+			const previewUrl = `data:${params.mimeType};base64,${params.previewBase64}`;
+			return { ...fileEntity, previewUrl } as FileEntity & { previewUrl: string };
+		}
+
+		return fileEntity;
+	}
+
+	/** Удаляет файл с диска и строку `public.file`. */
+	@CreateRequestContext()
+	async deleteFileEntity(id: number): Promise<boolean> {
+		const fileEntity = await this.em.findOne(FileEntity, { id });
+		if (!fileEntity) {
+			return false;
+		}
+		const fullFilePath = this.getFullFilePath(fileEntity.filepath);
+		try {
+			await fs.unlink(fullFilePath);
+		} catch (e) {
+			this.logger.warn(`deleteFileEntity: could not unlink ${fullFilePath}: ${(e as Error).message}`);
+		}
+		await this.em.removeAndFlush(fileEntity);
+		return true;
 	}
 
 	@CreateRequestContext()

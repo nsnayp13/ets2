@@ -1,6 +1,10 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { RefundBrandResponsibleEntity } from './refund-brand-responsible.entity';
 
+/**
+ * @deprecated Хранение документов перенесено на {@link RefundBrandResponsibleEntity.fileIds} → `public.file`.
+ * Таблица `refund_brand_documents` сохраняется для обратной совместимости и одноразовой миграции.
+ */
 @Entity({ schema: 'public', tableName: 'refund_brand_documents' })
 export class RefundBrandDocumentEntity {
 	@PrimaryKey({ columnType: 'int8' })

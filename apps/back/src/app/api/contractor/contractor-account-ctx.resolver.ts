@@ -1,6 +1,6 @@
 import { Query, Resolver } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { AccountEntity } from '@ets/service';
+import { AccountEntity, isRequisitePrivateIndividual } from '@ets/service';
 import { ContractorOutput } from './model/contractor.output';
 import { AccountCtx } from '../../decorators/context.decorator';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -35,6 +35,7 @@ export class ContractorAccountCtxResolver {
 			return [];
 		}
 		const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
-		return contractors.map(entity => this.contractorOutputMapper.entityToOutput(entity));
+		const forRefundForm = contractors.filter(c => !isRequisitePrivateIndividual(c.type));
+		return forRefundForm.map(entity => this.contractorOutputMapper.entityToOutput(entity));
 	}
 }

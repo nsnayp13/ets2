@@ -28,7 +28,7 @@ export { FIND_UPDS } from './find-upds.query';
 export { FIND_UPD_DOCUMENT_BY_ONEC_ID } from './find-upd-document-by-number.query';
 export { GENERATE_REFUND_DOCUMENTS } from './generate-refund-documents.mutation';
 export { CREATE_REFUND_REQUEST } from './create-refund-request.mutation';
-export { GET_REFUND_REQUEST } from './refund-request.query';
+export { GET_REFUND_REQUEST_CLIENT, GET_REFUND_REQUEST_MANAGER } from './refund-request.query';
 export { GET_REFUND_REQUEST_STATUSES } from './refund-request-statuses.query';
 export { CHANGE_REFUND_REQUEST_STATUS } from './change-refund-request-status.mutation';
 export { CANCEL_REFUND_REQUEST } from './cancel-refund-request.mutation';

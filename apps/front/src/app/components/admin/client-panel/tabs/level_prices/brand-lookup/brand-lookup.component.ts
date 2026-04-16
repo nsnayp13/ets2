@@ -3,12 +3,14 @@ import {
 	Component,
 	forwardRef,
 	inject,
+	Input,
 	OnDestroy,
 	signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
+import { OverlayOptions } from 'primeng/api';
 import { Apollo } from 'apollo-angular';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil } from 'rxjs';
 import {
@@ -73,6 +75,16 @@ export class BrandLookupComponent implements ControlValueAccessor, OnDestroy {
 		void 0;
 	};
 	disabled = false;
+
+	/**
+	 * Опционально: слияние с дефолтом `{ appendTo: 'body' }`.
+	 * Нужно, например, для `baseZIndex` внутри модального окна (страница передаёт, shared — нет).
+	 */
+	@Input() overlayOptions?: OverlayOptions | null;
+
+	get mergedOverlayOptions(): OverlayOptions {
+		return { appendTo: 'body', ...this.overlayOptions };
+	}
 
 	constructor() {
 		this.filterSubject

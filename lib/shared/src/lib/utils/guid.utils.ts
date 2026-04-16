@@ -81,3 +81,26 @@ export function convertGuidFormat(value: string | null | undefined): string | nu
 
 	return refKeyToGuid(trimmedValue);
 }
+
+/** Как в форме прайс-листа (`product-price-form`): база тонкого клиента 1С КА без завершающего `/`. */
+export const DEFAULT_ONEC_KA_WWW_BASE = 'http://10.0.20.167/ka_www';
+
+/** Метаданные документа «Реализация товаров и услуг» в КА (OData `Document_РеализацияТоваровУслуг`). */
+const KA_METADATA_PATH_REALIZATION_DOC = 'Документ.РеализацияТоваровУслуг';
+
+/**
+ * Ссылка «открыть в КА» на документ реализации по Ref_Key (GUID / onecId в БД).
+ * Формат `ref=` как у прайс-листа: {@link convertGuidFormat}.
+ */
+export function buildOnecKaRealizationDocumentUrl(
+	onecGuid: string | null | undefined,
+	baseUrl: string = DEFAULT_ONEC_KA_WWW_BASE,
+): string | null {
+	const trimmed = onecGuid?.trim();
+	if (!trimmed) {
+		return null;
+	}
+	const ref = convertGuidFormat(trimmed) ?? trimmed;
+	const base = baseUrl.replace(/\/$/, '');
+	return `${base}/#e1cib/data/${KA_METADATA_PATH_REALIZATION_DOC}?ref=${ref}`;
+}

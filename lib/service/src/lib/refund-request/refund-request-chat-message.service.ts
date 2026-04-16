@@ -46,6 +46,23 @@ export class RefundRequestChatMessageService {
 		return message;
 	}
 
+	/** Для списка заявок (менеджер): есть ли непрочитанные сообщения от клиента (`read = false`, `user_type = customer`). */
+	async getRefundIdsWithUnreadCustomerMessages(
+		refundRequestIds: RefundRequestId[],
+	): Promise<Set<number>> {
+		const ids = [...new Set(refundRequestIds.map(Number).filter(Number.isFinite))];
+		if (!ids.length) {
+			return new Set();
+		}
+		const placeholders = ids.map(() => '?').join(',');
+		const rows = (await this.em.getConnection().execute(
+			`SELECT DISTINCT refund_request_id FROM public.refund_request_chat_messages
+			 WHERE refund_request_id IN (${placeholders}) AND user_type = 'customer' AND "read" = false`,
+			ids,
+		)) as Array<{ refund_request_id: string | number }>;
+		return new Set(rows.map(r => Number(r.refund_request_id)));
+	}
+
 	async markAsRead(refundRequestId: RefundRequestId, readerUserType: RefundChatUserType) {
 		const oppositeType: RefundChatUserType = readerUserType === 'customer' ? 'manager' : 'customer';
 		const unread = await this.em.find(RefundRequestChatMessageEntity, {

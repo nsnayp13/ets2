@@ -2,6 +2,19 @@ import { Injectable } from '@nestjs/common';
 import { RefundRequestEntity, RefundRequestId } from '@ets/service';
 import { RefundRequestOutput } from '../model/refund-request.output';
 
+/** Убираем устаревшие ключи из jsonb (до миграции могли лежать в bitrix). */
+function sanitizeRefundBitrixJson(
+	b: RefundRequestEntity['bitrix'],
+): RefundRequestOutput['bitrix'] {
+	if (!b) {
+		return null;
+	}
+	const raw = { ...(b as Record<string, unknown>) };
+	delete raw.realizationId;
+	delete raw.deliverToWarehouse;
+	return Object.keys(raw).length ? (raw as NonNullable<RefundRequestOutput['bitrix']>) : null;
+}
+
 @Injectable()
 export class RefundRequestOutputMapper {
 	entityToOutput(entity: RefundRequestEntity): RefundRequestOutput {
@@ -24,7 +37,11 @@ export class RefundRequestOutputMapper {
 		output.dateCreate = entity.dateCreate ?? null;
 		output.documentOriginNumber = entity.documentOriginNumber ?? null;
 		output.documentOriginDate = entity.documentOriginDate ?? null;
-		output.bitrix = entity.bitrix ?? null;
+		output.realizationId = entity.realization?.id != null ? Number(entity.realization.id) : null;
+		output.realizationOnecId = entity.realization?.onecId?.trim() ?? null;
+		output.deliverToWarehouse = entity.deliverToWarehouse ?? null;
+		output.bitrix = sanitizeRefundBitrixJson(entity.bitrix);
+		output.hasUnreadCustomerChat = false;
 
 		return output;
 	}

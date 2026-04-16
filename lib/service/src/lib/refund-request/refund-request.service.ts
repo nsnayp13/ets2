@@ -3,8 +3,10 @@ import { EntityManager } from '@mikro-orm/core';
 import { AccountEntity } from '../account/account.entity';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { ProductEntity } from '../product/product.entity';
+import { Product1cEntity } from '../product/product-1c.entity';
 import { UserEntity } from '../user/user.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
+import { REALIZATION_DOCUMENT_TYPE_ID, RealizationEntity } from '../realization/realization.entity';
 import { RefundRequestEntity } from './refund-request.entity';
 import { RefundRequestId } from './refund-request-id.type';
 import { RefundRequestProductsEntity } from './refund-request-products.entity';
@@ -17,6 +19,7 @@ import {
 	RefundRequestQualitySubtypeType,
 } from './refund-request.types';
 import { RefundRequestRepository } from './refund-request.repository';
+import { refundStatusNameRequiresDeliverToWarehouse } from './refund-status-deliver-warehouse';
 
 @Injectable()
 export class RefundRequestService {
@@ -159,13 +162,42 @@ export class RefundRequestService {
 			throw new BadRequestException('Некорректная дата документа');
 		}
 
-		const brandCode = input.brandCode?.trim();
 		let brand: BrandEntity | null = null;
-		if (brandCode) {
-			brand = await this.em.findOne(BrandEntity, { code: brandCode });
-			if (!brand) {
-				brand = await this.em.findOne(BrandEntity, { name: brandCode });
+		if (Number(reason.id) === RefundRequestService.QUALITY_REASON_ID) {
+			const bid = input.brandId != null ? Number(input.brandId) : NaN;
+			if (!Number.isFinite(bid) || bid <= 0) {
+				throw new BadRequestException('Для возврата по качеству укажите бренд (идентификатор)');
 			}
+			brand = await this.em.findOne(BrandEntity, { id: bid, markDeletion: false });
+			if (!brand) {
+				throw new BadRequestException('Бренд не найден или недоступен');
+			}
+		}
+
+		let realizationRef: RealizationEntity | undefined;
+		const rawRealizationId = input.realizationId;
+		if (rawRealizationId != null) {
+			const realizationIdNum = Number(rawRealizationId);
+			if (!Number.isFinite(realizationIdNum)) {
+				throw new BadRequestException('Некорректный идентификатор реализации');
+			}
+			const realization = await this.em.findOne(
+				RealizationEntity,
+				{ id: realizationIdNum },
+				{ populate: ['contractor', 'documentType'] },
+			);
+			if (!realization) {
+				throw new BadRequestException('Реализация не найдена');
+			}
+			if (String(realization.contractor?.code1c ?? '').trim() !== contractorCode1c) {
+				throw new BadRequestException('Реализация не относится к выбранному контрагенту');
+			}
+			const docTypeId =
+				realization.documentType?.id != null ? Number(realization.documentType.id) : null;
+			if (docTypeId !== REALIZATION_DOCUMENT_TYPE_ID) {
+				throw new BadRequestException('Указанный документ не является реализацией');
+			}
+			realizationRef = realization;
 		}
 
 		const refund = this.refundRequestRepository.create({
@@ -182,6 +214,8 @@ export class RefundRequestService {
 			status,
 			dateCreate: new Date(),
 			brand: brand ?? undefined,
+			realization: realizationRef,
+			bitrix: null,
 		});
 		this.em.persist(refund);
 
@@ -191,15 +225,52 @@ export class RefundRequestService {
 			}
 
 			const article = row.article?.trim();
-			if (!article) {
-				throw new BadRequestException('Для позиции возврата требуется артикул');
+			const nomenKey = row.nomenclatureCode?.trim();
+			if (!article && !nomenKey) {
+				throw new BadRequestException('Для позиции возврата укажите артикул или код номенклатуры 1С');
 			}
 
-			const product = await this.em.findOne(ProductEntity, { oem: article });
+			let product =
+				article != null && article !== ''
+					? await this.em.findOne(ProductEntity, { oem: article })
+					: null;
+			if (!product && nomenKey) {
+				const p1c = await this.em.findOne(
+					Product1cEntity,
+					{ idref1c: nomenKey, markDel: false },
+					{ populate: ['product'] },
+				);
+				if (p1c?.product) {
+					product = p1c.product;
+				}
+			}
 			if (!product) {
 				throw new BadRequestException(
-					`Товар с артикулом "${article}" не найден. Укажите артикул из справочника.`,
+					article
+						? `Товар с артикулом "${article}" не найден в каталоге. При необходимости укажите номенклатуру 1С.`
+						: `Товар по номенклатуре 1С "${nomenKey}" не найден в каталоге.`,
 				);
+			}
+
+			if (Number(reason.id) === RefundRequestService.QUALITY_REASON_ID) {
+				await this.em.populate(product, ['brand']);
+				const expectedBrandId = brand?.id != null ? Number(brand.id) : NaN;
+				const productBrandId = product.brand?.id != null ? Number(product.brand.id) : NaN;
+				if (
+					!Number.isFinite(expectedBrandId) ||
+					!Number.isFinite(productBrandId) ||
+					expectedBrandId !== productBrandId
+				) {
+					throw new BadRequestException(
+						'Позиция возврата не относится к выбранному бренду',
+					);
+				}
+				if (row.productId != null && Number(row.productId) !== Number(product.id)) {
+					throw new BadRequestException('Несовпадение идентификатора товара в позиции возврата');
+				}
+				if (row.brandId != null && Number(row.brandId) !== productBrandId) {
+					throw new BadRequestException('Несовпадение идентификатора бренда в позиции возврата');
+				}
 			}
 
 			const refundProduct = this.em.create(RefundRequestProductsEntity, {
@@ -221,6 +292,7 @@ export class RefundRequestService {
 	async changeStatus(
 		refundRequestId: RefundRequestId,
 		statusId: number,
+		managerOptions?: { deliverToWarehouse?: boolean | null },
 	): Promise<RefundRequestEntity> {
 		const refund = await this.em.findOne(RefundRequestEntity, { id: refundRequestId } as any, {
 			populate: ['status'],
@@ -232,6 +304,25 @@ export class RefundRequestService {
 		const status = await this.em.findOne(RefundRequestStatusEntity, { id: statusId });
 		if (!status) {
 			throw new BadRequestException(`Статус заявки с id ${statusId} не найден`);
+		}
+
+		const requiresDeliver = refundStatusNameRequiresDeliverToWarehouse(status.name);
+		if (managerOptions) {
+			if (
+				requiresDeliver &&
+				(managerOptions.deliverToWarehouse === null ||
+					managerOptions.deliverToWarehouse === undefined)
+			) {
+				throw new BadRequestException(
+					'Для выбранного статуса согласования нужно явно указать: везти товар на склад или нет (аргумент deliverToWarehouse).',
+				);
+			}
+
+			if (requiresDeliver) {
+				refund.deliverToWarehouse = managerOptions.deliverToWarehouse as boolean;
+			} else {
+				refund.deliverToWarehouse = null;
+			}
 		}
 
 		refund.status = status;

@@ -1,10 +1,13 @@
 import { Args, Context, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
 import { ForbiddenException, BadRequestException, Logger, UseGuards } from '@nestjs/common';
+import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	AccountEntity,
 	BrandEntity,
+	isRequisitePrivateIndividual,
 	RefundRequestChatMessageService,
 	RefundRequestCreateType,
+	RealizationEntity,
 	RefundRequestEntity,
 	RefundRequestId,
 	RefundRequestProductsEntity,
@@ -12,6 +15,7 @@ import {
 	RefundRequestService,
 	RefundRequestStatusEntity,
 	UserEntity,
+	Product1cEntity,
 } from '@ets/service';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -36,36 +40,46 @@ import { RefundRequestGenerateDocumentInput } from './model/generate-refund-docu
 import { RefundRequestGenerateDocumentOutput } from './model/generate-refund-document/refund-request-generate-document.output';
 import { RefundRequestFindUpdsOutput } from './model/find-upds/refund-request-find-upds.output';
 import { RefundRequestUpdDocumentOutput } from './model/find-upds/refund-request-upd-document.output';
-import { mapFindUpdsResponse } from './model/find-upds/find-upds.mapper';
+import { mapFindUpdsResponse, type RawUpdProductItem } from './model/find-upds/find-upds.mapper';
 import { RefundRequestCreateInput } from './model/create-refund-request/refund-request-create.input';
 import { RefundRequestAttachmentRefInput } from './model/create-refund-request/refund-request-attachment-ref.input';
 import { RefundRequestCreateOutput } from './model/create-refund-request/refund-request-create.output';
 import { RefundRequestOutput } from './model/refund-request.output';
+import { RefundRequestRealizationOutput } from './model/refund-request-realization.output';
 import { RefundRequestFilterInput } from './model/refund-request-filter.input';
 import { RefundRequestOutputMapper } from './mappers/refund-request-output.mapper';
 import { RefundRequestStatusOutput } from './model/refund-request-status.output';
 import { RefundRequestReasonOutput } from './model/refund-request-reason.output';
 import { RefundRequestProductsDataLoader } from './loaders/refund-request-products.loader';
+import { RefundRequestChatUnreadDataLoader } from './loaders/refund-request-chat-unread.loader';
 import { RefundRequestProductOutput } from './model/refund-request-product.output';
 import { RefundRequestProductOutputMapper } from './mappers/refund-request-product-output.mapper';
 import { RefundRequestIdScalar } from './refund-request-id.scalar';
 import { RefundAttachmentUploadService } from './refund-attachment-upload.service';
 import { RefundRequestNotificationService } from './refund-request-notification.service';
+import { RealizationByIdDataLoader } from '../realization/loaders/realization-by-id.loader';
 
+/**
+ * Резолвер заявок на возврат — по тем же принципам, что {@link ClientResolver}:
+ * в Output только скаляры/FK; связи через {@link FKDataLoader} и мапперы в *Output.
+ */
 @Resolver(() => RefundRequestOutput)
 @UseGuards(AuthGuard)
 export class RefundRequestResolver {
 	private readonly logger = new Logger(RefundRequestResolver.name);
 
 	constructor(
+		private readonly em: EntityManager,
 		private readonly refundRequestService: RefundRequestService,
 		private readonly refundRequestOutputMapper: RefundRequestOutputMapper,
 		private readonly refundRequestProductOutputMapper: RefundRequestProductOutputMapper,
 		private readonly refundRequestProductsDataLoader: RefundRequestProductsDataLoader,
+		private readonly refundRequestChatUnreadDataLoader: RefundRequestChatUnreadDataLoader,
 		private readonly refundRequestChatMessageService: RefundRequestChatMessageService,
 		private readonly clientDataLoader: ClientDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
 		private readonly fkDataLoader: FKDataLoader,
+		private readonly realizationByIdDataLoader: RealizationByIdDataLoader,
 		private readonly contractorOutputMapper: ContractorOutputMapper,
 		private readonly accountOutputMapper: AccountOutputMapper,
 		private readonly userOutputMapper: UserOutputMapper,
@@ -166,7 +180,12 @@ export class RefundRequestResolver {
 		if (!raw) {
 			return null;
 		}
-		return mapFindUpdsResponse({ УПД: [raw], Контакты: { Список: [] } }).updDocuments[0] ?? null;
+		const doc = mapFindUpdsResponse({ УПД: [raw], Контакты: { Список: [] } }).updDocuments[0] ?? null;
+		const list = doc?.products?.list;
+		if (doc && list?.length) {
+			await this.upd1cService.enrichUpdProductsWithEtsIds(list);
+		}
+		return doc;
 	}
 
 	@Mutation(() => RefundRequestGenerateDocumentOutput, {
@@ -307,6 +326,8 @@ export class RefundRequestResolver {
 		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
 		refundRequestId: RefundRequestId,
 		@Args('statusId', { type: () => Int }) statusId: number,
+		@Args('deliverToWarehouse', { type: () => Boolean, nullable: true })
+		deliverToWarehouse?: boolean | null,
 	): Promise<RefundRequestOutput> {
 		if (!user?.id) {
 			throw new ForbiddenException('Смена статуса доступна только менеджеру');
@@ -321,10 +342,76 @@ export class RefundRequestResolver {
 			throw new ForbiddenException('Заявка на возврат не найдена или доступ запрещён');
 		}
 
-		const updated = await this.refundRequestService.changeStatus(refundRequestId, statusId);
+		const updated = await this.refundRequestService.changeStatus(refundRequestId, statusId, {
+			deliverToWarehouse,
+		});
 		await this.refundRequestNotificationService.notifyStatusChanged(updated.id);
 		await this.enqueueRefundOnecCreateIfNeeded(updated.id, updated.status?.id);
 		return this.refundRequestOutputMapper.entityToOutput(updated);
+	}
+
+	/**
+	 * GUID реализации в 1С: как в маппере (`realization.onec_id`), но с тем же надёжным путём,
+	 * что и {@link realizationAuthor} — через {@link RealizationByIdDataLoader}, если скаляр с маппера пустой.
+	 */
+	@ResolveField(() => String, { nullable: true })
+	async realizationOnecId(@Parent() refundRequest: RefundRequestOutput): Promise<string | null> {
+		const fromMapper = refundRequest.realizationOnecId?.trim();
+		if (fromMapper) {
+			return fromMapper;
+		}
+		const rid = refundRequest.realizationId;
+		if (rid == null || !Number.isFinite(Number(rid))) {
+			return null;
+		}
+		const entity = await this.realizationByIdDataLoader.byId().load(Number(rid));
+		return entity?.onecId?.trim() ?? null;
+	}
+
+	@ResolveField(() => RefundRequestRealizationOutput, { nullable: true })
+	async realization(
+		@Parent() refundRequest: RefundRequestOutput,
+	): Promise<RefundRequestRealizationOutput | null> {
+		const rid = refundRequest.realizationId;
+		if (rid == null || !Number.isFinite(Number(rid))) {
+			return null;
+		}
+		const entity = await this.realizationByIdDataLoader.byId().load(Number(rid));
+		if (!entity) {
+			return null;
+		}
+		return { id: Number(entity.id) };
+	}
+
+	@ResolveField(() => UserOutput, { nullable: true })
+	async realizationAuthor(
+		@Parent() refundRequest: RefundRequestOutput,
+		@UserCtx() user: UserEntity | null,
+	): Promise<UserOutput | null> {
+		if (!user?.id) {
+			return null;
+		}
+		const realizationId = refundRequest.realizationId;
+		if (realizationId == null || !Number.isFinite(Number(realizationId))) {
+			return null;
+		}
+		const realizationEntity = await this.realizationByIdDataLoader.byId().load(Number(realizationId));
+		if (!realizationEntity) {
+			return null;
+		}
+		const authorRef = realizationEntity.author;
+		if (authorRef == null) {
+			return null;
+		}
+		const authorId =
+			typeof authorRef === 'object' && authorRef !== null && 'id' in authorRef
+				? Number((authorRef as UserEntity).id)
+				: null;
+		if (authorId == null || !Number.isFinite(authorId)) {
+			return null;
+		}
+		const authorUser = await this.fkDataLoader.create(UserEntity).load(authorId);
+		return authorUser ? this.userOutputMapper.entityToOutput(authorUser) : null;
 	}
 
 	@ResolveField(() => ContractorOutput, { nullable: true })
@@ -408,6 +495,11 @@ export class RefundRequestResolver {
 			brandId: refundRequest.brandId,
 		});
 		return responsible ? this.userOutputMapper.entityToOutput(responsible) : null;
+	}
+
+	@ResolveField(() => Boolean)
+	async hasUnreadCustomerChat(@Parent() refundRequest: RefundRequestOutput): Promise<boolean> {
+		return this.refundRequestChatUnreadDataLoader.unreadCustomerFlagByRefundRequest().load(refundRequest.id);
 	}
 
 	@ResolveField(() => Number)
@@ -528,7 +620,11 @@ export class RefundRequestResolver {
 		}
 
 		const contractors = await this.contractorDataLoader.contractorsByClient().load(client.id);
-		const allowed = contractors.some(contractor => (contractor.code1c ?? '') === contractorCode);
+		const allowed = contractors.some(
+			contractor =>
+				!isRequisitePrivateIndividual(contractor.type) &&
+				(contractor.code1c ?? '') === contractorCode,
+		);
 		if (!allowed) {
 			throw new ForbiddenException('Контрагент не принадлежит вашему клиенту');
 		}
@@ -537,6 +633,7 @@ export class RefundRequestResolver {
 	private mapCreateRefundRequestInput(input: RefundRequestCreateInput): RefundRequestCreateType {
 		return {
 			contractorCode1c: input.formData.contractor?.code1c ?? null,
+			realizationId: input.formData.document?.realizationId ?? null,
 			contactFullName: input.formData.contact?.fullName ?? null,
 			contactFullNameRp: input.formData.contact?.fullNameRp ?? null,
 			contactPosition: input.formData.contact?.position ?? null,
@@ -545,8 +642,18 @@ export class RefundRequestResolver {
 			documentDate: input.formData.document?.documentDate ?? '',
 			reasonId: input.formData.reasonId,
 			qualitySubtype: input.formData.qualitySubtype ?? null,
-			brandCode: input.formData.brand ?? null,
-			products: input.formData.products ?? [],
+			brandId: input.formData.brandId ?? null,
+			products: (input.formData.products ?? []).map(p => ({
+				article: p.article ?? null,
+				nomenclatureCode: p.nomenclatureCode ?? null,
+				productId: p.productId ?? null,
+				brandId: p.brandId ?? null,
+				name: p.name ?? null,
+				qtyPurchased: p.qtyPurchased ?? null,
+				qtyReturn: p.qtyReturn,
+				price: p.price ?? null,
+				gtd: p.gtd ?? null,
+			})),
 			returnLetterFileId: input.returnLetterFileId,
 			otherAttachmentIds: input.otherAttachmentIds ?? null,
 			recentRequestIds: input.recentRequestIds ?? null,
@@ -686,6 +793,7 @@ export class RefundRequestResolver {
 		refund: RefundRequestEntity,
 		products: RefundRequestProductsEntity[],
 	): Promise<RefundRequestGenerateDocumentInput> {
+		await this.em.populate(refund, ['realization']);
 		const documentDate =
 			refund.documentDate instanceof Date
 				? refund.documentDate.toISOString().slice(0, 10)
@@ -696,6 +804,76 @@ export class RefundRequestResolver {
 		const brand = refund.brand?.id
 			? await this.fkDataLoader.create(BrandEntity).load(refund.brand.id)
 			: null;
+
+		const code1c = contractor?.code1c?.trim() ?? '';
+		const realizationRowId = refund.realization?.id != null ? Number(refund.realization.id) : null;
+		const linesByNomen = new Map<string, RawUpdProductItem>();
+		if (code1c && realizationRowId != null && Number.isFinite(Number(realizationRowId))) {
+			const realization = await this.em.findOne(RealizationEntity, {
+				id: Number(realizationRowId),
+			});
+			const onecDocId = realization?.onecId?.trim();
+			if (onecDocId) {
+				try {
+					const rawDoc = await this.upd1cService.findUpdDocumentByOnecId(code1c, onecDocId);
+					for (const line of rawDoc?.Товары?.Список ?? []) {
+						const k = Upd1cService.normalizeNomenclatureKey1c(line.НоменклатураКод);
+						if (k) {
+							linesByNomen.set(k, line);
+						}
+					}
+				} catch (err) {
+					this.logger.warn(
+						`Повторная генерация: не удалось получить строки реализации из 1С: ${err instanceof Error ? err.message : String(err)}`,
+					);
+				}
+			}
+		}
+
+		const productLines = await Promise.all(
+			(products ?? []).map(async product => {
+				let article = product.product?.oem ?? undefined;
+				let name = product.nameFromDocument;
+				let gtd = product.gtd ?? undefined;
+				let p1c: Product1cEntity | null = null;
+				const pid = product.product?.id;
+				if (pid != null) {
+					await this.em.populate(product, ['product.brand']);
+					if (linesByNomen.size > 0) {
+						p1c = await this.em.findOne(Product1cEntity, { product: pid, markDel: false });
+						const nk = p1c?.idref1c
+							? Upd1cService.normalizeNomenclatureKey1c(p1c.idref1c)
+							: '';
+						const line = nk ? linesByNomen.get(nk) : undefined;
+						if (line) {
+							const a = String(line.Артикул ?? '').trim();
+							if (a) {
+								article = a;
+							}
+							const nm = String(line.НоменклатураНаименование ?? '').trim();
+							if (nm) {
+								name = nm;
+							}
+							const g = String(line.НомерГТД ?? '').trim();
+							if (g) {
+								gtd = g;
+							}
+						}
+					}
+				}
+				return {
+					article,
+					nomenclatureCode: p1c?.idref1c ?? undefined,
+					productId: product.product?.id,
+					brandId: product.product?.brand?.id,
+					name,
+					qtyPurchased: product.qty,
+					qtyReturn: product.qty,
+					price: product.priceFromDocument,
+					gtd,
+				};
+			}),
+		);
 
 		return {
 			contractor: {
@@ -711,18 +889,12 @@ export class RefundRequestResolver {
 			document: {
 				documentNumber: refund.documentNumber,
 				documentDate,
+				realizationId: refund.realization?.id != null ? Number(refund.realization.id) : undefined,
 			},
 			reasonId: refund.reason.id,
 			qualitySubtype: refund.qualitySubtype ?? undefined,
-			brand: brand?.code ?? undefined,
-			products: (products ?? []).map(product => ({
-				article: product.product?.oem ?? undefined,
-				name: product.nameFromDocument,
-				qtyPurchased: product.qty,
-				qtyReturn: product.qty,
-				price: product.priceFromDocument,
-				gtd: product.gtd ?? undefined,
-			})),
+			brandId: brand?.id != null ? Number(brand.id) : undefined,
+			products: productLines,
 		};
 	}
 }

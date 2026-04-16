@@ -288,7 +288,7 @@ export class HeaderComponent implements OnInit {
 		{ url: '/task', label: 'Задачи', icon: 'list' },
 		{
 			url: '/admin/refund-brand-responsibles',
-			label: 'Ответственные за возвраты',
+			label: 'Настройки возврата по качеству',
 			icon: 'user-check',
 			role: 'MANAGER',
 		},

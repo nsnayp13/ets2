@@ -19,6 +19,7 @@ export const ADMIN_REFUND_REQUESTS = gql`
 				code
 				name
 			}
+			hasUnreadCustomerChat
 			status {
 				id
 				name
@@ -46,6 +47,7 @@ export interface AdminRefundRequestRow {
 	documentNumber?: string | null;
 	documentDate?: string | null;
 	contactFullName?: string | null;
+	hasUnreadCustomerChat: boolean;
 	qty: number;
 	sumTotal: number;
 	brand?: { id: number; code: string; name: string } | null;

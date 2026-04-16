@@ -9,11 +9,13 @@ import {
 	CANCEL_REFUND_REQUEST,
 	CHANGE_REFUND_REQUEST_STATUS,
 	GENERATE_REFUND_DOCUMENTS_BY_REQUEST_ID,
-	GET_REFUND_REQUEST,
+	GET_REFUND_REQUEST_CLIENT,
+	GET_REFUND_REQUEST_MANAGER,
 	GET_REFUND_REQUEST_STATUSES,
 } from '../../graphql';
 import { AccountStore } from '../../stores';
 import { environment } from '@environments/environment';
+import { buildOnecKaRealizationDocumentUrl } from '@ets/shared';
 import { AuthenticationService } from '../../../../core/services/authentication.service';
 import { RefundChatComponent } from './refund-chat/refund-chat.component';
 
@@ -36,6 +38,9 @@ export interface RefundRequestDetail {
 	statusName?: string | null;
 	reasonName?: string | null;
 	contractorTitle?: string | null;
+	realizationAuthorName?: string | null;
+	/** Ref_Key реализации в 1С — ссылка в КА собирается на фронте */
+	realizationOnecId?: string | null;
 	products: RefundRequestProductLine[];
 }
 
@@ -57,10 +62,14 @@ interface RefundRequestStatusOption {
 	standalone: true,
 	imports: [CommonModule, FormsModule, RouterLink, RefundChatComponent],
 	template: `
-		<div class="max-w-7xl mx-auto">
+		<div class="max-w-7xl mx-auto py-4">
 			@if (mode() === 'client') {
 				<div class="mb-4">
-					<a routerLink="/layout/profile/refunds" class="text-sm text-blue-600 hover:underline">
+					<a
+						routerLink="/layout/profile/refunds"
+						queryParamsHandling="merge"
+						class="text-sm text-blue-600 hover:underline"
+					>
 						← К списку возвратов
 					</a>
 				</div>
@@ -71,17 +80,21 @@ interface RefundRequestStatusOption {
 			} @else if (error()) {
 				<p class="text-red-600 py-8">{{ error() }}</p>
 			} @else if (refund()) {
-				<div class="grid gap-6 items-stretch xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.9fr)] xl:h-[700px]">
+				<div class="grid gap-6 items-stretch lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] lg:h-[700px]">
 					<div class="rounded-xl border border-gray-200 bg-white p-6 shadow h-full min-h-0 flex flex-col overflow-hidden">
 						<div class="space-y-4">
-							<h1 class="text-xl font-semibold">Заявка на возврат № {{ refund()!.id }}</h1>
+							<h1 class="text-xl font-semibold">Заявка на возврат</h1>
 							<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
 								<dt class="text-gray-500">Документ</dt>
-								<dd>{{ refund()!.documentNumber }}</dd>
-								<dt class="text-gray-500">Дата документа</dt>
-								<dd>{{ refund()!.documentDate ? (refund()!.documentDate | date: 'dd.MM.yyyy') : '—' }}</dd>
+								<dd>
+									{{ refund()!.documentNumber }}@if (refund()!.documentDate) {
+										{{ ' от ' }}{{ refund()!.documentDate | date: 'dd.MM.yyyy' }}
+									}
+								</dd>
 								<dt class="text-gray-500">Дата создания заявки</dt>
-								<dd>{{ refund()!.dateCreate ? (refund()!.dateCreate | date: 'dd.MM.yyyy HH:mm') : '—' }}</dd>
+								<dd>
+									{{ refund()!.dateCreate ? (refund()!.dateCreate | date: 'dd.MM.yyyy HH:mm') : '—' }}
+								</dd>
 								<dt class="text-gray-500">Контрагент</dt>
 								<dd>{{ refund()!.contractorTitle ?? '—' }}</dd>
 								<dt class="text-gray-500">Контакт</dt>
@@ -94,17 +107,40 @@ interface RefundRequestStatusOption {
 										{{ refund()!.statusName ?? '—' }}
 									</span>
 								</dd>
+								@if (mode() === 'manager') {
+									<dt class="text-gray-500">Автор документа реализации</dt>
+									<dd>{{ refund()!.realizationAuthorName ?? '—' }}</dd>
+									<dt class="text-gray-500">Реализация в 1С</dt>
+									<dd>
+										@if (refundKaDocumentUrl()) {
+											<a
+												[href]="refundKaDocumentUrl()!"
+												target="_blank"
+												rel="noopener noreferrer"
+												class="text-blue-600 hover:underline font-medium"
+											>
+												ссылка
+											</a>
+										} @else {
+											—
+										}
+									</dd>
+								}
 							</dl>
 
-							<div class="pt-4 border-t border-gray-100">
+							<div class="pt-4">
 								<div class="flex flex-wrap gap-2">
 									<button
 										type="button"
-										class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+										class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
 										[disabled]="downloadLoading()"
 										(click)="downloadDocuments()"
 									>
-										@if (downloadLoading()) { Загрузка… } @else { Скачать документы }
+										@if (downloadLoading()) {
+											Загрузка…
+										} @else {
+											Скачать документы для подписи
+										}
 									</button>
 									@if (mode() === 'client' && canClientCancel()) {
 										<button
@@ -117,29 +153,6 @@ interface RefundRequestStatusOption {
 										</button>
 									}
 								</div>
-								@if (mode() === 'manager') {
-									<div class="mt-3 flex flex-wrap items-center gap-2">
-										<select
-											class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
-											[disabled]="statusesLoading() || actionLoading()"
-											[ngModel]="selectedManagerStatusId()"
-											(ngModelChange)="selectedManagerStatusId.set($event)"
-										>
-											<option [ngValue]="null">Выберите статус</option>
-											@for (status of statusOptions(); track status.id) {
-												<option [ngValue]="status.id">{{ status.name }}</option>
-											}
-										</select>
-										<button
-											type="button"
-											class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-											[disabled]="!canManagerChangeStatus()"
-											(click)="changeStatus()"
-										>
-											@if (actionLoading()) { Сохранение… } @else { Сменить статус }
-										</button>
-									</div>
-								}
 								@if (downloadError()) {
 									<p class="mt-2 text-red-600 text-sm">{{ downloadError() }}</p>
 								}
@@ -149,8 +162,7 @@ interface RefundRequestStatusOption {
 							</div>
 						</div>
 
-						<div class="mt-6 pt-5 border-t border-gray-100 flex-1 min-h-0 flex flex-col">
-							<h2 class="text-sm font-medium text-gray-700 mb-3">Товары, заявленные к возврату</h2>
+						<div class="mt-4 flex-1 min-h-0 flex flex-col">
 							@if (refund()!.products.length > 0) {
 								<div class="flex-1 min-h-0 overflow-auto rounded border border-gray-200">
 									<table class="min-w-full text-sm">
@@ -182,6 +194,43 @@ interface RefundRequestStatusOption {
 								</div>
 							}
 						</div>
+						@if (showManagerStatusPanel()) {
+							<div class="mt-4 flex flex-shrink-0 flex-wrap items-center gap-2">
+								<select
+									class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
+									[disabled]="statusesLoading() || actionLoading()"
+									[ngModel]="selectedManagerStatusId()"
+									(ngModelChange)="onManagerStatusChange($event)"
+								>
+									@for (status of statusOptions(); track status.id) {
+										<option [ngValue]="status.id">{{ status.name }}</option>
+									}
+								</select>
+								@if (selectedStatusRequiresDeliverToWarehouse()) {
+									<select
+										class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
+										[disabled]="actionLoading()"
+										[ngModel]="selectedDeliverToWarehouse()"
+										(ngModelChange)="onDeliverToWarehouseChange($event)"
+									>
+										<option [ngValue]="null">Везти на склад?</option>
+										<option [ngValue]="true">Везти на склад</option>
+										<option [ngValue]="false">Не везти</option>
+									</select>
+								}
+								<button
+									type="button"
+									class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+									[disabled]="!canManagerChangeStatus()"
+									(click)="changeStatus()"
+								>
+									@if (actionLoading()) { Сохранение… } @else { Сменить статус }
+								</button>
+							</div>
+						}
+						@if (showManagerStatusPanel() && selectedStatusRequiresDeliverToWarehouse() && selectedDeliverToWarehouse() == null) {
+							<p class="mt-2 text-red-600 text-sm">Выберите «Везти на склад» или «Не везти».</p>
+						}
 					</div>
 
 					<div class="h-full min-h-0">
@@ -214,6 +263,7 @@ export class RefundRequestDetailComponent {
 	readonly statusOptions = signal<RefundRequestStatusOption[]>([]);
 	readonly statusesLoading = signal(false);
 	readonly selectedManagerStatusId = signal<number | null>(null);
+	readonly selectedDeliverToWarehouse = signal<boolean | null>(null);
 
 	@Input() set componentProps(value: RefundRequestDetailProps | undefined) {
 		const uuid = value?.uuid?.trim() ?? '';
@@ -247,12 +297,42 @@ export class RefundRequestDetailComponent {
 		return ![3, 5, 6, 7].includes(statusId);
 	});
 
+	/** Панель смены статуса скрыта для «Отменена» (id = 3, см. RefundRequestService.CANCELLED_STATUS_ID). */
+	readonly showManagerStatusPanel = computed(() => {
+		if (this.mode() !== 'manager') return false;
+		return (this.refund()?.statusId ?? null) !== 3;
+	});
+ 
 	readonly canManagerChangeStatus = computed(() => {
 		if (this.mode() !== 'manager' || this.actionLoading()) return false;
+		if ((this.refund()?.statusId ?? null) === 3) return false;
 		const currentStatusId = this.refund()?.statusId ?? null;
 		const selected = this.selectedManagerStatusId();
-		return selected != null && selected !== currentStatusId;
+		if (selected == null || selected === currentStatusId) {
+			return false;
+		}
+		if (this.selectedStatusRequiresDeliverToWarehouse()) {
+			return this.selectedDeliverToWarehouse() != null;
+		}
+		return true;
 	});
+
+	readonly selectedStatusRequiresDeliverToWarehouse = computed(() => {
+		const selectedStatusId = this.selectedManagerStatusId();
+		if (selectedStatusId == null) {
+			return false;
+		}
+		const selectedStatus = this.statusOptions().find(item => item.id === selectedStatusId);
+		return this.refundStatusNameRequiresDeliverToWarehouse(selectedStatus?.name);
+	});
+
+	/** Ссылка в тонкий клиент КА на документ реализации (как в форме прайс-листа). */
+	readonly refundKaDocumentUrl = computed(() =>
+		buildOnecKaRealizationDocumentUrl(
+			this.refund()?.realizationOnecId ?? null,
+			environment.onecKaWwwBaseUrl,
+		),
+	);
 
 	constructor() {
 		effect(() => {
@@ -293,7 +373,7 @@ export class RefundRequestDetailComponent {
 		this.refund.set(null);
 		this.apollo
 			.watchQuery<{ refundRequest: RefundRequestOutput | null }>({
-				query: GET_REFUND_REQUEST,
+				query: this.mode() === 'manager' ? GET_REFUND_REQUEST_MANAGER : GET_REFUND_REQUEST_CLIENT,
 				variables: { uuid },
 				fetchPolicy: 'network-only',
 			})
@@ -305,6 +385,7 @@ export class RefundRequestDetailComponent {
 					const mapped = data ? this.mapRefund(data) : null;
 					this.refund.set(mapped);
 					this.selectedManagerStatusId.set(mapped?.statusId ?? null);
+					this.selectedDeliverToWarehouse.set(null);
 				},
 				error: err => {
 					this.loading.set(false);
@@ -415,13 +496,25 @@ export class RefundRequestDetailComponent {
 		const r = this.refund();
 		const statusId = this.selectedManagerStatusId();
 		if (!r?.id || statusId == null || !this.canManagerChangeStatus()) return;
+		const deliverToWarehouse = this.selectedStatusRequiresDeliverToWarehouse()
+			? this.selectedDeliverToWarehouse()
+			: null;
+		if (this.selectedStatusRequiresDeliverToWarehouse() && deliverToWarehouse == null) {
+			this.actionError.set('Выберите «Везти на склад» или «Не везти».');
+			return;
+		}
 
 		this.actionError.set(null);
 		this.actionLoading.set(true);
 		this.apollo
 			.mutate<{ changeRefundRequestStatus: RefundRequestOutput }>({
 				mutation: CHANGE_REFUND_REQUEST_STATUS,
-				variables: { refundRequestId: r.id, statusId },
+				variables: {
+					refundRequestId: r.id,
+					statusId,
+					deliverToWarehouse:
+						deliverToWarehouse == null ? undefined : Boolean(deliverToWarehouse),
+				},
 			})
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
@@ -458,6 +551,9 @@ export class RefundRequestDetailComponent {
 			statusName: item.status?.name ?? null,
 			reasonName: item.reason?.name ?? null,
 			contractorTitle: item.contractor?.title ?? null,
+			realizationAuthorName:
+				item.realizationAuthor?.fullName ?? item.realizationAuthor?.shortName ?? null,
+			realizationOnecId: item.realizationOnecId ?? null,
 			products: (item.products ?? []).map(product => ({
 				id: product.id,
 				name: product.nameFromDocument,
@@ -466,6 +562,38 @@ export class RefundRequestDetailComponent {
 				gtd: product.gtd ?? null,
 			})),
 		};
+	}
+
+	onDeliverToWarehouseChange(value: boolean | null): void {
+		this.selectedDeliverToWarehouse.set(value == null ? null : Boolean(value));
+	}
+
+	onManagerStatusChange(value: number | null): void {
+		this.selectedManagerStatusId.set(value == null ? null : Number(value));
+		this.selectedDeliverToWarehouse.set(null);
+	}
+
+	private refundStatusNameRequiresDeliverToWarehouse(statusName: string | null | undefined): boolean {
+		const n = (statusName ?? '').toLowerCase().trim();
+		if (!n) {
+			return false;
+		}
+		if (n.includes('не согласован') || n.includes('несогласован')) {
+			return false;
+		}
+		if (n.includes('отклон')) {
+			return false;
+		}
+		if (n.includes('частично согласован')) {
+			return true;
+		}
+		if (n.includes('предварительно согласован')) {
+			return true;
+		}
+		if (n.includes('согласован')) {
+			return true;
+		}
+		return false;
 	}
 }
 

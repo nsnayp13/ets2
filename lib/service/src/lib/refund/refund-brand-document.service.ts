@@ -24,17 +24,34 @@ export class RefundBrandDocumentService {
 			`SELECT * FROM public.refund_brand_documents ${where} ORDER BY id DESC`,
 			params,
 		)) as Record<string, unknown>[];
-		return rows.map(r => ({
-			id: Number(r.id),
-			refundBrandResponsibleId: Number(
-				r.refund_brand_responsible ?? r.refund_brand_responsible_id,
-			),
-			fileName: String(r.file_name ?? r.filename ?? ''),
-			filePath:
+		return rows.map(r => {
+			const fileName = String(r.file_name ?? r.filename ?? '');
+			const explicitPath =
 				r.file_path != null || r.filepath != null
-					? String(r.file_path ?? r.filepath)
-					: null,
-		}));
+					? String(r.file_path ?? r.filepath).trim()
+					: '';
+			/**
+			 * Легаси siteapi: только `filename` + `ext`, файлы на диске `public/refund_docs/`
+			 * (см. siteapi `RefundService::$uploadDir`, `RefundBrandDocuments` без колонки filepath).
+			 */
+			let filePath: string | null = explicitPath || null;
+			if (!filePath && fileName) {
+				let base = fileName.trim();
+				const extRaw = r.ext != null ? String(r.ext).trim() : '';
+				if (extRaw && !/\.[a-zA-Z0-9]{1,8}$/.test(base)) {
+					base = base + (extRaw.startsWith('.') ? extRaw : `.${extRaw}`);
+				}
+				filePath = `public/refund_docs/${base}`;
+			}
+			return {
+				id: Number(r.id),
+				refundBrandResponsibleId: Number(
+					r.refund_brand_responsible ?? r.refund_brand_responsible_id,
+				),
+				fileName,
+				filePath,
+			};
+		});
 	}
 
 	async findAll(refundBrandResponsibleId?: number): Promise<RefundBrandDocumentEntity[]> {

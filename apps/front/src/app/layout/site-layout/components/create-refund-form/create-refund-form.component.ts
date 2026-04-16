@@ -63,17 +63,19 @@ export interface GenerateRefundDocumentPayload {
 		fullNameRp?: string | null;
 		positionRp?: string | null;
 	};
-	document: { documentNumber: string; documentDate: string };
+	document: { documentNumber: string; documentDate: string; realizationId?: number };
 	reasonId: number;
 	qualitySubtype?: RefundRequestQualitySubtype;
-	brand?: string | null;
+	brandId?: number | null;
 	products: Array<{
 		article?: string | null;
+		nomenclatureCode?: string | null;
+		productId?: number | null;
+		brandId?: number | null;
 		name?: string | null;
 		qtyPurchased: number;
 		qtyReturn: number;
 		price?: number | null;
-		brand?: string | null;
 		gtd?: string | null;
 	}>;
 }
@@ -131,10 +133,10 @@ export class CreateRefundFormComponent {
 			position: [null],
 			positionRp: [null],
 		}),
-		document: this.fb.group({ documentNumber: [null], documentDate: [null] }),
+		document: this.fb.group({ documentNumber: [null], documentDate: [null], realizationId: [null] }),
 		reasonId: [null],
 		qualitySubtype: [null],
-		brand: [null],
+		brandId: [null as number | null],
 		products: this.fb.array([]),
 	});
 
@@ -154,7 +156,7 @@ export class CreateRefundFormComponent {
 	readonly selectedReason = signal<string | null>(null);
 	readonly selectedQualitySubtype = signal<RefundRequestQualitySubtype | null>(null);
 	readonly qualitySubtypeEnum = RefundRequestQualitySubtype;
-	readonly selectedBrand = signal<string | null>(null);
+	readonly selectedBrandId = signal<number | null>(null);
 	readonly qualitySubtypeOptions: Array<{ value: RefundRequestQualitySubtype; label: string }> = [
 		{
 			value: RefundRequestQualitySubtype.BeforeInstallation,
@@ -184,28 +186,37 @@ export class CreateRefundFormComponent {
 
 	readonly selectedDocumentData = computed(() => this.selectedDocumentDetails());
 
-	readonly brandsList = computed(() => {
+	readonly brandsList = computed((): Array<{ id: number; label: string }> => {
 		const doc = this.selectedDocumentData();
 		const list = doc?.products?.list;
 		if (!list) return [];
 		const arr = Array.isArray(list) ? list : [list];
-		const brands = new Set<string>();
+		const byId = new Map<number, string>();
 		for (const item of arr) {
-			const b = (item as RefundRequestUpdProductItemOutput)?.manufacturer;
-			if (b) brands.add(String(b));
+			const row = item as RefundRequestUpdProductItemOutput;
+			const bid = row.brandId;
+			if (bid != null && Number.isFinite(Number(bid))) {
+				const id = Number(bid);
+				const label = row.manufacturer?.trim() || `Бренд #${id}`;
+				if (!byId.has(id)) {
+					byId.set(id, label);
+				}
+			}
 		}
-		return [...brands].sort();
+		return [...byId.entries()]
+			.sort((a, b) => a[1].localeCompare(b[1], 'ru'))
+			.map(([id, label]) => ({ id, label }));
 	});
 
 	readonly productsForTable = computed(() => {
 		const doc = this.selectedDocumentData();
 		const reason = this.selectedReason();
-		const brand = this.selectedBrand();
+		const brandId = this.selectedBrandId();
 		const list = doc?.products?.list;
 		if (!list) return [];
 		let arr: RefundRequestUpdProductItemOutput[] = Array.isArray(list) ? list : list ? [list] : [];
-		if (reason === '2' && brand) {
-			arr = arr.filter(i => i?.manufacturer === brand);
+		if (reason === '2' && brandId != null) {
+			arr = arr.filter(i => Number(i?.brandId) === Number(brandId));
 		}
 		return arr;
 	});
@@ -218,6 +229,10 @@ export class CreateRefundFormComponent {
 		const reason = this.selectedReason();
 		if (!this.selectedDocumentData() || !this.selectedContact() || !reason) return false;
 		if (reason === '2' && !this.selectedQualitySubtype()) return false;
+		if (reason === '2') {
+			const brands = this.brandsList();
+			if (brands.length === 0 || this.selectedBrandId() == null) return false;
+		}
 		const products = this.productsForTable();
 		const qty = this.productQuantities();
 		return products.some((_, i) => (qty[i] ?? 0) > 0);
@@ -321,7 +336,7 @@ export class CreateRefundFormComponent {
 		this.selectedDocumentError.set(null);
 		this.selectedReason.set(null);
 		this.selectedQualitySubtype.set(null);
-		this.selectedBrand.set(null);
+		this.selectedBrandId.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
 		this.returnLetterFile.set(null);
@@ -376,7 +391,7 @@ export class CreateRefundFormComponent {
 		this.selectedDocumentOption.set(null);
 		this.selectedDocumentDetails.set(null);
 		this.selectedDocumentError.set(null);
-		this.selectedBrand.set(null);
+		this.selectedBrandId.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
 
@@ -423,7 +438,7 @@ export class CreateRefundFormComponent {
 			this.selectedDocumentOption.set(docs[0]);
 			this.selectedDocumentDetails.set(docs[0]);
 			this.onReasonChange('1');
-			this.selectedBrand.set(null);
+			this.selectedBrandId.set(null);
 			this.productQuantities.set({ 0: 1 });
 			this.lastClampedProductIndex.set(null);
 		}
@@ -438,7 +453,7 @@ export class CreateRefundFormComponent {
 		this.selectedDocumentOption.set(null);
 		this.selectedDocumentDetails.set(null);
 		this.selectedDocumentError.set(null);
-		this.selectedBrand.set(null);
+		this.selectedBrandId.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
 		this.onReasonChange(null);
@@ -488,10 +503,20 @@ export class CreateRefundFormComponent {
 		this.selectedDocumentOption.set(doc);
 		this.selectedDocumentDetails.set(null);
 		this.selectedDocumentError.set(null);
-		this.selectedBrand.set(null);
+		this.selectedBrandId.set(null);
 		this.productQuantities.set({});
 		this.lastClampedProductIndex.set(null);
 		this.onReasonChange(null);
+		this.refundForm.patchValue(
+			{
+				document: {
+					documentNumber: doc?.documentNumber ?? null,
+					documentDate: doc?.documentDate ?? null,
+					realizationId: doc?.realizationId ?? null,
+				},
+			},
+			{ emitEvent: false },
+		);
 		const onecId = doc?.onecId?.trim();
 		if (!onecId) {
 			this.selectedDocumentError.set(
@@ -522,7 +547,23 @@ export class CreateRefundFormComponent {
 						this.selectedDocumentError.set('Не удалось загрузить товары по выбранному документу');
 						return;
 					}
-					this.selectedDocumentDetails.set(doc);
+					const selectedDoc = this.selectedDocumentOption();
+					const realizationId = doc.realizationId ?? selectedDoc?.realizationId ?? null;
+					const resolvedDoc: RefundRequestUpdDocumentOutput = {
+						...doc,
+						realizationId,
+					};
+					this.selectedDocumentDetails.set(resolvedDoc);
+					this.refundForm.patchValue(
+						{
+							document: {
+								documentNumber: resolvedDoc.documentNumber ?? null,
+								documentDate: resolvedDoc.documentDate ?? null,
+								realizationId,
+							},
+						},
+						{ emitEvent: false },
+					);
 				},
 				error: (err: { message?: string }) => {
 					this.selectedDocumentLoading.set(false);
@@ -794,30 +835,40 @@ export class CreateRefundFormComponent {
 		const doc = this.selectedDocumentData();
 		const reason = this.selectedReason();
 		const qualitySubtype = this.selectedQualitySubtype();
-		const brand = this.selectedBrand();
+		const brandId = this.selectedBrandId();
 		const products = this.productsForTable();
 		const qtyMap = this.productQuantities();
 		if (!contractor || !contact || !doc) return null;
 		if (reason !== '1' && reason !== '2') return null;
 		if (reason === '2' && !qualitySubtype) return null;
+		if (reason === '2' && (brandId == null || !Number.isFinite(Number(brandId)))) return null;
 		const docNumber = doc.documentNumber ?? '';
 		const docDate = doc.documentDate ?? '';
 		const reasonId = reason === '2' ? 2 : 1;
-		const productPayload = products.map((item, i) => {
-			const qtyPurchasedRaw = this.getItemQty(item);
-			const qtyPurchased = Math.max(0, Math.floor(Number(qtyPurchasedRaw) || 0));
-			const qtyReturn = Math.min(qtyPurchased, Math.max(0, Math.floor(Number(qtyMap[i]) || 0)));
-			return {
-				article: this.getItemArticle(item).trim() || undefined,
-				name: this.getItemName(item).trim() || undefined,
-				qtyPurchased,
-				qtyReturn,
-				price: Number(this.getItemPrice(item)) || undefined,
-				brand: this.getItemBrand(item) ?? undefined,
-				gtd: this.getItemGtd(item) ?? undefined,
-			};
-		});
-		if (productPayload.every(p => p.qtyReturn === 0)) return null;
+		const realizationId =
+			doc.realizationId != null && Number.isFinite(Number(doc.realizationId))
+				? Number(doc.realizationId)
+				: undefined;
+		const productPayload = products
+			.map((item, idx) => {
+				const qtyPurchasedRaw = this.getItemQty(item);
+				const qtyPurchased = Math.max(0, Math.floor(Number(qtyPurchasedRaw) || 0));
+				const qtyReturn = Math.min(qtyPurchased, Math.max(0, Math.floor(Number(qtyMap[idx]) || 0)));
+				const line = item as RefundRequestUpdProductItemOutput;
+				return {
+					article: this.getItemArticle(item).trim() || undefined,
+					nomenclatureCode: line?.nomenclatureCode?.trim() || undefined,
+					productId: line?.productId ?? undefined,
+					brandId: line?.brandId ?? undefined,
+					name: this.getItemName(item).trim() || undefined,
+					qtyPurchased,
+					qtyReturn,
+					price: Number(this.getItemPrice(item)) || undefined,
+					gtd: this.getItemGtd(item) ?? undefined,
+				};
+			})
+			.filter(p => p.qtyReturn > 0);
+		if (productPayload.length === 0) return null;
 		return {
 			contractor: {
 				title: contractor.title ?? contractor.fullName ?? undefined,
@@ -829,10 +880,10 @@ export class CreateRefundFormComponent {
 				fullNameRp: contact.fullNameRp ?? undefined,
 				positionRp: contact.positionRp ?? undefined,
 			},
-			document: { documentNumber: docNumber, documentDate: docDate },
+			document: { documentNumber: docNumber, documentDate: docDate, realizationId },
 			reasonId,
 			qualitySubtype: reason === '2' ? (qualitySubtype ?? undefined) : undefined,
-			brand: brand ?? undefined,
+			brandId: reason === '2' ? (brandId ?? undefined) : undefined,
 			products: productPayload,
 		};
 	}
@@ -1124,7 +1175,9 @@ export class CreateRefundFormComponent {
 								const created = mutationRes.data?.createRefundRequest;
 								if (created?.id != null) {
 									const key = created.uuid ?? String(created.id);
-									this.router.navigate(['/layout/profile/refunds', key]);
+									this.router.navigate(['/layout/profile/refunds', key], {
+										queryParamsHandling: 'merge',
+									});
 								} else {
 									this.submitRequestError.set('Заявка не создана');
 								}

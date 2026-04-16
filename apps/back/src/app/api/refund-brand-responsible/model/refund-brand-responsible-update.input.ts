@@ -1,5 +1,5 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsInt } from 'class-validator';
+import { IsArray, IsInt, IsOptional } from 'class-validator';
 
 @InputType()
 export class RefundBrandResponsibleUpdateInput {
@@ -14,4 +14,10 @@ export class RefundBrandResponsibleUpdateInput {
 	@Field(() => Int)
 	@IsInt()
 	brandId: number;
+
+	@Field(() => [Int], { nullable: true })
+	@IsOptional()
+	@IsArray()
+	@IsInt({ each: true })
+	fileIds?: number[] | null;
 }

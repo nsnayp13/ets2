@@ -98,6 +98,7 @@ export class RefundBrandDocumentFileController {
 				const result = await this.refundBrandDocumentFileService.uploadFile(
 					file,
 					uploadDto.refundBrandResponsibleId,
+					_user.id,
 				);
 				results.push(result);
 			} catch (error) {
@@ -122,8 +123,8 @@ export class RefundBrandDocumentFileController {
 			message: `Successfully uploaded ${results.length} of ${files.length} file(s)`,
 			documents: results.map(doc => ({
 				id: doc.id,
-				fileName: doc.fileName,
-				filePath: doc.filePath,
+				fileName: doc.filename,
+				filePath: doc.filepath,
 			})),
 			errors: errors.length > 0 ? errors : undefined,
 		};

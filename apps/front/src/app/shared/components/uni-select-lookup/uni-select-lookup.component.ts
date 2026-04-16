@@ -14,6 +14,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
+import { OverlayOptions } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 import { UniSelectLookupFacade } from './uni-select-lookup.facade';
@@ -119,6 +120,16 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 
 	/** Ширина для p-select (по умолчанию '100%') */
 	@Input() width = '100%';
+
+	/**
+	 * Опционально для p-select overlay (слияние с `{ appendTo: 'body' }`).
+	 * Используйте `baseZIndex`, если список оказывается под модальным окном.
+	 */
+	@Input() overlayOptions?: OverlayOptions | null;
+
+	get mergedOverlayOptions(): OverlayOptions {
+		return { appendTo: 'body', ...this.overlayOptions };
+	}
 
 	/** Событие изменения режима редактирования */
 	@Output() editModeChange = new EventEmitter<boolean>();
@@ -245,6 +256,25 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 		this.destroy$.complete();
 	}
 
+	private itemToOption(item: TItem, value: number): LookupOption {
+		const label = this.config.labelFn(item);
+		const photoFile = (item as TItem & { photoFile?: { filepath?: string } }).photoFile;
+		const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
+		const opt: LookupOption = {
+			label,
+			value,
+			photo: photoUrl,
+			active: (item as TItem & { active?: boolean | null }).active ?? null,
+		};
+		if (this.config.subtitleFn) {
+			const s = this.config.subtitleFn(item);
+			if (s != null && String(s).trim() !== '') {
+				opt.subtitle = String(s).trim();
+			}
+		}
+		return opt;
+	}
+
 	/**
 	 * Загрузка элемента по ID
 	 */
@@ -276,18 +306,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 			.subscribe({
 				next: item => {
 					if (item) {
-						const label = this.config.labelFn(item);
-						// Формируем URL для фото
-						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
-							.photoFile;
-						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
-
-						const option: LookupOption = {
-							label,
-							value: id,
-							photo: photoUrl,
-							active: (item as TItem & { active?: boolean | null }).active ?? null,
-						};
+						const option = this.itemToOption(item, id);
 						// Добавляем опцию к существующим (или обновляем, если уже есть)
 						const currentOptions = this.options();
 						const exists = currentOptions.some(opt => opt.value === id);
@@ -365,19 +384,9 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 			.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: items => {
-					const options: LookupOption[] = items.map(item => {
-						// Формируем URL для фото
-						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
-							.photoFile;
-						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
-
-						return {
-							label: this.config.labelFn(item),
-							value: this.config.idFn(item),
-							photo: photoUrl,
-							active: (item as TItem & { active?: boolean | null }).active ?? null,
-						};
-					});
+					const options: LookupOption[] = items.map(item =>
+						this.itemToOption(item, this.config.idFn(item)),
+					);
 					// Убеждаемся, что значения уникальны
 					const uniqueOptions = this.ensureUnique(options);
 					this.options.set(uniqueOptions);
@@ -463,19 +472,9 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 			.pipe(takeUntil(this.destroy$))
 			.subscribe({
 				next: items => {
-					const options: LookupOption[] = items.map(item => {
-						// Формируем URL для фото
-						const photoFile = (item as TItem & { photoFile?: { filepath?: string } })
-							.photoFile;
-						const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
-
-						return {
-							label: this.config.labelFn(item),
-							value: this.config.idFn(item),
-							photo: photoUrl,
-							active: (item as TItem & { active?: boolean | null }).active ?? null,
-						};
-					});
+					const options: LookupOption[] = items.map(item =>
+						this.itemToOption(item, this.config.idFn(item)),
+					);
 					// Убеждаемся, что значения уникальны
 					const uniqueOptions = this.ensureUnique(options);
 

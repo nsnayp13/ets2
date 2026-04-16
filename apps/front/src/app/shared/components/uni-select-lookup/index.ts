@@ -19,6 +19,7 @@ export {
 	createUserLookupConfig,
 	createGetUserQuery,
 	createGetUsersQuery,
+	formatUserDisplayName,
 } from './user-select-lookup.example';
 export {
 	GET_USER_LOOKUP,

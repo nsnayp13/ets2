@@ -2,6 +2,7 @@ import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { ContractorEntity } from '../entity/contractor.entity';
 import { AccountEntity } from '../account/account.entity';
 import { BrandEntity } from '../testEntity/brand.entity';
+import { RealizationEntity } from '../realization/realization.entity';
 import { RefundRequestReasonEntity } from './refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request-status.entity';
 import { RefundRequestRepository } from './refund-request.repository';
@@ -64,6 +65,26 @@ export class RefundRequestEntity {
 	@Property({ columnType: 'date', nullable: true })
 	documentOriginDate?: Date;
 
+	/** Связь с документом реализации (`ordr.realization`), выбранным при создании заявки. */
+	@ManyToOne(() => RealizationEntity, {
+		nullable: true,
+		fieldName: 'realization_id',
+	})
+	realization?: RealizationEntity | null;
+
+	/**
+	 * Выбор менеджера при переводе в согласованные статусы (например «везти на склад»).
+	 * Не относится к интеграции Bitrix.
+	 */
+	@Property({ columnType: 'boolean', nullable: true, fieldName: 'deliver_to_warehouse' })
+	deliverToWarehouse: boolean | null = null;
+
+	/** Интеграция Bitrix24 (сделка, открытая линия и т.д.). */
 	@Property({ columnType: 'jsonb', nullable: true, default: null })
-	bitrix?: { dealId?: string; chatId?: string; contactId?: string; leadId?: number } | null;
+	bitrix?: {
+		dealId?: string;
+		chatId?: string;
+		contactId?: string;
+		leadId?: number;
+	} | null;
 }

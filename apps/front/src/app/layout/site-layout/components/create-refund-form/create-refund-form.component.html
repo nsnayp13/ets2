@@ -21,10 +21,14 @@
 		<div class="space-y-2">
 			<label class="block text-sm font-medium text-gray-700">Контрагент</label>
 			<p class="text-xs text-gray-500">Данные по выбранному контрагенту могут загружаться пару минут.</p>
+			@if (contractors().length === 0) {
+				<p class="text-sm text-gray-500">Нет данных для выбора.</p>
+			}
 			<select
 				class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
 				[ngModel]="selectedContractor()"
 				(ngModelChange)="onContractorChange($event)"
+				[disabled]="contractors().length === 0"
 			>
 				<option [ngValue]="null">Не выбрано</option>
 				@for (c of contractors(); track c?.id ?? c?.title) {
@@ -42,13 +46,13 @@
 
 	@if (selectedContractor() && updsError()) {
 		<div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-			{{ updsError() }}
+			Нет данных для выбора. {{ updsError() }}
 		</div>
 	}
 
 	@if (selectedContractor() && updsData() && !updsLoading() && updsList().length === 0) {
 		<div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-			Документы не найдены. По выбранному контрагенту за последний год не найдено ни одного документа УПД.
+			Нет данных для выбора.
 		</div>
 	}
 
@@ -56,10 +60,14 @@
 		<div class="space-y-4">
 			<div class="space-y-2">
 				<label class="block text-sm font-medium text-gray-700">Контактное лицо</label>
+				@if (contactsList().length === 0) {
+					<p class="text-sm text-gray-500">Нет данных для выбора.</p>
+				}
 				<select
 					class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
 					[ngModel]="selectedContact()"
 					(ngModelChange)="onContactChange($event)"
+					[disabled]="contactsList().length === 0"
 				>
 					<option [ngValue]="null">Не выбрано</option>
 					@for (contact of contactsList(); track $index) {
@@ -74,7 +82,7 @@
 				<div class="space-y-2">
 					<label class="block text-sm font-medium text-gray-700">Документ (УПД)</label>
 					<p class="text-xs text-gray-500">
-						В списке представлены документы за последний год. Если вы нашли номер документа, возможно, по нему уже оформлен возврат — уточните номер корректировки у вашего менеджера.
+						В списке представлены документы за последний год.
 					</p>
 					<select
 						class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
@@ -142,61 +150,69 @@
 					@if (selectedQualitySubtype()) {
 						<div class="space-y-2">
 							<label class="block text-sm font-medium text-gray-700">Производитель (бренд)</label>
+							@if (brandsList().length === 0) {
+								<p class="text-sm text-gray-500">Нет данных для выбора.</p>
+							}
 							<select
 								class="w-full max-w-md rounded border border-gray-300 px-3 py-2 text-sm"
-								[ngModel]="selectedBrand()"
-								(ngModelChange)="selectedBrand.set($event)"
+								[ngModel]="selectedBrandId()"
+								(ngModelChange)="selectedBrandId.set($event)"
+								[disabled]="brandsList().length === 0"
 							>
 								<option [ngValue]="null">Не выбрано</option>
-								@for (b of brandsList(); track b) {
-									<option [ngValue]="b">{{ b }}</option>
+								@for (b of brandsList(); track b.id) {
+									<option [ngValue]="b.id">{{ b.label }}</option>
 								}
 							</select>
 						</div>
 					}
 				}
 
-				@if ((selectedReason() === '1' && selectedReason()) || (selectedReason() === '2' && selectedBrand())) {
+				@if ((selectedReason() === '1' && selectedReason()) || (selectedReason() === '2' && selectedBrandId() != null)) {
 					<div class="space-y-2">
 						<label class="block text-sm font-medium text-gray-700">Позиции для возврата</label>
-						<div class="overflow-x-auto rounded border border-gray-200">
-							<table class="min-w-full text-sm">
-								<thead class="bg-gray-100 text-left text-xs font-medium text-gray-600">
-									<tr>
-										<th class="px-3 py-2">Артикул</th>
-										<th class="px-3 py-2">Наименование</th>
-										<th class="px-3 py-2">Куплено шт</th>
-										<th class="px-3 py-2">Цена</th>
-										<th class="px-3 py-2">К возврату шт</th>
-									</tr>
-								</thead>
-								<tbody>
-									@for (item of productsForTable(); track itemKey(item); let i = $index) {
-										<tr class="border-t border-gray-100">
-											<td class="px-3 py-2">
-												{{ getItemBrand(item) }} {{ getItemArticleDisplay(item) }}
-											</td>
-											<td class="px-3 py-2">{{ getItemName(item) }}</td>
-											<td class="px-3 py-2">{{ getItemQty(item) }}</td>
-											<td class="px-3 py-2">{{ getItemPrice(item) }}</td>
-											<td class="px-3 py-2">
-												<input
-													type="number"
-													min="0"
-													[max]="getItemQty(item)"
-													class="w-20 rounded border border-gray-300 px-2 py-1 text-sm"
-													[ngModel]="getProductQty(i)"
-													(ngModelChange)="setProductQty(i, $event, getItemQty(item))"
-												/>
-												@if (lastClampedProductIndex() === i) {
-													<p class="text-xs text-amber-700 mt-0.5">Указанное количество превышало возможное.</p>
-												}
-											</td>
+						@if (productsForTable().length === 0) {
+							<p class="text-sm text-gray-500">Нет данных для выбора.</p>
+						} @else {
+							<div class="overflow-x-auto rounded border border-gray-200">
+								<table class="min-w-full text-sm">
+									<thead class="bg-gray-100 text-left text-xs font-medium text-gray-600">
+										<tr>
+											<th class="px-3 py-2">Артикул</th>
+											<th class="px-3 py-2">Наименование</th>
+											<th class="px-3 py-2">Куплено шт</th>
+											<th class="px-3 py-2">Цена</th>
+											<th class="px-3 py-2">К возврату шт</th>
 										</tr>
-									}
-								</tbody>
-							</table>
-						</div>
+									</thead>
+									<tbody>
+										@for (item of productsForTable(); track itemKey(item); let i = $index) {
+											<tr class="border-t border-gray-100">
+												<td class="px-3 py-2">
+													{{ getItemBrand(item) }} {{ getItemArticleDisplay(item) }}
+												</td>
+												<td class="px-3 py-2">{{ getItemName(item) }}</td>
+												<td class="px-3 py-2">{{ getItemQty(item) }}</td>
+												<td class="px-3 py-2">{{ getItemPrice(item) }}</td>
+												<td class="px-3 py-2">
+													<input
+														type="number"
+														min="0"
+														[max]="getItemQty(item)"
+														class="w-20 rounded border border-gray-300 px-2 py-1 text-sm"
+														[ngModel]="getProductQty(i)"
+														(ngModelChange)="setProductQty(i, $event, getItemQty(item))"
+													/>
+													@if (lastClampedProductIndex() === i) {
+														<p class="text-xs text-amber-700 mt-0.5">Указанное количество превышало возможное.</p>
+													}
+												</td>
+											</tr>
+										}
+									</tbody>
+								</table>
+							</div>
+						}
 					</div>
 				}
 
@@ -212,26 +228,25 @@
 
 	@if (selectedDocumentData() && productsForTable().length > 0 && canDownloadDocuments()) {
 		<div class="pt-4 space-y-4">
-			<div class="flex flex-wrap gap-2 items-center">
+			<div class="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3">
+				<p class="text-sm text-gray-800 leading-relaxed">
+					Скачайте документы для подписи. Письмо на возврат проверьте, распечатайте, подпишите, сделайте скан и приложите файл в блоке «Приложенные документы» ниже.
+				</p>
 				<button
 					type="button"
-					class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+					class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
 					[disabled]="downloadDocumentsLoading()"
 					(click)="downloadDocuments()"
 				>
 					@if (downloadDocumentsLoading()) {
 						Загрузка…
 					} @else {
-						Скачать документы
+						Скачать документы для подписи
 					}
 				</button>
 			</div>
-			<p class="text-xs text-gray-500">
-				Сначала скачайте архив документов, затем приложите подписанные и дополнительные файлы в поля ниже.
-			</p>
 
-			<!-- Приложенные документы: письмо на возврат (обязательно) и прочие (необязательно) -->
-			<div class="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-4">
+			<div class="space-y-4">
 				<p class="text-sm font-medium text-gray-700">Приложенные документы</p>
 
 				<div class="space-y-2">
@@ -562,7 +577,7 @@
 			<div class="flex flex-wrap gap-2 items-center">
 				<button
 					type="button"
-					class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+					class="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
 					[disabled]="!canSubmitRequest() || submitRequestLoading()"
 					(click)="onSubmit()"
 				>

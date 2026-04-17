@@ -1,4 +1,4 @@
-import { EntityRepository, FilterQuery } from '@mikro-orm/postgresql';
+import { EntityRepository, FilterQuery, raw } from '@mikro-orm/postgresql';
 import { Logger } from '@nestjs/common';
 import { HitEntity } from './hit.entity';
 import { HitFilterType } from './hit.types';
@@ -81,5 +81,61 @@ export class HitRepository extends EntityRepository<HitEntity> {
 		return this.find(q);
 	}
 
-	// TODO: Добавьте дополнительные методы репозитория здесь
+	/**
+	 * Одним запросом: для каждого account id максимальная `dateCreate` (`dc`) по всем hit.
+	 * Аккаунты без строк в `hstry.hit` в `Map` не попадают — вызывающий (DataLoader) трактует как `null`.
+	 */
+	async findLastHitDateByAccountIds(accountIds: number[]): Promise<Map<number, Date | null>> {
+		const out = new Map<number, Date | null>();
+		if (accountIds.length === 0) {
+			return out;
+		}
+		const ids = [...new Set(accountIds)];
+		type Row = { customer_id: number; last_dc: Date | string };
+		const rows = await this.createQueryBuilder('h')
+			.select([raw('h.customer_id as customer_id'), raw('max(h.dc) as last_dc')])
+			.where({ account: { $in: ids } })
+			.groupBy(raw('h.customer_id'))
+			.execute<Row[]>();
+
+		for (const row of rows) {
+			const accountId = Number(row.customer_id);
+			const v = row.last_dc;
+			const date = v instanceof Date ? v : new Date(String(v));
+			out.set(accountId, Number.isNaN(date.getTime()) ? null : date);
+		}
+		return out;
+	}
+
+	/**
+	 * Одним запросом: для каждого client id (`cstmr.company_department`) максимальный `dc` по всем hit
+	 * всех привязанных аккаунтов (`company_department_account` → `hstry.hit.customer_id`).
+	 * Клиенты без связки или без hit в `Map` не попадают — вызывающий трактует как `null`.
+	 */
+	async findLastHitDateByClientIds(clientIds: number[]): Promise<Map<number, Date | null>> {
+		const out = new Map<number, Date | null>();
+		if (clientIds.length === 0) {
+			return out;
+		}
+		const ids = [...new Set(clientIds)];
+		const placeholders = ids.map(() => '?').join(', ');
+		const sql = `
+			select ca.company_department_id::bigint as client_id, max(h.dc) as last_dc
+			from cstmr.company_department_account ca
+			inner join hstry.hit h on h.customer_id = ca.account_id
+			where ca.company_department_id in (${placeholders})
+			group by ca.company_department_id`;
+		type Row = { client_id: string | number; last_dc: Date | string };
+		const rows = await this.getEntityManager()
+			.getConnection()
+			.execute<Row[]>(sql, ids);
+
+		for (const row of rows) {
+			const clientId = Number(row.client_id);
+			const v = row.last_dc;
+			const date = v instanceof Date ? v : new Date(String(v));
+			out.set(clientId, Number.isNaN(date.getTime()) ? null : date);
+		}
+		return out;
+	}
 }

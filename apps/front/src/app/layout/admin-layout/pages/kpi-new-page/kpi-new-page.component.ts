@@ -12,14 +12,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
+import { RouterLink } from '@angular/router';
 import { catchError, filter, finalize, map } from 'rxjs/operators';
-import { EMPTY, Subscription } from 'rxjs';
+import { EMPTY, of, Subscription } from 'rxjs';
 import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
-import { KPI_NEW_TEAM_REPORT, KPI_PLAN_CORRECTION_RECOMMENDATIONS } from './kpi-new-page.query';
+import {
+	KPI_ALLOWED_SECTION_IDS,
+	KPI_NEW_TEAM_REPORT,
+	KPI_PLAN_CORRECTION_RECOMMENDATIONS,
+} from './kpi-new-page.query';
 import {
 	kpiTilesForUserRow,
 	kpiTilesFromAggregatedMetrics,
@@ -52,7 +57,6 @@ import {
 	type KpiNewTriple,
 } from './kpi-new-metric-registry';
 import { KpiAnimatedMetricValueComponent } from './kpi-animated-metric-value.component';
-import { AuthStore } from '../../../stores/auth.store';
 
 /** Классы сегментов полосы прогноза — см. `kpi-new-page.component.css`. */
 const KPI_TW = {
@@ -97,6 +101,7 @@ export interface KpiNewSectionColumn {
 	imports: [
 		CommonModule,
 		FormsModule,
+		RouterLink,
 		DrawerModule,
 		ButtonModule,
 		SelectModule,
@@ -113,7 +118,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private readonly apollo = inject(Apollo);
 	private readonly cdr = inject(ChangeDetectorRef);
 	private readonly destroyRef = inject(DestroyRef);
-	private readonly authStore = inject(AuthStore);
 
 	@ViewChild('kpiRoot', { read: ElementRef }) private kpiRoot?: ElementRef<HTMLElement>;
 	@ViewChild('detailDrawerHeadRef', { read: ElementRef })
@@ -186,7 +190,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private kpiTileGridCompany: KpiNewTileView[] = [];
 
 	sectionColumns: KpiNewSectionColumn[] = [];
-	private readonly viewerTeamSectionIds = new Set<number>();
+	/** Секции, разрешённые бэком (`managerKpiAllowedSectionIds`: глобальное право или свой список + своя секция). */
+	private readonly kpiAllowedSectionIds = new Set<number>();
 	/** Сводная таблица в drawer открыта для «Компании» (агрегация всех userIds отчёта). */
 	selectedCompanyKpi = false;
 
@@ -232,6 +237,26 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 	private static readonly POLL_INTERVAL_MS = 10 * 60 * 1000;
 
 	ngOnInit(): void {
+		this.apollo
+			.query<{ managerKpiAllowedSectionIds: number[] }>({
+				query: KPI_ALLOWED_SECTION_IDS,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(
+				takeUntilDestroyed(this.destroyRef),
+				map(r => r.data?.managerKpiAllowedSectionIds ?? []),
+				catchError(() => of([] as number[])),
+			)
+			.subscribe(ids => {
+				this.kpiAllowedSectionIds.clear();
+				for (const id of ids) {
+					if (Number.isFinite(id)) {
+						this.kpiAllowedSectionIds.add(id);
+					}
+				}
+				this.cdr.markForCheck();
+			});
+
 		this.apollo
 			.watchQuery<{ managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput }>({
 				query: KPI_NEW_TEAM_REPORT,
@@ -370,7 +395,6 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			this.companyChartResizeObs = null;
 		}
 		this.lastReportSections = payload.sections;
-		this.rebuildViewerTeamSections(payload.sections);
 		this.reportRows = this.flattenSectionUsersToSnapshots(payload.sections);
 		const map = new Map<number, Record<KpiNewMetricId, KpiNewTriple>>();
 		for (const row of this.reportRows) {
@@ -859,30 +883,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		return rows;
 	}
 
-	private rebuildViewerTeamSections(
-		sections: ManagerKpiNewTeamReportOutput['sections'],
-	): void {
-		this.viewerTeamSectionIds.clear();
-		const viewerUserId = this.authStore.profile()?.userId ?? null;
-		if (viewerUserId == null) {
-			return;
-		}
-		for (const section of sections) {
-			if (section.users.some(u => u.user.id === viewerUserId)) {
-				this.viewerTeamSectionIds.add(section.sectionId);
-			}
-		}
-	}
-
-	private hasGlobalKpiSumsViewAccess(): boolean {
-		return this.authStore.hasComponentRight('kpi_view_sum');
-	}
-
 	private canViewSectionAbsoluteSums(sectionId: number): boolean {
-		if (this.hasGlobalKpiSumsViewAccess()) {
-			return true;
-		}
-		return this.viewerTeamSectionIds.has(sectionId);
+		return this.kpiAllowedSectionIds.has(sectionId);
 	}
 
 	canOpenTeamDrawer(sectionId: number): boolean {

@@ -1157,6 +1157,12 @@
 							</div>
 						</div>
 					}
+					@if (detailDrawerMode === 'employee' && selectedEmployeeUserId != null) {
+						<a
+							class="mr-1 shrink-0 whitespace-nowrap text-sm font-semibold text-ets-heading underline-offset-2 hover:underline max-sm:text-xs"
+							[routerLink]="['/layout/admin/manager/dashboard', selectedEmployeeUserId]"
+							>Рабочий дашборд</a>
+					}
 					<p-button
 						class="ml-auto shrink-0"
 						icon="pi pi-print"

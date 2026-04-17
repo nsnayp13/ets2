@@ -1,5 +1,5 @@
-import { Args, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Args, Int, Query, Resolver, ResolveField, Parent } from '@nestjs/graphql';
+import { BadRequestException, NotFoundException, UseGuards } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
 	aggregateManagerKpiReport,
@@ -27,6 +27,7 @@ import {
 	UserFilterType,
 	UserService,
 	SectionEntity,
+	resolveManagerKpiAllowedSectionIds,
 } from '@ets/service';
 import { GroupBy, Period } from '@ets/types/ts';
 import { attachManagerKpiEnvelope } from './manager-kpi-snapshot.mapper';
@@ -61,6 +62,8 @@ import {
 	CALLS_CURRENT_BASE_MIN_DURATION_SEC,
 } from './manager-report.constants';
 import { callsCurrentBaseFactCountByUserId } from './manager-report-calls.query';
+import { AuthGuard } from '../../guards/auth.guard';
+import { ComponentRightsCtx, UserCtx } from '../../decorators/context.decorator';
 
 /** Четыре календарных месяца, включая текущий: с 1-го числа (текущий месяц − 3) по конец текущего месяца. */
 function fourCalendarMonthsPeriodThroughCurrent(now = new Date()): [Date, Date] {
@@ -410,6 +413,23 @@ export class ManagerReportResolver {
 		filter?: ManagerReportFilterInput,
 	): Promise<ManagerSalesPlanSnapshotOutput[]> {
 		return this.buildManagerSalesPlanSnapshots(filter);
+	}
+
+	@Query(() => [Int], {
+		name: 'managerKpiAllowedSectionIds',
+		description:
+			'KPI: id секций, где пользователю можно показывать абсолютные суммы (drawer и т.п.). При праве `kpi_view_sum` — все секции; иначе руководитель/подсекции/access + своя `user.section`.',
+	})
+	@UseGuards(AuthGuard)
+	async managerKpiAllowedSectionIds(
+		@UserCtx() user?: UserEntity,
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
+	): Promise<number[]> {
+		const uid = user?.id;
+		if (uid == null || !Number.isFinite(uid) || uid < 1) {
+			return [];
+		}
+		return resolveManagerKpiAllowedSectionIds(this.em, uid, componentRightsKeys);
 	}
 
 	@Query(() => ManagerKpiNewTeamReportOutput, {

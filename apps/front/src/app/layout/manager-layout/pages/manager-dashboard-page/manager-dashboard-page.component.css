@@ -1,0 +1,42 @@
+/* Токены KPI New — см. kpi-new-page.component.css; нужны для полосы «факт к плану» и синхронизации с KPI New */
+:host {
+	--kpi-new-blue: #4c5057;
+	--kpi-new-green: #279b52;
+	--kpi-new-warn: #e30613;
+	--kpi-new-bar-track: #cbd5e1;
+	--kpi-new-bar-track-muted: #e2e8f0;
+	--kpi-new-bar-fact: var(--kpi-new-blue);
+	--kpi-new-bar-forecast-good: var(--kpi-new-green);
+	--kpi-new-bar-forecast-warn: var(--kpi-new-warn);
+	display: block;
+}
+
+.kpi-new-text-blue {
+	color: var(--kpi-new-bar-fact);
+}
+
+.kpi-new-bar-track {
+	background-color: var(--kpi-new-bar-track);
+}
+
+.kpi-new-bar-fact {
+	background-color: var(--kpi-new-bar-fact);
+}
+
+/* Канбан-клиенты: только фон меняется по сигналу; бордер всегда slate-200 (в т.ч. при hover KPI-класса). */
+.mgr-pipeline-kanban-card.kpi-new-card-interactive:hover {
+	border-color: rgb(226 232 240);
+}
+
+/* Значок ABC потенциала — те же оттенки, что .cell-abc-* в clients-tables-page */
+.mgr-potential-badge--a {
+	background-color: #8b00ff;
+}
+
+.mgr-potential-badge--b {
+	background-color: #0000ff;
+}
+
+.mgr-potential-badge--c {
+	background-color: #42aaff;
+}

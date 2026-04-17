@@ -11,7 +11,7 @@ import {
 	UseGuards,
 } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
-import { SectionEntity, UserAccessDivisionEntity, UserEntity } from '@ets/service';
+import { getKpiAllowedSectionIdsForUser, UserEntity } from '@ets/service';
 import { AuthGuard } from '../../guards/auth.guard';
 
 /**
@@ -458,58 +458,7 @@ export class OldEtsQueryController {
 	@Get('kpi/allowed-sections/:userId')
 	async getAllowedSections(@Param('userId') userIdParam: string): Promise<number[]> {
 		const userId = parseInt(userIdParam, 10);
-		if (!Number.isInteger(userId) || userId < 1) {
-			return [];
-		}
-
-		const ids = new Set<number>();
-
-		// 1) Секции, где пользователь — руководитель (userHead)
-		const headSections = await this.em.find(
-			SectionEntity,
-			{ userHead: { id: userId } },
-			{ fields: ['id'] },
-		);
-		const headIds = headSections.map(s => s.id);
-		headIds.forEach(id => ids.add(id));
-
-		// Все секции с parent для обхода дерева; добавляем подсекции (дочерние) для каждой головной
-		const allSections = await this.em.find(
-			SectionEntity,
-			{},
-			{ fields: ['id'], populate: ['parent'] },
-		);
-		const parentIdToIds = new Map<number, number[]>();
-		for (const s of allSections) {
-			const pid = s.parent?.id ?? 0;
-			if (!parentIdToIds.has(pid)) parentIdToIds.set(pid, []);
-			parentIdToIds.get(pid)?.push(s.id);
-		}
-		// Итеративно добавляем всех потомков секций из ids
-		let added = true;
-		while (added) {
-			added = false;
-			for (const s of allSections) {
-				if (ids.has(s.id)) continue;
-				const pid = s.parent?.id;
-				if (pid != null && ids.has(pid)) {
-					ids.add(s.id);
-					added = true;
-				}
-			}
-		}
-
-		// 2) Секции из user_access_division_site
-		const accessRows = await this.em.find(
-			UserAccessDivisionEntity,
-			{ user: { id: userId } },
-			{ fields: ['division'], populate: ['division'] },
-		);
-		for (const row of accessRows) {
-			if (row.division?.id) ids.add(row.division.id);
-		}
-
-		return [...ids];
+		return getKpiAllowedSectionIdsForUser(this.em, userId);
 	}
 
 	// --- Report endpoints (SQL из Report1.php, index2/client) ---

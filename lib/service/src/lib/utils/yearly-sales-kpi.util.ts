@@ -2,58 +2,34 @@ import type { PeriodService } from './period.service';
 
 export type ManagerKpiWorkDaysPair = { passed: number; remaining: number };
 
-/**
- * Среднее число рабочих дней на календарный месяц в году (рабочие дни года / 12).
- * База для масштабирования месячной нормы встреч (см. {@link portfolioMeetingsPlanCountForCalendarMonth}).
- */
-function yearAverageWorkDaysPerCalendarMonth(
-	periodService: PeriodService,
-	calendarYear: number,
-): number {
-	const yearStart = new Date(calendarYear, 0, 1, 0, 0, 0, 0);
-	const yearEnd = new Date(calendarYear, 11, 31, 0, 0, 0, 0);
-	const w = periodService.getWorkDays(yearStart, yearEnd).length;
-	return w > 0 ? w / 12 : 0;
-}
+/** Эталонная месячная норма встреч портфеля (аргумент {@link portfolioMeetingsPlanCountForCalendarMonth}). */
+export const PORTFOLIO_MEETINGS_PLAN_PER_MONTH = 5;
+
+/** Годовой план встреч: 12 × месячная норма (знаменатель прогноза % YTD). */
+export const PORTFOLIO_MEETINGS_ANNUAL_PLAN_COUNT = 12 * PORTFOLIO_MEETINGS_PLAN_PER_MONTH;
 
 /**
- * План встреч портфеля за календарный месяц: норма `meetingsNormPerReferenceMonth` (напр. 5)
- * масштабируется на рабочие дни месяца относительно среднего числа рабочих дней в месяце года.
+ * План встреч за календарный месяц — только норма в месяц (5), без рабочих дней.
+ * Рабочие дни используются в прогнозе ({@link monthlyForecastByWorkDays}), не здесь.
  */
 export function portfolioMeetingsPlanCountForCalendarMonth(
-	periodService: PeriodService,
-	calendarYear: number,
-	monthIndex0: number,
+	_periodService: PeriodService,
+	_calendarYear: number,
+	_monthIndex0: number,
 	meetingsNormPerReferenceMonth: number,
 ): number {
-	const monthStart = new Date(calendarYear, monthIndex0, 1, 0, 0, 0, 0);
-	const monthEnd = new Date(calendarYear, monthIndex0 + 1, 0, 0, 0, 0, 0);
-	const wdMonth = periodService.getWorkDays(monthStart, monthEnd).length;
-	const avg = yearAverageWorkDaysPerCalendarMonth(periodService, calendarYear);
-	if (avg <= 0) {
-		return Math.round(meetingsNormPerReferenceMonth);
-	}
-	return Math.round((meetingsNormPerReferenceMonth * wdMonth) / avg);
+	return Math.round(meetingsNormPerReferenceMonth);
 }
 
-/** Кумулятивный план встреч YTD (январь — текущий месяц), нормированный по рабочим дням месяцев. */
+/**
+ * План встреч YTD с 1 января по текущий календарный месяц: число месяцев × 5 (прогноз считается отдельно по дням).
+ */
 export function portfolioMeetingsYtdPlanCount(
-	periodService: PeriodService,
+	_periodService: PeriodService,
 	now: Date,
 	meetingsNormPerReferenceMonth: number,
 ): number {
-	const y = now.getFullYear();
-	const cur = now.getMonth();
-	let sum = 0;
-	for (let m = 0; m <= cur; m++) {
-		sum += portfolioMeetingsPlanCountForCalendarMonth(
-			periodService,
-			y,
-			m,
-			meetingsNormPerReferenceMonth,
-		);
-	}
-	return sum;
+	return (now.getMonth() + 1) * Math.round(meetingsNormPerReferenceMonth);
 }
 
 /** Месячная экстраполяция счётчика по рабочим дням (MTD → конец месяца). */

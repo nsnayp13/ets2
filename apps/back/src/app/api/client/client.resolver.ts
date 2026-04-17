@@ -25,6 +25,7 @@ import { AccountOutput } from '../accounts/account.output';
 import { ContractorOutput } from '../contractor/model/contractor.output';
 import { UserOutput } from '../users/model/user.output';
 import { AccountDataLoader } from '../accounts/loaders/account.loader';
+import { ClientLastActiveDataLoader } from './loaders/client-last-active.loader';
 import { ContractorDataLoader } from '../contractor/loaders/contractor.loader';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { CompanyOutputMapper } from '../company/mappers/company-output.mapper';
@@ -111,6 +112,7 @@ export class ClientResolver {
 		private readonly clientService: ClientService,
 		private readonly realizationService: RealizationService,
 		private readonly accountDataLoader: AccountDataLoader,
+		private readonly clientLastActiveDataLoader: ClientLastActiveDataLoader,
 		private readonly contractorDataLoader: ContractorDataLoader,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly companyOutputMapper: CompanyOutputMapper,
@@ -515,6 +517,14 @@ export class ClientResolver {
 			.load({ clientId: client.id, filter });
 
 		return accountEntities.map(entity => this.accountOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Последняя активность по портфелю аккаунтов клиента: max(hit) одним батч-SQL по client id (без обхода аккаунтов в резолвере).
+	 */
+	@ResolveField(() => Date, { nullable: true })
+	async lastActive(@Parent() client: ClientOutput): Promise<Date | null> {
+		return this.clientLastActiveDataLoader.lastActiveAt().load(client.id);
 	}
 
 	/**

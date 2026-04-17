@@ -173,6 +173,7 @@ import { CompanyOzonScopeDataLoader } from './api/company/loaders/company-ozon-s
 import { CompanyHasLoyaltyDataLoader } from './api/company/loaders/company-has-loyalty.loader';
 import { CompanyDataLoader } from './api/company/loaders/company.loader';
 import { AccountDataLoader } from './api/accounts/loaders/account.loader';
+import { ClientLastActiveDataLoader } from './api/client/loaders/client-last-active.loader';
 import { ContractorDataLoader } from './api/contractor/loaders/contractor.loader';
 import { ContractorResolver } from './api/contractor/contractor.resolver';
 import { ContractorAccountCtxResolver } from './api/contractor/contractor-account-ctx.resolver';
@@ -608,6 +609,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		CompanyHasLoyaltyDataLoader,
 		CompanyDataLoader,
 		AccountDataLoader,
+		ClientLastActiveDataLoader,
 		CallDataLoader,
 		ContractorDataLoader,
 		ClientOutputMapper,

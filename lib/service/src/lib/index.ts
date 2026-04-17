@@ -367,6 +367,9 @@ export * from './user-ext/user-ext.interface';
 export * from './utils/period.service';
 export * from './utils/yearly-sales-kpi.util';
 
+// KPI
+export * from './kpi/kpi-allowed-sections.util';
+
 // User Table Filter
 export * from './user-table-filter';
 

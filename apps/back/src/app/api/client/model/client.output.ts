@@ -100,4 +100,8 @@ export class ClientOutput {
 	/** Процент пробоев (hit с text) по клиенту, совершённых менеджером (manager_id заполнен) за последние 90 дней (0–100 или null) */
 	@Field(() => Number, { nullable: true })
 	hitManagerPercent?: number | null;
+
+	/** Максимум по аккаунтам клиента: последняя дата hit (hstry.hit) среди всех привязанных аккаунтов */
+	@Field(() => Date, { nullable: true })
+	lastActive?: Date | null;
 }

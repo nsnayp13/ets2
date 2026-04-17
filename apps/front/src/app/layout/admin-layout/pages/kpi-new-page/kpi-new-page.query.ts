@@ -206,6 +206,13 @@ const KPI_NEW_TR_MONTHLY_POINT = gql`
 	}
 `;
 
+/** KPI: id секций для показа сумм — полностью считает бэкенд (`managerKpiAllowedSectionIds`). */
+export const KPI_ALLOWED_SECTION_IDS = gql`
+	query KpiAllowedSectionIds {
+		managerKpiAllowedSectionIds
+	}
+`;
+
 /**
  * KPI New — отчёт: `company` (год / KPI месяца / помесячные продажи YTD), секции с тем же набором и `users`.
  */

@@ -714,6 +714,7 @@ type ClientOutput {
   info: JSON
   infoFillPercent: Int
   isHasAccountEnabled: Boolean!
+  lastActive: DateTime
   loyaltySummary(filter: ClientLoyaltySummaryFilterInput): ClientLoyaltySummaryOutput
   meetingLastDateCreate: DateTime
   monthsSinceCreation: Int
@@ -3058,6 +3059,11 @@ type Query {
   loyaltyProductsAccountCtx: [LoyaltyProductOutput!]!
   loyaltyReportOrderStat(period: [String!]): [LoyaltyOrderStatOutput!]!
   loyaltyReportStat: [LoyaltyReportStatDto!]!
+
+  """
+  KPI: id секций, где пользователю можно показывать абсолютные суммы (drawer и т.п.). При праве `kpi_view_sum` — все секции; иначе руководитель/подсекции/access + своя `user.section`.
+  """
+  managerKpiAllowedSectionIds: [Int!]!
 
   """
   KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0

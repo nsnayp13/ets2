@@ -19,6 +19,63 @@ const MATCH_RATE_THRESHOLD = 0.5;
 /** Чтобы не держать гигантский JSON и один долгий INSERT; между батчами event loop отдаёт BullMQ продлить lock. */
 const PRICE_UPLOAD_INSERT_BATCH_SIZE = 8000;
 
+/** Для логов: `count` строк из середины массива (центрировано), 1-based индекс первой строки в исходном массиве. */
+function sliceMiddleForLog<T>(arr: readonly T[], count: number): { slice: T[]; startIndex1Based: number } {
+	const n = arr.length;
+	if (n === 0) {
+		return { slice: [], startIndex1Based: 1 };
+	}
+	const take = Math.min(count, n);
+	const start0 = Math.floor((n - take) / 2);
+	return { slice: arr.slice(start0, start0 + take), startIndex1Based: start0 + 1 };
+}
+
+/** Колонки в лог: `0:"…", 1:"…"` по индексам 0..colCount-1 (в Excel это 1..colCount). */
+function formatRowCellsForLog(row: readonly unknown[] | undefined, colCount: number): string {
+	const r = row ?? [];
+	const parts: string[] = [];
+	for (let j = 0; j < colCount; j += 1) {
+		const t = String(j < r.length ? r[j] ?? '' : '').trim();
+		parts.push(`${j}:${JSON.stringify(t)}`);
+	}
+	return parts.join(', ');
+}
+
+/** Пять колонок uploadMapping: номера как в Excel (1-based), порядок [арт, бренд, наим, цена, остаток]. */
+function formatRowByUploadMapping1Based(
+	row: readonly unknown[] | undefined,
+	mapping1Based: readonly number[],
+): string {
+	const r = row ?? [];
+	return mapping1Based
+		.map(col1 => {
+			const i0 = col1 - 1;
+			const t = i0 >= 0 && i0 < r.length ? String(r[i0] ?? '').trim() : '';
+			return `${col1}:${JSON.stringify(t)}`;
+		})
+		.join(', ');
+}
+
+/**
+ * Единая схема логов загрузки прайса (читать сверху вниз по одному job).
+ * 0–1: старт и чтение файла. 2: контекст (маппинг, шапка, образцы) до перебора методов.
+ * 3–5: для каждого метода по очереди «автомаппинг» → «заголовки» → «ChatGPT»: колонки → кандидаты строк → матчинг с каталогом.
+ * 6: вставка в БД. 7: сравнение с предыдущей успешной загрузкой (если включено).
+ */
+const PRICE_UPLOAD_LOG = {
+	s0: (detail: string) => `[Прайс·загрузка][0·старт] ${detail}`,
+	s1: (detail: string) => `[Прайс·загрузка][1·файл] ${detail}`,
+	s2: (detail: string) => `[Прайс·загрузка][2·контекст] ${detail}`,
+	s3: (m: ColumnDetectionMethod, detail: string) =>
+		`[Прайс·загрузка][3·колонки·${m}] ${detail}`,
+	s4: (m: ColumnDetectionMethod, detail: string) =>
+		`[Прайс·загрузка][4·кандидаты·${m}] ${detail}`,
+	s5: (m: ColumnDetectionMethod, detail: string) =>
+		`[Прайс·загрузка][5·матчинг·${m}] ${detail}`,
+	s6: (detail: string) => `[Прайс·загрузка][6·запись в БД] ${detail}`,
+	s7: (detail: string) => `[Прайс·загрузка][7·прошлая загрузка] ${detail}`,
+} as const;
+
 export interface FileProcessingResult {
 	success: boolean;
 	message: string;
@@ -239,7 +296,9 @@ export class FileProcessingService {
 		if (!previousUpload) {
 			await this.log(
 				options,
-				'[ЭТАП 5] Предыдущая успешная загрузка не найдена - сравнение по истории пропускаем',
+				PRICE_UPLOAD_LOG.s7(
+					'Предыдущая успешная загрузка по этому прайсу не найдена — сравнение с историей не выполняется',
+				),
 			);
 			return { isValid: true };
 		}
@@ -340,7 +399,9 @@ export class FileProcessingService {
 		if (overlapCount === 0) {
 			await this.log(
 				options,
-				`[ЭТАП 5] Предыдущая успешная загрузка #${previousUpload.id} найдена, пересечений по товарам нет; валидных строк было ${previousValidRows}, в текущем файле после матчинга ${currentValidRows} (${rowsDiffPct}% откл.)`,
+				PRICE_UPLOAD_LOG.s7(
+					`Загрузка #${previousUpload.id}: пересечения товаров с текущим матчингом нет; валидных строк в прошлый раз=${previousValidRows}, сейчас после матчинга=${currentValidRows} (отклонение по числу строк ${rowsDiffPct}%)`,
+				),
 			);
 
 			if (rowsDiffPct > 30) {
@@ -375,7 +436,9 @@ export class FileProcessingService {
 
 		await this.log(
 			options,
-			`[ЭТАП 5] Сравнение с предыдущей успешной загрузкой #${previousUpload.id}: валидных строк ${previousValidRows} -> ${currentValidRows} (${rowsDiffPct}%); пересечение товаров ${overlapCount}, сумма qty ${previousQty} -> ${currentQty} (${qtyDiffPct}%), сумма оригинальных цен без наценки (price, не qty×price) ${previousPrice} -> ${currentPrice} (${priceDiffPct}%)`,
+			PRICE_UPLOAD_LOG.s7(
+				`Сравнение с загрузкой #${previousUpload.id}: валидных строк ${previousValidRows} → ${currentValidRows} (${rowsDiffPct}%); товаров в пересечении=${overlapCount}; сумма qty по пересечению ${previousQty} → ${currentQty} (${qtyDiffPct}%); сумма цен из файла (price без наценки) ${previousPrice} → ${currentPrice} (${priceDiffPct}%)`,
+			),
 		);
 
 		if (rowsDiffPct > 30 || qtyDiffPct > 30 || priceDiffPct > 30) {
@@ -409,17 +472,19 @@ export class FileProcessingService {
 
 		await this.log(
 			options,
-			`[ЭТАП 0] Начало обработки файла: ${finalName}, uploadId=${uploadId}`,
+			PRICE_UPLOAD_LOG.s0(`Начало обработки файла: ${finalName}, uploadId=${uploadId}`),
 		);
 		await this.log(
 			options,
-			`[ЭТАП 0] Контроль с предыдущей загрузкой: ${usePreviousUploadValidation ? 'включен' : 'выключен'}`,
+			PRICE_UPLOAD_LOG.s0(
+				`Контроль с предыдущей успешной загрузкой: ${usePreviousUploadValidation ? 'включён' : 'выключен'}`,
+			),
 		);
 
 		try {
 			if (passedUploadEntity) {
 				uploadEntity = passedUploadEntity;
-				await this.log(options, '[ЭТАП 0] Используется переданная запись upload');
+				await this.log(options, PRICE_UPLOAD_LOG.s0('Используется переданная запись upload из вызывающего кода'));
 			} else {
 				uploadEntity = await this.em.findOneOrFail(
 					PriceListUploadEntity,
@@ -428,7 +493,9 @@ export class FileProcessingService {
 				);
 				await this.log(
 					options,
-					`[ЭТАП 0] Загружена запись price_list_upload, pricelistId=${uploadEntity.pricelist?.id ?? 'н/д'}`,
+					PRICE_UPLOAD_LOG.s0(
+						`Загружена запись price_list_upload из БД, pricelistId=${uploadEntity.pricelist?.id ?? 'н/д'}`,
+					),
 				);
 			}
 
@@ -441,7 +508,7 @@ export class FileProcessingService {
 			}
 
 			// Phase 1: чтение файла (CSV, xlsx, xls) — без сохранения в CSV
-			await this.log(options, '[ЭТАП 1] Чтение файла...');
+			await this.log(options, PRICE_UPLOAD_LOG.s1('Чтение файла (CSV / XLSX / XLS)…'));
 			let rows: string[][];
 			try {
 				rows = await this.nasFilePreviewService.readAllRows(filePath);
@@ -453,7 +520,10 @@ export class FileProcessingService {
 			}
 
 			const originalRowsCount = rows.length;
-			await this.log(options, `[ЭТАП 1] Прочитано строк: ${originalRowsCount}`);
+			await this.log(
+				options,
+				PRICE_UPLOAD_LOG.s1(`Парсер вернул строк (включая пустые): ${originalRowsCount}`),
+			);
 
 			const nonEmptyAll = rows.filter(
 				r => Array.isArray(r) && r.some(c => String(c ?? '').trim() !== ''),
@@ -474,28 +544,13 @@ export class FileProcessingService {
 			const headerCells = headerRow.map((c, _i) =>
 				normalizeLabel(String(c ?? '').replace(/^["'\s]+|["'\s]+$/g, '')),
 			);
+			const headerRowCellCount = headerRow.length;
+			const headerNonEmptyLabels = headerCells.filter(c => c !== '').length;
+
 			const rowsForGpt = nonEmptyAll.slice(0, 50);
 			const sampledCsvForGpt = this.nasFilePreviewService.rowsToDelimitedString(
 				rowsForGpt,
 				';',
-			);
-			await this.log(
-				options,
-				`[ЭТАП 2] Для ChatGPT: взято первых ${rowsForGpt.length} строк из ${nonEmptyAll.length}`,
-			);
-
-			// Первые 5 строк с индексами и значениями колонок в лог
-			const first5 = nonEmptyAll.slice(0, 5);
-			const maxCols = Math.max(colCount, ...first5.map(r => (r ?? []).length), 1);
-			const linesLog = first5
-				.map(
-					(r, i) =>
-						`  Строка ${i + 1}: ${(r ?? []).map((c, j) => `колонка_${j}=${JSON.stringify(String(c ?? '').trim())}`).join(', ')}`,
-				)
-				.join('\n');
-			await this.log(
-				options,
-				`[ЭТАП 2] Первые 5 строк файла. Колонок: ${maxCols}. Индексы: колонка_0, колонка_1, ... колонка_${maxCols - 1}\n${linesLog}`,
 			);
 
 			const mapping = uploadEntity.pricelist?.uploadMapping;
@@ -522,30 +577,90 @@ export class FileProcessingService {
 						)
 					: 0;
 			const mappingReason = !mapping
-				? 'uploadMapping в prdt.price отсутствует (null/undefined)'
+				? 'в карточке прайса поле uploadMapping пустое'
 				: !Array.isArray(mapping)
-					? `uploadMapping не массив (тип: ${typeof mapping})`
+					? `ожидался массив из 5 чисел, получен тип ${typeof mapping}`
 					: mapping.length < 5
-						? `uploadMapping.length=${mapping.length}, нужно >= 5`
+						? `в массиве ${mapping.length} чисел, нужно ровно 5`
 						: !mapping.every(
 									(v: unknown) =>
 										typeof v === 'number' && Number.isFinite(v) && v >= 1,
 							  )
-							? `uploadMapping содержит некорректные значения: ${JSON.stringify(mapping)} (ожидаются 5 чисел >= 1)`
+							? `нужны пять целых >= 1 (номера колонок в Excel), сейчас: ${JSON.stringify(mapping)}`
 							: maxMappingCol > colCount
-								? `uploadMapping ссылается на колонку ${maxMappingCol}, в файле колонок ${colCount} — маппинг устарел (колонки удалены?)`
+								? `маппинг ссылается на колонку Excel №${maxMappingCol}, а в первых строках файла не больше ${colCount} — схема файла изменилась или маппинг устарел`
 								: 'OK';
+
 			await this.log(
 				options,
-				`[ЭТАП 2] uploadMapping из БД: ${JSON.stringify(mapping ?? 'null')}, hasValidMapping=${hasValidMapping}, причина: ${mappingReason}`,
+				PRICE_UPLOAD_LOG.s2(
+					`Сводка: всего строк из парсера=${originalRowsCount}, непустых строк=${nonEmptyAll.length} (строка без ни одной непустой ячейки отброшена).`,
+				),
 			);
 			await this.log(
 				options,
-				`[ЭТАП 2] Заголовки: колонок=${headerCells.length}, названия=[${headerCells.join(' | ')}]`,
+				PRICE_UPLOAD_LOG.s2(
+					'Поле pricelist.uploadMapping (карточка прайса в БД): пять чисел — номера колонок в Excel, **с 1**, порядок всегда [артикул, бренд, наименование, цена, остаток]. В коде — индексы **с 0** (значение из маппинга минус 1).',
+				),
+			);
+			if (hasValidMapping && mapping && Array.isArray(mapping) && mapping.length >= 5) {
+				const m = mapping as number[];
+				await this.log(
+					options,
+					PRICE_UPLOAD_LOG.s2(
+						`uploadMapping по прайсу: JSON=${JSON.stringify(m)} ⇒ Excel: арт=${m[0]}, бренд=${m[1]}, наим=${m[2]}, цена=${m[3]}, остаток=${m[4]}; в коде (0-based): арт=${m[0] - 1}, бренд=${m[1] - 1}, наим=${m[2] - 1}, цена=${m[3] - 1}, остаток=${m[4] - 1}. Проверка: ${mappingReason}`,
+					),
+				);
+			} else {
+				await this.log(
+					options,
+					PRICE_UPLOAD_LOG.s2(
+						`uploadMapping: ${JSON.stringify(mapping ?? null)} — метод «автомаппинг» по БД не используется (${mappingReason}).`,
+					),
+				);
+			}
+			await this.log(
+				options,
+				PRICE_UPLOAD_LOG.s2(
+					`Метод «заголовки» (если дойдёт очередь): первая **непустая** строка файла; по ячейкам ищутся подписи вроде «артикул», «бренд». Длина массива ячеек в этой строке=${headerRowCellCount} (часто 1 при объединённых ячейках). Непустых подписей после нормализации=${headerNonEmptyLabels}. Нужно ≥5 ячеек в массиве — иначе метод пропускается. Все ячейки: [${headerCells.map(c => c || '(пусто)').join(' | ')}]`,
+				),
 			);
 			await this.log(
 				options,
-				`[ЭТАП 2] Строк данных (без заголовка): ${dataRows.length}, колонок в первой строке: ${dataRows[0]?.length ?? 0}`,
+				PRICE_UPLOAD_LOG.s2(
+					`Строки данных для расчёта: все непустые строки **кроме первой** (первая зарезервирована под «шапку» для метода «заголовки»): ${dataRows.length} шт.; у первой строки данных длина массива ячеек=${dataRows[0]?.length ?? 0}.`,
+				),
+			);
+			await this.log(
+				options,
+				PRICE_UPLOAD_LOG.s2(
+					'Дальше по очереди три метода определения колонок; для каждого в логе: [3·колонки·…] — какие индексы выбраны, [4·кандидаты·…] — отбор строк (qty>0, price>0), [5·матчинг·…] — сопоставление с каталогом (нужно ≥50%). Порядок методов: автомаппинг (только uploadMapping) → заголовки → ChatGPT.',
+				),
+			);
+			await this.log(
+				options,
+				PRICE_UPLOAD_LOG.s2(
+					`Фрагмент в запрос ChatGPT: первые ${rowsForGpt.length} непустых строк сверху (всего непустых ${nonEmptyAll.length}) — шапка и начало таблицы.`,
+				),
+			);
+
+			const { slice: sample5Rows, startIndex1Based: sample5Start } = sliceMiddleForLog(
+				nonEmptyAll,
+				5,
+			);
+			const maxCols = Math.max(colCount, ...sample5Rows.map(r => (r ?? []).length), 1);
+			const linesLog = sample5Rows
+				.map(
+					(r, i) =>
+						`  непустая строка #${sample5Start + i} из ${nonEmptyAll.length}: ${formatRowCellsForLog(r, maxCols)}`,
+				)
+				.join('\n');
+			const sample5End = sample5Start + sample5Rows.length - 1;
+			await this.log(
+				options,
+				PRICE_UPLOAD_LOG.s2(
+					`Образец из середины файла (непустые строки ${sample5Start}–${sample5End} из ${nonEmptyAll.length}). Формат: 0:"…", 1:"…" (индекс колонки с 0, как в коде). Колонок=${maxCols}.\n${linesLog}`,
+				),
 			);
 
 			const headerAliases: Record<keyof ColumnIndexes, readonly string[]> = {
@@ -661,7 +776,10 @@ export class FileProcessingService {
 					getIndexes: async () => {
 						await this.log(
 							options,
-							'[ЭТАП 2] ChatGPT: первый запрос — определить колонки (артикул, бренд, название, кол-во, цена) по 50 строкам. Предыдущих вариантов нет.',
+							PRICE_UPLOAD_LOG.s3(
+								'ChatGPT',
+								'Первый запрос к модели: определить колонки артикул, бренд, наименование, количество, цена по фрагменту файла. Предыдущих вариантов индексов нет.',
+							),
 						);
 						const result =
 							await this.chatGptColumnDetectorService.detectIndexes(sampledCsvForGpt);
@@ -674,7 +792,10 @@ export class FileProcessingService {
 						}
 						await this.log(
 							options,
-							`[ЭТАП 2] ChatGPT ответ: индексы ${JSON.stringify(result.indexes)}${result.prompt ? `, промпт (первые 200 символов): ${result.prompt.slice(0, 200)}...` : ''}`,
+							PRICE_UPLOAD_LOG.s3(
+								'ChatGPT',
+								`Ответ модели (индексы колонок **с 0**): ${JSON.stringify(result.indexes)}${result.prompt ? `; промпт (200 симв.): ${result.prompt.slice(0, 200)}…` : ''}`,
+							),
 						);
 						return result.indexes;
 					},
@@ -732,16 +853,56 @@ export class FileProcessingService {
 								: 'ChatGPT вернул null или пустой результат';
 					await this.log(
 						options,
-						`[ЭТАП 2] Метод "${method.name}": не применим — ${skipReason}`,
+						PRICE_UPLOAD_LOG.s3(method.name, `Метод не применён — ${skipReason}`),
 					);
 					continue;
 				}
 
 				const idxs = indexes;
-				await this.log(
-					options,
-					`[ЭТАП 2] Метод "${method.name}": индексы колонок — article=${idxs.article}, brand=${idxs.brand}, name=${idxs.name}, price=${idxs.price}, qty=${idxs.qty}`,
-				);
+				const idxLog =
+					method.name === 'автомаппинг'
+						? PRICE_UPLOAD_LOG.s3(
+								'автомаппинг',
+								`Индексы **только** из uploadMapping (Excel 1-based → в коде 0-based): article=${idxs.article}, brand=${idxs.brand}, name=${idxs.name}, price=${idxs.price}, qty=${idxs.qty}`,
+							)
+						: PRICE_UPLOAD_LOG.s3(
+								method.name,
+								`Выбраны индексы колонок (0-based): article=${idxs.article}, brand=${idxs.brand}, name=${idxs.name}, price=${idxs.price}, qty=${idxs.qty}`,
+							);
+				await this.log(options, idxLog);
+				if (
+					method.name === 'автомаппинг' &&
+					hasValidMapping &&
+					mapping &&
+					Array.isArray(mapping) &&
+					mapping.length >= 5
+				) {
+					const m = mapping as number[];
+					const rowsForUploadMapLog =
+						dataRows.length > 0 ? dataRows : nonEmptyAll;
+					const { slice: umMid, startIndex1Based: umStart } = sliceMiddleForLog(
+						rowsForUploadMapLog,
+						5,
+					);
+					const umEnd = umStart + umMid.length - 1;
+					const scopeNote =
+						dataRows.length > 0
+							? 'строки данных (первая непустая строка файла отрезана как «шапка»)'
+							: 'все непустые строки файла';
+					const umLines = umMid
+						.map(
+							(r, i) =>
+								`  ${umStart + i}/${rowsForUploadMapLog.length}: ${formatRowByUploadMapping1Based(r, m)}`,
+						)
+						.join('\n');
+					await this.log(
+						options,
+						PRICE_UPLOAD_LOG.s3(
+							'автомаппинг',
+							`5 строк из середины (${umStart}–${umEnd} из ${rowsForUploadMapLog.length}, ${scopeNote}). Значения в колонках uploadMapping [арт, бренд, наим, цена, остаток] — номера колонок как в Excel:\n${umLines}`,
+						),
+					);
+				}
 				if (method.name === 'ChatGPT') {
 					const colNames: (keyof ColumnIndexes)[] = [
 						'article',
@@ -755,7 +916,10 @@ export class FileProcessingService {
 					);
 					await this.log(
 						options,
-						`[ЭТАП 2] ChatGPT вернул колонки по индексам: ${headersAtIdx.join(', ')}`,
+						PRICE_UPLOAD_LOG.s3(
+							'ChatGPT',
+							`Сверка с первой непустой строкой (шапка): ${headersAtIdx.join(', ')}`,
+						),
 					);
 				}
 				const maxColIndex = Math.max(
@@ -809,28 +973,46 @@ export class FileProcessingService {
 							`есть ${nonEmptyRows.length} непустых строк, но ни одна не прошла qty>0 и price>0: ` +
 							`строк с qty>0 — ${withQtyGt0}, строк с price>0 — ${withPriceGt0}`;
 					}
-					const sampleRow = nonEmptyRows.length > 0 ? nonEmptyRows[0] : dataRows[0];
+					let sampleRow: string[] | undefined;
+					if (nonEmptyRows.length > 0) {
+						sampleRow = nonEmptyRows[0];
+					} else if (rowsWithEnoughCols.length > 0) {
+						sampleRow = sliceMiddleForLog(rowsWithEnoughCols, 1).slice[0] as string[];
+					} else {
+						sampleRow = dataRows[0];
+					}
 					const sampleCells =
 						sampleRow && sampleRow.length > 0
-							? ` | образец строки: колонок=${sampleRow.length}, [article]=${JSON.stringify(sampleRow[idxs.article] ?? '')}, [price]=${JSON.stringify(sampleRow[idxs.price] ?? '')}, [qty]=${JSON.stringify(sampleRow[idxs.qty] ?? '')}`
+							? ` | образец (ячейки по выбранным индексам): колонок в строке=${sampleRow.length}, article=${JSON.stringify(String(sampleRow[idxs.article] ?? '').trim())}, price=${JSON.stringify(String(sampleRow[idxs.price] ?? '').trim())}, qty=${JSON.stringify(String(sampleRow[idxs.qty] ?? '').trim())}`
 							: '';
 					await this.log(
 						options,
-						`[ЭТАП 3] Метод "${method.name}": нет кандидатов (qty>0, price>0). Причина: ${failReason}.${sampleCells}`,
+						PRICE_UPLOAD_LOG.s4(
+							method.name,
+							`Нет строк-кандидатов (нужны заполненные article/brand/name/qty/price и qty>0, price>0). Причина: ${failReason}.${sampleCells}`,
+						),
 					);
-					// Первые 5 строк (article, brand, name, qty, price) — даже при 0 валидных, чтобы видеть что получилось
+					// 5 строк из середины выборки (article, brand, name, qty, price) — даже при 0 валидных
 					const rowsForPreview =
 						nonEmptyRows.length > 0 ? nonEmptyRows : rowsWithEnoughCols;
-					const first5Preview = rowsForPreview.slice(0, 5).map(r => ({
+					const { slice: previewMid, startIndex1Based: previewMidStart } = sliceMiddleForLog(
+						rowsForPreview,
+						5,
+					);
+					const middle5Preview = previewMid.map(r => ({
 						article: String(r[idxs.article] ?? '').trim(),
 						brand: String(r[idxs.brand] ?? '').trim(),
 						name: String(r[idxs.name] ?? '').trim(),
 						qty: parseQuantity(String(r[idxs.qty])),
 						price: this.toNumber(r[idxs.price]),
 					}));
+					const previewMidEnd = previewMidStart + previewMid.length - 1;
 					await this.log(
 						options,
-						`[ЭТАП 3] Метод "${method.name}": первые 5 строк по индексам (article, brand, name, qty, price): ${JSON.stringify(first5Preview)}`,
+						PRICE_UPLOAD_LOG.s4(
+							method.name,
+							`Образец 5 строк из середины выборки (позиции ${previewMidStart}–${previewMidEnd} из ${rowsForPreview.length}), значения по выбранным колонкам: ${JSON.stringify(middle5Preview)}`,
+						),
 					);
 					// ChatGPT: повтор при 0 валидных строк — попробовать другой маппинг
 					if (
@@ -844,7 +1026,10 @@ export class FileProcessingService {
 							chatgptAttempts++;
 							await this.log(
 								options,
-								`[ЭТАП 2] ChatGPT повтор (нет валидных строк) ${attempt}/${maxRetries}. Ранее неудачные варианты: [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
+								PRICE_UPLOAD_LOG.s3(
+									'ChatGPT',
+									`Повтор определения колонок (нет кандидатов qty>0 и price>0) ${attempt}/${maxRetries}. Уже отклонённые индексы (0-based): [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
+								),
 							);
 							try {
 								const result =
@@ -863,7 +1048,10 @@ export class FileProcessingService {
 								previous.push(nextIndexes);
 								await this.log(
 									options,
-									`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
+									PRICE_UPLOAD_LOG.s3(
+										'ChatGPT',
+										`Повтор ${attempt}: новые индексы (0-based) ${JSON.stringify(nextIndexes)}`,
+									),
 								);
 								const nextIdxs = nextIndexes;
 								const nextMaxColIndex = Math.max(
@@ -890,16 +1078,22 @@ export class FileProcessingService {
 										parseQuantity(String(r[nextIdxs.qty])) > 0 &&
 										this.toNumber(r[nextIdxs.price]) > 0,
 								);
-								const nextFirst5 = nextNonEmpty.slice(0, 5).map(r => ({
+								const { slice: nextMid, startIndex1Based: nextMidStart } =
+									sliceMiddleForLog(nextNonEmpty, 5);
+								const nextMiddle5 = nextMid.map(r => ({
 									article: String(r[nextIdxs.article] ?? '').trim(),
 									brand: String(r[nextIdxs.brand] ?? '').trim(),
 									name: String(r[nextIdxs.name] ?? '').trim(),
 									qty: parseQuantity(String(r[nextIdxs.qty])),
 									price: this.toNumber(r[nextIdxs.price]),
 								}));
+								const nextMidEnd = nextMidStart + nextMid.length - 1;
 								await this.log(
 									options,
-									`[ЭТАП 3] ChatGPT повтор ${attempt}: индексы ${JSON.stringify(nextIndexes)}, первые 5: ${JSON.stringify(nextFirst5)}`,
+									PRICE_UPLOAD_LOG.s4(
+										'ChatGPT',
+										`После повтора ${attempt}, индексы ${JSON.stringify(nextIndexes)}: образец 5 строк из середины (позиции ${nextMidStart}–${nextMidEnd} из ${nextNonEmpty.length}): ${JSON.stringify(nextMiddle5)}`,
+									),
 								);
 								if (nextValid.length > 0) {
 									const nextMapped: MappedRow[] = nextValid.map(r => ({
@@ -919,7 +1113,10 @@ export class FileProcessingService {
 									const retrySuccess = retryRate >= MATCH_RATE_THRESHOLD;
 									await this.log(
 										options,
-										`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${nextValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
+										PRICE_UPLOAD_LOG.s5(
+											'ChatGPT',
+											`Повтор ${attempt}: кандидатов в файле=${nextValid.length}, совпало с каталогом=${retryMatched}, доля=${retryPct}% (порог 50%). ${retrySuccess ? 'Принято' : 'Отклонено'}`,
+										),
 									);
 									if (retrySuccess) {
 										if (usePreviousUploadValidation) {
@@ -950,7 +1147,9 @@ export class FileProcessingService {
 
 										await this.log(
 											options,
-											`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${nextValid.length} кандидатов) в БД`,
+											PRICE_UPLOAD_LOG.s6(
+												`Метод ChatGPT, повтор ${attempt}: перед вставкой — совпало с каталогом ${retryMatched} из ${nextValid.length} кандидатов (${retryPct}%).`,
+											),
 										);
 										const insertResult = await this.doInsert(
 											options,
@@ -985,7 +1184,10 @@ export class FileProcessingService {
 
 				await this.log(
 					options,
-					`[ЭТАП 3] Кандидатов (qty>0, price>0, все поля заполнены): ${validRows.length}`,
+					PRICE_UPLOAD_LOG.s4(
+						method.name,
+						`Найдено строк-кандидатов (все поля заполнены, qty>0, price>0): ${validRows.length}`,
+					),
 				);
 
 				const mapped: MappedRow[] = validRows.map(r => ({
@@ -996,16 +1198,24 @@ export class FileProcessingService {
 					name: String(r[idxs.name]).trim(),
 				}));
 
-				const first5ForLog = mapped.slice(0, 5).map(m => ({
+				const { slice: mappedMid, startIndex1Based: mappedMidStart } = sliceMiddleForLog(
+					mapped,
+					5,
+				);
+				const middle5ForLog = mappedMid.map(m => ({
 					article: m.oem_code,
 					brand: m.brand_code,
 					name: m.name,
 					qty: m.qty,
 					price: m.price,
 				}));
+				const mappedMidEnd = mappedMidStart + mappedMid.length - 1;
 				await this.log(
 					options,
-					`[ЭТАП 3] Метод "${method.name}": первые 5 строк (article, brand, name, qty, price): ${JSON.stringify(first5ForLog)}`,
+					PRICE_UPLOAD_LOG.s4(
+						method.name,
+						`Образец 5 кандидатов из середины списка (позиции ${mappedMidStart}–${mappedMidEnd} из ${mapped.length}): ${JSON.stringify(middle5ForLog)}`,
+					),
 				);
 
 				const matchedCount = await this.dryRunMatchCount(mapped);
@@ -1015,7 +1225,10 @@ export class FileProcessingService {
 
 				await this.log(
 					options,
-					`[ЭТАП 4] Метод "${method.name}": кандидатов (qty>0, price>0) = ${validRows.length}, валидных (товар найден + qty>0 + price>0) = ${matchedCount}, доля = ${matchPct}%. В БД попадут ${matchedCount} валидных строк. Результат: ${success ? 'УСПЕХ (≥50%)' : 'неудача (<50%)'}`,
+					PRICE_UPLOAD_LOG.s5(
+						method.name,
+						`Матчинг с каталогом: кандидатов из файла=${validRows.length}, совпало с товарами в БД=${matchedCount}, доля=${matchPct}% (нужно ≥50%). В БД при успехе попадут ${matchedCount} строк. ${success ? 'Порог достигнут' : 'Ниже порога'}`,
+					),
 				);
 
 				if (matchRate > bestMatchRate) {
@@ -1049,7 +1262,9 @@ export class FileProcessingService {
 
 					await this.log(
 						options,
-						`[ЭТАП 5] Метод "${method.name}" успешен: загружаем ${matchedCount} валидных строк (${matchPct}% от ${validRows.length} кандидатов) в БД`,
+						PRICE_UPLOAD_LOG.s6(
+							`Метод «${method.name}» прошёл матчинг: перед вставкой — ${matchedCount} из ${validRows.length} кандидатов совпали с каталогом (${matchPct}%).`,
+						),
 					);
 
 					const insertResult = await this.doInsert(
@@ -1085,7 +1300,10 @@ export class FileProcessingService {
 						chatgptAttempts++;
 						await this.log(
 							options,
-							`[ЭТАП 2] ChatGPT повтор (dry-run 0% совпадений) ${attempt}/${maxRetries}. Ранее неудачные варианты: [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
+							PRICE_UPLOAD_LOG.s3(
+								'ChatGPT',
+								`Повтор (матчинг с каталогом 0%) ${attempt}/${maxRetries}. Уже отклонённые индексы: [${previous.map(p => JSON.stringify(p)).join(', ')}]`,
+							),
 						);
 						try {
 							const result = await this.chatGptColumnDetectorService.detectIndexes(
@@ -1103,7 +1321,10 @@ export class FileProcessingService {
 							previous.push(nextIndexes);
 							await this.log(
 								options,
-								`[ЭТАП 2] ChatGPT повтор ${attempt}: новый ответ — индексы ${JSON.stringify(nextIndexes)}`,
+								PRICE_UPLOAD_LOG.s3(
+									'ChatGPT',
+									`Повтор ${attempt} (после 0% матчинга): новые индексы ${JSON.stringify(nextIndexes)}`,
+								),
 							);
 							const nextMaxColIndex = Math.max(
 								nextIndexes.article,
@@ -1137,27 +1358,41 @@ export class FileProcessingService {
 							if (remappedValid.length < remapped.length) {
 								await this.log(
 									options,
-									`[ЭТАП 3] ChatGPT повтор ${attempt}: после смены колонок исключено ${remapped.length - remappedValid.length} строк с qty=0 или price=0`,
+									PRICE_UPLOAD_LOG.s4(
+										'ChatGPT',
+										`Повтор ${attempt}: после смены колонок отброшено ${remapped.length - remappedValid.length} строк с qty=0 или price=0`,
+									),
 								);
 							}
 							if (remappedValid.length === 0) {
 								await this.log(
 									options,
-									`[ЭТАП 3] ChatGPT повтор ${attempt}: нет валидных строк (qty>0, price>0) при новых индексах — пробуем следующий вариант`,
+									PRICE_UPLOAD_LOG.s4(
+										'ChatGPT',
+										`Повтор ${attempt}: при новых индексах нет строк с qty>0 и price>0 — следующий вариант`,
+									),
 								);
 								continue;
 							}
 
-							const first5Retry = remappedValid.slice(0, 5).map(m => ({
+							const { slice: retryMid, startIndex1Based: retryMidStart } = sliceMiddleForLog(
+								remappedValid,
+								5,
+							);
+							const middle5Retry = retryMid.map(m => ({
 								article: m.oem_code,
 								brand: m.brand_code,
 								name: m.name,
 								qty: m.qty,
 								price: m.price,
 							}));
+							const retryMidEnd = retryMidStart + retryMid.length - 1;
 							await this.log(
 								options,
-								`[ЭТАП 3] ChatGPT повтор ${attempt}: первые 5 строк (article, brand, name, qty, price): ${JSON.stringify(first5Retry)}`,
+								PRICE_UPLOAD_LOG.s4(
+									'ChatGPT',
+									`Повтор ${attempt}: образец 5 кандидатов из середины (позиции ${retryMidStart}–${retryMidEnd} из ${remappedValid.length}): ${JSON.stringify(middle5Retry)}`,
+								),
 							);
 
 							const retryMatched = await this.dryRunMatchCount(remappedValid);
@@ -1167,7 +1402,10 @@ export class FileProcessingService {
 							const retrySuccess = retryRate >= MATCH_RATE_THRESHOLD;
 							await this.log(
 								options,
-								`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: кандидатов = ${remappedValid.length}, валидных (товар найден + qty>0 + price>0) = ${retryMatched}, доля = ${retryPct}%. Результат: ${retrySuccess ? 'УСПЕХ (≥50%)' : 'неудача'}`,
+								PRICE_UPLOAD_LOG.s5(
+									'ChatGPT',
+									`Повтор ${attempt}: кандидатов=${remappedValid.length}, совпало с каталогом=${retryMatched}, доля=${retryPct}%. ${retrySuccess ? 'Порог 50% достигнут' : 'Ниже порога'}`,
+								),
 							);
 							if (retrySuccess) {
 								if (usePreviousUploadValidation) {
@@ -1194,7 +1432,9 @@ export class FileProcessingService {
 
 								await this.log(
 									options,
-									`[ЭТАП 5] ChatGPT повтор ${attempt}: загружаем ${retryMatched} валидных строк (${retryPct}% от ${remappedValid.length} кандидатов) в БД`,
+									PRICE_UPLOAD_LOG.s6(
+										`ChatGPT, повтор ${attempt}: перед вставкой — ${retryMatched} из ${remappedValid.length} кандидатов совпали с каталогом (${retryPct}%).`,
+									),
 								);
 								const insertResult = await this.doInsert(
 									options,
@@ -1220,7 +1460,10 @@ export class FileProcessingService {
 							}
 							await this.log(
 								options,
-								`[ЭТАП 4] Метод "ChatGPT" повтор ${attempt}: отказ — ${retryPct}% < 50%. Пробуем другой набор индексов.`,
+								PRICE_UPLOAD_LOG.s5(
+									'ChatGPT',
+									`Повтор ${attempt}: матчинг ${retryPct}% < 50% — пробуем другой набор индексов.`,
+								),
 							);
 						} catch {
 							// продолжаем со следующей попыткой
@@ -1230,7 +1473,10 @@ export class FileProcessingService {
 
 				await this.log(
 					options,
-					`[ЭТАП 4] Метод "${method.name}": отказ — ${matchPct}% < 50% (валидных ${matchedCount} из ${validRows.length} кандидатов). Пробуем следующий метод.`,
+					PRICE_UPLOAD_LOG.s5(
+						method.name,
+						`Матчинг ${matchPct}% < 50% (${matchedCount} из ${validRows.length} кандидатов совпали с каталогом). Переходим к следующему методу колонок.`,
+					),
 				);
 			}
 
@@ -1336,13 +1582,17 @@ export class FileProcessingService {
 		if (totalCandidates === 0) {
 			await this.log(
 				options,
-				`[ВСТАВКА] uploadId=${uploadEntity.id}: нет строк (qty>0, price>0) для INSERT в price_list_upload_product`,
+				PRICE_UPLOAD_LOG.s6(
+					`uploadId=${uploadEntity.id}: нечего вставлять в price_list_upload_product (нет строк с qty>0 и price>0 после матчинга)`,
+				),
 			);
 		} else {
 			const batchCount = Math.ceil(totalCandidates / PRICE_UPLOAD_INSERT_BATCH_SIZE);
 			await this.log(
 				options,
-				`[ВСТАВКА] uploadId=${uploadEntity.id}: кандидатов в батчи ${totalCandidates}, размер батча ≤${PRICE_UPLOAD_INSERT_BATCH_SIZE}, число батчей ${batchCount}`,
+				PRICE_UPLOAD_LOG.s6(
+					`uploadId=${uploadEntity.id}: к INSERT подготовлено строк ${totalCandidates}, размер батча ≤${PRICE_UPLOAD_INSERT_BATCH_SIZE}, батчей ${batchCount}`,
+				),
 			);
 			for (let offset = 0; offset < toInsert.length; offset += PRICE_UPLOAD_INSERT_BATCH_SIZE) {
 				const chunk = toInsert.slice(offset, offset + PRICE_UPLOAD_INSERT_BATCH_SIZE);
@@ -1356,7 +1606,9 @@ export class FileProcessingService {
 				matchedRows += inserted.length;
 				await this.log(
 					options,
-					`[ВСТАВКА] uploadId=${uploadEntity.id}: батч ${batchIndex}/${batchCount}, в чанке строк ${chunk.length}, вставлено в БД ${inserted.length}, всего вставлено ${matchedRows}`,
+					PRICE_UPLOAD_LOG.s6(
+						`uploadId=${uploadEntity.id}: батч ${batchIndex}/${batchCount}, в чанке ${chunk.length} строк, вставлено ${inserted.length}, накопленно ${matchedRows}`,
+					),
 				);
 			}
 		}

@@ -1,11 +1,16 @@
 import { Routes } from '@angular/router';
 import { SiteLayoutComponent } from './site-layout';
 import { AdminLayoutComponent } from './admin-layout';
-import { componentRightGuard, optionalAuthGuard, requiredAuthGuard } from './guards';
+import {
+	componentRightGuard,
+	optionalAuthGuard,
+	redirectLegacyManagerDashboardToAdminGuard,
+	requiredAuthGuard,
+} from './guards';
 import { ProductPageResolver } from './site-layout/pages/product-page/product.resolver';
 
 /**
- * Роуты layout-архитектуры: SiteLayout (публичная зона) и AdminLayout (админка).
+ * Роуты layout-архитектуры: SiteLayout (публичная зона), AdminLayout (админка + дашборд менеджера `admin/manager/dashboard/:userId`).
  * Подключаются в app.routes под path: 'layout'.
  */
 export const layoutRoutes: Routes = [
@@ -174,6 +179,14 @@ export const layoutRoutes: Routes = [
 					import('./admin-layout/pages/kpi-new-page/kpi-new-page.component').then(
 						m => m.KpiNewPageComponent,
 					),
+			},
+			{
+				path: 'manager/dashboard/:userId',
+				canActivate: [componentRightGuard('statMonitorAccess')],
+				loadComponent: () =>
+					import(
+						'./manager-layout/pages/manager-dashboard-page/manager-dashboard-page.component'
+					).then(m => m.ManagerDashboardPageComponent),
 			},
 			{
 				path: 'posts-gantt-demo',
@@ -440,6 +453,20 @@ export const layoutRoutes: Routes = [
 					),
 			},
 		],
+	},
+	// ── Старый URL менеджерского дашборда: редирект в admin (там же страница, клиентский SSR) ──
+	{
+		path: 'manager/dashboard/:userId',
+		pathMatch: 'full',
+		canActivate: [
+			requiredAuthGuard({ role: 'MANAGER' }),
+			componentRightGuard('statMonitorAccess'),
+			redirectLegacyManagerDashboardToAdminGuard,
+		],
+		loadComponent: () =>
+			import(
+				'./manager-layout/pages/manager-dashboard-page/manager-dashboard-page.component'
+			).then(m => m.ManagerDashboardPageComponent),
 	},
 	// ── Auth: авторизация, регистрация, восстановление пароля ──
 	{

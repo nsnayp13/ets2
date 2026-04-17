@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityManager, EntityRepository } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { HitEntity } from './hit.entity';
+import { HitRepository } from './hit.repository';
 import { HitQb } from './hit.qb';
 import { AccountEntity } from '../account/account.entity';
 import { Period } from '@ets/types/ts';
@@ -18,8 +19,18 @@ export class HitService {
 		private hitQb: HitQb,
 	) {}
 
-	getRepo(): EntityRepository<HitEntity> {
-		return this.hitRepo;
+	getRepo(): HitRepository {
+		return this.hitRepo as HitRepository;
+	}
+
+	/** Батч `MAX(dateCreate)` по `customer_id`; id без hit нет в `Map`. */
+	findLastHitDateByAccountIds(accountIds: number[]): Promise<Map<number, Date | null>> {
+		return this.getRepo().findLastHitDateByAccountIds(accountIds);
+	}
+
+	/** Батч `MAX(hit.dc)` по клиенту (все аккаунты портфеля); id без hit нет в `Map`. */
+	findLastHitDateByClientIds(clientIds: number[]): Promise<Map<number, Date | null>> {
+		return this.getRepo().findLastHitDateByClientIds(clientIds);
 	}
 
 	createQb(): HitQb {

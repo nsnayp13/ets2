@@ -695,6 +695,7 @@ export type ClientOutput = {
   info?: Maybe<Scalars['JSON']['output']>;
   infoFillPercent?: Maybe<Scalars['Int']['output']>;
   isHasAccountEnabled: Scalars['Boolean']['output'];
+  lastActive?: Maybe<Scalars['DateTime']['output']>;
   loyaltySummary?: Maybe<ClientLoyaltySummaryOutput>;
   meetingLastDateCreate?: Maybe<Scalars['DateTime']['output']>;
   monthsSinceCreation?: Maybe<Scalars['Int']['output']>;
@@ -1756,7 +1757,7 @@ export type ManagerKpiMetricValuesOutput = {
   factAmount: Scalars['Float']['output'];
   /** Прогноз факта: для счётчиков — экстраполяция по рабочим дням текущего месяца (как денежные метрики); встречи YTD — экстраполяция на конец года по рабочим дням года. Звонки по текущей КБ, звонки новым клиентам и рабочая КБ A/B: forecastFact ≤ план (число клиентов). Встречи в текущем месяце A/B/C: forecastFact ≤ клиентов A+B+C. Продажи новым и «4 месяца»: без верхнего cap (прогноз % может быть >100%). Иначе null. */
   forecastFact?: Maybe<Scalars['Float']['output']>;
-  /** forecastFact/planAmount×100, округление до 1 знака. Звонки КБ, звонки новым клиентам и рабочая КБ: не выше 100% при ненулевом плане (числитель уже capped по плану). Встречи месяца A/B/C: к месячному плану строки. null при отсутствии плана или прогноза. */
+  /** forecastFact/plan×100, округление до 1 знака; для большинства строк plan совпадает с planAmount. Исключение: встречи YTD — знаменатель годовой план (12×5 встреч), не YTD-план. Звонки КБ, звонки новым клиентам и рабочая КБ: не выше 100% при ненулевом плане (числитель уже capped по плану). Встречи месяца A/B/C: к месячному плану строки. null при отсутствии плана или прогноза. */
   forecastPercent?: Maybe<Scalars['Float']['output']>;
   /** норма/факт — обычно round(факт/план×100) к колонке «План»; ПДЗ — норма/план = целевые 5% от плана продаж, норма/факт = ПДЗ/денежный план×100; «без встреч YTD» — доля клиентов со встречей (охват), %. */
   normFactPercent?: Maybe<Scalars['Float']['output']>;
@@ -3405,6 +3406,8 @@ export type Query = {
   loyaltyProductsAccountCtx: Array<LoyaltyProductOutput>;
   loyaltyReportOrderStat: Array<LoyaltyOrderStatOutput>;
   loyaltyReportStat: Array<LoyaltyReportStatDto>;
+  /** KPI: id секций, где пользователю можно показывать абсолютные суммы (drawer и т.п.). При праве `kpi_view_sum` — все секции; иначе руководитель/подсекции/access + своя `user.section`. */
+  managerKpiAllowedSectionIds: Array<Scalars['Int']['output']>;
   /** KPI New: company и sections (год / KPI месяца / продажи по месяцам YTD), пользователи без полного snapshot; менеджеры с месячным планом продаж > 0 */
   managerKpiNewTeamReport: ManagerKpiNewTeamReportOutput;
   /** KPI New (drawer): рекомендации по месячным планам относительно траектории годового плана дивизиона (рабочие дни). Фильтр — как у managerKpiNewTeamReport. Год: текущий или ±1; граница fixed/future — локальное «сегодня» на сервере (см. поле currentMonthIndex0 в ответе). */

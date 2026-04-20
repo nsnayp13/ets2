@@ -196,6 +196,14 @@ export const layoutRoutes: Routes = [
 					).then(m => m.PostsGanttDemoPageComponent),
 			},
 			{
+				path: 'orders',
+				canActivate: [componentRightGuard('clients')],
+				loadComponent: () =>
+					import('./admin-layout/pages/admin-orders-page/admin-orders-page.component').then(
+						m => m.AdminOrdersPageComponent,
+					),
+			},
+			{
 				path: 'clients-tables',
 				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>

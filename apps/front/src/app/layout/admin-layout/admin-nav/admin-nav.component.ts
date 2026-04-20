@@ -65,6 +65,7 @@ const NAV_GROUPS: NavGroup[] = [
 				path: '/layout/admin/clients-tables',
 				componentRight: 'clients',
 			},
+			{ label: 'Заказы', path: '/layout/admin/orders', componentRight: 'clients' },
 			{ label: 'Клиенты', path: '/layout/admin/clients', componentRight: 'clients' },
 			{ label: 'Клиенты 2', path: '/layout/admin/clients2', componentRight: 'clients' },
 			{

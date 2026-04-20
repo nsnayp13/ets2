@@ -1,0 +1,473 @@
+<div class="flex min-h-0 flex-1 flex-col gap-4 p-4 text-slate-800">
+	<header class="flex flex-col gap-1 border-b border-slate-200 pb-3">
+		<h1 class="text-xl font-semibold tracking-tight text-slate-900">Заказы</h1>
+		<p class="text-sm text-slate-500">Список заказов по периоду и клиенту (права раздела «Клиенты»).</p>
+	</header>
+
+	<section class="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+		<div class="flex flex-wrap items-end gap-3">
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="font-medium text-slate-700">С даты</span>
+				<input
+					type="date"
+					class="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+					[ngModel]="dateFromStr()"
+					(ngModelChange)="dateFromStr.set($event); onPeriodChange()"
+					[ngModelOptions]="{ standalone: true }"
+				/>
+			</label>
+			<label class="flex flex-col gap-1 text-sm">
+				<span class="font-medium text-slate-700">По дату</span>
+				<input
+					type="date"
+					class="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+					[ngModel]="dateToStr()"
+					(ngModelChange)="dateToStr.set($event); onPeriodChange()"
+					[ngModelOptions]="{ standalone: true }"
+				/>
+			</label>
+			<label class="flex min-w-[12rem] flex-1 flex-col gap-1 text-sm">
+				<span class="font-medium text-slate-700">Клиент (компания)</span>
+				<input
+					type="search"
+					placeholder="Подстрока по названию компании…"
+					class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+					[ngModel]="clientSearchModel()"
+					(ngModelChange)="onClientSearchNgModel($event)"
+					[ngModelOptions]="{ standalone: true }"
+				/>
+			</label>
+		</div>
+		@if (listError()) {
+			<p class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+				{{ listError() }}
+			</p>
+		}
+		<div class="relative min-h-[8rem] overflow-auto rounded-md border border-slate-100">
+			@if (listLoading()) {
+				<div
+					class="absolute inset-0 z-[1] flex items-center justify-center bg-white/80 text-sm text-slate-600"
+					aria-busy="true"
+				>
+					Загрузка…
+				</div>
+			}
+			@if (!listLoading() && orders().length === 0 && !listError()) {
+				<div class="flex flex-col items-center justify-center gap-2 py-12 text-center text-sm text-slate-500">
+					<p>Заказов за выбранный период не найдено.</p>
+					<p class="text-xs">Измените даты или условие поиска по клиенту.</p>
+				</div>
+			}
+			@if (orders().length > 0) {
+				<table class="w-full min-w-[42rem] border-collapse text-left text-sm">
+					<thead class="sticky top-0 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+						<tr>
+							<th class="border-b border-slate-200 px-3 py-2">Сумма</th>
+							<th class="border-b border-slate-200 px-3 py-2">Позиций</th>
+							<th class="border-b border-slate-200 px-3 py-2">Клиент</th>
+							<th class="border-b border-slate-200 px-3 py-2">Менеджер</th>
+							<th class="border-b border-slate-200 px-3 py-2">Дата</th>
+						</tr>
+					</thead>
+					<tbody>
+						@for (row of orders(); track trackByOrderId($index, row)) {
+							<tr
+								class="cursor-pointer border-b border-slate-100 transition hover:bg-sky-50/60"
+								(click)="openDetail(row.id)"
+								(keydown.enter)="openDetail(row.id)"
+								tabindex="0"
+								role="button"
+							>
+								<td class="px-3 py-2 tabular-nums font-medium">{{ formatMoney(row.sum) }}</td>
+								<td class="px-3 py-2 tabular-nums">{{ row.itemsCount }}</td>
+								<td class="max-w-xs truncate px-3 py-2" [title]="row.clientCompanyName ?? ''">
+									{{ row.clientCompanyName?.trim() || '—' }}
+								</td>
+								<td class="max-w-[10rem] truncate px-3 py-2" [title]="userShortName(row.clientResponsible)">
+									{{ userShortName(row.clientResponsible) }}
+								</td>
+								<td class="whitespace-nowrap px-3 py-2 text-slate-600">
+									{{ row.dateCreate ? (row.dateCreate | date: 'short') : '—' }}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			}
+		</div>
+	</section>
+</div>
+
+<!-- Модалка просмотра -->
+@if (detailOpen()) {
+	<div
+		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px]"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="admin-order-detail-title"
+		(click)="closeDetail()"
+	>
+		<div
+			class="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-slate-900/10"
+			(click)="$event.stopPropagation()"
+		>
+			<div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+				<h2 id="admin-order-detail-title" class="text-lg font-semibold text-slate-900">
+					Заказ
+					@if (selectedOrderId()) {
+						<span class="text-slate-500">#{{ selectedOrderId() }}</span>
+					}
+				</h2>
+				<button
+					type="button"
+					class="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+					(click)="closeDetail()"
+				>
+					Закрыть
+				</button>
+			</div>
+			<div class="max-h-[calc(90vh-3.5rem)] overflow-y-auto px-4 py-3">
+				@if (detailLoading()) {
+					<p class="py-8 text-center text-sm text-slate-500">Загрузка заказа…</p>
+				} @else if (detailError()) {
+					<p class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+						{{ detailError() }}
+					</p>
+				} @else if (detailOrder(); as o) {
+					<div class="mb-4 grid gap-2 text-sm sm:grid-cols-2">
+						<div><span class="text-slate-500">ID:</span> {{ o.id }}</div>
+						<div><span class="text-slate-500">Создан:</span> {{ o.dateCreate | date: 'medium' }}</div>
+						<div><span class="text-slate-500">Сумма:</span> {{ formatMoney(o.sum) }}</div>
+						<div><span class="text-slate-500">Клиент:</span> {{ o.clientCompanyName?.trim() || '—' }}</div>
+						<div class="sm:col-span-2">
+							<span class="text-slate-500">Менеджер:</span> {{ userShortName(o.clientResponsible) }}
+						</div>
+						<div class="sm:col-span-2">
+							<span class="text-slate-500">Комментарий:</span>
+							<span class="whitespace-pre-wrap">{{ o.comment?.trim() || '—' }}</span>
+						</div>
+					</div>
+					<div class="mb-3 flex flex-wrap gap-2">
+						<button
+							type="button"
+							class="rounded-md bg-sky-600 px-3 py-1.5 text-sm font-medium text-white shadow hover:bg-sky-700"
+							(click)="openCopyFromDetail()"
+						>
+							Скопировать заказ
+						</button>
+					</div>
+					<h3 class="mb-2 text-sm font-semibold text-slate-800">Позиции</h3>
+					<div class="overflow-x-auto rounded-md border border-slate-200">
+						<table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+							<thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+								<tr>
+									<th class="border-b border-slate-200 px-2 py-2">Товар</th>
+									<th class="border-b border-slate-200 px-2 py-2">Предложение</th>
+									<th class="border-b border-slate-200 px-2 py-2 text-right">Кол-во</th>
+									<th class="border-b border-slate-200 px-2 py-2 text-right">Цена</th>
+								</tr>
+							</thead>
+							<tbody>
+								@for (it of o.items; track it.id) {
+									<tr class="border-b border-slate-100">
+										<td class="px-2 py-2">
+											@if (it.offer?.product) {
+												<span class="font-medium">{{ it.offer?.product?.brand?.code }}</span>
+												{{ it.offer?.product?.oem }}
+												<div class="text-xs text-slate-500">{{ it.offer?.product?.name }}</div>
+											} @else {
+												—
+											}
+										</td>
+										<td class="px-2 py-2">{{ it.offer?.name ?? '—' }}</td>
+										<td class="px-2 py-2 text-right tabular-nums">{{ it.qty ?? '—' }}</td>
+										<td class="px-2 py-2 text-right tabular-nums">{{ formatMoney(it.price) }}</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				}
+			</div>
+		</div>
+	</div>
+}
+
+<!-- Модалка копии -->
+@if (copyOpen()) {
+	<div
+		class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="admin-order-copy-title"
+		(click)="closeCopy()"
+	>
+		<div
+			class="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-slate-900/10"
+			(click)="$event.stopPropagation()"
+		>
+			<div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+				<h2 id="admin-order-copy-title" class="text-lg font-semibold text-slate-900">Копия заказа (черновик)</h2>
+				<button
+					type="button"
+					class="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100"
+					(click)="closeCopy()"
+				>
+					Отмена
+				</button>
+			</div>
+			<div class="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+				@if (copyError()) {
+					<p class="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+						{{ copyError() }}
+					</p>
+				}
+				<div class="mb-4 grid gap-3 sm:grid-cols-2">
+					<div class="sm:col-span-2">
+						<label class="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">Клиент (аккаунт)</label>
+						<p class="mb-2 text-sm text-slate-800">
+							Выбрано:
+							<strong>{{ copyAccountLabel() }}</strong>
+							@if (copyAccountId()) {
+								<span class="text-slate-500">(id {{ copyAccountId() }})</span>
+							}
+						</p>
+						<div class="flex flex-wrap gap-2">
+							<input
+								type="search"
+								placeholder="Поиск аккаунта (от 2 символов)…"
+								class="min-w-[12rem] flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+								[ngModel]="accountQuery()"
+								(ngModelChange)="accountQuery.set($event)"
+								[ngModelOptions]="{ standalone: true }"
+							/>
+							<button
+								type="button"
+								class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+								(click)="searchAccounts()"
+								[disabled]="accountSearchLoading()"
+							>
+								Найти
+							</button>
+						</div>
+						@if (accountSearchLoading()) {
+							<p class="mt-2 text-xs text-slate-500">Поиск…</p>
+						}
+						@if (accountResults().length > 0) {
+							<ul
+								class="mt-2 max-h-40 overflow-auto rounded-md border border-slate-200 bg-slate-50 text-sm"
+								role="listbox"
+							>
+								@for (acc of accountResults(); track acc.id) {
+									<li>
+										<button
+											type="button"
+											class="w-full px-3 py-2 text-left hover:bg-white"
+											(click)="selectAccount(acc)"
+										>
+											{{ acc.clientName ? acc.email + ' — ' + acc.clientName : acc.email }}
+										</button>
+									</li>
+								}
+							</ul>
+						}
+					</div>
+					<label class="flex flex-col gap-1 sm:col-span-2">
+						<span class="text-xs font-medium text-slate-600">Комментарий к новому заказу</span>
+						<textarea
+							rows="2"
+							class="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+							[ngModel]="copyComment()"
+							(ngModelChange)="copyComment.set($event)"
+							[ngModelOptions]="{ standalone: true }"
+						></textarea>
+					</label>
+					<div class="sm:col-span-2 flex flex-wrap items-end gap-2 rounded-md border border-amber-100 bg-amber-50/80 p-3">
+						<label class="flex flex-col gap-1 text-sm">
+							<span class="font-medium text-slate-800">Наценка / скидка, %</span>
+							<input
+								type="number"
+								step="0.1"
+								class="w-28 rounded-md border border-slate-300 px-2 py-1.5 tabular-nums"
+								[ngModel]="markupPct()"
+								(ngModelChange)="markupPct.set(+$event)"
+								[ngModelOptions]="{ standalone: true }"
+							/>
+						</label>
+						<button
+							type="button"
+							class="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700"
+							(click)="applyMarkupToIncluded()"
+						>
+							Применить к ценам включённых строк
+						</button>
+						<p class="w-full text-xs text-amber-900/90">
+							Умножает <strong>текущую</strong> цену каждой включённой строки на (1 + p/100). Например +10 увеличит цену на 10%, −5 снизит на 5%.
+						</p>
+					</div>
+				</div>
+
+				<div class="mb-2 flex items-center justify-between">
+					<h3 class="text-sm font-semibold text-slate-800">Строки заказа</h3>
+					<button
+						type="button"
+						class="text-sm font-medium text-sky-700 hover:underline"
+						(click)="addEmptyLine()"
+					>
+						+ Добавить строку
+					</button>
+				</div>
+
+				<div class="space-y-4">
+					@for (line of copyLines(); track trackByUid($index, line)) {
+						<div
+							class="rounded-lg border p-3"
+							[class.border-slate-200]="line.included"
+							[class.bg-white]="line.included"
+							[class.opacity-60]="!line.included"
+							[class.border-slate-100]="!line.included"
+						>
+							<div class="mb-2 flex flex-wrap items-center gap-3">
+								<label class="inline-flex items-center gap-2 text-sm">
+									<input
+										type="checkbox"
+										[checked]="line.included"
+										(change)="updateLine(line.uid, { included: $any($event.target).checked })"
+									/>
+									Включить в заказ
+								</label>
+								<button
+									type="button"
+									class="ml-auto text-xs text-red-600 hover:underline"
+									(click)="removeLine(line.uid)"
+								>
+									Удалить строку
+								</button>
+							</div>
+							<p class="mb-2 text-xs text-slate-500">{{ line.caption }}</p>
+							<div class="grid gap-2 sm:grid-cols-2">
+								<label class="flex flex-col gap-1 text-xs">
+									<span class="font-medium text-slate-600">Поиск товара (артикул / текст, от 2 симв.)</span>
+									<input
+										type="search"
+										class="rounded border border-slate-300 px-2 py-1"
+										[ngModel]="line.productQuery"
+										(ngModelChange)="
+											updateLine(line.uid, { productQuery: $event });
+											scheduleProductSearch(line.uid, $event, line.productBrandFilter)
+										"
+										[ngModelOptions]="{ standalone: true }"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs">
+									<span class="font-medium text-slate-600">Бренд (опционально)</span>
+									<input
+										type="text"
+										class="rounded border border-slate-300 px-2 py-1"
+										[ngModel]="line.productBrandFilter"
+										(ngModelChange)="
+											updateLine(line.uid, { productBrandFilter: $event });
+											scheduleProductSearch(line.uid, line.productQuery, $event)
+										"
+										[ngModelOptions]="{ standalone: true }"
+									/>
+								</label>
+							</div>
+							@if (line.productSearchLoading) {
+								<p class="mt-1 text-xs text-slate-500">Поиск товаров…</p>
+							}
+							@if (line.productHits.length > 0) {
+								<ul class="mt-2 max-h-32 overflow-auto rounded border border-slate-200 bg-slate-50 text-xs">
+									@for (hit of line.productHits; track hit.id + '-' + hit.hitId) {
+										<li>
+											<button
+												type="button"
+												class="w-full px-2 py-1.5 text-left hover:bg-white"
+												(click)="selectProductHit(line.uid, hit)"
+											>
+												<strong>{{ hit.brand }}</strong> {{ hit.oem }}
+												@if (hit.name) {
+													— {{ hit.name }}
+												}
+											</button>
+										</li>
+									}
+								</ul>
+							}
+							<div class="mt-2 grid gap-2 sm:grid-cols-3">
+								<label class="flex flex-col gap-1 text-xs sm:col-span-2">
+									<span class="font-medium text-slate-600">Предложение (offer)</span>
+									@if (line.offersLoading) {
+										<span class="text-slate-500">Загрузка…</span>
+									} @else if (line.offersError) {
+										<span class="text-red-600">{{ line.offersError }}</span>
+									} @else {
+										<select
+											class="rounded border border-slate-300 px-2 py-1"
+											[value]="offerIdToSelectValue(line.offerId)"
+											(change)="onOfferSelected(line.uid, $any($event.target).value)"
+										>
+											<option value="">— выберите —</option>
+											@for (off of line.offers; track off.id) {
+												<option [value]="offerOptionValue(off)">
+													{{ off.pricelist?.shortName ?? off.pricelist?.name }} ·
+													{{ formatMoney(off.prices?.price) }}
+													— {{ off.name ?? off.oem }}
+												</option>
+											}
+										</select>
+									}
+								</label>
+								<label class="flex flex-col gap-1 text-xs">
+									<span class="font-medium text-slate-600">Кол-во</span>
+									<input
+										type="number"
+										min="0"
+										step="1"
+										class="rounded border border-slate-300 px-2 py-1 tabular-nums"
+										[ngModel]="line.qty"
+										(ngModelChange)="updateLine(line.uid, { qty: +$event })"
+										[ngModelOptions]="{ standalone: true }"
+									/>
+								</label>
+								<label class="flex flex-col gap-1 text-xs">
+									<span class="font-medium text-slate-600">Цена</span>
+									<input
+										type="number"
+										min="0"
+										step="0.01"
+										class="rounded border border-slate-300 px-2 py-1 tabular-nums"
+										[ngModel]="line.price"
+										(ngModelChange)="updateLine(line.uid, { price: +$event })"
+										[ngModelOptions]="{ standalone: true }"
+									/>
+								</label>
+							</div>
+						</div>
+					}
+				</div>
+			</div>
+			<div class="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3">
+				<button
+					type="button"
+					class="rounded-md px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-200"
+					(click)="closeCopy()"
+				>
+					Отмена
+				</button>
+				<button
+					type="button"
+					class="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white shadow hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+					[disabled]="saveDisabled()"
+					(click)="saveCopy()"
+				>
+					@if (copySaving()) {
+						Сохранение…
+					} @else {
+						Сохранить заказ
+					}
+				</button>
+			</div>
+		</div>
+	</div>
+}

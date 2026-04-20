@@ -158,11 +158,18 @@
 					</div>
 					<h3 class="mb-2 text-sm font-semibold text-slate-800">Позиции</h3>
 					<div class="overflow-x-auto rounded-md border border-slate-200">
-						<table class="w-full min-w-[32rem] border-collapse text-left text-sm">
+						<table class="w-full min-w-[44rem] border-collapse text-left text-sm">
 							<thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
 								<tr>
 									<th class="border-b border-slate-200 px-2 py-2">Товар</th>
 									<th class="border-b border-slate-200 px-2 py-2">Предложение</th>
+									<th class="border-b border-slate-200 px-2 py-2">Прайслист</th>
+									<th
+										class="max-w-[8rem] border-b border-slate-200 px-2 py-2"
+										title="Срок поставки и обновления прайса, дн."
+									>
+										Срок, дн.
+									</th>
 									<th class="border-b border-slate-200 px-2 py-2 text-right">Кол-во</th>
 									<th class="border-b border-slate-200 px-2 py-2 text-right">Цена</th>
 								</tr>
@@ -180,6 +187,12 @@
 											}
 										</td>
 										<td class="px-2 py-2">{{ it.offer?.name ?? '—' }}</td>
+										<td class="max-w-[12rem] truncate px-2 py-2" [title]="it.offer?.priceList?.name ?? ''">
+											{{ it.offer?.priceList?.name?.trim() || '—' }}
+										</td>
+										<td class="max-w-[8rem] whitespace-normal px-2 py-2 text-xs text-slate-700">
+											{{ formatPricelistLeadDays(it.offer?.priceList) }}
+										</td>
 										<td class="px-2 py-2 text-right tabular-nums">{{ it.qty ?? '—' }}</td>
 										<td class="px-2 py-2 text-right tabular-nums">{{ formatMoney(it.price) }}</td>
 									</tr>

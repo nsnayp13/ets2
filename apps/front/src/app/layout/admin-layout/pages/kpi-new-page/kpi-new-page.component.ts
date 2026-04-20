@@ -69,6 +69,23 @@ function kpiForecastDisplayable(f: number | null | undefined): f is number {
 	return f != null && Number.isFinite(Number(f)) && Number(f) >= 0;
 }
 
+/** График коррекции плана: цвета столбцов факта и легенда (совпадают с дашбордом менеджера). */
+const KPI_PC_FACT_BELOW_PLAN = '#e30613';
+const KPI_PC_FACT_MEETS_PLAN = '#279b52';
+const KPI_PC_PLAN_APPROVED_LINE = '#334155';
+const KPI_PC_PLAN_RECOMMENDED_LINE = '#64748b';
+const KPI_PC_FACT_SALES_LEGEND_COLOR = {
+	type: 'linear' as const,
+	x: 0,
+	y: 0,
+	x2: 1,
+	y2: 0,
+	colorStops: [
+		{ offset: 0, color: KPI_PC_FACT_BELOW_PLAN },
+		{ offset: 1, color: KPI_PC_FACT_MEETS_PLAN },
+	],
+};
+
 /** Строка отчёта KPI New — псевдо-снимок из `sections[].users` (`user` + `currentMonth`) для карточек и ранжирования. */
 export type KpiNewPageSnapshot = ManagerSalesPlanSnapshotGql;
 
@@ -963,7 +980,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 		if (!Number.isFinite(f)) {
 			return '#cbd5e1';
 		}
-		return f >= p ? '#279b52' : '#e30613';
+		return f >= p ? KPI_PC_FACT_MEETS_PLAN : KPI_PC_FACT_BELOW_PLAN;
 	}
 
 	/**
@@ -994,7 +1011,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			if (t.plan == null || t.plan <= 0 || !kpiForecastDisplayable(t.forecast)) {
 				return '#cbd5e1';
 			}
-			return (t.forecast / t.plan) * 100 > 100 ? '#279b52' : '#e30613';
+			return (t.forecast / t.plan) * 100 > 100 ? KPI_PC_FACT_MEETS_PLAN : KPI_PC_FACT_BELOW_PLAN;
 		}
 		if (this.detailDrawerMode === 'team' && this.selectedTeamSectionId != null) {
 			const col = this.sectionColumns.find(c => c.sectionId === this.selectedTeamSectionId);
@@ -1005,7 +1022,7 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 			if (planSum <= 0 || !kpiForecastDisplayable(forecastSum)) {
 				return '#cbd5e1';
 			}
-			return (forecastSum / planSum) * 100 > 100 ? '#279b52' : '#e30613';
+			return (forecastSum / planSum) * 100 > 100 ? KPI_PC_FACT_MEETS_PLAN : KPI_PC_FACT_BELOW_PLAN;
 		}
 		return '#cbd5e1';
 	}
@@ -1130,7 +1147,13 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				emphasis: { focus: 'series' },
 			},
 		];
-		const legendData = ['Факт продаж'];
+		const legendData: Array<
+			| string
+			| {
+					name: string;
+					itemStyle?: { color: typeof KPI_PC_FACT_SALES_LEGEND_COLOR };
+			  }
+		> = [{ name: 'Факт продаж', itemStyle: { color: KPI_PC_FACT_SALES_LEGEND_COLOR } }];
 		if (hasApprovedPlanAnyMonth) {
 			legendData.push('Утверждённый план');
 			series.push({
@@ -1140,8 +1163,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				connectNulls: false,
 				symbol: 'circle',
 				symbolSize: 7,
-				lineStyle: { width: 2, color: '#4c5057', type: 'solid' },
-				itemStyle: { color: '#4c5057' },
+				lineStyle: { width: 2, color: KPI_PC_PLAN_APPROVED_LINE, type: 'solid' },
+				itemStyle: { color: KPI_PC_PLAN_APPROVED_LINE },
 				data: planLineData,
 				z: 4,
 				emphasis: { focus: 'series' },
@@ -1156,8 +1179,8 @@ export class KpiNewPageComponent implements OnInit, OnDestroy {
 				connectNulls: false,
 				symbol: 'circle',
 				symbolSize: 7,
-				lineStyle: { width: 2, color: '#4c5057', type: 'dashed' },
-				itemStyle: { color: '#4c5057' },
+				lineStyle: { width: 2, color: KPI_PC_PLAN_RECOMMENDED_LINE, type: 'dashed' },
+				itemStyle: { color: KPI_PC_PLAN_RECOMMENDED_LINE },
 				data: recommendedLineData,
 				z: 3,
 				emphasis: { focus: 'series' },

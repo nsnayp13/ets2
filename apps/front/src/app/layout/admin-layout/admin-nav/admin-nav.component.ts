@@ -118,6 +118,11 @@ const NAV_GROUPS: NavGroup[] = [
 				path: '/layout/admin/partner-period-map',
 				componentRight: 'partner_map',
 			},
+			{
+				label: 'Перемещения',
+				path: '/layout/admin/ora-product-moves',
+				componentRight: 'partner_map',
+			},
 		],
 	},
 	{

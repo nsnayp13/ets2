@@ -1,4 +1,4 @@
-<main class="mx-auto box-border w-full max-w-[120rem] px-5 py-5 sm:px-6">
+<main class="mgr-dash-root mx-auto box-border w-full max-w-[120rem] px-5 py-6 pb-10 sm:px-6">
 	@if (dashboard().loading) {
 		<div
 			class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-6 md:gap-x-4 md:gap-y-4 lg:grid-cols-12 lg:gap-x-5 lg:gap-y-4"
@@ -23,77 +23,44 @@
 					</div>
 				</div>
 			</section>
-			<section
-				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2 lg:col-span-4"
-				aria-labelledby="mgr-dash-sk-sales"
+			<div
+				class="md:col-span-6 lg:col-span-12 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5"
 				aria-hidden="true"
 			>
-				<h2
-					id="mgr-dash-sk-sales"
-					class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
+				<section
+					class="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:col-span-8"
+					aria-labelledby="mgr-dash-sk-ledger"
 				>
-					Продажи сегодня
-				</h2>
-				<div class="space-y-2 pt-1" aria-hidden="true">
-					<div class="h-8 max-w-[10rem] animate-pulse rounded bg-slate-200"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-				</div>
-			</section>
-			<section
-				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2 lg:col-span-4"
-				aria-labelledby="mgr-dash-sk-calls"
-				aria-hidden="true"
-			>
-				<h2
-					id="mgr-dash-sk-calls"
-					class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
+					<h2
+						id="mgr-dash-sk-ledger"
+						class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
+					>
+						День и месяц
+					</h2>
+					<div class="h-10 max-w-[12rem] animate-pulse rounded-lg bg-slate-200" aria-hidden="true"></div>
+					<div class="h-24 animate-pulse rounded-lg bg-slate-100" aria-hidden="true"></div>
+					<div class="h-20 animate-pulse rounded-lg bg-slate-100" aria-hidden="true"></div>
+				</section>
+				<section
+					class="min-w-0 rounded-xl border border-slate-200 bg-slate-50/80 p-4 shadow-sm ring-1 ring-slate-200/40 lg:col-span-4"
+					aria-labelledby="mgr-dash-sk-ops"
 				>
-					Звонки сегодня
-				</h2>
-				<div class="space-y-2 pt-1" aria-hidden="true">
-					<div class="h-3 animate-pulse rounded bg-slate-200"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-				</div>
-			</section>
+					<h2
+						id="mgr-dash-sk-ops"
+						class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
+					>
+						Операции
+					</h2>
+					<div class="mt-3 grid grid-cols-2 gap-2" aria-hidden="true">
+						<div class="h-24 animate-pulse rounded-lg bg-white"></div>
+						<div class="h-24 animate-pulse rounded-lg bg-white"></div>
+						<div class="col-span-2 h-20 animate-pulse rounded-lg bg-white"></div>
+						<div class="col-span-2 h-20 animate-pulse rounded-lg bg-white"></div>
+					</div>
+				</section>
+			</div>
 			<section
-				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-2 lg:col-span-4"
-				aria-labelledby="mgr-dash-sk-clients"
-				aria-hidden="true"
-			>
-				<h2
-					id="mgr-dash-sk-clients"
-					class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
-				>
-					Портфель и активность
-				</h2>
-				<div class="space-y-2 pt-1" aria-hidden="true">
-					<div class="h-3 animate-pulse rounded bg-slate-200"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-					<div class="h-3 max-w-[85%] animate-pulse rounded bg-slate-200/80"></div>
-				</div>
-			</section>
-			<section
-				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-3 lg:col-span-6"
-				aria-labelledby="mgr-dash-sk-month"
-				aria-hidden="true"
-			>
-				<h2
-					id="mgr-dash-sk-month"
-					class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.04em] text-ets-dark-gray"
-				>
-					Месяц: план / факт / прогноз
-				</h2>
-				<div class="space-y-2 pt-1" aria-hidden="true">
-					<div class="h-3 animate-pulse rounded bg-slate-200"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-					<div class="h-3 animate-pulse rounded bg-slate-200/80"></div>
-					<div class="mt-2 h-1.5 w-full animate-pulse rounded bg-slate-200"></div>
-				</div>
-			</section>
-			<section
-				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-3 lg:col-span-6"
+				class="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:col-span-6 lg:col-span-12"
 				aria-labelledby="mgr-dash-sk-ytd"
 				aria-hidden="true"
 			>
@@ -140,18 +107,19 @@
 			</section>
 		</div>
 	} @else {
-		<div
-			class="grid grid-cols-1 items-stretch gap-5 md:grid-cols-6 md:gap-x-5 md:gap-y-5 lg:grid-cols-12 lg:gap-x-6 lg:gap-y-5"
+		<section
+			class="mgr-dash-one-screen mx-auto box-border flex w-full max-w-[120rem] min-h-0 flex-col gap-2 px-2 py-2 sm:gap-3 sm:px-4 lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden"
 		>
 			<!-- Шапка: менеджер -->
 			<section
-				class="md:col-span-6 lg:col-span-12 overflow-hidden rounded-xl border border-slate-200/90 bg-linear-to-br from-white to-slate-50/80 p-5 shadow-sm sm:px-6"
+				class="mgr-hero shrink-0 border border-slate-200/90 bg-white px-3 py-2.5 sm:px-4"
 				aria-labelledby="mgr-dash-hero-title"
 			>
+				<div class="mgr-hero__inner">
 				@if (displayUser(); as du) {
 					<div class="flex min-w-0 items-center gap-4">
 						<div
-							class="h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-200 shadow-md ring-2 ring-slate-100"
+							class="h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-200 shadow-md ring-2 ring-slate-100"
 						>
 							@if (userPhotoUrl(du); as url) {
 								<img
@@ -170,16 +138,19 @@
 							}
 						</div>
 						<div class="min-w-0 flex-1">
-							<p class="m-0 text-[0.65rem] font-semibold uppercase tracking-[0.08em] text-slate-400">
-								Рабочий день
-							</p>
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="mgr-ribbon">Рабочий день</span>
+								<span class="text-[0.65rem] font-medium uppercase tracking-wider text-slate-400">
+									дашборд менеджера
+								</span>
+							</div>
 							<h1
 								id="mgr-dash-hero-title"
-								class="m-0 text-lg font-semibold leading-snug tracking-tight text-ets-heading sm:text-xl"
+								class="m-0 mt-1 text-base font-bold leading-snug tracking-tight text-ets-heading sm:text-lg"
 							>
 								{{ userDisplayName(du) || '—' }}
 							</h1>
-							<p class="m-0 mt-1 text-sm font-medium leading-snug text-slate-600">
+							<p class="m-0 mt-1 text-sm font-semibold leading-snug text-slate-600">
 								{{ du.section?.title?.trim() || 'Секция не указана' }}
 							</p>
 						</div>
@@ -192,169 +163,353 @@
 						Для userId {{ userId() }} профиль не найден или недоступен.
 					</p>
 				}
+				</div>
 			</section>
 
 			@if (displayUser()) {
-				<!-- Колонка «сегодня»: итог, разрез по клиентам и документы в одном контексте -->
+				<div
+					class="mgr-dash-body flex min-h-0 flex-1 flex-col gap-2 overflow-hidden lg:min-h-0 lg:gap-3"
+				>
+					<div
+						class="mgr-dash-upper grid min-h-0 flex-[1.1] grid-cols-1 gap-2 overflow-hidden lg:grid-cols-12 lg:gap-3 lg:items-stretch"
+					>
 				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-6 lg:col-span-5"
+					class="mgr-surface-card flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border p-2.5 sm:p-3 lg:col-span-5 lg:min-h-0"
 					aria-labelledby="mgr-h2-today-block"
 				>
-					<div class="border-b border-slate-100 pb-4">
-						<h2
-							id="mgr-h2-today-block"
-							class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
+					<div class="flex shrink-0 flex-wrap items-center gap-2">
+						<span class="mgr-ribbon !px-2 !py-0.5 !text-[0.58rem]">Сегодня</span>
+						<h2 id="mgr-h2-today-block" class="mgr-sr-only">Сегодня: реализация</h2>
+					</div>
+					@if (todaySalesEmpty()) {
+						<p class="m-0 mt-2 text-xs font-medium leading-snug text-ets-dark-gray">Нет отгрузок за сегодня</p>
+					} @else {
+						<div
+							class="mgr-kpi-day-strip mt-2 flex shrink-0 items-stretch justify-between gap-2 rounded-lg bg-slate-50/70 px-2 py-1.5 sm:px-3"
 						>
-							Сегодня
-						</h2>
-						<p class="m-0 mt-1 text-xs leading-snug text-slate-500">
-							Реализация за календарный день: сводка, вклад клиентов и строки отгрузок.
-						</p>
-						@if (todaySalesEmpty()) {
-							<p class="m-0 mt-3 text-sm leading-snug text-ets-dark-gray">Нет отгрузок за сегодня</p>
-						} @else {
-							<div class="mt-3 flex flex-col gap-3">
+							<div class="min-w-0 flex-1 text-center">
+								<p class="m-0 text-[0.58rem] font-bold uppercase tracking-wide text-slate-500">Факт</p>
 								@if (canShowAbsoluteSums()) {
-									<div
-										class="text-[1.65rem] font-semibold leading-none tracking-tight kpi-new-text-blue tabular-nums sm:text-[1.85rem]"
-									>
+									<p class="m-0 mt-0.5 text-sm font-bold leading-tight kpi-new-text-blue tabular-nums sm:text-base">
 										<ets-kpi-animated-metric-value
 											[numeric]="snapshotFirst()?.kpiBase?.salesFactTodayAmount"
 											mode="money0"
 										/>
-										<span class="ml-0.5 text-[0.55em] font-semibold text-slate-600">₽</span>
-									</div>
+										<span class="text-[0.65em] text-slate-500">₽</span>
+									</p>
 								} @else {
-									<div class="text-[1.65rem] font-semibold leading-none text-ets-dark-gray tabular-nums">
-										xxx
-									</div>
+									<p class="m-0 mt-0.5 text-sm font-bold">xxx</p>
 								}
-								<dl
-									class="m-0 grid grid-cols-1 gap-2 rounded-lg bg-slate-50/90 p-3 sm:grid-cols-2 sm:gap-x-4"
-								>
-									<div class="flex flex-col gap-0.5">
-										<dt class="m-0 text-[0.7rem] font-medium uppercase tracking-wide text-slate-500">
-											План дня
-										</dt>
-										<dd class="m-0 text-sm font-semibold tabular-nums text-slate-800">
-											@if (canShowAbsoluteSums()) {
-												<ets-kpi-animated-metric-value
-													[numeric]="snapshotFirst()?.kpiBase?.salesDailyPlanAmount"
-													mode="money0"
-												/>
-												<span class="ml-0.5">₽</span>
-											} @else {
-												xxx
-											}
-										</dd>
-									</div>
-									<div class="flex flex-col gap-0.5">
-										<dt class="m-0 text-[0.7rem] font-medium uppercase tracking-wide text-slate-500">
-											Догон сегодня
-										</dt>
-										<dd class="m-0 text-sm font-semibold tabular-nums text-slate-800">
-											@if (canShowAbsoluteSums()) {
-												<ets-kpi-animated-metric-value
-													[numeric]="snapshotFirst()?.kpiBase?.salesCatchUpTodayPlanAmount"
-													mode="money0"
-												/>
-												<span class="ml-0.5">₽</span>
-											} @else {
-												xxx
-											}
-										</dd>
-									</div>
-								</dl>
 							</div>
-						}
-					</div>
-
-					<div class="border-b border-slate-100 py-4">
-						<h3
-							class="m-0 text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-slate-500"
-							id="mgr-h3-by-client"
-						>
-							По клиентам
-						</h3>
-						@if (!(salesTodayRows ?? []).length) {
-							<p class="m-0 mt-2 text-sm leading-snug text-ets-dark-gray">Нет сумм по клиентам</p>
-						} @else {
-							<ul
-								class="m-0 mt-2 flex max-h-48 list-none flex-col gap-0.5 overflow-auto p-0"
-								role="list"
-								aria-labelledby="mgr-h3-by-client"
+							<div class="w-px shrink-0 self-stretch bg-slate-200/80" aria-hidden="true"></div>
+							<div class="min-w-0 flex-1 text-center">
+								<p class="m-0 text-[0.58rem] font-bold uppercase tracking-wide text-slate-500">План</p>
+								@if (canShowAbsoluteSums()) {
+									<p class="m-0 mt-0.5 text-xs font-bold tabular-nums text-slate-800 sm:text-sm">
+										<ets-kpi-animated-metric-value
+											[numeric]="snapshotFirst()?.kpiBase?.salesDailyPlanAmount"
+											mode="money0"
+										/>
+									</p>
+								} @else {
+									<p class="m-0 mt-0.5 text-xs font-bold">xxx</p>
+								}
+							</div>
+							<div class="w-px shrink-0 self-stretch bg-slate-200/80" aria-hidden="true"></div>
+							<div class="min-w-0 flex-1 text-center">
+								<p class="m-0 text-[0.58rem] font-bold uppercase tracking-wide text-amber-800/90">Догон</p>
+								@if (canShowAbsoluteSums()) {
+									<p class="m-0 mt-0.5 text-xs font-bold tabular-nums text-slate-800 sm:text-sm">
+										<ets-kpi-animated-metric-value
+											[numeric]="snapshotFirst()?.kpiBase?.salesCatchUpTodayPlanAmount"
+											mode="money0"
+										/>
+									</p>
+								} @else {
+									<p class="m-0 mt-0.5 text-xs font-bold">xxx</p>
+								}
+							</div>
+						</div>
+						<div class="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden pt-1">
+							<h3
+								class="m-0 shrink-0 text-[0.65rem] font-bold uppercase tracking-wide text-slate-500"
+								id="mgr-h3-by-client"
 							>
-								@for (row of salesTodayRows ?? []; track row.clientId) {
-									<li
-										class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0 rounded-md px-1 py-1.5 text-[0.8125rem] leading-snug text-slate-700 hover:bg-slate-50"
-										role="listitem"
+								По клиентам
+							</h3>
+							@if (!(salesTodayRows ?? []).length && !(dashboard().data?.realizations?.length)) {
+								<p class="m-0 mt-1 text-xs text-ets-dark-gray">Нет документов за сегодня</p>
+							} @else {
+								<div
+									class="mgr-data-panel mt-1 flex min-h-0 flex-1 flex-col"
+									role="region"
+									aria-labelledby="mgr-h3-by-client"
+								>
+									<div class="mgr-data-panel__scroll min-h-0">
+										<table class="mgr-dash-table w-full min-w-0 border-collapse">
+											<thead class="sticky top-0 z-[1] backdrop-blur-sm">
+												<tr>
+													<th>Клиент</th>
+													<th class="w-[3.25rem] text-right whitespace-nowrap sm:w-14">Док.</th>
+													<th class="text-right">Сумма</th>
+												</tr>
+											</thead>
+											<tbody>
+												@for (row of salesTodayRows ?? []; track row.clientId) {
+													<tr>
+														<td class="max-w-0">
+															<span class="block truncate font-medium" [title]="row.name">{{ row.name }}</span>
+														</td>
+														<td class="text-right tabular-nums text-slate-600">{{ row.docCount }}</td>
+														<td class="whitespace-nowrap text-right font-semibold text-slate-900">
+															@if (canShowAbsoluteSums()) {
+																{{ formatRub(row.sum) }}
+															} @else {
+																xxx
+															}
+														</td>
+													</tr>
+												}
+											</tbody>
+										</table>
+									</div>
+									<div
+										class="grid shrink-0 grid-cols-[minmax(0,1fr)_3.25rem_auto] items-baseline gap-x-2 border-t border-slate-200 bg-slate-50/90 px-2 py-1.5 text-[0.7rem] font-semibold text-slate-800 sm:grid-cols-[minmax(0,1fr)_3.5rem_auto]"
 									>
-										<span class="min-w-0 truncate font-medium" [title]="row.name">{{ row.name }}</span>
-										<span class="shrink-0 text-right tabular-nums font-semibold text-slate-900">
+										<span>Итого</span>
+										<span class="text-right tabular-nums text-slate-600">{{ salesTodayTotals.docTotal }}</span>
+										<span class="text-right tabular-nums">
 											@if (canShowAbsoluteSums()) {
-												{{ formatRub(row.sum) }}
+												{{ formatRub(salesTodayTotals.sumTotal) }}
 											} @else {
 												xxx
 											}
 										</span>
-									</li>
-								}
-							</ul>
-						}
-					</div>
+									</div>
+								</div>
+							}
+						</div>
+					}
+				</section>
 
-					<div class="pt-4">
-						<h3 class="m-0 text-[0.7rem] font-semibold uppercase tracking-[0.05em] text-slate-500">
-							Отгрузки по времени
-						</h3>
-						@if (!(dashboard().data?.realizations?.length)) {
-							<p class="m-0 mt-2 text-sm leading-snug text-ets-dark-gray">Нет строк отгрузок</p>
-						} @else {
-							<div
-								class="mt-2 max-h-52 min-w-0 overflow-x-auto overflow-y-auto overscroll-x-contain rounded-lg border border-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-								role="region"
-								aria-label="Таблица отгрузок за сегодня"
-								tabindex="0"
+					<div
+						class="flex min-h-0 min-w-0 flex-col gap-2 lg:col-span-7 lg:flex-row lg:items-stretch lg:gap-3"
+					>
+						@let kbOps = snapshotFirst()?.kpiBase;
+					<section
+						class="mgr-surface-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border p-2.5 sm:p-3 lg:min-h-0"
+						aria-labelledby="mgr-h2-ops-rail"
+					>
+						<div class="flex shrink-0 flex-wrap items-center gap-1.5">
+							<span
+								class="mgr-ribbon !px-2 !py-0.5 !text-[0.58rem]"
+								style="background: linear-gradient(135deg, #7c3aed, #5b21b6)"
 							>
-								<table class="w-full min-w-[18rem] border-collapse text-xs tabular-nums">
-									<thead class="sticky top-0 z-1 bg-slate-50/95 backdrop-blur-sm">
+								Операции
+							</span>
+							<h2 id="mgr-h2-ops-rail" class="mgr-sr-only">Операции за сегодня и дисциплина месяца</h2>
+						</div>
+						<div class="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden">
+							<!-- Звонки: сводка + таблица; «база» за месяц — в той же шапке -->
+							<div
+								class="mgr-metrica-widget flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-slate-200/80 bg-white"
+								aria-labelledby="mgr-h2-calls-widget"
+							>
+								<h3 id="mgr-h2-calls-widget" class="mgr-sr-only">Звонки за сегодня и по базе за месяц</h3>
+								<div class="mgr-metrica-summary shrink-0">
+									<div class="mgr-metrica-summary__cell mgr-metrica-summary__cell--today">
+										<span class="mgr-metrica-eyebrow">Звонки сегодня</span>
+										<span class="mgr-metrica-big tabular-nums">{{ callsSorted().length }}</span>
+										@if (callsTodayDurationStats().n > 0) {
+											<span class="mgr-metrica-sub">
+												в среднем
+												<span class="font-medium text-slate-600">{{
+													formatDurationSec(callsTodayDurationStats().avg)
+												}}</span>
+												· всего
+												<span class="font-medium text-slate-600">{{
+													formatDurationSec(callsTodayDurationStats().total)
+												}}</span>
+											</span>
+										} @else {
+											<span class="mgr-metrica-sub">Пока без звонков</span>
+										}
+									</div>
+									<div class="mgr-metrica-summary__cell">
+										<span class="mgr-metrica-eyebrow">«База», месяц</span>
+										<div class="mt-0.5 flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+											<span class="mgr-metrica-mid tabular-nums text-slate-900">{{
+												kbOps?.callsCurrentBaseFactCount ?? '—'
+											}}</span>
+											<span class="text-sm font-medium text-slate-400">/</span>
+											<span class="text-sm font-semibold tabular-nums text-slate-600">{{
+												kbOps?.callsCurrentBasePlanCount ?? '—'
+											}}</span>
+											<span class="w-full text-[0.65rem] font-medium text-slate-500">факт к плану</span>
+										</div>
+										@if (callsBaseMonthBarPct(); as cbPct) {
+											<div class="mgr-metrica-microbar" role="presentation" aria-hidden="true">
+												<div [style.width.%]="cbPct"></div>
+											</div>
+											<p class="m-0 mt-0.5 text-[0.62rem] font-semibold leading-tight text-slate-700">
+												к плану
+												<ets-kpi-animated-metric-value [numeric]="cbPct" mode="percent1" />
+											</p>
+										}
+										@if (snapshotFirst()?.kpiMetrics?.callsCurrentBase; as cb) {
+											<p class="mgr-metrica-norm m-0">
+												норма к плану
+												<span class="font-semibold text-ets-heading tabular-nums">
+													<ets-kpi-animated-metric-value [numeric]="cb.normPlanPercent" mode="percent1" />
+												</span>
+												· факт к норме
+												<span class="font-semibold text-ets-heading tabular-nums">
+													<ets-kpi-animated-metric-value [numeric]="cb.normFactPercent" mode="percent1" />
+												</span>
+											</p>
+										}
+										@if (
+											(kbOps?.callsCurrentBasePlanCount ?? 0) === 0 && (kbOps?.callsCurrentBaseFactCount ?? 0) === 0
+										) {
+											<p class="m-0 mt-1 text-[0.65rem] leading-snug text-slate-500">План и факт не заданы</p>
+										}
+									</div>
+								</div>
+								<div class="flex min-h-0 flex-1 flex-col border-t border-slate-100 bg-white">
+									@if (!callsSorted().length) {
+										<p class="m-0 shrink-0 px-3 py-2.5 text-xs leading-snug text-slate-500">
+											Нет звонков за сегодня
+										</p>
+									} @else {
+										<div class="mgr-data-panel mgr-data-panel--embed min-h-0 flex-1">
+											<div class="mgr-data-panel__scroll min-h-0">
+												<table class="mgr-dash-table w-full min-w-0 border-collapse">
+													<thead class="sticky top-0 z-1 backdrop-blur-sm">
+														<tr>
+															<th>Контрагент</th>
+															<th class="w-[3.25rem] whitespace-nowrap sm:w-16">Время</th>
+															<th class="w-[3.5rem] text-right sm:w-16">Длит.</th>
+														</tr>
+													</thead>
+													<tbody>
+														@for (c of callsSorted(); track c.id) {
+															<tr>
+																<td class="max-w-0">
+																	<span class="block truncate font-medium" [title]="callCounterpartyLabel(c)">{{
+																		callCounterpartyLabel(c)
+																	}}</span>
+																</td>
+																<td class="tabular-nums text-slate-600">{{ formatCallTime(c.dateCreate) }}</td>
+																<td class="text-right tabular-nums font-medium text-slate-800">
+																	{{ formatDurationSec(c.duration) }}
+																</td>
+															</tr>
+														}
+													</tbody>
+												</table>
+											</div>
+										</div>
+									}
+								</div>
+							</div>
+						</div>
+					</section>
+
+					<aside
+						class="mgr-meetings-tile mgr-surface-card flex shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-3 py-3 text-center lg:aspect-square lg:w-[min(100%,9.5rem)] lg:min-h-0 lg:min-w-[8.5rem] lg:max-w-[9.5rem] lg:self-stretch lg:py-2"
+						aria-labelledby="mgr-h2-meetings-tile"
+					>
+						<h2 id="mgr-h2-meetings-tile" class="m-0 text-[0.58rem] font-bold uppercase leading-tight tracking-wide text-slate-500">
+							Встречи ABC, месяц
+						</h2>
+						<p class="m-0 mt-0.5 flex items-baseline justify-center gap-1 tabular-nums">
+							<span class="text-xl font-extrabold leading-none text-slate-900 sm:text-2xl">{{
+								kbOps?.meetingsCurrentMonthAbcFactCount ?? '—'
+							}}</span>
+							<span class="text-sm font-medium text-slate-400">/</span>
+							<span class="text-lg font-bold leading-none text-slate-600 sm:text-xl">{{
+								kbOps?.meetingsCurrentMonthAbcPlanCount ?? '—'
+							}}</span>
+						</p>
+						<p class="m-0 text-[0.58rem] font-medium text-slate-500">факт / план</p>
+						@if (meetingsAbcMonthBarPct(); as mPct) {
+							<div class="mgr-metrica-microbar mt-1 w-full max-w-[6.5rem]" role="presentation" aria-hidden="true">
+								<div [style.width.%]="mPct"></div>
+							</div>
+							<p class="m-0 text-[0.58rem] font-semibold leading-tight text-slate-600">
+								к плану
+								<ets-kpi-animated-metric-value [numeric]="mPct" mode="percent1" />
+							</p>
+						}
+					</aside>
+				</div>
+				</div>
+
+				<div
+					class="mgr-dash-lower grid min-h-0 flex-1 grid-cols-1 gap-2 overflow-hidden lg:grid-cols-12 lg:items-stretch lg:gap-3"
+				>
+				<!-- Портфель: активность на портале -->
+				<section
+					class="mgr-surface-card flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border p-3 lg:col-span-6 lg:min-h-0"
+					aria-labelledby="mgr-h2-portfolio"
+				>
+					<div class="mb-2 flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+						<div>
+							<div class="flex flex-wrap items-center gap-1.5">
+								<span class="mgr-ribbon !px-2 !py-0.5 !text-[0.58rem]">Портфель</span>
+								<h2 id="mgr-h2-portfolio" class="m-0 text-sm font-bold text-ets-heading">
+									На портале
+								</h2>
+							</div>
+						</div>
+						<p
+							class="m-0 shrink-0 rounded-md border border-emerald-100 bg-emerald-50/90 px-2 py-1 text-[0.62rem] font-medium leading-snug text-emerald-900"
+						>
+							<span class="inline-flex items-center gap-1.5 font-semibold text-emerald-800">
+								<span class="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span>
+								Онлайн
+							</span>
+							— визит не старше 15 мин.
+						</p>
+					</div>
+					@if (!(portfolioClients ?? []).length) {
+						<p class="m-0 text-sm leading-snug text-ets-dark-gray">Нет закреплённых клиентов</p>
+					} @else {
+						<div class="mgr-data-panel flex min-h-0 flex-1 flex-col">
+							<div class="mgr-data-panel__scroll">
+								<table class="mgr-dash-table w-full min-w-0 border-collapse">
+									<thead class="sticky top-0 z-[1] backdrop-blur-sm">
 										<tr>
-											<th
-												class="border-b border-slate-200 px-2 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500"
-											>
-												Время
-											</th>
-											<th
-												class="border-b border-slate-200 px-2 py-2 text-left text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500"
-											>
-												Клиент
-											</th>
-											<th
-												class="border-b border-slate-200 px-2 py-2 text-right text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500"
-											>
-												Сумма
-											</th>
+											<th>Клиент</th>
+											<th class="w-[7.5rem] text-right sm:w-[8.5rem] sm:text-left">Активность</th>
+											<th class="w-[5.5rem] text-right sm:w-24">Статус</th>
 										</tr>
 									</thead>
 									<tbody>
-										@for (r of dashboard().data!.realizations!; track r.id) {
-											<tr class="hover:bg-slate-50/80">
-												<td class="border-b border-slate-100 px-2 py-1.5 whitespace-nowrap text-slate-600">
-													{{ r.period | date: 'HH:mm' }}
-												</td>
-												<td
-													class="max-w-[11rem] border-b border-slate-100 px-2 py-1.5 sm:max-w-none"
-													[title]="r.client?.company?.name ?? ''"
-												>
-													<span class="block truncate sm:whitespace-normal sm:wrap-break-word">{{
-														r.client?.company?.name || '—'
+										@for (cl of portfolioClients ?? []; track cl.id) {
+											<tr>
+												<td class="max-w-0 font-medium">
+													<span class="block truncate" [title]="cl.company?.name?.trim() || ''">{{
+														cl.company?.name?.trim() || 'Клиент #' + cl.id
 													}}</span>
 												</td>
-												<td class="border-b border-slate-100 px-2 py-1.5 text-right font-medium whitespace-nowrap">
-													@if (canShowAbsoluteSums()) {
-														{{ formatRub(r.debit) }}
+												<td class="whitespace-nowrap text-right text-xs text-slate-500 sm:text-left tabular-nums">
+													{{ formatLastActiveLabel(cl.lastActive) }}
+												</td>
+												<td class="text-right">
+													@if (isClientOnlineByHit(cl.lastActive)) {
+														<span
+															class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide text-emerald-800"
+														>
+															<span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+															онлайн
+														</span>
 													} @else {
-														xxx
+														<span
+															class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500"
+														>
+															нет
+														</span>
 													}
 												</td>
 											</tr>
@@ -362,361 +517,175 @@
 									</tbody>
 								</table>
 							</div>
-						}
+						</div>
+					}
+				</section>
+
+				<!-- Месяц: те же показатели, что и график — сверху KPI текущего месяца, снизу план/факт по году -->
+				<section
+					class="mgr-surface-card mgr-month-trend-card flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border p-3 lg:col-span-6 lg:min-h-0"
+					aria-labelledby="mgr-h2-month-year"
+				>
+					<div class="flex shrink-0 flex-wrap items-center gap-1.5">
+						<span
+							class="mgr-ribbon !px-2 !py-0.5 !text-[0.58rem]"
+							style="background: linear-gradient(135deg, var(--kpi-new-bar-forecast-good), #15803d)"
+						>
+							Мес.
+						</span>
+						<h2 id="mgr-h2-month-year" class="m-0 text-sm font-bold text-ets-heading">План / факт и год</h2>
 					</div>
-				</section>
-
-				<!-- Месяц: одна карточка KPI (без второго графика тех же величин) -->
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-6 lg:col-span-7"
-					aria-labelledby="mgr-h2-month"
-				>
-					<h2
-						id="mgr-h2-month"
-						class="m-0 mb-1 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Текущий месяц
-					</h2>
-					<p class="m-0 text-xs leading-snug text-slate-500">
-						План, факт и прогноз — в одном масштабе. Динамика по месяцам года — внизу страницы.
-					</p>
-					@if (monthlyPlanMissing()) {
-						<p class="m-0 mt-4 text-sm leading-snug text-ets-dark-gray">План не задан</p>
-					} @else {
-						<div class="mt-4 flex flex-col gap-2 rounded-lg border border-slate-100 bg-slate-50/50 p-4">
-							<div
-								class="grid grid-cols-[minmax(4rem,auto)_1fr] items-baseline gap-x-3 gap-y-0.5 text-sm"
-							>
-								<span class="font-medium text-ets-dark-gray">План</span>
-								@if (canShowAbsoluteSums()) {
-									<span class="justify-self-end text-right font-semibold kpi-new-text-blue tabular-nums">
-										<ets-kpi-animated-metric-value
-											[numeric]="salesMonthlyMetric()?.planAmount"
-											mode="compactMoney"
-										/>
-										<span class="ml-0.5 text-[0.85em] font-semibold">₽</span>
-									</span>
-								} @else {
-									<span class="justify-self-end text-right font-semibold text-ets-dark-gray">xxx</span>
-								}
-							</div>
-							<div
-								class="grid grid-cols-[minmax(4rem,auto)_1fr] items-baseline gap-x-3 gap-y-0.5 text-sm"
-							>
-								<span class="font-medium text-ets-dark-gray">Факт</span>
-								@if (canShowAbsoluteSums()) {
-									<span class="justify-self-end text-right font-semibold kpi-new-text-blue tabular-nums">
-										<ets-kpi-animated-metric-value
-											[numeric]="salesMonthlyMetric()?.factAmount"
-											mode="compactMoney"
-										/>
-										<span class="ml-0.5 text-[0.85em] font-semibold">₽</span>
-									</span>
-								} @else {
-									<span class="justify-self-end text-right font-semibold text-ets-dark-gray">xxx</span>
-								}
-							</div>
-							<div
-								class="grid grid-cols-[minmax(4rem,auto)_1fr] items-baseline gap-x-3 gap-y-0.5 text-sm"
-							>
-								<span class="font-medium text-ets-dark-gray">Прогноз</span>
-								@if (canShowAbsoluteSums()) {
-									<span class="justify-self-end text-right font-semibold tabular-nums">
-										<ets-kpi-animated-metric-value
-											[numeric]="salesMonthlyMetric()?.forecastFact"
-											mode="compactMoney"
-										/>
-										<span class="ml-0.5 text-[0.85em] font-semibold">₽</span>
-										@if (salesMonthlyMetric()?.forecastPercent != null) {
-											<span class="text-sm text-ets-dark-gray">
-												(<ets-kpi-animated-metric-value
-													[numeric]="salesMonthlyMetric()?.forecastPercent"
-													mode="percent1"
-												/>)
-											</span>
-										}
-									</span>
-								} @else {
-									<span class="justify-self-end text-right font-semibold text-ets-dark-gray">xxx</span>
-								}
-							</div>
-						</div>
-						@if (monthlyFactToPlanPct() != null) {
-							<div
-								class="kpi-new-bar-track mt-4 h-2 w-full overflow-hidden rounded-full"
-								role="progressbar"
-								[attr.aria-valuenow]="stripWidthPct()"
-								[attr.aria-label]="'Выполнение плана месяца: ' + Math.round(monthlyFactToPlanPct()!) + '%'"
-								aria-valuemin="0"
-								aria-valuemax="100"
-							>
-								<div
-									class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500"
-									[style.width.%]="stripWidthPct()"
-								></div>
-							</div>
-							<p class="m-0 mt-1 text-xs text-ets-dark-gray">
-								Факт к плану:
-								<span class="font-semibold tabular-nums">{{ Math.round(monthlyFactToPlanPct()!) }}%</span>
-							</p>
-						}
-					}
-				</section>
-
-				<!-- Портфель: активность на портале (табличная сетка — без «дыры» между колонками) -->
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-6 lg:col-span-12"
-					aria-labelledby="mgr-h2-portfolio"
-				>
-					<div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-						<div>
-							<h2
-								id="mgr-h2-portfolio"
-								class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-							>
-								Клиенты на портале
-							</h2>
-							<p class="m-0 mt-1 text-xs leading-snug text-slate-500">
-								Закреплённые клиенты, свежие сверху. Обновление раз в минуту.
-							</p>
-						</div>
-						<p
-							class="m-0 shrink-0 rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 text-[0.7rem] leading-snug text-slate-600"
-						>
-							<span class="inline-flex items-center gap-1.5 font-medium text-emerald-800"
-								><span class="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true"></span
-								>Онлайн</span
-							>
-							— визит не старше 15 мин.
-						</p>
-					</div>
-					@if (!(portfolioClients ?? []).length) {
-						<p class="m-0 text-sm leading-snug text-ets-dark-gray">Нет закреплённых клиентов</p>
-					} @else {
-						<div
-							class="rounded-lg border border-slate-100 bg-slate-50/40 px-2 py-1.5 text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500 sm:px-3"
-						>
-							<div
-								class="grid grid-cols-[minmax(0,1fr)_7.5rem_5.5rem] items-center gap-x-3 border-b border-slate-200/80 pb-1.5 sm:grid-cols-[minmax(0,1fr)_8.5rem_6rem]"
-								aria-hidden="true"
-							>
-								<span>Клиент</span>
-								<span class="text-right sm:text-left">Активность</span>
-								<span class="text-right">Статус</span>
-							</div>
-						</div>
-						<ul
-							class="m-0 max-h-[min(22rem,55vh)] list-none space-y-0 overflow-auto p-0 sm:max-h-72"
-							role="list"
-						>
-							@for (cl of portfolioClients ?? []; track cl.id) {
-								<li
-									class="grid grid-cols-[minmax(0,1fr)_7.5rem_5.5rem] items-center gap-x-3 border-b border-slate-100 px-2 py-2 text-[0.8125rem] leading-snug text-slate-800 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_8.5rem_6rem] sm:px-3"
-									role="listitem"
-								>
-									<span class="min-w-0 truncate font-medium" [title]="cl.company?.name?.trim() || ''">{{
-										cl.company?.name?.trim() || 'Клиент #' + cl.id
-									}}</span>
-									<span class="shrink-0 text-right tabular-nums text-xs text-slate-500 sm:text-left">{{
-										formatLastActiveLabel(cl.lastActive)
-									}}</span>
-									<div class="flex justify-end">
-										@if (isClientOnlineByHit(cl.lastActive)) {
-											<span
-												class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide text-emerald-800"
-											>
-												<span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
-												онлайн
-											</span>
-										} @else {
-											<span
-												class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500"
-											>
-												нет
-											</span>
-										}
-									</div>
-								</li>
-							}
-						</ul>
-					}
-				</section>
-
-				<!-- Операционка -->
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-3 lg:col-span-6"
-					aria-labelledby="mgr-h2-calls-today"
-				>
-					<h2
-						id="mgr-h2-calls-today"
-						class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Звонки сегодня
-					</h2>
-					<p class="m-0 mb-2 text-sm text-slate-700">
-						Всего:
-						<strong class="tabular-nums">{{ callsSorted().length }}</strong>
-					</p>
-					@if (!callsSorted().length) {
-						<p class="m-0 text-sm leading-snug text-ets-dark-gray">Звонков нет</p>
-					} @else {
-						<ul class="m-0 flex max-h-44 list-none flex-col gap-1.5 overflow-auto p-0">
-							@for (c of callsPreview(); track c.id) {
-								<li
-									class="flex items-baseline justify-between gap-2 text-[0.8125rem] leading-snug text-slate-700"
-								>
-									<span class="tabular-nums text-ets-dark-gray">{{ formatCallTime(c.dateCreate) }}</span>
-									<span class="tabular-nums">{{ formatDurationSec(c.duration) }}</span>
-								</li>
-							}
-						</ul>
-					}
-				</section>
-
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-3 lg:col-span-6"
-					aria-labelledby="mgr-h2-tasks"
-				>
-					<h2
-						id="mgr-h2-tasks"
-						class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Открытые задачи
-					</h2>
-					@if (!tasksPreview().length) {
-						<p class="m-0 text-sm leading-snug text-ets-dark-gray">Нет открытых задач</p>
-					} @else {
-						<ul class="m-0 flex max-h-56 list-none flex-col gap-1.5 overflow-auto p-0">
-							@for (t of tasksPreview(); track t.id) {
-								<li
-									class="flex items-baseline justify-between gap-2 text-[0.8125rem] leading-snug text-slate-700"
-									[title]="t.title ?? ''"
-								>
-									<span class="min-w-0 flex-1 truncate">{{ t.title || 'Без названия' }}</span>
-									@if (t.dateDeadline) {
-										<span class="shrink-0 tabular-nums text-xs text-ets-dark-gray">{{
-											t.dateDeadline | date: 'dd.MM.yyyy'
-										}}</span>
-									}
-								</li>
-							}
-						</ul>
-					}
-				</section>
-
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-3 lg:col-span-6"
-					aria-labelledby="mgr-h2-calls-base"
-				>
-					<h2
-						id="mgr-h2-calls-base"
-						class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Звонки «база», месяц
-					</h2>
-					@let kb = snapshotFirst()?.kpiBase;
-					<p class="m-0 mb-2 text-sm text-slate-700">
-						Факт:
-						<strong class="tabular-nums">{{ kb?.callsCurrentBaseFactCount ?? '—' }}</strong>
-						<span class="text-ets-dark-gray"> / план </span>
-						<strong class="tabular-nums">{{ kb?.callsCurrentBasePlanCount ?? '—' }}</strong>
-					</p>
-					@if (
-						(kb?.callsCurrentBasePlanCount ?? 0) === 0 && (kb?.callsCurrentBaseFactCount ?? 0) === 0
-					) {
-						<p class="m-0 text-sm leading-snug text-ets-dark-gray">Нет плана / нет факта</p>
-					}
-					@if (snapshotFirst()?.kpiMetrics?.callsCurrentBase; as cb) {
-						<p class="m-0 mt-2 text-xs leading-snug text-ets-dark-gray">
-							Норма к плану:
-							<span class="font-semibold text-ets-heading tabular-nums"
-								><ets-kpi-animated-metric-value [numeric]="cb.normPlanPercent" mode="percent1"
-							/></span>
-							· факт к норме:
-							<span class="font-semibold text-ets-heading tabular-nums"
-								><ets-kpi-animated-metric-value [numeric]="cb.normFactPercent" mode="percent1"
-							/></span>
-						</p>
-					}
-				</section>
-
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-3 lg:col-span-6"
-					aria-labelledby="mgr-h2-meetings-abc"
-				>
-					<h2
-						id="mgr-h2-meetings-abc"
-						class="m-0 mb-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Встречи ABC, месяц
-					</h2>
-					@let kb2 = snapshotFirst()?.kpiBase;
-					<p class="m-0 mb-2 text-sm text-slate-700">
-						Факт:
-						<strong class="tabular-nums">{{ kb2?.meetingsCurrentMonthAbcFactCount ?? '—' }}</strong>
-						<span class="text-ets-dark-gray"> / план </span>
-						<strong class="tabular-nums">{{ kb2?.meetingsCurrentMonthAbcPlanCount ?? '—' }}</strong>
-					</p>
-					@if (kb2?.meetingsCurrentMonthAbcFactAbcBreakdown?.trim()) {
-						<pre
-							class="mb-0 mt-2 max-h-24 overflow-auto wrap-break-word rounded-md bg-slate-50 p-2 text-[0.7rem] leading-snug whitespace-pre-wrap"
-						>{{ kb2?.meetingsCurrentMonthAbcFactAbcBreakdown }}</pre>
-					} @else {
-						<p class="m-0 mt-2 text-xs text-ets-dark-gray">Разбивка ABC не передана</p>
-					}
-				</section>
-
-				<!-- Динамика года (единственный столбчатый график — без дубля с блоком «текущий месяц») -->
-				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-6 lg:col-span-12"
-					aria-labelledby="mgr-h2-ytd"
-				>
-					<h2
-						id="mgr-h2-ytd"
-						class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-					>
-						Продажи по месяцам (год)
-					</h2>
-					<p class="m-0 mt-1 text-xs leading-snug text-slate-500">
-						Факт за каждый месяц — для ориентира по сезонности и тренду, не путать с планом текущего месяца
-						выше.
-					</p>
 					@if (!canShowAbsoluteSums()) {
-						<p class="m-0 mt-4 text-sm leading-snug text-ets-dark-gray">
-							Суммы по графику скрыты (нет доступа к секции)
-						</p>
-					} @else if (ytdChartOptions(); as opts) {
-						<div
-							echarts
-							class="mt-4 block h-[240px] min-h-[240px] w-full min-w-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/35 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
-							tabindex="0"
-							[options]="opts"
-							[autoResize]="true"
-							aria-label="Продажи по месяцам за текущий год"
-						></div>
+						<p class="m-0 mt-2 text-xs leading-snug text-ets-dark-gray">Суммы скрыты</p>
 					} @else {
-						<p class="m-0 mt-4 text-sm leading-snug text-ets-dark-gray">Нет данных за год</p>
+						<div class="mgr-month-trend-kpis mt-2 shrink-0 border-b border-slate-100 pb-2">
+							<p class="m-0 mb-1.5 text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500">
+								Текущий месяц
+							</p>
+							@if (monthlyPlanMissing()) {
+								<p class="m-0 text-xs leading-snug text-ets-dark-gray">План месяца не задан</p>
+							} @else {
+								<div class="flex flex-wrap items-stretch gap-x-5 gap-y-2 sm:gap-x-8">
+									<div class="min-w-0 flex flex-col">
+										<p class="m-0 text-[0.55rem] font-bold uppercase tracking-wide text-slate-500">План</p>
+										<p class="m-0 mt-0.5 text-xs font-bold leading-tight kpi-new-text-blue tabular-nums sm:text-sm">
+											<ets-kpi-animated-metric-value
+												[numeric]="salesMonthlyMetric()?.planAmount"
+												mode="compactMoney"
+											/>
+											<span class="ml-0.5 text-[0.75em]">₽</span>
+										</p>
+										<p class="m-0 mt-0.5 min-h-[1.1rem] text-[0.62rem] font-medium tabular-nums text-slate-400">
+											—
+										</p>
+									</div>
+									<div class="min-w-0 flex flex-col">
+										<p class="m-0 text-[0.55rem] font-bold uppercase tracking-wide text-slate-500">Факт</p>
+										<p class="m-0 mt-0.5 text-xs font-bold leading-tight kpi-new-text-green tabular-nums sm:text-sm">
+											<ets-kpi-animated-metric-value
+												[numeric]="salesMonthlyMetric()?.factAmount"
+												mode="compactMoney"
+											/>
+											<span class="ml-0.5 text-[0.75em]">₽</span>
+										</p>
+										<p class="m-0 mt-0.5 min-h-[1.1rem] text-[0.62rem] font-medium text-slate-600">
+											@if (monthlyFactToPlanPct(); as ftp) {
+												к плану
+												<span class="font-semibold"
+													><ets-kpi-animated-metric-value [numeric]="ftp" mode="percent1"
+												/></span>
+											} @else {
+												<span class="text-slate-400">—</span>
+											}
+										</p>
+									</div>
+									<div class="min-w-0 flex flex-col">
+										<p class="m-0 text-[0.55rem] font-bold uppercase tracking-wide text-slate-500">Прогноз</p>
+										<p class="m-0 mt-0.5 text-xs font-bold leading-tight tabular-nums text-slate-900 sm:text-sm">
+											<ets-kpi-animated-metric-value
+												[numeric]="salesMonthlyMetric()?.forecastFact"
+												mode="compactMoney"
+											/>
+											<span class="ml-0.5 text-[0.75em]">₽</span>
+										</p>
+										<p class="m-0 mt-0.5 min-h-[1.1rem] text-[0.62rem] font-medium text-slate-600">
+											@if (monthlyForecastToPlanPct(); as fctp) {
+												к плану
+												<span class="font-semibold"
+													><ets-kpi-animated-metric-value [numeric]="fctp" mode="percent1"
+												/></span>
+											} @else {
+												<span class="text-slate-400">—</span>
+											}
+										</p>
+									</div>
+								</div>
+								@if (monthlyFactToPlanPct() != null) {
+									<div
+										class="kpi-new-bar-track mt-2 h-1.5 w-full overflow-hidden rounded-full"
+										role="progressbar"
+										[attr.aria-valuenow]="stripWidthPct()"
+										[attr.aria-label]="'Выполнение плана месяца по факту: ' + Math.round(monthlyFactToPlanPct()!) + '%'"
+										aria-valuemin="0"
+										aria-valuemax="100"
+									>
+										<div
+											class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500"
+											[style.width.%]="stripWidthPct()"
+										></div>
+									</div>
+								}
+							}
+						</div>
+						<div class="flex min-h-0 flex-1 flex-col pt-2">
+							<p class="m-0 mb-1 shrink-0 text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500">
+								По месяцам года
+							</p>
+							@if (planCorrectionState().loading) {
+								<p class="m-0 text-xs leading-snug text-ets-dark-gray">Загрузка графика…</p>
+							} @else if (planCorrectionState().error) {
+								<p class="m-0 text-xs font-semibold leading-snug text-red-700">{{ planCorrectionState().error }}</p>
+							} @else if (monthlySalesChartOptions(); as opts) {
+								<div
+									class="flex min-h-0 flex-1 flex-col rounded-lg bg-slate-50/50 p-1.5 ring-1 ring-inset ring-slate-200/55"
+									role="region"
+									[attr.aria-label]="monthlySalesChartTitle()"
+								>
+									<h3
+										class="m-0 mb-1 shrink-0 text-center text-[0.68rem] font-semibold uppercase leading-tight tracking-wide text-ets-heading"
+									>
+										{{ monthlySalesChartTitle() }}
+									</h3>
+									<div
+										echarts
+										class="block min-h-[180px] w-full min-w-0 flex-1 lg:min-h-[200px]"
+										tabindex="0"
+										[options]="opts"
+										[autoResize]="true"
+										[attr.aria-label]="monthlySalesChartAriaLabel()"
+									></div>
+								</div>
+							} @else {
+								<p class="m-0 text-xs leading-snug text-ets-dark-gray">Нет данных для графика</p>
+							}
+						</div>
 					}
 				</section>
+				</div>
 
+				<p class="m-0 shrink-0 text-center text-[0.62rem] leading-tight text-slate-500">
+					Ниже по странице — канбан по давности покупок
+				</p>
+			</div>
+			}
+			</section>
+
+			@if (displayUser()) {
+				<div class="mx-auto box-border w-full max-w-[120rem] px-2 py-6 sm:px-4">
 				<!-- Портфель по давности покупок (как KPI New: карточки в колонках) -->
 				<section
-					class="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-sm md:col-span-6 lg:col-span-12"
+					id="mgr-purchase-pipeline"
+					class="mgr-surface-card min-w-0 scroll-mt-6 rounded-xl border p-5 sm:p-6"
 					aria-labelledby="mgr-h2-purchase-pipeline"
 				>
-					<div class="mb-4">
-						<h2
-							id="mgr-h2-purchase-pipeline"
-							class="m-0 text-[0.72rem] font-semibold uppercase tracking-[0.06em] text-slate-500"
-						>
-							Клиенты по давности покупок
-						</h2>
-						<p class="m-0 mt-1 max-w-[52rem] text-xs leading-snug text-slate-500">
-							Колонки — по числу месяцев без отгрузок (как в дереве клиентов). На карточке: месяцев с
-							отгрузками за последние 12 и пауза в скользящем окне. Подсветка: при ≥3 мес. с отгрузками за год
-							считаем базу паузы как целую часть 12/f; пауза не короче базы — розовая, на месяц длиннее базы
-							— красная. Если за год мало отгрузок — только по абсолютной длине паузы.
-						</p>
+					<div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+						<div>
+							<div class="flex flex-wrap items-center gap-2">
+								<span
+									class="mgr-ribbon"
+									style="background: linear-gradient(135deg, var(--kpi-new-bar-forecast-warn), #b91c1c)"
+								>
+									Пайплайн
+								</span>
+								<h2 id="mgr-h2-purchase-pipeline" class="m-0 text-base font-bold text-ets-heading">
+									Клиенты по давности покупок
+								</h2>
+							</div>
+							<p class="m-0 mt-2 max-w-[42rem] text-xs leading-relaxed text-slate-600">
+								Колонки — месяцев без отгрузок в окне 7 к. мес. На карточке: отгрузки за 12 к. мес. / стаж в
+								базе (≤12); заливка — отклонение от «нормы» как в KPI New.
+							</p>
+						</div>
 					</div>
 					<div
 						class="flex flex-row flex-nowrap gap-3 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] lg:grid lg:grid-cols-7 lg:gap-3 lg:overflow-x-visible"
@@ -740,7 +709,10 @@
 									<ul class="m-0 flex list-none flex-col gap-2 p-0" role="list">
 										@for (cl of col.clients; track cl.id) {
 											<li role="listitem" class="min-w-0">
-												<div [class]="clientPipelineCardHostClass(cl)">
+												<div
+													[class]="clientPipelineCardHostClass(cl)"
+													[style.background-color]="clientPipelineCardWarnBackground(cl)"
+												>
 													<div
 														class="flex h-full min-h-0 w-full flex-col justify-between gap-1.5"
 													>
@@ -762,16 +734,18 @@
 														<div
 															class="min-w-0 text-[0.62rem] leading-snug text-slate-600"
 															[attr.aria-label]="
-																'Отгрузки за 12 месяцев: ' +
+																'Месяцев с отгрузками за скользящие 12 календарных месяцев: ' +
 																pipelineMonthsWithSalesLabel(cl) +
-																' из 12. Без отгрузок в окне: ' +
+																'. Месяцев в базе (не более 12): ' +
+																pipelineTenureDenominatorMonths(cl) +
+																'. Без отгрузок в окне: ' +
 																pipelineMonthsWithoutCaption(cl)
 															"
 														>
 															<div class="tabular-nums">
 																С отгрузками:
 																<strong>{{ pipelineMonthsWithSalesLabel(cl) }}</strong
-																>/12&nbsp;мес.
+																>/{{ pipelineTenureDenominatorMonths(cl) }}&nbsp;мес.&nbsp;в&nbsp;базе
 															</div>
 															<div class="mt-0.5 tabular-nums">
 																Без отгрузок:
@@ -813,7 +787,7 @@
 						}
 					</div>
 				</section>
+				</div>
 			}
-		</div>
 	}
 </main>

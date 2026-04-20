@@ -6,13 +6,11 @@ import type {
 	RealizationFilterInput,
 	RealizationSummaryFilterInput,
 	RealizationSummaryFilterInputClientCtx,
-	TaskFilterInput,
 	CallOutput,
 	ClientOutput,
 	ManagerSalesPlanSnapshotOutput,
 	RealizationOutput,
 	SaleSummary,
-	TaskOutput,
 	UserOutput,
 } from '@common/back-gql/graphql';
 import { GroupBy, Period } from '@common/back-gql/graphql';
@@ -43,7 +41,7 @@ export const MANAGER_DASHBOARD_KPI_ALLOWED_SECTION_IDS = gql`
 /**
  * Один запрос: снимок KPI, списки разрешённых секций, звонки за сегодня (локальный день),
  * клиенты портфеля с продажами сегодня, summary YTD по месяцам, реализации за сегодня,
- * открытые задачи, fallback `user` если снимок пуст.
+ * fallback `user` если снимок пуст.
  */
 export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 	${MGR_DASH_METRIC}
@@ -55,7 +53,6 @@ export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 		$clientIncludeSummaryFilters: [RealizationSummaryFilterInputClientCtx!]!
 		$summaryYtdFilter: RealizationSummaryFilterInput!
 		$realizationsTodayFilter: RealizationFilterInput!
-		$tasksOpenFilter: TaskFilterInput!
 	) {
 		managerSalesPlanSnapshots(filter: $snapshotFilter) {
 			userId
@@ -104,6 +101,13 @@ export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 			id
 			duration
 			dateCreate
+			phoneNumber
+			client {
+				id
+				company {
+					name
+				}
+			}
 		}
 		clients(filter: $clientsFilter, includeSummaryFilters: $clientIncludeSummaryFilters) {
 			id
@@ -111,6 +115,7 @@ export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 			potential
 			lastActive
 			purchaseFrequency
+			monthsSinceCreation
 			monthsWithoutPurchase
 			callLastDate
 			company {
@@ -134,12 +139,6 @@ export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 					name
 				}
 			}
-		}
-		tasks(filter: $tasksOpenFilter) {
-			id
-			title
-			dateDeadline
-			dateCreate
 		}
 		user(id: $userId) {
 			id
@@ -167,7 +166,6 @@ export type ManagerDashboardPageQueryData = {
 	clients: ClientOutput[];
 	summary: SaleSummary[];
 	realizations: RealizationOutput[];
-	tasks: TaskOutput[];
 	user: UserOutput | null | undefined;
 };
 
@@ -179,7 +177,6 @@ export type ManagerDashboardPageVariables = {
 	clientIncludeSummaryFilters: RealizationSummaryFilterInputClientCtx[];
 	summaryYtdFilter: RealizationSummaryFilterInput;
 	realizationsTodayFilter: RealizationFilterInput;
-	tasksOpenFilter: TaskFilterInput;
 };
 
 /** Границы календарного «сегодня» в локальной TZ браузера (ISO UTC для GraphQL DateTime). */
@@ -211,10 +208,6 @@ export function buildManagerDashboardPageVariables(userId: number): ManagerDashb
 		realizationsTodayFilter: {
 			authorIds: [userId],
 			periodType: Period.Today,
-		},
-		tasksOpenFilter: {
-			userIds: [userId],
-			closed: false,
 		},
 	};
 }

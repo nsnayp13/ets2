@@ -42,7 +42,7 @@ export class NasFilePreviewService {
 
 	constructor(private readonly coreConfig: CoreConfig) {}
 
-	/** Преобразует строки в текст с разделителем (для ChatGPT и логов). Без сохранения в файл. */
+	/** Преобразует строки в текст с разделителем (для логов). Без сохранения в файл. */
 	rowsToDelimitedString(rows: string[][], delimiter = ';'): string {
 		return this.rowsToCsv(rows, delimiter);
 	}

@@ -56,6 +56,13 @@ type OrderDetailPayload = Pick<
 			offer?: {
 				id: string;
 				name?: string | null;
+				multQtySale?: number | null;
+				priceList?: {
+					id: number;
+					name: string;
+					deliveryDays?: number | null;
+					updateDays?: number | null;
+				} | null;
 				product?: {
 					id: unknown;
 					oem: string;
@@ -117,6 +124,29 @@ function formatMoney(n: number | null | undefined): string {
 	return n.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/** Сроки прайслиста: поставка и обновление, дн. */
+function formatPricelistLeadDays(pl: {
+	deliveryDays?: number | null;
+	updateDays?: number | null;
+} | null | undefined): string {
+	if (!pl) {
+		return '—';
+	}
+	const d = pl.deliveryDays;
+	const u = pl.updateDays;
+	if (d == null && u == null) {
+		return '—';
+	}
+	const parts: string[] = [];
+	if (d != null) {
+		parts.push(`пост. ${d}`);
+	}
+	if (u != null) {
+		parts.push(`обн. ${u}`);
+	}
+	return parts.join(' · ');
+}
+
 function userShortName(u: UserOutput | null | undefined): string {
 	if (!u) {
 		return '—';
@@ -148,6 +178,8 @@ function randomUid(): string {
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminOrdersPageComponent {
+	readonly formatPricelistLeadDays = formatPricelistLeadDays;
+
 	private readonly apollo = inject(Apollo);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly clientSearchSubject = new Subject<string>();

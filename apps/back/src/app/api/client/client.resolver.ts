@@ -1334,7 +1334,7 @@ export class ClientResolver {
 	 * Использует DataLoader для батчинга запросов и оптимизации производительности.
 	 *
 	 * @param client - Parent объект типа ClientOutput (основная модель)
-	 * @returns Promise<number | null> - Количество месяцев с продажами за год (от 0 до 12) или null
+	 * @returns Promise<number | null> - Количество месяцев с продажами за год (0..12); без отгрузок в окне — **0**
 	 *
 	 * @example
 	 * ```graphql

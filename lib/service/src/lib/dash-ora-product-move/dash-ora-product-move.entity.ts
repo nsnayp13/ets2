@@ -1,8 +1,13 @@
 import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/core';
 import { DashOraProductMoveStatusEntity } from './dash-ora-product-move-status.entity';
 import type { DashOraProductMoveInfo } from './dash-ora-product-move-info.type';
+import { DashOraProductMoveRepository } from './dash-ora-product-move.repository';
 
-@Entity({ schema: 'public', tableName: 'dash_ora_product_move' })
+@Entity({
+	schema: 'public',
+	tableName: 'dash_ora_product_move',
+	repository: () => DashOraProductMoveRepository,
+})
 export class DashOraProductMoveEntity {
 	@PrimaryKey({ columnType: 'bigint', fieldName: 'document_id' })
 	documentId!: number;

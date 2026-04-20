@@ -370,6 +370,47 @@ export type AddressUpdateInput = {
   timezone?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type AdminDashOraProductMoveOutput = {
+  __typename?: 'AdminDashOraProductMoveOutput';
+  bitrix?: Maybe<Scalars['JSON']['output']>;
+  dateFactDealEnd?: Maybe<Scalars['DateTime']['output']>;
+  datePlanDealEnd?: Maybe<Scalars['DateTime']['output']>;
+  daysOverdue: Scalars['Int']['output'];
+  deadline: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  deviantDays?: Maybe<Scalars['Int']['output']>;
+  deviantDaysAcceptanceTarget?: Maybe<Scalars['Int']['output']>;
+  deviantDaysPickingSource?: Maybe<Scalars['Int']['output']>;
+  deviantDaysReceivedAtWarehouse?: Maybe<Scalars['Int']['output']>;
+  deviantDaysRequest?: Maybe<Scalars['Int']['output']>;
+  deviantDaysSendingToTk?: Maybe<Scalars['Int']['output']>;
+  deviantDaysTransit?: Maybe<Scalars['Int']['output']>;
+  dm: Scalars['DateTime']['output'];
+  documentId: Scalars['BigInt']['output'];
+  info?: Maybe<Scalars['JSON']['output']>;
+  /** Ответственный менеджер по user.id = info.responsibleId */
+  responsibleUser?: Maybe<UserOutput>;
+  status: AdminDashOraProductMoveStatusOutput;
+};
+
+export type AdminDashOraProductMoveStatusOutput = {
+  __typename?: 'AdminDashOraProductMoveStatusOutput';
+  id: Scalars['Int']['output'];
+  name: Scalars['String']['output'];
+};
+
+export type AdminOrderCreateFromLinesInput = {
+  accountId: Scalars['Int']['input'];
+  comment?: InputMaybe<Scalars['String']['input']>;
+  lines: Array<AdminOrderCreateFromLinesLineInput>;
+};
+
+export type AdminOrderCreateFromLinesLineInput = {
+  offerId: Scalars['Int']['input'];
+  price: Scalars['Float']['input'];
+  qty: Scalars['Float']['input'];
+};
+
 export type Alternative = {
   __typename?: 'Alternative';
   brand?: Maybe<Scalars['String']['output']>;
@@ -2058,6 +2099,8 @@ export type Mutation = {
   __typename?: 'Mutation';
   addItemToBasket: Scalars['Boolean']['output'];
   addOfferRequestItem: OfferRequestItemOutput;
+  /** Новый заказ: accountId, опционально comment, lines { offerId, qty, price (с фронта) }. Существующие заказы не изменяются. */
+  adminOrderCreateFromLines: OrderOutput;
   basketAddItem: ItemModel;
   basketDelete: Scalars['Boolean']['output'];
   basketRemoveItem: Scalars['Boolean']['output'];
@@ -2168,6 +2211,11 @@ export type MutationAddItemToBasketArgs = {
 
 export type MutationAddOfferRequestItemArgs = {
   input: CreateOfferRequestItemInput;
+};
+
+
+export type MutationAdminOrderCreateFromLinesArgs = {
+  input: AdminOrderCreateFromLinesInput;
 };
 
 
@@ -2830,10 +2878,18 @@ export type OrderFilterInput = {
   accountIds?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter by Client IDs */
   clientIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Подстрока по company.name клиента (ILIKE) */
+  clientSearch?: InputMaybe<Scalars['String']['input']>;
   /** Filter by Company IDs */
   companyIds?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Нижняя граница по dateCreate заказа (inclusive), границы задаёт клиент */
+  dateFrom?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Верхняя граница по dateCreate заказа (inclusive) */
+  dateTo?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter by Order IDs */
   ids?: InputMaybe<Array<Scalars['Int']['input']>>;
+  /** Лимит строк списка; для корневого query orders см. дефолт на резолвере */
+  limit?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type OrderItem = {
@@ -2853,12 +2909,15 @@ export type OrderOutput = {
   __typename?: 'OrderOutput';
   account?: Maybe<AccountOutput>;
   accountId: Scalars['Int']['output'];
+  clientCompanyName?: Maybe<Scalars['String']['output']>;
+  clientResponsible?: Maybe<UserOutput>;
   comment?: Maybe<Scalars['String']['output']>;
   dateCreate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['Int']['output'];
   items: Array<ItemOutput>;
+  itemsCount: Scalars['Int']['output'];
   sum?: Maybe<Scalars['Float']['output']>;
-  uuid: Scalars['String']['output'];
+  uuid?: Maybe<Scalars['String']['output']>;
 };
 
 export type OzonBonusHistory = {
@@ -3347,6 +3406,8 @@ export type Query = {
   accountSessions: Array<SessionOutput>;
   accounts: Array<AccountOutput>;
   addresses: Array<AddressOutput>;
+  /** Список перемещений ORA для админского канбана (логистика / partner_map). */
+  adminDashOraProductMoves: Array<AdminDashOraProductMoveOutput>;
   alternatives: Array<Alternative>;
   basket?: Maybe<BasketModel>;
   baskets: Array<BasketModel>;
@@ -3422,6 +3483,7 @@ export type Query = {
   offerRequests: Array<OfferRequestOutput>;
   offers: Array<OfferOutput>;
   offersCalculated: Array<OfferCalculated>;
+  order?: Maybe<OrderOutput>;
   orders: Array<OrderOutput>;
   ordersAccountCtx: Array<Order>;
   ozon?: Maybe<OzonOutput>;
@@ -3753,6 +3815,11 @@ export type QueryOffersCalculatedArgs = {
   pricelistIds?: InputMaybe<Array<Scalars['Float']['input']>>;
   productId: Scalars['Float']['input'];
   productIdOnly?: InputMaybe<Scalars['Float']['input']>;
+};
+
+
+export type QueryOrderArgs = {
+  id: Scalars['Int']['input'];
 };
 
 

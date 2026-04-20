@@ -4,7 +4,6 @@ import { BullModule } from '@nestjs/bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { PricelistFileQueueProcessor } from './pricelist-file-queue.processor';
 import { NasFilePreviewService } from './nas-file-preview.service';
-import { ChatGptColumnDetectorService } from './chatgpt-column-detector.service';
 import { EmailWatcherService } from './email-watcher.service';
 import { FileProcessingService } from './file-processing.service';
 import { PricelistAutoloadForceFetchService } from './pricelist-autoload-force-fetch.service';
@@ -14,7 +13,6 @@ import { PricelistAutoloadForceFetchService } from './pricelist-autoload-force-f
 	providers: [
 		PricelistFileQueueProcessor,
 		NasFilePreviewService,
-		ChatGptColumnDetectorService,
 		EmailWatcherService,
 		PricelistAutoloadForceFetchService,
 		FileProcessingService,
@@ -22,7 +20,6 @@ import { PricelistAutoloadForceFetchService } from './pricelist-autoload-force-f
 	exports: [
 		PricelistFileQueueProcessor,
 		NasFilePreviewService,
-		ChatGptColumnDetectorService,
 		EmailWatcherService,
 		FileProcessingService,
 	],

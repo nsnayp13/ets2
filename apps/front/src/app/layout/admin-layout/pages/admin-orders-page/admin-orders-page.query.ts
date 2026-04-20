@@ -58,6 +58,12 @@ export const ADMIN_ORDER_DETAIL = gql`
 				offer {
 					id
 					name
+					priceList {
+						id
+						name
+						deliveryDays
+						updateDays
+					}
 					product {
 						id
 						oem

@@ -17,17 +17,18 @@ import { EntityManager } from '@mikro-orm/postgresql';
  * - Возвращает результаты в том же порядке, что и запросы
  * - Используется для разрешения связей в GraphQL через ResolveField
  * - Подсчитывает количество месяцев с продажами за последний год (12 месяцев)
+ * - При отсутствии отгрузок в окне возвращается **0** (не null), в одном стиле с «месяцев без покупок»
  */
 @Injectable({ scope: Scope.REQUEST })
 export class ClientPurchaseFrequencyDataLoader {
-	private purchaseFrequencyLoader: DataLoader<number, number | null>;
+	private purchaseFrequencyLoader: DataLoader<number, number>;
 
 	constructor(
 		private em: EntityManager,
 		private realizationService: RealizationService,
 	) {
 		// Загрузка периодичности покупок для каждого client
-		this.purchaseFrequencyLoader = new DataLoader<number, number | null>(
+		this.purchaseFrequencyLoader = new DataLoader<number, number>(
 			async (clientIds: readonly number[]) => {
 				if (!clientIds.length) return [];
 
@@ -74,7 +75,8 @@ export class ClientPurchaseFrequencyDataLoader {
 				return clientIds.map(clientId => {
 					const monthsWithSales = clientMonthsWithSalesMap.get(clientId);
 					if (!monthsWithSales) {
-						return null;
+						// Нет строк summary за год — 0 мес. с отгрузками (как пустой набор в months-without loader)
+						return 0;
 					}
 					// Возвращаем количество месяцев с продажами (от 0 до 12)
 					return Math.min(12, monthsWithSales.size);

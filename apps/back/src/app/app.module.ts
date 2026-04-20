@@ -37,6 +37,7 @@ import { RealizationOutputMapper } from './api/realization/mappers/realization-o
 import { DepartmentResolver } from './api/department/department.resolver';
 import { DepartmentPublicResolver } from './api/department/department-public.resolver';
 import { DepartmentMapResolver } from './api/department-map/department-map.resolver';
+import { DashOraProductMoveResolver } from './api/dash-ora-product-move/dash-ora-product-move.resolver';
 import { DepartmentMapOutputMapper } from './api/department-map/mappers/department-map-output.mapper';
 import { PartnerPeriodTypeResolver } from './api/partner-period-type/partner-period-type.resolver';
 import { PartnerPeriodMapResolver } from './api/partner-period-map/partner-period-map.resolver';
@@ -239,6 +240,9 @@ import {
 	OrderResolver,
 	OrderOutputMapper,
 	OrderItemsDataLoader,
+	OrderItemsCountDataLoader,
+	OrderClientCompanyNameDataLoader,
+	AccountClientResponsibleIdDataLoader,
 	OrderByAccountDataLoader,
 	OrderByCompanyDataLoader,
 	OrderByClientDataLoader,
@@ -485,6 +489,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		DepartmentResolver,
 		DepartmentPublicResolver,
 		DepartmentMapResolver,
+		DashOraProductMoveResolver,
 		DepartmentMapOutputMapper,
 		PartnerPeriodTypeResolver,
 		PartnerPeriodMapResolver,
@@ -652,6 +657,9 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		CallOutputMapper,
 		OrderOutputMapper,
 		OrderItemsDataLoader,
+		OrderItemsCountDataLoader,
+		OrderClientCompanyNameDataLoader,
+		AccountClientResponsibleIdDataLoader,
 		OrderByAccountDataLoader,
 		OrderByCompanyDataLoader,
 		OrderByClientDataLoader,

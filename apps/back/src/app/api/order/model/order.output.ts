@@ -19,8 +19,9 @@ export class OrderOutput {
 	@Field({ nullable: true })
 	comment?: string;
 
-	@Field()
-	uuid!: string;
+	/** Совпадает с nullable `idref_1c` в БД — у части заказов нет UUID из 1С. */
+	@Field({ nullable: true })
+	uuid?: string | null;
 
 	@Field(() => Int)
 	accountId!: number;

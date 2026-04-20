@@ -405,6 +405,14 @@ export const layoutRoutes: Routes = [
 					),
 			},
 			{
+				path: 'ora-product-moves',
+				canActivate: [componentRightGuard('partner_map')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/ora-product-moves-page/ora-product-moves-page.component'
+					).then(m => m.OraProductMovesPageComponent),
+			},
+			{
 				path: 'offer-stock',
 				canActivate: [componentRightGuard('offer-stock')],
 				loadComponent: () =>

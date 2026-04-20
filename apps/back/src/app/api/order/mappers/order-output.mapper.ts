@@ -23,8 +23,9 @@ export class OrderOutputMapper {
 		output.id = entity.id;
 		output.dateCreate = entity.dateCreate || undefined;
 		output.comment = entity.comment || undefined;
-		output.uuid = entity.uuid;
-		output.accountId = entity?.account?.id ?? null;
+		output.uuid = entity.uuid ?? undefined;
+		// MikroORM Reference: entity.account.id без populate
+		output.accountId = entity.account?.id ?? null;
 
 		return output;
 	}

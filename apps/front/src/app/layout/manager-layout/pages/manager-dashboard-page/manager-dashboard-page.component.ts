@@ -1,21 +1,30 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
+import { Apollo } from 'apollo-angular';
 import type { EChartsOption } from 'echarts';
 import { NgxEchartsModule } from 'ngx-echarts';
 import { map, timer } from 'rxjs';
 
-import type {
-	CallOutput,
-	ClientOutput,
-	ManagerKpiMetricValuesOutput,
-	SaleSummary,
-	UserOutput,
+import {
+	type CallOutput,
+	type ClientOutput,
+	KpiPlanCorrectionMode,
+	type ManagerKpiMetricValuesOutput,
+	type ManagerKpiPlanCorrectionRecommendationsOutput,
+	type ManagerSalesPlanSnapshotOutput,
+	type SaleSummary,
+	type UserOutput,
 } from '@common/back-gql/graphql';
 
 import { KpiAnimatedMetricValueComponent } from '../../../admin-layout/pages/kpi-new-page/kpi-animated-metric-value.component';
+import { KPI_PLAN_CORRECTION_RECOMMENDATIONS } from '../../../admin-layout/pages/kpi-new-page/kpi-new-page.query';
 import { environment } from '../../../../../environments/environment';
+import {
+	buildManagerDashboardMonthlySalesEChartsOption,
+	planCorrectionChartAriaLabel,
+} from './manager-dashboard-monthly-sales-chart.util';
 import { ManagerDashboardPageDataService } from './manager-dashboard-page-data.service';
 import type { ManagerDashboardPageLoadState } from './manager-dashboard-page-data.service';
 
@@ -68,14 +77,6 @@ function formatDurationSec(sec: number | null | undefined): string {
 	return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
-function monthLabelRu(monthKey: string): string {
-	const d = new Date(`${monthKey}-01T12:00:00`);
-	if (Number.isNaN(d.getTime())) {
-		return monthKey.length >= 7 ? monthKey.slice(5, 7) : monthKey;
-	}
-	return d.toLocaleDateString('ru-RU', { month: 'short' });
-}
-
 function clampPct(n: number): number {
 	if (!Number.isFinite(n)) {
 		return 0;
@@ -85,6 +86,11 @@ function clampPct(n: number): number {
 
 /** Окно «клиент сейчас на портале» по последнему hit (синхрон с poll/refetch). */
 const LAST_HIT_ONLINE_MS = 15 * 60 * 1000;
+
+/** Как в `KpiNewPageComponent.kpiCardWarnSurfaceBackgroundFromForecastPct` — те же альфы и ref. */
+const KPI_CARD_WARN_ALPHA_AT_ZERO = 0.3;
+const KPI_CARD_WARN_ALPHA_AT_FULL = 0.05;
+const KPI_CARD_WARN_ALPHA_REF_PCT = 99.99;
 
 const PIPELINE_BUCKET_LABELS = [
 	'В этом месяце',
@@ -138,69 +144,81 @@ function normMonthsWithoutPurchase(v: number | null | undefined): number {
 }
 
 /**
- * Базовая оценка «сколько месяцев без отгрузок ещё выглядит в ритме» при `f` месяцах с отгрузками за год.
- * `floor(12/f)` (не ниже 1) — чуть строже, чем `ceil`: при 10/12 и паузе 2 мес. не остаёмся в «ok» на грани.
+ * Месяцев в базе с регистрации, **не более 12** (бэк: `monthsSinceCreation`).
+ * Если поля нет — 12, как окно подсчёта `purchaseFrequency` (скользящие 12 к. мес.).
  */
-function expectedTypicalPauseFromYearlyFreq(f: number): number {
-	if (f <= 0) {
+function driftCompareWindowMonths(monthsSinceCreation: number | null | undefined): number {
+	if (monthsSinceCreation == null || !Number.isFinite(Number(monthsSinceCreation))) {
 		return 12;
 	}
-	return Math.max(1, Math.floor(12 / f));
+	return Math.min(12, Math.max(1, Math.floor(Number(monthsSinceCreation))));
 }
 
 /**
- * Подсветка: при f ≥ 3 сравниваем `g` с `typical = floor(12/f)` — розовый от границы, красный если длиннее на 1+.
- * При f < 3 — только абсолютные пороги по `g`.
- *
- * `purchaseFrequency` — месяцев с отгрузками за последние 12 мес.;
- * `monthsWithoutPurchase` — месяцев без отгрузок в 7-месячном окне (DataLoader на бэке).
+ * «Плохость» отклонения 0..KPI_CARD_WARN_ALPHA_REF_PCT для той же шкалы альфы, что KPI New.
+ * 6 ступеней по паузе: `band = min(5, g)`; плюс доля избытка `(g*f - D) / (6*f)` — «6» как масштаб колонок.
+ * Подсветка только при `g*f > D` (строго хуже нормы) или при `g >= 6` / (`f < 3` и `g >= 5`).
  */
-function purchaseDriftTone(
+function pipelineClientDeviationSeverity(
 	purchaseFrequency: number | null | undefined,
 	monthsWithoutPurchase: number | null | undefined,
-): 'ok' | 'watch' | 'alert' {
+	monthsSinceCreation: number | null | undefined,
+): number {
+	const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
 	const f = normPurchaseFreqMonths(purchaseFrequency);
 	const g = normMonthsWithoutPurchase(monthsWithoutPurchase);
+	const D = driftCompareWindowMonths(monthsSinceCreation);
 
 	if (g >= 6) {
-		return 'alert';
+		return ref;
 	}
 
 	if (f >= 3) {
-		const typical = expectedTypicalPauseFromYearlyFreq(f);
-		if (g >= typical + 1) {
-			return 'alert';
+		if (g * f <= D) {
+			return 0;
 		}
-		if (g >= typical) {
-			return 'watch';
-		}
-		return 'ok';
+		const band = Math.min(5, g);
+		const bandSeverity = (band / 5) * ref;
+		const excess = g * f - D;
+		const excessSeverity = Math.min(ref, (excess / Math.max(1, 6 * Math.max(f, 1))) * ref);
+		return Math.min(ref, bandSeverity * 0.45 + excessSeverity * 0.55);
 	}
 
 	if (g >= 5) {
-		return 'alert';
-	}
-	if (g >= 4) {
-		return 'watch';
-	}
-	if (f <= 1 && g >= 3) {
-		return 'watch';
+		return ref;
 	}
 
-	return 'ok';
+	return 0;
 }
 
-function purchaseDriftRank(tone: 'ok' | 'watch' | 'alert'): number {
-	return tone === 'alert' ? 2 : tone === 'watch' ? 1 : 0;
+/** Как `kpiCardWarnSurfaceBackgroundFromForecastPct` в KPI New: выше `p` — светлее красный. */
+function kpiWarnRgbaFromGoodnessP(p: number | null): string {
+	const a0 = KPI_CARD_WARN_ALPHA_AT_ZERO;
+	const a1 = KPI_CARD_WARN_ALPHA_AT_FULL;
+	const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
+	if (p == null || !Number.isFinite(p)) {
+		return `rgba(255, 0, 0, ${a0})`;
+	}
+	const pClamped = Math.max(0, Math.min(ref, p));
+	const alpha = a0 + (pClamped / ref) * (a1 - a0);
+	const a = Math.round(alpha * 10000) / 10000;
+	return `rgba(255, 0, 0, ${a})`;
 }
 
-/** Сортировка внутри колонки канбана: сначала отклонения от паттерна, затем пауза, активность за год, звонок. */
+/** Сортировка внутри колонки канбана: сначала сила отклонения, затем пауза, активность за год, звонок. */
 function compareClientsInPurchasePipelineColumn(a: ClientOutput, b: ClientOutput): number {
-	const rankDiff =
-		purchaseDriftRank(purchaseDriftTone(b.purchaseFrequency, b.monthsWithoutPurchase)) -
-		purchaseDriftRank(purchaseDriftTone(a.purchaseFrequency, a.monthsWithoutPurchase));
-	if (rankDiff !== 0) {
-		return rankDiff;
+	const sB = pipelineClientDeviationSeverity(
+		b.purchaseFrequency,
+		b.monthsWithoutPurchase,
+		b.monthsSinceCreation,
+	);
+	const sA = pipelineClientDeviationSeverity(
+		a.purchaseFrequency,
+		a.monthsWithoutPurchase,
+		a.monthsSinceCreation,
+	);
+	if (sB !== sA) {
+		return sB - sA;
 	}
 
 	const gapB = normMonthsWithoutPurchase(b.monthsWithoutPurchase);
@@ -240,6 +258,15 @@ function lastActiveSortKey(c: ClientOutput): number {
 export class ManagerDashboardPageComponent {
 	private readonly route = inject(ActivatedRoute);
 	private readonly dashboardData = inject(ManagerDashboardPageDataService);
+	private readonly apollo = inject(Apollo);
+	private planCorrectionRequestId = 0;
+
+	/** Данные графика «план / факт по месяцам» — тот же источник, что drawer KPI New у сотрудника. */
+	readonly planCorrectionState = signal<{
+		loading: boolean;
+		error: string | null;
+		data: ManagerKpiPlanCorrectionRecommendationsOutput | null;
+	}>({ loading: false, error: null, data: null });
 
 	readonly userId = toSignal(
 		this.route.paramMap.pipe(map(pm => pm.get('userId') ?? '')),
@@ -300,9 +327,54 @@ export class ManagerDashboardPageComponent {
 		});
 	});
 
-	readonly callsPreview = computed(() => this.callsSorted().slice(0, 8));
+	/** Суммарная и средняя длительность звонков за сегодня (сек). */
+	readonly callsTodayDurationStats = computed(() => {
+		const calls = this.callsSorted();
+		let total = 0;
+		for (const c of calls) {
+			total += Number(c.duration) || 0;
+		}
+		const n = calls.length;
+		return { n, total, avg: n > 0 ? Math.round(total / n) : 0 };
+	});
 
-	readonly tasksPreview = computed(() => (this.dashboard().data?.tasks ?? []).slice(0, 15));
+	/** Прогресс «звонки база»: факт к плану за месяц (для мини-полосы). */
+	readonly callsBaseMonthBarPct = computed((): number | null => {
+		const kb = this.snapshotFirst()?.kpiBase;
+		const plan = kb?.callsCurrentBasePlanCount;
+		const fact = kb?.callsCurrentBaseFactCount;
+		if (plan == null || fact == null) {
+			return null;
+		}
+		const p = Number(plan);
+		if (!Number.isFinite(p) || p <= 0) {
+			return null;
+		}
+		const f = Number(fact);
+		if (!Number.isFinite(f)) {
+			return null;
+		}
+		return clampPct((f / p) * 100);
+	});
+
+	/** Прогресс встреч ABC: факт к плану за месяц. */
+	readonly meetingsAbcMonthBarPct = computed((): number | null => {
+		const kb = this.snapshotFirst()?.kpiBase;
+		const plan = kb?.meetingsCurrentMonthAbcPlanCount;
+		const fact = kb?.meetingsCurrentMonthAbcFactCount;
+		if (plan == null || fact == null) {
+			return null;
+		}
+		const p = Number(plan);
+		if (!Number.isFinite(p) || p <= 0) {
+			return null;
+		}
+		const f = Number(fact);
+		if (!Number.isFinite(f)) {
+			return null;
+		}
+		return clampPct((f / p) * 100);
+	});
 
 	/** Все клиенты ответственного, свежие сверху по `lastActive`, без активности — в конце. */
 	readonly clientsPortfolioSorted = computed((): ClientOutput[] => {
@@ -351,10 +423,10 @@ export class ManagerDashboardPageComponent {
 		return Array.isArray(raw) ? raw : [];
 	}
 
-	/** Сумма реализаций за сегодня по клиенту (из `realizations`). */
+	/** Сумма и число документов за сегодня по клиенту (из `realizations`). */
 	readonly salesTodayByClient = computed(() => {
 		const rows = this.dashboard().data?.realizations ?? [];
-		const acc = new Map<number, { name: string; sum: number }>();
+		const acc = new Map<number, { name: string; sum: number; docCount: number }>();
 		for (const r of rows) {
 			const cid = r.client?.id;
 			if (cid == null) {
@@ -363,17 +435,37 @@ export class ManagerDashboardPageComponent {
 			const name = r.client?.company?.name?.trim() || `Клиент #${cid}`;
 			const cur = acc.get(cid);
 			const add = Number(r.debit) || 0;
-			acc.set(cid, { name, sum: (cur?.sum ?? 0) + add });
+			acc.set(cid, {
+				name,
+				sum: (cur?.sum ?? 0) + add,
+				docCount: (cur?.docCount ?? 0) + 1,
+			});
 		}
 		return [...acc.entries()]
 			.map(([clientId, v]) => ({ clientId, ...v }))
 			.sort((a, b) => b.sum - a.sum);
 	});
 
-	get salesTodayRows(): { clientId: number; name: string; sum: number }[] {
+	get salesTodayRows(): { clientId: number; name: string; sum: number; docCount: number }[] {
 		const sig = this.salesTodayByClient;
 		const raw = typeof sig === 'function' ? sig() : [];
 		return Array.isArray(raw) ? raw : [];
+	}
+
+	/** Итого по всем строкам реализаций за сегодня (в т.ч. без привязки к клиенту в таблице). */
+	readonly salesTodayRealizationTotals = computed(() => {
+		const rows = this.dashboard().data?.realizations ?? [];
+		let sumTotal = 0;
+		for (const r of rows) {
+			sumTotal += Number(r.debit) || 0;
+		}
+		return { docTotal: rows.length, sumTotal };
+	});
+
+	get salesTodayTotals(): { docTotal: number; sumTotal: number } {
+		const sig = this.salesTodayRealizationTotals;
+		const raw = typeof sig === 'function' ? sig() : { docTotal: 0, sumTotal: 0 };
+		return raw && typeof raw === 'object' ? raw : { docTotal: 0, sumTotal: 0 };
 	}
 
 	readonly salesMonthlyMetric = computed((): ManagerKpiMetricValuesOutput | null => {
@@ -393,61 +485,149 @@ export class ManagerDashboardPageComponent {
 		return (Number(fact) / Number(plan)) * 100;
 	});
 
-	readonly ytdChartOptions = computed((): EChartsOption | null => {
-		if (!this.canShowAbsoluteSums()) {
+	/** Прогноз к плану месяца, %: с бэка `forecastPercent`, иначе из сумм. */
+	readonly monthlyForecastToPlanPct = computed((): number | null => {
+		const m = this.salesMonthlyMetric();
+		const plan = m?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
+		if (plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0) {
 			return null;
 		}
+		const fp = m?.forecastPercent;
+		if (fp != null && Number.isFinite(Number(fp))) {
+			return Number(fp);
+		}
+		const forecast = m?.forecastFact ?? this.snapshotFirst()?.kpiBase?.salesForecastAmount;
+		if (forecast == null || !Number.isFinite(Number(forecast)) || Number(forecast) < 0) {
+			return null;
+		}
+		return (Number(forecast) / Number(plan)) * 100;
+	});
+
+	/** Календарный год ряда summary — как в KPI New для оси графика коррекции плана. */
+	readonly reportCalendarYear = computed((): number => {
 		const rows = this.dashboard().data?.summary ?? [];
 		const withMonth = rows.filter((r): r is SaleSummary & { month: string } => !!r.month?.trim());
 		if (!withMonth.length) {
+			return new Date().getFullYear();
+		}
+		const sorted = [...withMonth].sort((a, b) => a.month.localeCompare(b.month));
+		const y = Number.parseInt(sorted[0].month.slice(0, 4), 10);
+		return Number.isFinite(y) && y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
+	});
+
+	readonly planCorrectionKey = computed((): string | null => {
+		const d = this.dashboard();
+		if (d.loading || d.error || !d.data) {
 			return null;
 		}
-		const sorted = [...withMonth].sort((a, b) => a.month!.localeCompare(b.month!));
-		const categories = sorted.map(r => monthLabelRu(r.month!));
-		const sums = sorted.map(r => Number(r.sum) || 0);
-		return {
-			animationDurationUpdate: 280,
-			tooltip: {
-				trigger: 'axis',
-				axisPointer: { type: 'shadow' },
-				formatter: (params: unknown) => {
-					const arr = Array.isArray(params) ? params : [params];
-					const first = arr[0] as { name?: string; value?: number } | undefined;
-					if (!first?.name) {
-						return '';
-					}
-					const v = first.value;
-					const rub =
-						v != null && Number.isFinite(Number(v)) ? `${RUB0.format(Math.round(Number(v)))} ₽` : '—';
-					return `${first.name}<br/>${rub}`;
-				},
-			},
-			grid: { left: 48, right: 12, top: 28, bottom: 28 },
-			xAxis: {
-				type: 'category',
-				data: categories,
-				axisLabel: { fontSize: 10, color: '#64748b', interval: 0 },
-			},
-			yAxis: {
-				type: 'value',
-				axisLabel: {
-					fontSize: 10,
-					color: '#64748b',
-					formatter: (v: number) => RUB0.format(Math.round(v)),
-				},
-				splitLine: { lineStyle: { color: '#e2e8f0' } },
-			},
-			series: [
-				{
-					name: 'Продажи',
-					type: 'bar',
-					barMaxWidth: 22,
-					itemStyle: { color: '#4c5057' },
-					data: sums,
-				},
-			],
-		};
+		if (!this.canShowAbsoluteSums()) {
+			return null;
+		}
+		const uid = parseInt(this.userId(), 10);
+		const sid = this.employeeSectionId();
+		if (!Number.isFinite(uid) || uid <= 0 || sid == null) {
+			return null;
+		}
+		return `${this.reportCalendarYear()}|${uid}|${sid}`;
 	});
+
+	readonly monthlySalesChartOptions = computed((): EChartsOption | null => {
+		const st = this.planCorrectionState();
+		if (!this.canShowAbsoluteSums()) {
+			return null;
+		}
+		if (st.loading || st.error != null || st.data == null || !st.data.rows?.length) {
+			return null;
+		}
+		return buildManagerDashboardMonthlySalesEChartsOption(
+			st.data,
+			this.snapshotFirst() as ManagerSalesPlanSnapshotOutput | null,
+			n => `${RUB0.format(Math.round(Number(n)))} ₽`,
+		);
+	});
+
+	readonly monthlySalesChartAriaLabel = computed((): string => {
+		const pc = this.planCorrectionState().data;
+		if (!pc?.rows?.length) {
+			return 'Нет данных по месяцам';
+		}
+		return planCorrectionChartAriaLabel(pc, n => `${RUB0.format(Math.round(Number(n)))} ₽`);
+	});
+
+	/** Алиас для `monthlySalesChartOptions` (устойчивость к HMR/устаревшему шаблону с `ytdChartOptions()`). */
+	readonly ytdChartOptions = this.monthlySalesChartOptions;
+
+	constructor() {
+		effect(onCleanup => {
+			const key = this.planCorrectionKey();
+			if (key == null) {
+				this.planCorrectionState.set({ loading: false, error: null, data: null });
+				return;
+			}
+			const [yStr, uStr, sStr] = key.split('|');
+			const year = Number(yStr);
+			const userId = Number(uStr);
+			const sectionId = Number(sStr);
+			if (!Number.isFinite(year) || !Number.isFinite(userId) || !Number.isFinite(sectionId)) {
+				return;
+			}
+			const rid = ++this.planCorrectionRequestId;
+			this.planCorrectionState.set({ loading: true, error: null, data: null });
+			const sub = this.apollo
+				.query<{
+					managerKpiPlanCorrectionRecommendations: ManagerKpiPlanCorrectionRecommendationsOutput | null;
+				}>({
+					query: KPI_PLAN_CORRECTION_RECOMMENDATIONS,
+					variables: {
+						filter: null,
+						input: {
+							year,
+							mode: KpiPlanCorrectionMode.Employee,
+							userId,
+							sectionId,
+						},
+					},
+					fetchPolicy: 'network-only',
+				})
+				.subscribe({
+					next: r => {
+						if (rid !== this.planCorrectionRequestId) {
+							return;
+						}
+						const payload = r.data?.managerKpiPlanCorrectionRecommendations ?? null;
+						if (payload != null) {
+							this.planCorrectionState.set({ loading: false, error: null, data: payload });
+						} else {
+							this.planCorrectionState.set({
+								loading: false,
+								error: 'Сервер не вернул данные рекомендаций.',
+								data: null,
+							});
+						}
+					},
+					error: () => {
+						if (rid !== this.planCorrectionRequestId) {
+							return;
+						}
+						this.planCorrectionState.set({
+							loading: false,
+							error: 'Не удалось загрузить рекомендации по плану.',
+							data: null,
+						});
+					},
+				});
+			onCleanup(() => sub.unsubscribe());
+		});
+	}
+
+	monthlySalesChartTitle(): string {
+		const y = this.reportCalendarYear();
+		const du = this.displayUser();
+		const name = userDisplayName(du).trim();
+		return name
+			? `План и факт продаж по месяцам, ${y} г. — ${name}`
+			: `План и факт продаж по месяцам, ${y} г.`;
+	}
 
 	userPhotoUrl(u: UserOutput | null): string | null {
 		return userPhotoUrl(u);
@@ -489,6 +669,22 @@ export class ManagerDashboardPageComponent {
 		return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 	}
 
+	/** Подпись к звонку: клиент, иначе телефон. */
+	callCounterpartyLabel(c: CallOutput): string {
+		const company = c.client?.company?.name?.trim();
+		if (company) {
+			return company;
+		}
+		const phone = c.phoneNumber?.trim();
+		if (phone) {
+			return phone;
+		}
+		if (c.client?.id != null) {
+			return `Клиент #${c.client.id}`;
+		}
+		return 'Без привязки';
+	}
+
 	todaySalesEmpty(): boolean {
 		const kb = this.snapshotFirst()?.kpiBase;
 		const fact = kb?.salesFactTodayAmount;
@@ -519,28 +715,40 @@ export class ManagerDashboardPageComponent {
 		return Date.now() - t <= LAST_HIT_ONLINE_MS;
 	}
 
-	/** Тон карточки канбана: пауза vs ожидаемая из `purchaseFrequency` (см. `purchaseDriftTone`). */
-	clientPurchasePatternTone(client: ClientOutput): 'ok' | 'watch' | 'alert' {
-		return purchaseDriftTone(client.purchaseFrequency, client.monthsWithoutPurchase);
+	/** Стили карточки канбана (рамка/тень); фон — `clientPipelineCardWarnBackground` как в KPI New. */
+	clientPipelineCardHostClass(_client: ClientOutput): string {
+		return 'mgr-pipeline-kanban-card kpi-new-card-interactive flex h-[9.25rem] cursor-default flex-col self-stretch rounded-xl border border-slate-200 bg-white p-3 px-3.5 shadow-md box-border';
 	}
 
-	/** Стили карточки клиента в канбане (KPI New + подсветка по паттерну покупок). */
-	clientPipelineCardHostClass(client: ClientOutput): string {
-		const tone = this.clientPurchasePatternTone(client);
-		const base =
-			'mgr-pipeline-kanban-card kpi-new-card-interactive flex h-[8.5rem] cursor-default flex-col self-stretch rounded-xl border border-slate-200 p-3 px-3.5 shadow-md box-border';
-		if (tone === 'alert') {
-			return `${base} bg-red-50/95`;
+	/**
+	 * Фон карточки канбана: та же логика альфы, что у сотрудников в KPI New (`kpiCardWarnSurfaceBackgroundFromForecastPct`),
+	 * «хорошесть» p = ref − severity, severity из паузы (6 ступеней) и избытка g×f − D.
+	 */
+	clientPipelineCardWarnBackground(client: ClientOutput): string | null {
+		const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
+		const s = pipelineClientDeviationSeverity(
+			client.purchaseFrequency,
+			client.monthsWithoutPurchase,
+			client.monthsSinceCreation,
+		);
+		if (s <= 0) {
+			return null;
 		}
-		if (tone === 'watch') {
-			return `${base} bg-rose-50/95`;
-		}
-		return `${base} bg-white`;
+		const p = ref - Math.min(ref, s);
+		return kpiWarnRgbaFromGoodnessP(p);
 	}
 
 	/** Месяцев с отгрузками за последние 12 мес. (для подписи на карточке). */
 	pipelineMonthsWithSalesLabel(client: ClientOutput): string {
 		return String(normPurchaseFreqMonths(client.purchaseFrequency));
+	}
+
+	/**
+	 * Знаменатель «N/…» на карточке: месяцев в базе с регистрации, не более 12 (`monthsSinceCreation`).
+	 * Если поля нет — 12. Совпадает с D в `pipelineClientDeviationSeverity`.
+	 */
+	pipelineTenureDenominatorMonths(client: ClientOutput): number {
+		return driftCompareWindowMonths(client.monthsSinceCreation);
 	}
 
 	/** Месяцев без отгрузок в окне бэка — строка для карточки. */

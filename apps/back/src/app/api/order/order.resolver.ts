@@ -1,28 +1,35 @@
-import { Query, Resolver, Args, Mutation, ResolveField, Parent, Float } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
+import { Query, Resolver, Args, Mutation, ResolveField, Parent, Float, Int } from '@nestjs/graphql';
+import { ForbiddenException, UseGuards } from '@nestjs/common';
 import {
 	AccountEntity,
 	BasketService,
 	ItemEntity,
-	ItemStatusEntity,
-	OrderEntity,
 	OrderRepository,
 	OrderService,
+	ORDER_ADMIN_LIST_DEFAULT_LIMIT,
+	OrderFilterType,
+	UserEntity,
 } from '@ets/service';
 import { OrderOutput } from './model/order.output';
 import { OrderFilterInput } from './model/order-filter.input';
+import { AdminOrderCreateFromLinesInput } from './model/admin-order-create-from-lines.input';
 import { OrderOutputMapper } from './mappers/order-output.mapper';
 import { Order } from './model/order.model';
-import { AccountCtx } from '../../decorators/context.decorator';
+import { AccountCtx, ComponentRightsCtx } from '../../decorators/context.decorator';
 import { OrderItem } from './model/order-item.model';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { OrderItemsDataLoader } from './loaders/order-items.loader';
+import { OrderItemsCountDataLoader } from './loaders/order-items-count.loader';
+import { OrderClientCompanyNameDataLoader } from './loaders/order-client-company-name.loader';
+import { AccountClientResponsibleIdDataLoader } from './loaders/account-client-responsible-id.loader';
 import { ItemOutput } from '../item/model/item.output';
 import { ItemOutputMapper } from '../item/mappers/item-output.mapper';
 import { FKDataLoader } from '../loaders/universal.loader';
 import { AccountOutput } from '../accounts/account.output';
 import { AccountOutputMapper } from '../accounts/mappers/account-output.mapper';
+import { UserOutput } from '../users/model/user.output';
+import { UserOutputMapper } from '../users/mappers/user-output.mapper';
 import { AuthGuard } from '../../guards/auth.guard';
 
 /**
@@ -46,9 +53,13 @@ export class OrderResolver {
 		private readonly orderOutputMapper: OrderOutputMapper,
 		private em: EntityManager,
 		private readonly orderItemsLoader: OrderItemsDataLoader,
+		private readonly orderItemsCountLoader: OrderItemsCountDataLoader,
+		private readonly orderClientCompanyNameLoader: OrderClientCompanyNameDataLoader,
+		private readonly accountClientResponsibleIdLoader: AccountClientResponsibleIdDataLoader,
 		private readonly itemOutputMapper: ItemOutputMapper,
 		private readonly fkDataLoader: FKDataLoader,
 		private readonly accountOutputMapper: AccountOutputMapper,
+		private readonly userOutputMapper: UserOutputMapper,
 	) {}
 
 	@Query(() => [Order])
@@ -115,19 +126,8 @@ export class OrderResolver {
 			throw new Error('В корзине нет товаров для заказа');
 		}
 
-		// Получаем статус 'O.' для заказа
-		const orderStatus = await this.em.findOne(ItemStatusEntity, { code: 'O.' });
-		if (!orderStatus) {
-			throw new Error('Статус заказа "O." не найден');
-		}
-
-		// Создаем новый заказ
-		const order = this.em.create(OrderEntity, {
-			account,
-			comment,
-			dateCreate: new Date(),
-		});
-		await this.em.persistAndFlush(order);
+		const orderStatus = await this.orderService.getItemStatusOrFail('O.');
+		const order = await this.orderService.createPersistedOrderHeader(account, comment);
 
 		// Обновляем все позиции: меняем статус на 'O.' и привязываем к заказу
 		for (const item of basketItems) {
@@ -160,6 +160,42 @@ export class OrderResolver {
 	}
 
 	/**
+	 * Админ: создание **нового** заказа по строкам черновика (копия без изменения исходного заказа).
+	 *
+	 * - **GraphQL-имя мутации:** `adminOrderCreateFromLines`
+	 * - **Право:** ключ компонента `clients` (как пункты админ-меню «Клиенты»), см. `ComponentRightsCtx`
+	 */
+	@Mutation(() => OrderOutput, {
+		name: 'adminOrderCreateFromLines',
+		description:
+			'Новый заказ: accountId, опционально comment, lines { offerId, qty, price (с фронта) }. Существующие заказы не изменяются.',
+	})
+	@CreateRequestContext()
+	async adminOrderCreateFromLines(
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
+		@Args('input', { type: () => AdminOrderCreateFromLinesInput }) input: AdminOrderCreateFromLinesInput,
+	): Promise<OrderOutput> {
+		if (!componentRightsKeys.includes('clients')) {
+			throw new ForbiddenException('Нет права доступа к разделу клиентов (clients)');
+		}
+		const order = await this.orderService.createAdminOrderFromDraftLines({
+			accountId: input.accountId,
+			comment: input.comment,
+			lines: input.lines.map(l => ({ offerId: l.offerId, qty: l.qty, price: l.price })),
+		});
+		return this.orderOutputMapper.entityToOutput(order);
+	}
+
+	/**
+	 * Одна карточка заказа по id (удобнее для модалки, чем `orders(filter: { ids: [id] })`).
+	 */
+	@Query(() => OrderOutput, { nullable: true })
+	async order(@Args('id', { type: () => Int }) id: number): Promise<OrderOutput | null> {
+		const entity = await this.orderRepo.findOne({ id });
+		return entity ? this.orderOutputMapper.entityToOutput(entity) : null;
+	}
+
+	/**
 	 * Получение списка Order с фильтрацией
 	 *
 	 * @param filter - Опциональный фильтр типа OrderFilterInput
@@ -169,8 +205,20 @@ export class OrderResolver {
 	async orders(
 		@Args('filter', { type: () => OrderFilterInput, nullable: true }) filter?: OrderFilterInput,
 	): Promise<OrderOutput[]> {
-		const entities = await this.orderRepo.filter(filter);
+		const domainFilter = this.toAdminOrdersListFilter(filter);
+		const entities = await this.orderRepo.filter(domainFilter);
 		return entities.map(entity => this.orderOutputMapper.entityToOutput(entity));
+	}
+
+	/**
+	 * Для корневого списка админки: если фронт не передал `limit`, подставляем {@link ORDER_ADMIN_LIST_DEFAULT_LIMIT}.
+	 */
+	private toAdminOrdersListFilter(filter?: OrderFilterInput): OrderFilterType {
+		const base: OrderFilterType = filter ? { ...filter } : {};
+		if (base.limit == null) {
+			base.limit = ORDER_ADMIN_LIST_DEFAULT_LIMIT;
+		}
+		return base;
 	}
 
 	/**
@@ -203,5 +251,32 @@ export class OrderResolver {
 		if (!accountId) return null;
 		const entity = await this.fkDataLoader.create(AccountEntity).load(accountId);
 		return entity ? this.accountOutputMapper.entityToOutput(entity) : null;
+	}
+
+	@ResolveField(() => Int)
+	async itemsCount(@Parent() parent: OrderOutput): Promise<number> {
+		return this.orderItemsCountLoader.byOrder().load(parent.id);
+	}
+
+	@ResolveField(() => String, { nullable: true })
+	async clientCompanyName(@Parent() parent: OrderOutput): Promise<string | null> {
+		return this.orderClientCompanyNameLoader.byOrder().load(parent.id);
+	}
+
+	/**
+	 * Менеджер клиента заказа — тот же смысл, что `ClientOutput.responsible` (client.responsible).
+	 */
+	@ResolveField(() => UserOutput, { nullable: true })
+	async clientResponsible(@Parent() parent: OrderOutput): Promise<UserOutput | null> {
+		const accountId = parent.accountId;
+		if (accountId == null) {
+			return null;
+		}
+		const responsibleId = await this.accountClientResponsibleIdLoader.byAccountId().load(accountId);
+		if (responsibleId == null) {
+			return null;
+		}
+		const userEntity = await this.fkDataLoader.create(UserEntity).load(responsibleId);
+		return userEntity ? this.userOutputMapper.entityToOutput(userEntity) : null;
 	}
 }

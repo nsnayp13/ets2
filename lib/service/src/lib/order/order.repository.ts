@@ -27,19 +27,37 @@ export class OrderRepository extends EntityRepository<OrderEntity> {
 			q.id = { $in: filter.ids };
 		}
 
+		// Период по dateCreate (`dc`), как в client-history.repository (dateCreateFrom / dateCreateTo)
+		const dateCreateCond: { $gte?: Date; $lte?: Date } = {};
+		if (filter.dateFrom != null) {
+			dateCreateCond.$gte = filter.dateFrom;
+		}
+		if (filter.dateTo != null) {
+			dateCreateCond.$lte = filter.dateTo;
+		}
+		if (Object.keys(dateCreateCond).length > 0) {
+			q.dateCreate = dateCreateCond as any;
+		}
+
 		// Фильтр по Account IDs
 		if (filter.accountIds && filter.accountIds.length > 0) {
 			q.account = { id: { $in: filter.accountIds } } as any;
 		}
 
-		// Фильтры по Client IDs и Company IDs (через account -> clientAccount -> client)
-		// Объединяем условия, чтобы они работали вместе при одновременном использовании
-		const clientFilter: any = {};
+		// Фильтры по Client IDs, Company IDs и текстовому поиску по company.name (через account -> clientAccount -> client)
+		const clientFilter: Record<string, unknown> = {};
 		if (filter.clientIds && filter.clientIds.length > 0) {
 			clientFilter.id = { $in: filter.clientIds };
 		}
+		const companyCond: Record<string, unknown> = {};
 		if (filter.companyIds && filter.companyIds.length > 0) {
-			clientFilter.company = { id: { $in: filter.companyIds } };
+			companyCond.id = { $in: filter.companyIds };
+		}
+		if (filter.clientSearch != null && filter.clientSearch.trim() !== '') {
+			companyCond.name = { $ilike: `%${filter.clientSearch.trim()}%` };
+		}
+		if (Object.keys(companyCond).length > 0) {
+			clientFilter.company = companyCond;
 		}
 
 		// Применяем фильтр по client, если задан хотя бы один из критериев
@@ -52,7 +70,18 @@ export class OrderRepository extends EntityRepository<OrderEntity> {
 			} as any;
 		}
 
-		return this.find(q);
+		const findOpts: {
+			orderBy: { dateCreate: 'DESC'; id: 'DESC' };
+			limit?: number;
+		} = {
+			// dateCreate nullable — вторичная сортировка по id стабилизирует порядок
+			orderBy: { dateCreate: 'DESC', id: 'DESC' },
+		};
+		if (filter.limit != null) {
+			findOpts.limit = filter.limit;
+		}
+
+		return this.find(q, findOpts);
 	}
 
 	// TODO: Добавьте дополнительные методы репозитория здесь

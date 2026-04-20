@@ -1,6 +1,16 @@
 import { OrderFilterType, OrderID } from '@ets/service';
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNumber, IsOptional, IsArray } from 'class-validator';
+import {
+	IsNumber,
+	IsOptional,
+	IsArray,
+	IsDate,
+	IsString,
+	IsInt,
+	Max,
+	Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 
 /**
  * Order Filter Input
@@ -35,4 +45,41 @@ export class OrderFilterInput implements OrderFilterType {
 	@IsArray()
 	@IsNumber({}, { each: true })
 	clientIds?: number[];
+
+	@Field(() => Date, {
+		nullable: true,
+		description: 'Нижняя граница по dateCreate заказа (inclusive), границы задаёт клиент',
+	})
+	@IsOptional()
+	@Type(() => Date)
+	@IsDate()
+	dateFrom?: Date;
+
+	@Field(() => Date, {
+		nullable: true,
+		description: 'Верхняя граница по dateCreate заказа (inclusive)',
+	})
+	@IsOptional()
+	@Type(() => Date)
+	@IsDate()
+	dateTo?: Date;
+
+	@Field(() => String, {
+		nullable: true,
+		description: 'Подстрока по company.name клиента (ILIKE)',
+	})
+	@IsOptional()
+	@IsString()
+	clientSearch?: string;
+
+	@Field(() => Int, {
+		nullable: true,
+		description: 'Лимит строк списка; для корневого query orders см. дефолт на резолвере',
+	})
+	@IsOptional()
+	@Type(() => Number)
+	@IsInt()
+	@Min(1)
+	@Max(10000)
+	limit?: number;
 }

@@ -8,13 +8,20 @@ export const PriceUploadErrors = {
 	noFilePath: (uploadId: number) => `Путь к файлу не указан для загрузки id=${uploadId}`,
 	csvPreviewFailed: (reason: string) => `Не удалось создать превью CSV: ${reason}`,
 	fileReadFailed: (reason: string) => `Не удалось прочитать файл: ${reason}`,
-	chatGptFailed: (reason: string) => `Ошибка ChatGPT при определении колонок: ${reason}`,
 	methodLowMatch: (methodName: string, matchPct: number, valid: number, matched: number) =>
 		`Метод "${methodName}": сопоставлено ${matched} из ${valid} строк (${matchPct}%, требуется ≥50%)`,
-	allMethodsFailed: (bestMethod: string, bestPct: number, valid: number, matched: number) =>
-		valid === 0
-			? `Ни один метод не дал валидных строк (qty>0, price>0) или не был применим. См. логи выше — почему автомаппинг/заголовки/ChatGPT не сработали.`
-			: `Все способы определения колонок дали менее 50% совпадений. Лучший результат: ${bestPct}% (${bestMethod}). Валидных строк: ${valid}, сопоставлено: ${matched}`,
+	/**
+	 * Нет кандидатов после отбора по uploadMapping.
+	 * @param detail — конкретная причина (та же, что в `[4·кандидаты·…]` в логе job).
+	 */
+	noCandidateRowsAfterMapping: (detail: string) =>
+		`Нет ни одной подходящей строки-кандидата. Нужны непустые артикул, бренд, наименование, цена и остаток, затем остаток>0 и цена>0. Причина: ${detail}`,
+	/** Колонки в карточке прайса (uploadMapping) не проходят проверку — текст причины из валидатора. */
+	automappingNotApplied: (reason: string) =>
+		`Автомаппинг по сохранённым колонкам не выполнен: ${reason}`,
+	/** Есть кандидаты из файла, но совпадений с каталогом товаров меньше 50%. */
+	catalogMatchBelowThreshold: (matchPct: number, valid: number, matched: number) =>
+		`Сопоставление с каталогом ${matchPct}% (${matched} из ${valid} валидных кандидатов), нужно ≥50%. Это не про пустые колонки: артикул/бренд уже прочитаны; низкий процент означает, что мало пар (бренд+артикул) нашлось в каталоге prdt. Проверьте написание брендов и артикулов или наличие позиций в каталоге.`,
 	noValidRows: () =>
 		`Нет валидных строк после фильтрации (qty>0, price>0). Проверьте маппинг колонок или структуру файла.`,
 	previousUploadDeviation: (
@@ -41,4 +48,4 @@ export const PriceUploadErrors = {
 	processingFailed: (reason: string) => `Ошибка обработки: ${reason}`,
 } as const;
 
-export type ColumnDetectionMethod = 'автомаппинг' | 'заголовки' | 'ChatGPT';
+export type ColumnDetectionMethod = 'автомаппинг';

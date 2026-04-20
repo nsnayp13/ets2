@@ -349,6 +349,46 @@ input AddressUpdateInput {
   timezone: String
 }
 
+type AdminDashOraProductMoveOutput {
+  bitrix: JSON
+  dateFactDealEnd: DateTime
+  datePlanDealEnd: DateTime
+  daysOverdue: Int!
+  deadline: DateTime!
+  description: String
+  deviantDays: Int
+  deviantDaysAcceptanceTarget: Int
+  deviantDaysPickingSource: Int
+  deviantDaysReceivedAtWarehouse: Int
+  deviantDaysRequest: Int
+  deviantDaysSendingToTk: Int
+  deviantDaysTransit: Int
+  dm: DateTime!
+  documentId: BigInt!
+  info: JSON
+
+  """Ответственный менеджер по user.id = info.responsibleId"""
+  responsibleUser: UserOutput
+  status: AdminDashOraProductMoveStatusOutput!
+}
+
+type AdminDashOraProductMoveStatusOutput {
+  id: Int!
+  name: String!
+}
+
+input AdminOrderCreateFromLinesInput {
+  accountId: Int!
+  comment: String
+  lines: [AdminOrderCreateFromLinesLineInput!]!
+}
+
+input AdminOrderCreateFromLinesLineInput {
+  offerId: Int!
+  price: Float!
+  qty: Float!
+}
+
 type Alternative {
   brand: String
   groupId: Float
@@ -2126,6 +2166,11 @@ type MultiplicitySaleTemplateOutput {
 type Mutation {
   addItemToBasket(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): Boolean!
   addOfferRequestItem(input: CreateOfferRequestItemInput!): OfferRequestItemOutput!
+
+  """
+  Новый заказ: accountId, опционально comment, lines { offerId, qty, price (с фронта) }. Существующие заказы не изменяются.
+  """
+  adminOrderCreateFromLines(input: AdminOrderCreateFromLinesInput!): OrderOutput!
   basketAddItem(avia: Boolean, basketId: Float!, hitId: Float!, ignoreMultyQty: Boolean = false, offerId: Float!, price: Float!, qty: Float!): ItemModel!
   basketDelete(basketId: Float!): Boolean!
   basketRemoveItem(basketId: Float!, offerId: Float!): Boolean!
@@ -2476,11 +2521,23 @@ input OrderFilterInput {
   """Filter by Client IDs"""
   clientIds: [Int!]
 
+  """Подстрока по company.name клиента (ILIKE)"""
+  clientSearch: String
+
   """Filter by Company IDs"""
   companyIds: [Int!]
 
+  """Нижняя граница по dateCreate заказа (inclusive), границы задаёт клиент"""
+  dateFrom: DateTime
+
+  """Верхняя граница по dateCreate заказа (inclusive)"""
+  dateTo: DateTime
+
   """Filter by Order IDs"""
   ids: [Int!]
+
+  """Лимит строк списка; для корневого query orders см. дефолт на резолвере"""
+  limit: Int
 }
 
 type OrderItem {
@@ -2498,12 +2555,15 @@ type OrderItem {
 type OrderOutput {
   account: AccountOutput
   accountId: Int!
+  clientCompanyName: String
+  clientResponsible: UserOutput
   comment: String
   dateCreate: DateTime
   id: Int!
   items: [ItemOutput!]!
+  itemsCount: Int!
   sum: Float
-  uuid: String!
+  uuid: String
 }
 
 type OzonBonusHistory {
@@ -2972,6 +3032,11 @@ type Query {
   accountSessions(accountId: Int!): [SessionOutput!]!
   accounts(filter: AccountFilterInput): [AccountOutput!]!
   addresses(ids: [String!]!): [AddressOutput!]!
+
+  """
+  Список перемещений ORA для админского канбана (логистика / partner_map).
+  """
+  adminDashOraProductMoves: [AdminDashOraProductMoveOutput!]!
   alternatives(productId: Float!): [Alternative!]!
   basket(id: Float!): BasketModel
   baskets: [BasketModel!]!
@@ -3087,6 +3152,7 @@ type Query {
   offerRequests(filter: OfferRequestFilterInput): [OfferRequestOutput!]!
   offers(filter: OfferFilterInput): [OfferOutput!]!
   offersCalculated(basketId: Float, hitId: Float!, inStock: Boolean, pricelistIds: [Float!], productId: Float!, productIdOnly: Float): [OfferCalculated!]!
+  order(id: Int!): OrderOutput
   orders(filter: OrderFilterInput): [OrderOutput!]!
   ordersAccountCtx: [Order!]!
   ozon(id: Int!): OzonOutput

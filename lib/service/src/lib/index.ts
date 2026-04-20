@@ -212,6 +212,7 @@ export * from './order-onec-status/order-onec-status.entity';
 export * from './dash-ora-product-move/dash-ora-product-move.entity';
 export * from './dash-ora-product-move/dash-ora-product-move-status.entity';
 export * from './dash-ora-product-move/dash-ora-product-move-info.type';
+export * from './dash-ora-product-move/dash-ora-product-move.repository';
 export * from './dash-pdz/dash-pdz.entity';
 export * from './dash-pdz/dash-pdz-status.entity';
 export * from './item/item.entity';

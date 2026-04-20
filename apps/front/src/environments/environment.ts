@@ -9,4 +9,6 @@ export const environment = {
 	bullBoardUrl: 'http://localhost:3022',
 	/** База тонкого клиента 1С КА (как в форме прайс-листа), без завершающего `/` */
 	onecKaWwwBaseUrl: 'http://10.0.20.167/ka_www',
+	/** Портал Битрикс24 для ссылок на сделки (`/crm/deal/details/{id}/`), без завершающего `/` */
+	bitrix24PortalBaseUrl: 'https://etc.bitrix24.ru',
 };

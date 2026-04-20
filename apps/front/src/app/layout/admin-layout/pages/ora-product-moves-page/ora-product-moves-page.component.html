@@ -1,0 +1,450 @@
+<div
+	class="ora-moves-root flex h-full min-h-0 w-full min-w-0 flex-col box-border px-5 max-w-full"
+>
+	@if (loading()) {
+		<p class="m-0 text-sm text-slate-600">Загрузка…</p>
+	} @else if (error()) {
+		<p class="m-0 text-sm kpi-new-text-warn">{{ error() }}</p>
+	} @else if (!moves().length) {
+		<p class="m-0 text-sm text-slate-600">Нет перемещений для отображения.</p>
+	} @else {
+		<div
+			class="ora-moves-page-body flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+		>
+			<div
+				class="ora-moves-board-with-calendar flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row lg:gap-4"
+			>
+				<div class="ora-moves-kanban-wrap flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+					<div
+						class="ora-moves-board flex min-h-0 w-full min-w-0 flex-1 flex-col gap-0"
+						role="region"
+						aria-label="Канбан перемещений по статусам"
+					>
+					<div class="ora-moves-board-header-strip">
+						@for (col of columnsWithItems().columns; track col.id) {
+							<header class="ora-moves-column-header">
+								<div class="ora-moves-column-header__content">
+									<div class="ora-moves-column-header__top">
+										<h2 class="ora-moves-column-header__title" [attr.title]="col.title">
+											{{ col.title }}
+										</h2>
+										@if (col.items.length > 0) {
+											<span
+												class="ora-moves-column-header__badge tabular-nums"
+												[attr.aria-label]="col.items.length + ' карточек'"
+												[attr.title]="col.items.length + ' шт.'"
+											>
+												{{ col.items.length }}
+											</span>
+										}
+									</div>
+									@if (col.items.length) {
+										<div class="ora-moves-column-header__sum-block">
+											<span class="ora-moves-column-header__sum-label">Сумма</span>
+											<span class="ora-moves-column-header__sum tabular-nums">{{
+												formatSum(col.sumDoc)
+											}}</span>
+										</div>
+										@if (col.sumDocOverdue > 0) {
+											<div class="ora-moves-column-header__alerts" role="list">
+												<div
+													class="ora-moves-column-header__alert ora-moves-column-header__alert--overdue"
+													role="listitem"
+													title="Сумма по карточкам с ненулевой просрочкой"
+												>
+													<span class="ora-moves-column-header__alert-k">Просрочка</span>
+													<span class="ora-moves-column-header__alert-v tabular-nums">{{
+														formatSum(col.sumDocOverdue)
+													}}</span>
+												</div>
+											</div>
+										}
+									} @else {
+										<p class="ora-moves-column-header__empty">Нет карточек</p>
+									}
+								</div>
+							</header>
+						}
+					</div>
+					<div class="ora-moves-board-columns">
+						@for (col of columnsWithItems().columns; track col.id) {
+							<section
+								class="ora-moves-column flex min-h-0 min-w-0 flex-col"
+								[attr.aria-label]="col.title"
+							>
+								<div class="ora-moves-column-cards flex min-h-0 flex-1 flex-col gap-2">
+								@for (move of col.items; track move.documentId) {
+									<article
+										class="ora-moves-card shrink-0 rounded-xl border border-slate-200 p-3 shadow-lg transition-colors"
+										[class.bg-white]="!isCorrectedDealEndAfterPlan(move)"
+										[class.ora-moves-card--corrected-after-plan]="isCorrectedDealEndAfterPlan(move)"
+										[attr.aria-label]="
+											'Перемещение ' +
+												(moveInfoFields(move.info).numberDoc || documentIdLabel(move))
+										"
+									>
+										@let inf = moveInfoFields(move.info);
+										<div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+											<span class="min-w-0 text-sm font-semibold tabular-nums text-ets-heading">
+												{{ inf.numberDoc || documentIdLabel(move) }}
+											</span>
+											<div class="flex shrink-0 items-baseline gap-2">
+												<span class="text-sm font-semibold tabular-nums text-slate-800">
+													{{ formatSum(inf.sumDoc) }}
+												</span>
+												@if (daysOverdueBitrixTruth(move); as od) {
+													<span
+														class="ora-moves-overdue-circle shrink-0"
+														pTooltip="Отклонение на текущем этапе, дн. (UF_CRM_1772706649070)"
+														tooltipPosition="left"
+													>
+														{{ od }}
+													</span>
+												}
+											</div>
+										</div>
+										@if (inf.warehouseSource || inf.warehouseTarget) {
+											<p class="m-0 mt-2 text-xs leading-snug text-slate-700">
+												{{ inf.warehouseSource || '—' }}
+												<span class="text-slate-400"> → </span>
+												{{ inf.warehouseTarget || '—' }}
+											</p>
+										}
+										@if (move.responsibleUser || inf.responsible) {
+											<div class="m-0 mt-1.5 flex min-w-0 items-center gap-2">
+												@if (move.responsibleUser; as ru) {
+													@if (userPhotoUrl(ru); as uUrl) {
+														<img
+															[src]="uUrl"
+															alt=""
+															class="h-8 w-8 shrink-0 rounded-full border border-slate-200 object-cover"
+														/>
+													} @else {
+														<span
+															class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-[11px] font-semibold text-slate-600"
+															>{{ responsibleInitial(ru) }}</span
+														>
+													}
+													@if (ru.shortName?.trim()) {
+														<span class="min-w-0 text-xs font-medium leading-snug text-slate-700">{{
+															ru.shortName
+														}}</span>
+													}
+												} @else {
+													<span class="min-w-0 text-xs text-slate-600">{{ inf.responsible }}</span>
+												}
+											</div>
+										}
+										<div
+											class="ora-moves-dates-compact mt-2 flex w-full min-w-0 cursor-pointer items-center gap-1 rounded border border-transparent px-0.5 py-0.5 text-xs tabular-nums text-slate-600 outline-none transition hover:border-slate-200/90 hover:bg-slate-50/90 focus-visible:ring-2 focus-visible:ring-sky-400/80"
+											role="button"
+											tabindex="0"
+											aria-label="В продажу: все даты по сделке, открыть список"
+											title="В продажу — нажмите, чтобы открыть все даты по сделке"
+											(click)="openMoveDatesPopover($event, move)"
+											(keydown.enter)="openMoveDatesPopover($event, move)"
+											(keydown.space)="$event.preventDefault(); openMoveDatesPopover($event, move)"
+										>
+											<span class="shrink-0 font-medium text-slate-500">В продажу</span>
+											<span class="min-w-0 truncate">
+												@if (moveDatePlanDealEnd(move); as dPlan) {
+													{{ dPlan | date: 'dd.MM.yyyy' }}
+												} @else {
+													—
+												}
+											</span>
+											@if (showCorrectedDealEndDiffersFromPlan(move)) {
+												<span class="shrink-0 text-slate-400" aria-hidden="true">→</span>
+												@if (moveDateCorrectedDealEnd(move); as dCorr) {
+													<span
+														class="min-w-0 truncate font-medium"
+														[class.text-red-700]="isCorrectedDealEndAfterPlan(move)"
+														[class.text-emerald-700]="isCorrectedDealEndBeforePlan(move)"
+														[class.text-slate-700]="
+															!isCorrectedDealEndAfterPlan(move) && !isCorrectedDealEndBeforePlan(move)
+														"
+													>
+														{{ dCorr | date: 'dd.MM.yyyy' }}
+													</span>
+												}
+											}
+										</div>
+										@if (false) {
+											<div class="ora-moves-progress mt-2 flex h-1.5 overflow-hidden rounded-full bg-slate-100">
+												@for (seg of deviantSegments; track seg.key) {
+													<span
+														class="ora-moves-progress-seg min-w-0 flex-1 border-r border-white last:border-r-0"
+														[class.ora-moves-progress--neutral]="
+															segmentTone(move, seg.key) === 'neutral'
+														"
+														[class.ora-moves-progress--bad]="segmentTone(move, seg.key) === 'bad'"
+														[class.ora-moves-progress--ok]="segmentTone(move, seg.key) === 'ok'"
+													></span>
+												}
+											</div>
+										}
+										@let chips = deviantChips(move);
+										@let btxUrl = bitrixDealUrl(move);
+										@if (chips.length > 0 || btxUrl) {
+											<div class="mt-2 flex w-full min-w-0 flex-wrap items-center gap-1">
+												@for (c of chips; track c.label + c.value) {
+													<span
+														class="inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium tabular-nums"
+														[pTooltip]="c.tooltip"
+														[tooltipDisabled]="!c.tooltip"
+														tooltipPosition="top"
+														[class.border-emerald-200]="c.value > 0"
+														[class.bg-emerald-100]="c.value > 0"
+														[class.text-emerald-950]="c.value > 0"
+														[class.border-red-200]="c.value < 0"
+														[class.bg-red-100]="c.value < 0"
+														[class.text-red-950]="c.value < 0"
+													>
+														{{ c.label }}
+														@if (c.value > 0) {
+															<span class="font-semibold">+{{ c.value }}</span>
+														} @else if (c.value < 0) {
+															<span class="font-semibold">{{ c.value }}</span>
+														} @else {
+															<span class="font-semibold text-slate-700">{{ c.value }}</span>
+														}
+													</span>
+												}
+												@if (btxUrl) {
+													<a
+														[href]="btxUrl"
+														target="_blank"
+														rel="noopener noreferrer"
+														class="ml-auto shrink-0 text-[11px] font-semibold text-sky-700 no-underline hover:text-sky-900 hover:underline"
+														pTooltip="Сделка в Битрикс24"
+														tooltipPosition="top"
+													>
+														BX24
+													</a>
+												}
+											</div>
+										}
+									</article>
+								}
+								</div>
+							</section>
+						}
+					</div>
+					</div>
+				</div>
+				<aside
+					class="ora-moves-arrival-sidebar flex w-full shrink-0 flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:w-[min(100%,20rem)] lg:max-w-[20rem]"
+					aria-label="Календарь: день в продажу"
+				>
+					<div class="flex flex-col gap-1.5">
+						<label class="text-[11px] font-semibold uppercase tracking-wide text-slate-600" for="ora-arrival-dest">
+							Склад назначения
+						</label>
+						<p-select
+							inputId="ora-arrival-dest"
+							[ngModel]="arrivalDestWarehouse()"
+							(ngModelChange)="onArrivalDestinationChange($event)"
+							[options]="arrivalDestinationSelectOptions()"
+							optionLabel="label"
+							optionValue="value"
+							placeholder="Все склады"
+							[showClear]="true"
+							size="small"
+							class="w-full"
+						></p-select>
+					</div>
+					<div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+						<div class="ora-ac ora-ac--contrib flex min-h-0 min-w-0 flex-col overflow-y-auto">
+							@for (panel of arrivalCalPanels(); track panel.year + '-' + panel.month) {
+							<div class="ora-ac-month">
+								<p class="ora-ac-month-title m-0 mb-1 text-center text-[11px] font-semibold text-slate-600">
+									{{ panel.title }}
+								</p>
+								<table class="ora-ac-table w-full tabular-nums">
+									<thead>
+										<tr>
+											@for (wd of arrivalWeekdayLabels; track wd) {
+												<th class="ora-ac-th">{{ wd }}</th>
+											}
+										</tr>
+									</thead>
+									<tbody>
+										@for (row of panel.weeks; track $index) {
+											<tr>
+												@for (cell of row; track cell.key) {
+													<td
+														class="ora-ac-td"
+														[class.ora-ac-td--pad]="!cell.date"
+														[class.ora-ac-td--today]="cell.isToday && cell.date"
+														[pTooltip]="arrivalCellTooltip(cell.count)"
+														[tooltipDisabled]="cell.count === 0"
+														tooltipPosition="top"
+													>
+														<span
+															class="ora-ac-day-inner"
+															[class.ora-ac-day-inner--heat]="cell.count > 0"
+															[style.--heat-pct]="cell.count > 0 ? arrivalCellHeatPct(cell.count) : null"
+															[style.color]="arrivalDayInnerTextColor(cell.count)"
+														>
+															@if (cell.date; as cd) {
+																{{ cd.getDate() }}
+															}
+														</span>
+													</td>
+												}
+											</tr>
+										}
+									</tbody>
+								</table>
+							</div>
+							}
+						</div>
+						<p class="m-0 shrink-0 text-[0.7rem] font-medium leading-snug text-slate-700">Это день в продажу</p>
+						<div class="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 pt-2">
+							<div class="flex gap-0.5">
+								<button
+									type="button"
+									class="ora-ac-nav-btn"
+									(click)="shiftArrivalCalMonths(-1)"
+									aria-label="Предыдущие три месяца"
+								>
+									<i class="pi pi-chevron-left text-[11px]" aria-hidden="true"></i>
+								</button>
+								<button
+									type="button"
+									class="ora-ac-nav-btn"
+									(click)="shiftArrivalCalMonths(1)"
+									aria-label="Следующие три месяца"
+								>
+									<i class="pi pi-chevron-right text-[11px]" aria-hidden="true"></i>
+								</button>
+							</div>
+						</div>
+						<button
+							type="button"
+							class="ora-moves-heatmap-toggle w-full shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 shadow-sm transition hover:bg-slate-50"
+							(click)="openHeatmapDialog()"
+						>
+							Показать график
+						</button>
+					</div>
+				</aside>
+			</div>
+		</div>
+		<p-dialog
+			[visible]="heatmapDialogVisible()"
+			(visibleChange)="onHeatmapDialogVisible($event)"
+			(onShow)="onHeatmapDialogShown()"
+			[modal]="true"
+			[draggable]="false"
+			[resizable]="true"
+			appendTo="body"
+			[style]="{ width: 'min(96vw, 56rem)' }"
+			[contentStyle]="{ overflow: 'auto', maxHeight: 'min(88vh, 900px)' }"
+			styleClass="ora-moves-heatmap-dialog" 
+		>
+			<ng-template pTemplate="header">
+				<span class="text-sm font-semibold text-slate-800">Отклонения по направлению и этапу</span>
+			</ng-template>
+			<section role="region" aria-label="Матрица отклонений: направление и этап">
+				@if (routeStageHeatmapOptions(); as optsHeat) {
+					<div
+						class="ora-moves-chart-panel ora-moves-chart-panel--heatmap flex min-h-0 w-full min-w-0 flex-col rounded-lg border border-slate-200/80 bg-slate-50/40 p-3 shadow-sm ring-1 ring-inset ring-slate-100"
+					>
+						<h3
+							class="m-0 mb-2 shrink-0 text-center text-[11px] font-semibold uppercase tracking-wide text-ets-heading"
+						>
+							Отклонения: среднее на карточку по направлению и этапу
+						</h3>
+						<p class="m-0 mb-2 text-center text-[11px] leading-snug text-slate-500">
+							В ячейке: среднее дн., доля карточек с ненулевым отклонением (%). Пустое поле этапа в сумме —
+							0.
+						</p>
+						<div
+							echarts
+							class="ora-moves-heatmap ora-moves-heatmap--dialog block w-full min-w-0"
+							[options]="optsHeat"
+							[autoResize]="true"
+							tabindex="0"
+							aria-label="Тепловая карта отклонений по маршрутам и этапам"
+						></div>
+					</div>
+				} @else {
+					<p class="ora-moves-charts-empty m-0 text-sm text-slate-600">
+						Нет числовых отклонений по этапам для матрицы (все поля пустые или ноль).
+					</p>
+				}
+			</section>
+		</p-dialog>
+		<p-popover
+			#moveDatesPopover
+			[appendTo]="'body'"
+			[dismissable]="true"
+			[autoZIndex]="true"
+			[baseZIndex]="11000"
+			styleClass="ora-moves-dates-popover-shell"
+			(onHide)="onMoveDatesPopoverHide()"
+		>
+			@if (moveForDatesPopover(); as m) {
+				<div class="ora-moves-dates-popover-inner max-w-[min(100vw-2rem,20rem)] p-2">
+					<p class="m-0 mb-2 text-[11px] font-semibold text-slate-700">Все даты</p>
+					<table class="ora-moves-dates-table w-full border-collapse text-xs text-slate-600">
+						<tbody>
+							<tr>
+								<th scope="row" class="ora-moves-dates-table__label">Документ</th>
+								<td class="ora-moves-dates-table__value tabular-nums">
+									@if (moveDateDoc(m); as dDoc) {
+										{{ dDoc | date: 'dd.MM.yyyy' }}
+									} @else {
+										—
+									}
+								</td>
+							</tr>
+							<tr>
+								<th
+									scope="row"
+									class="ora-moves-dates-table__label"
+									title="Как «Дата начала» в сделке Битрикс24 (срок из заявки или deadline)"
+								>
+									Дата начала
+								</th>
+								<td class="ora-moves-dates-table__value tabular-nums">
+									@if (moveStartDate(m); as dBeg) {
+										{{ dBeg | date: 'dd.MM.yyyy' }}
+									} @else {
+										—
+									}
+								</td>
+							</tr>
+							<tr>
+								<th scope="row" class="ora-moves-dates-table__label">Плановая дата завершения</th>
+								<td class="ora-moves-dates-table__value tabular-nums">
+									@if (moveDatePlanDealEnd(m); as dPlan) {
+										{{ dPlan | date: 'dd.MM.yyyy' }}
+									} @else {
+										—
+									}
+								</td>
+							</tr>
+							<tr>
+								<th scope="row" class="ora-moves-dates-table__label">Скорректированная дата</th>
+								<td class="ora-moves-dates-table__value tabular-nums">
+									@if (moveDateCorrectedDealEnd(m); as dCorr) {
+										<span
+											[class.text-red-700]="isCorrectedDealEndAfterPlan(m)"
+											[class.text-emerald-700]="isCorrectedDealEndBeforePlan(m)"
+										>
+											{{ dCorr | date: 'dd.MM.yyyy' }}
+										</span>
+									} @else {
+										—
+									}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			}
+		</p-popover>
+	}
+</div>

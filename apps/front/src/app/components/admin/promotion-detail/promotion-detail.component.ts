@@ -254,21 +254,27 @@ export class PromotionDetailComponent {
 		return d instanceof Date && !isNaN(d.getTime()) ? d.toLocaleDateString() : String(value);
 	}
 
+	/** Строка clientLinks: нужен companyId (старые мапперы) или clientId (счёт по клиенту). */
+	private isPromotionClientLinkItem(x: unknown): x is PromotionClientLinkItem {
+		if (x == null || typeof x !== 'object') return false;
+		const o = x as PromotionClientLinkItem;
+		return (
+			typeof o.companyName === 'string' &&
+			(typeof o.companyId === 'number' || typeof o.clientId === 'number')
+		);
+	}
+
 	/** Список клиентов для колонки clientLinks (типизированный). */
 	getClientList(row: Record<string, unknown>, field: string): PromotionClientLinkItem[] {
 		const raw = row[field];
 		if (!Array.isArray(raw)) return [];
-		return raw.filter(
-			(x): x is PromotionClientLinkItem =>
-				x != null && typeof (x as PromotionClientLinkItem).companyId === 'number',
-		);
+		return raw.filter((x): x is PromotionClientLinkItem => this.isPromotionClientLinkItem(x));
 	}
 
 	openClientListPopover(event: Event, list: unknown): void {
 		const items = Array.isArray(list)
-			? (list as PromotionClientLinkItem[]).filter(
-					(x): x is PromotionClientLinkItem =>
-						x != null && typeof (x as PromotionClientLinkItem).companyId === 'number',
+			? (list as PromotionClientLinkItem[]).filter((x): x is PromotionClientLinkItem =>
+					this.isPromotionClientLinkItem(x),
 				)
 			: [];
 		const sorted = [...items].sort((a, b) => {
@@ -291,6 +297,12 @@ export class PromotionDetailComponent {
 
 	clientLinkUrl(companyId: number): string {
 		return `${COMPANY_FORM_URL}${companyId}`;
+	}
+
+	/** Ссылка на карточку компании; без companyId — только текст в списке. */
+	clientCompanyHref(item: PromotionClientLinkItem): string | null {
+		const id = item.companyId;
+		return typeof id === 'number' && Number.isFinite(id) ? this.clientLinkUrl(id) : null;
 	}
 
 	formatCellValue(row: Record<string, unknown>, col: PromotionTableColumnConfig): string | number | boolean | null {

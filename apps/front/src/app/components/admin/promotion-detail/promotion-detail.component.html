@@ -195,18 +195,29 @@
 						<div
 							class="promotion-client-list-scroll min-h-0 overflow-y-auto overscroll-y-contain p-2 max-h-[min(75vh,472px)]"
 						>
-							@for (item of popoverClientList(); track item.companyId) {
-								<a
-									[href]="clientLinkUrl(item.companyId)"
-									target="_blank"
-									rel="noopener noreferrer"
-									class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:underline rounded group"
-								>
-									<span class="truncate min-w-0">{{ item.companyName }}</span>
-									@if (item.sum != null) {
-										<span class="font-mono text-slate-600 shrink-0">{{ formatSum(item.sum) }} ₽</span>
-									}
-								</a>
+							@for (item of popoverClientList(); track item.clientId ?? item.companyId) {
+								@if (clientCompanyHref(item); as href) {
+									<a
+										[href]="href"
+										target="_blank"
+										rel="noopener noreferrer"
+										class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-indigo-600 hover:bg-indigo-50 hover:underline rounded group"
+									>
+										<span class="truncate min-w-0">{{ item.companyName }}</span>
+										@if (item.sum != null) {
+											<span class="font-mono text-slate-600 shrink-0">{{ formatSum(item.sum) }} ₽</span>
+										}
+									</a>
+								} @else {
+									<div
+										class="flex items-center justify-between gap-2 px-2 py-1.5 text-xs text-slate-700 rounded"
+									>
+										<span class="truncate min-w-0">{{ item.companyName }}</span>
+										@if (item.sum != null) {
+											<span class="font-mono text-slate-600 shrink-0">{{ formatSum(item.sum) }} ₽</span>
+										}
+									</div>
+								}
 							}
 						</div>
 					</div>

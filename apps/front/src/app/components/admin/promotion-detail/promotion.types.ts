@@ -54,9 +54,11 @@ export interface PrizeGroup {
 
 /** Элемент списка клиентов для колонки типа clientLinks (ссылка + сумма в popover) */
 export interface PromotionClientLinkItem {
-	companyId: number;
+	/** Счёт по клиенту (clientId): уникальная строка в списке; для старых мапперов может не быть */
+	clientId?: number;
+	companyId?: number;
 	companyName: string;
-	/** Сумма по компании из результата запроса */
+	/** Сумма по клиенту/компании из результата запроса */
 	sum?: number;
 }
 

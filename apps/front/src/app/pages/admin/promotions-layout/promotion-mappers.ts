@@ -189,10 +189,10 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 
 	/**
 	 * Сцепление для новых клиентов 2.0 (апрель 2026): те же groupBy [AUTHOR, CLIENT], что и v1.
-	 * Порог: 5 новых клиентов и 100 тыс. ₽. Бонус: за каждые 50 тыс. ₽ выручки — 2 500 ₽ (только при прохождении порога).
+	 * Порог: 3 новых клиента и 100 тыс. ₽. Бонус: за каждые 50 тыс. ₽ выручки — 2 500 ₽ (только при прохождении порога).
 	 */
 	wirksamClutchNewClients2: (summary: SaleSummary[]): Record<string, unknown>[] => {
-		const MIN_CLIENTS = 5;
+		const MIN_CLIENTS = 3;
 		const MIN_SUM = 100_000;
 		const STEP_SUM = 50_000;
 		const BONUS_PER_STEP = 2_500;
@@ -310,43 +310,39 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 		}
 
 		// Группируем по руководителю ОП (headUser), а не по ответственному менеджеру (responsible) — в таблице колонка «Руководитель».
+		// clientList — по clientId (одна строка = один клиент в зачёте), чтобы совпадало с clientCount.
 		const byResponsible = new Map<
 			number,
 			{
 				responsibleName: string;
 				clientCount: number;
-				clientList: Map<number, { companyName: string; sum: number }>;
+				clientList: Map<number, { companyName: string; sum: number; companyId?: number }>;
 				sum: number;
 			}
 		>();
-		for (const [, row] of byClient) {
+		for (const [clientId, row] of byClient) {
 			if (row.promoSum < THRESHOLD || row.prevSum >= THRESHOLD) continue;
+			if (!clientId) continue;
 			const resp = row.client?.responsible;
 			const headId = resp?.headUser?.id;
 			const groupKey = headId != null ? headId : (resp?.id ?? 0);
 			const name = resp?.headUser?.shortName ?? resp?.shortName ?? '';
-			const companyId = row.client?.company?.id;
+			const rawCompanyId = row.client?.company?.id;
+			const companyId =
+				typeof rawCompanyId === 'number' && Number.isFinite(rawCompanyId) ? rawCompanyId : undefined;
 			const companyName = (row.client?.company?.name ?? '').trim();
 			const promoSum = row.promoSum;
+			const label = companyName || (companyId != null ? `Компания ${companyId}` : `Клиент ${clientId}`);
 			const existing = byResponsible.get(groupKey);
 			if (existing) {
 				existing.clientCount += 1;
 				existing.sum += promoSum;
-				if (companyId != null) {
-					const label = companyName || `Компания ${companyId}`;
-					const cur = existing.clientList.get(companyId);
-					if (cur) cur.sum += promoSum;
-					else existing.clientList.set(companyId, { companyName: label, sum: promoSum });
-				}
+				existing.clientList.set(clientId, { companyName: label, sum: promoSum, companyId });
 			} else {
 				byResponsible.set(groupKey, {
 					responsibleName: name,
 					clientCount: 1,
-					clientList: new Map(
-						companyId != null
-							? [[companyId, { companyName: companyName || `Компания ${companyId}`, sum: promoSum }]]
-							: [],
-					),
+					clientList: new Map([[clientId, { companyName: label, sum: promoSum, companyId }]]),
 					sum: promoSum,
 				});
 			}
@@ -357,7 +353,8 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			clientCount: r.clientCount,
 			clientList: [...r.clientList.entries()]
 				.sort((a, b) => a[1].companyName.localeCompare(b[1].companyName, 'ru'))
-				.map(([companyId, { companyName, sum: companySum }]) => ({
+				.map(([cid, { companyName, sum: companySum, companyId }]) => ({
+					clientId: cid,
 					companyId,
 					companyName,
 					sum: companySum,

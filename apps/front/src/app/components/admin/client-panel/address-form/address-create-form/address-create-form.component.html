@@ -39,7 +39,7 @@
 									(ngModelChange)="addressCustom.set($event)"
 								/>
 								<button
-									*ngIf="isFieldInEditMode('addressCustom')"
+									*ngIf="showInlineCancel('addressCustom')"
 									pButton
 									type="button"
 									icon="pi pi-times"
@@ -109,7 +109,7 @@
 							</ng-template>
 						</p-autoComplete>
 						<button
-							*ngIf="isFieldInEditMode('addressInput')"
+							*ngIf="showInlineCancel('addressInput')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -136,6 +136,7 @@
 			<!-- Выбор региона -->
 			<lib-control-wrap
 				label="Регион"
+				[required]="true"
 				[errors]="!selectedRegion() ? { required: true } : null"
 				[editMode]="isFieldInEditMode('region')"
 				(editModeChange)="onFieldEditModeChange('region', $event)"
@@ -165,7 +166,7 @@
 							filterPlaceholder="Поиск региона"
 						></p-select>
 						<button
-							*ngIf="isFieldInEditMode('region')"
+							*ngIf="showInlineCancel('region')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -180,6 +181,7 @@
 			<!-- Поле для ввода города вручную -->
 			<lib-control-wrap
 				label="Город"
+				[required]="true"
 				[errors]="!cityInputText().trim() ? { required: true } : null"
 				[editMode]="isFieldInEditMode('city')"
 				(editModeChange)="onFieldEditModeChange('city', $event)"
@@ -205,7 +207,7 @@
 							(ngModelChange)="cityInputText.set($event)"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('city')"
+							*ngIf="showInlineCancel('city')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -220,15 +222,18 @@
 			<!-- Кнопки действий -->
 			<div class="bg-surface-0 rounded form-actions-row form-section">
 				<ets-form-actions
-					[showSave]="false"
-					[showAdd]="true"
+					[showSave]="true"
+					[showAdd]="false"
 					[showCancel]="false"
 					[showReset]="false"
-					[addLabel]="'Добавить'"
-					[addDisabled]="
-						isSaving() || !selectedRegion() || !cityInputText().trim()
+					[saveLabel]="componentProps()?.id ? 'Сохранить' : 'Добавить'"
+					[saveDisabled]="
+						isSaving() ||
+						!selectedRegion() ||
+						!cityInputText().trim() ||
+						!hasUnsavedChanges()
 					"
-					(add)="onSave()"
+					(save)="onSave()"
 				></ets-form-actions>
 			</div>
 		</div>

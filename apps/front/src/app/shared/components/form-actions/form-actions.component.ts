@@ -42,7 +42,7 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 			></lib-button>
 
 			<lib-button
-				*ngIf="showSave"
+				*ngIf="shouldShowSaveButton()"
 				[nativeType]="saveNativeType"
 				type="primary"
 				[size]="size"
@@ -57,6 +57,14 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 })
 export class FormActionsComponent {
 	@Input() showSave = true;
+	/**
+	 * Если true, кнопка "Сохранить" отображается только когда форма грязная.
+	 */
+	@Input() showSaveOnlyWhenDirty = false;
+	/**
+	 * Флаг "грязности" формы. Используется вместе с showSaveOnlyWhenDirty.
+	 */
+	@Input() isDirty = true;
 	@Input() showAdd = false;
 	@Input() showCancel = false;
 	@Input() showReset = false;
@@ -82,6 +90,12 @@ export class FormActionsComponent {
 
 	onSave(): void {
 		this.save.emit();
+	}
+
+	shouldShowSaveButton(): boolean {
+		if (!this.showSave) return false;
+		if (!this.showSaveOnlyWhenDirty) return true;
+		return this.isDirty;
 	}
 
 	onAdd(): void {

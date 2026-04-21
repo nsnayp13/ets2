@@ -8,3 +8,12 @@
 	@apply border-b border-red-900 relative;
 }
 
+/* Разделитель для админ-форм: серый тон ETS, одинаковый отступ сверху и снизу. */
+.lib-hr-neutral {
+	box-sizing: border-box;
+	width: 100%;
+	margin: var(--ets-form-group-gap, var(--ets-space-3, 12px)) 0;
+	border: 0;
+	border-top: 1px solid var(--color-ets-gray, #cbd5e1);
+}
+

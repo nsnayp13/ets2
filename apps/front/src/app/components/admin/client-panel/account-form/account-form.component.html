@@ -42,7 +42,7 @@
 						[invalid]="isFieldInvalid('email')"
 					/>
 					<button
-						*ngIf="isFieldInEditMode('email')"
+						*ngIf="showInlineCancel('email')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -79,7 +79,7 @@
 						[invalid]="isFieldInvalid('phone')"
 					></p-inputMask>
 					<button
-						*ngIf="isFieldInEditMode('phone')"
+						*ngIf="showInlineCancel('phone')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -112,7 +112,7 @@
 							[invalid]="isFieldInvalid('name')"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('name')"
+							*ngIf="showInlineCancel('name')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -143,7 +143,7 @@
 							[invalid]="isFieldInvalid('lastName')"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('lastName')"
+							*ngIf="showInlineCancel('lastName')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -156,7 +156,7 @@
 			</lib-control-wrap>
 		</div>
 
-		<hr class="my-3" />
+		<lib-hr variant="neutral"></lib-hr>
 
 		<lib-control-wrap
 			label="Доступ на сайт"
@@ -172,7 +172,7 @@
 				<div class="form-row-inline">
 					<p-checkbox formControlName="active" [binary]="true" inputId="active"></p-checkbox>
 					<button
-						*ngIf="isFieldInEditMode('active')"
+						*ngIf="showInlineCancel('active')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -205,7 +205,7 @@
 						[invalid]="isFieldInvalid('maxHitCount')"
 					></p-inputNumber>
 					<button
-						*ngIf="isFieldInEditMode('maxHitCount')"
+						*ngIf="showInlineCancel('maxHitCount')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -217,7 +217,7 @@
 			</lib-control>
 		</lib-control-wrap>
 
-		<hr class="my-3" />
+		<lib-hr variant="neutral"></lib-hr>
 
 		<lib-control-wrap
 			label="Доступ к API"
@@ -234,7 +234,7 @@
 				<div class="form-row-inline">
 					<p-checkbox formControlName="apiEnabled" [binary]="true" inputId="apiEnabled"></p-checkbox>
 					<button
-						*ngIf="isFieldInEditMode('apiEnabled')"
+						*ngIf="showInlineCancel('apiEnabled')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -261,7 +261,7 @@
 				<div class="form-row-inline">
 					<p-checkbox formControlName="complexEnabled" [binary]="true" inputId="complexEnabled"></p-checkbox>
 					<button
-						*ngIf="isFieldInEditMode('complexEnabled')"
+						*ngIf="showInlineCancel('complexEnabled')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -288,7 +288,7 @@
 					<div class="form-row-inline">
 						<p-checkbox formControlName="hideCheap" [binary]="true" inputId="hideCheap"></p-checkbox>
 						<button
-							*ngIf="isFieldInEditMode('hideCheap')"
+							*ngIf="showInlineCancel('hideCheap')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -319,7 +319,7 @@
 							[invalid]="isFieldInvalid('hideCheapValue')"
 						></p-inputNumber>
 						<button
-							*ngIf="isFieldInEditMode('hideCheapValue')"
+							*ngIf="showInlineCancel('hideCheapValue')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -341,23 +341,24 @@
 		>
 			<lib-control-view>
 				<div #clickToEdit>
-					{{ getNumberDisplayValue('minOrderSum') ? getNumberDisplayValue('minOrderSum') + ' ₽' : 'Не ограничено' }}
+					{{ getMinOrderSumDisplayValue() || 'Не ограничено' }}
 				</div>
 			</lib-control-view>
 			<lib-control>
 				<div class="form-row-inline">
-					<p-inputNumber
+					<p-select
+						[options]="minOrderSumOptions"
 						formControlName="minOrderSum"
-						[min]="0"
-						mode="decimal"
-						[locale]="'ru-RU'"
-						[useGrouping]="true"
-						placeholder="Не ограничено"
+						optionLabel="label"
+						optionValue="value"
+						[showClear]="true"
+						placeholder="Выберите значение"
 						styleClass="w-full"
+						[appendTo]="'body'"
 						[invalid]="isFieldInvalid('minOrderSum')"
-					></p-inputNumber>
+					></p-select>
 					<button
-						*ngIf="isFieldInEditMode('minOrderSum')"
+						*ngIf="showInlineCancel('minOrderSum')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -400,7 +401,7 @@
 						[invalid]="isFieldInvalid('contractorDefaultId')"
 					></p-select>
 					<button
-						*ngIf="isFieldInEditMode('contractorDefaultId')"
+						*ngIf="showInlineCancel('contractorDefaultId')"
 						pButton
 						type="button"
 						icon="pi pi-times"
@@ -418,9 +419,10 @@
 				[showAdd]="false"
 				[showCancel]="false"
 				[showReset]="false"
-				[saveNativeType]="'submit'"
-				[saveLabel]="'Сохранить'"
-				[saveDisabled]="accountForm.pristine"
+				[saveNativeType]="'button'"
+				[saveLabel]="accountForm.get('id')?.value ? 'Сохранить' : 'Добавить'"
+				[saveDisabled]="accountForm.invalid || !hasUnsavedChanges()"
+				(save)="onSave()"
 			></ets-form-actions>
 		</div>
 	</form>

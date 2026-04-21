@@ -7,6 +7,7 @@ import { ContactOutput } from './model/contact.output';
 import { ContactOutputMapper } from './mappers/contact-output.mapper';
 import { ContactFilterInput } from './model/contact-filter.input';
 import { ContactCreateInput } from './model/contact-create.input';
+import { ContactUpdateInput } from './model/contact-update.input';
 import { ClientOutput } from '../client/model/client.output';
 import { ClientDataLoader } from '../client/loaders/client.loader';
 import { ClientOutputMapper } from '../client/mappers/client-output.mapper';
@@ -122,6 +123,13 @@ export class ContactResolver {
 	@Mutation(() => ContactOutput)
 	async createContact(@Args('input') input: ContactCreateInput): Promise<ContactOutput> {
 		const entity = await this.contactService.create(input);
+		await this.em.populate(entity, ['phones']);
+		return this.contactOutputMapper.entityToOutput(entity);
+	}
+
+	@Mutation(() => ContactOutput)
+	async updateContact(@Args('input') input: ContactUpdateInput): Promise<ContactOutput> {
+		const entity = await this.contactService.update(input);
 		await this.em.populate(entity, ['phones']);
 		return this.contactOutputMapper.entityToOutput(entity);
 	}

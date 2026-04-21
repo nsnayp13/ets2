@@ -118,4 +118,47 @@
 		flex: 0 0 auto;
 		justify-content: flex-end;
 	}
+
+	/* Наценки на всю ширину строки на узком экране */
+	.level-prices-container .items-list ::ng-deep lib-control-wrap.item-field.level-prices-discount-field {
+		flex: 1 1 100%;
+		max-width: 100%;
+		width: auto !important;
+		min-width: 0 !important;
+	}
+}
+
+/*
+ * Только «Наценка 1» и «Наценка 2» (бренд — первый .item-field без этого класса).
+ * Ширина колонки: 150px, min 100px — ввод и просмотр совпадают.
+ * У lib-control-wrap в :host задано min-width: 230px — переопределяем, иначе колонки не выровнять.
+ */
+.level-prices-container .items-list ::ng-deep lib-control-wrap.item-field.level-prices-discount-field {
+	flex: 0 0 160px;
+	min-width: 100px !important;
+	max-width: 140px;
+	width: 130px;
+	box-sizing: border-box;
+}
+
+.level-prices-container .items-list ::ng-deep .item-field.level-prices-discount-field .level-prices-discount-select-row {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+/* Режим просмотра: значение той же ширины, что и селект — колонки ровно по вертикали */
+.level-prices-container .items-list ::ng-deep .item-field.level-prices-discount-field lib-control-view {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.level-prices-container .items-list ::ng-deep .item-field.level-prices-discount-field lib-control-view > div {
+	display: block;
+	width: 100%;
+	min-height: 1.5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }

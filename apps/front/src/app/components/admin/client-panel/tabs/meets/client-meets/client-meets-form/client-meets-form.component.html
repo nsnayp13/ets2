@@ -467,7 +467,9 @@
 	</div>
 
 	<ets-meets-form-actions
-		[showActions]="hasFieldsInEditMode() || isEditMode"
+		[showActions]="true"
+		[showSaveOnlyWhenDirty]="false"
+		[isDirty]="!!meetsForm?.dirty"
 		[hasFieldsInEditMode]="hasFieldsInEditMode()"
 		[isEditMode]="isEditMode"
 		[disableSave]="

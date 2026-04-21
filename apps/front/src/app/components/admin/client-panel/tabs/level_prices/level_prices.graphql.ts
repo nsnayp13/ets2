@@ -113,8 +113,25 @@ export const UPDATE_DISCOUNT_BRANDS = gql`
 	}
 `;
 
+export const CREATE_DISCOUNT_BRAND = gql`
+	mutation CreateDiscountBrand($input: DiscountBrandCreateInput!) {
+		createDiscountBrand(input: $input) {
+			id
+			accountId
+			brandId
+			discountId
+			active
+			discountNewId
+		}
+	}
+`;
+
 export interface UpdateDiscountBrandsResponse {
 	updateDiscountBrands: DiscountBrandOutput[];
+}
+
+export interface CreateDiscountBrandResponse {
+	createDiscountBrand: DiscountBrandOutput;
 }
 
 export interface UpdateDiscountBrandsVariables {

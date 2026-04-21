@@ -6,6 +6,7 @@ import { ContractorOutput } from './model/contractor.output';
 import { ContractorSearchFilterInput } from './model/contractor-search-filter.input';
 import { ContractorOutputMapper } from './mappers/contractor-output.mapper';
 import { ContractorCreateInput } from './model/contractor-create.input';
+import { ContractorUpdateInput } from './model/contractor-update.input';
 import { StatusDebtOutput } from './model/status-debt.output';
 import { UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
@@ -195,6 +196,22 @@ export class ContractorResolver {
 			const errorMessage = error instanceof Error ? error.message : String(error);
 			this.logger.error('Неожиданная ошибка при создании контрагента:', error);
 			throw new BadRequestException(`Ошибка при создании контрагента: ${errorMessage}`);
+		}
+	}
+
+	@Mutation(() => ContractorOutput)
+	async updateContractor(@Args('input') input: ContractorUpdateInput): Promise<ContractorOutput> {
+		try {
+			const entity = await this.contractorService.update(input);
+			return this.contractorOutputMapper.entityToOutput(entity);
+		} catch (error) {
+			if (error instanceof BadRequestException || error instanceof NotFoundException) {
+				this.logger.warn(`Ошибка при обновлении контрагента: ${error.message}`);
+				throw error;
+			}
+			const errorMessage = error instanceof Error ? error.message : String(error);
+			this.logger.error('Неожиданная ошибка при обновлении контрагента:', error);
+			throw new BadRequestException(`Ошибка при обновлении контрагента: ${errorMessage}`);
 		}
 	}
 }

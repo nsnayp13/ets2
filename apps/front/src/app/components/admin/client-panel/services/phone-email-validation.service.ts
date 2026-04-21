@@ -148,6 +148,7 @@ export class PhoneEmailValidationService {
 	async checkPhoneTaken(
 		phone: string | null | undefined,
 		excludeContactId?: number | null,
+		excludeClientId?: number | null,
 	): Promise<PhoneTakenResult | null> {
 		const cleanPhone = this.normalizePhone(phone);
 		if (!cleanPhone) return null;
@@ -174,11 +175,21 @@ export class PhoneEmailValidationService {
 
 			const contacts = result.data?.contacts ?? [];
 			if (contacts.length === 0) return null;
-			if (excludeContactId != null && contacts.length === 1 && contacts[0].id === excludeContactId) {
-				return null;
-			}
 
-			const contact = contacts[0];
+			const filtered = contacts.filter(contact => {
+				// Исключаем собственный контакт при редактировании контакта.
+				if (excludeContactId != null && contact.id === excludeContactId) {
+					return false;
+				}
+				// При редактировании аккаунта телефон у контакта этого же клиента допустим.
+				if (excludeClientId != null && contact.client?.id === excludeClientId) {
+					return false;
+				}
+				return true;
+			});
+			if (filtered.length === 0) return null;
+
+			const contact = filtered[0];
 			const client = contact.client;
 			return {
 				message: 'Телефон уже используется',
@@ -213,20 +224,32 @@ export class PhoneEmailValidationService {
 	phoneTakenValidator(
 		getExcludeContactId?: () => number | null,
 		getOriginalPhone?: () => string | null,
+		getExcludeClientId?: () => number | null,
 	): AsyncValidatorFn {
 		return (control: AbstractControl): Promise<ValidationErrors | null> => {
-			const value = control.value?.trim();
+			const value = String(control.value ?? '').trim();
 			if (!value) return Promise.resolve(null);
+			const validatedPhone = this.normalizePhone(value);
+			if (!validatedPhone) return Promise.resolve(null);
 
 			// При редактировании аккаунта: тот же телефон, что и был — не считать занятым
 			const original = getOriginalPhone?.();
-			if (original != null && this.normalizePhone(value) === this.normalizePhone(original)) {
+			if (original != null && validatedPhone === this.normalizePhone(original)) {
 				return Promise.resolve(null);
 			}
 
-			return this.checkPhoneTaken(control.value, getExcludeContactId?.() ?? null).then(
-				result => (result ? { phoneExists: result } : null),
-			);
+			return this.checkPhoneTaken(
+				value,
+				getExcludeContactId?.() ?? null,
+				getExcludeClientId?.() ?? null,
+			).then(result => {
+				// Защита от гонки async-валидации: если поле уже изменилось, не применяем старый результат.
+				const currentPhone = this.normalizePhone(String(control.value ?? '').trim());
+				if (currentPhone !== validatedPhone) {
+					return null;
+				}
+				return result ? { phoneExists: result } : null;
+			});
 		};
 	}
 }

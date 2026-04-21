@@ -40,17 +40,22 @@
 }
 
 .error {
-	border-color: var(--error-color, #dc2626);
-	background-color: var(--lite-error-color, #fee2e2);
+	border-color: var(--color-ets-red, #af1917);
+	background-color: #fdf1f1;
 }
 
 .warning {
-	border-color: var(--warning-color, #f59e0b);
-	background-color: var(--lite-warning-color, #fef3c7);
+	border-color: var(--color-ets-warning, #eab308);
+	background-color: #fff9e8;
 }
 
 .ok {
-	border-color: var(--ok-color, #10b981);
-	background-color: var(--lite-ok-color, #d1fae5);
+	border-color: var(--color-ets-success, #22c55e);
+	background-color: #eefbf2;
+}
+
+.base {
+	border-color: var(--color-ets-gray-active, #94a3b8);
+	background-color: var(--color-ets-gray-500, #f6f6f6);
 }
 

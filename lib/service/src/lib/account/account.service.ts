@@ -152,9 +152,18 @@ export class AccountService {
 		if (!client) {
 			throw new NotFoundException(`Client with id ${clientId} not found`);
 		}
-		const companyId = (client as ClientEntity).company?.id;
+		let companyId = (client as ClientEntity).company?.id ?? null;
+		// Если связь не подгрузилась, но FK в строке есть (редкий рассинхрон), берём company_id из таблицы.
 		if (companyId == null) {
-			throw new BadRequestException('У клиента должна быть компания');
+			const rows = await this.em.getConnection().execute<{ company_id: number | null }>(
+				`select company_id from cstmr.company_department where id = ? limit 1`,
+				[clientId],
+			);
+			const row = Array.isArray(rows) ? rows[0] : rows;
+			companyId = row?.company_id ?? null;
+		}
+		if (companyId == null) {
+			throw new BadRequestException('У клиента должна быть компания (company_id пустой)');
 		}
 
 		const account = this.accountRepo.create({

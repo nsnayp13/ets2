@@ -109,3 +109,16 @@ export const SEARCH_CONTRACTORS_BY_ACCOUNT = gql`
 export interface SearchContractorsByAccountResponse {
 	searchContractors: Array<{ id?: number | null; title?: string | null }>;
 }
+
+export const GET_MIN_ORDER_SUM_OPTIONS = gql`
+	query GetMinOrderSumOptions {
+		minOrderSumOptions {
+			id
+			label
+		}
+	}
+`;
+
+export interface GetMinOrderSumOptionsResponse {
+	minOrderSumOptions: Array<{ id: number; label: string }>;
+}

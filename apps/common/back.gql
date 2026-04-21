@@ -1098,6 +1098,17 @@ type ContactPhoneOutput {
   phoneNumber: String
 }
 
+input ContactUpdateInput {
+  clientId: Int
+  enabled: Boolean
+  id: Int!
+  lastName: String
+  name: String
+  phones: [ContactCreatePhoneInput!]
+  position: String
+  secondName: String
+}
+
 input ContractorCreateInput {
   """Адрес (передаётся в 1С при создании через SOAP)"""
   address: String
@@ -1161,6 +1172,21 @@ input ContractorSearchFilterInput {
 
 type ContractorTypeOutput {
   id: Int!
+}
+
+input ContractorUpdateInput {
+  """Адрес контрагента"""
+  address: String
+  firstName: String
+  fullName: String
+  id: Int!
+  inn: String
+  kpp: String
+  lastName: String
+  secondName: String
+  title: String
+  typeId: Int
+  uid1c: String
 }
 
 input ContractorWizardInput {
@@ -1267,6 +1293,14 @@ input DepartmentResponsibleCreateInput {
   companyId: Int!
   departmentId: Int!
   responsibleId: Int!
+}
+
+input DiscountBrandCreateInput {
+  accountId: Int!
+  active: Boolean!
+  brandId: Int!
+  discountId: Int!
+  discountNewId: Int
 }
 
 input DiscountBrandItemInput {
@@ -2128,6 +2162,11 @@ input MeetingUpdateInput {
   wirksam: Int
 }
 
+type MinOrderSumOptionOutput {
+  id: Int!
+  label: String!
+}
+
 type MoveAccountToClientOutput {
   accountId: Int!
   clientId: Int!
@@ -2192,6 +2231,7 @@ type Mutation {
   createContact(input: ContactCreateInput!): ContactOutput!
   createContractor(input: ContractorCreateInput!): ContractorOutput!
   createDepartmentWithResponsible(input: DepartmentResponsibleCreateInput!): Boolean!
+  createDiscountBrand(input: DiscountBrandCreateInput!): DiscountBrandOutput!
   createLoyalty(input: LoyaltyCreateInput!): LoyaltyOutput!
 
   """Создание продукта лояльности (сувенира). Без работы с изображениями."""
@@ -2268,6 +2308,8 @@ type Mutation {
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
   updateComponent(input: ComponentUpdateInput!): ComponentOutput!
+  updateContact(input: ContactUpdateInput!): ContactOutput!
+  updateContractor(input: ContractorUpdateInput!): ContractorOutput!
   updateDiscountBrands(input: DiscountBrandUpdateInput!): [DiscountBrandOutput!]!
   updateLoyalty(input: LoyaltyUpdateInput!): LoyaltyOutput!
 
@@ -3148,6 +3190,7 @@ type Query {
   managerSalesPlanSnapshots(filter: ManagerReportFilterInput): [ManagerSalesPlanSnapshotOutput!]!
   meeting(id: Float!): MeetingOutput
   meetings(filter: MeetingFilterInput): [MeetingOutput!]!
+  minOrderSumOptions: [MinOrderSumOptionOutput!]!
   myRecentCallsWithoutClient: [CallOutput!]!
   offer(id: Int!): OfferOutput
   offerRequest(id: Int!): OfferRequestOutput

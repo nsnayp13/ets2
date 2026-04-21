@@ -4,13 +4,17 @@
 			<label [attr.title]="description">
 				<span [innerHTML]="label | safeHtml"></span>
 				<span
-					*ngIf="required && !hideRequiredIndicator"
+					*ngIf="
+						showRequiredIndicatorInCurrentMode &&
+						(required || projectedControlRequired) &&
+						!hideRequiredIndicator
+					"
 					class="required-indicator"
 					[attr.title]="showRequiredIndicatorText ? requiredIndicatorText : null"
 					[attr.aria-label]="showRequiredIndicatorText ? requiredIndicatorText : null"
 					[attr.aria-hidden]="showRequiredIndicatorText ? null : true"
 				>
-					!
+					*
 				</span>
 
 				<span

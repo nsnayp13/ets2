@@ -132,6 +132,7 @@
 			<!-- Выбор региона -->
 			<lib-control-wrap
 				label="Регион"
+				[required]="true"
 				[editMode]="isFieldInEditMode('region')"
 				(editModeChange)="onFieldEditModeChange('region', $event)"
 			>
@@ -175,6 +176,7 @@
 			<!-- Поле для ввода города вручную -->
 			<lib-control-wrap
 				label="Город"
+				[required]="true"
 				[editMode]="isFieldInEditMode('city')"
 				(editModeChange)="onFieldEditModeChange('city', $event)"
 			>
@@ -219,7 +221,7 @@
 					[showCancel]="false"
 					[showReset]="false"
 					[saveLabel]="'Сохранить'"
-					[saveDisabled]="isSaving()"
+					[saveDisabled]="isSaving() || !hasUnsavedChanges()"
 					(save)="onSave()"
 				></ets-form-actions>
 			</div>

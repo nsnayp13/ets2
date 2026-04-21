@@ -82,6 +82,21 @@ export class Upd1cService {
 			.replace(/[{}]/g, '');
 	}
 
+	/**
+	 * Начало календарного дня в UTC (`YYYY-MM-DD` из GraphQL → `Date.UTC(…,0,0,0)`).
+	 * Нужен для полуинтервала по `period`: иначе `$lte new Date("…-21")` — это 00:00 UTC и отрезает
+	 * реализации с меткой времени позже в тот же календарный день.
+	 */
+	private static startOfUtcDay(d: Date): Date {
+		return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
+	}
+
+	private static addUtcDays(d: Date, days: number): Date {
+		const out = new Date(d.getTime());
+		out.setUTCDate(out.getUTCDate() + days);
+		return out;
+	}
+
 	/** Сопоставление Ref_Key номенклатуры 1С с `product_1c.idref_1c` и строками УПД. */
 	static normalizeNomenclatureKey1c(key: string | null | undefined): string {
 		return String(key ?? '')
@@ -518,11 +533,13 @@ export class Upd1cService {
 		dateBegin: Date,
 		dateEnd: Date,
 	): Promise<FindUpdsRawResponse> {
+		const periodFrom = Upd1cService.startOfUtcDay(dateBegin);
+		const periodToExclusive = Upd1cService.addUtcDays(Upd1cService.startOfUtcDay(dateEnd), 1);
 		const realizations = await this.em.find(
 			RealizationEntity,
 			{
 				contractor: { code1c: contractorCode },
-				period: { $gte: dateBegin, $lte: dateEnd },
+				period: { $gte: periodFrom, $lt: periodToExclusive },
 				documentType: REALIZATION_DOCUMENT_TYPE_ID,
 			},
 			{

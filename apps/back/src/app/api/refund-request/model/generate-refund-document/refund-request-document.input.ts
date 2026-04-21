@@ -1,4 +1,5 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
+import { InputType, Field } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../../scalars/bigint.scalar';
 
 @InputType()
 export class RefundRequestDocumentInput {
@@ -9,6 +10,6 @@ export class RefundRequestDocumentInput {
 	documentDate: string;
 
 	/** Выбранная строка `ordr.realization` (как в `findUpds.realizationId`). */
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	realizationId?: number | null;
 }

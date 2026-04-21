@@ -1,4 +1,5 @@
 import { ObjectType, Field, Float, Int } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class RefundRequestUpdProductItemOutput {
@@ -11,7 +12,10 @@ export class RefundRequestUpdProductItemOutput {
 	@Field(() => String)
 	nomenclatureCode: string;
 
-	@Field(() => Int, { nullable: true, description: 'Идентификатор `prdt.product` после сопоставления.' })
+	@Field(() => BigIntScalar, {
+		nullable: true,
+		description: 'Идентификатор `prdt.product` после сопоставления (может превышать 32-bit).',
+	})
 	productId?: number | null;
 
 	@Field(() => Int, { nullable: true, description: 'Идентификатор `prdt.brand` после сопоставления.' })
@@ -35,8 +39,24 @@ export class RefundRequestUpdProductItemOutput {
 	@Field(() => String)
 	nomenclatureName: string;
 
-	@Field(() => Float)
+	@Field(() => Float, {
+		description:
+			'Количество по строке реализации (ТЧ или регистр «Товары организаций» при совпадении номенклатура+ГТД). Без вычета уже оформленных возвратов — остаток см. quantityAvailableForReturn.',
+	})
 	quantity: number;
+
+	@Field(() => Float, {
+		nullable: true,
+		description:
+			'Суммарно уже возвращено по регистру накопления «Товары организаций» (1С) по этой реализации, номенклатуре и ГТД строки.',
+	})
+	quantityReturnedRegister?: number | null;
+
+	@Field(() => Float, {
+		nullable: true,
+		description: 'Остаток к возврату: количество из УПД минус quantityReturnedRegister (не ниже 0).',
+	})
+	quantityAvailableForReturn?: number | null;
 
 	@Field(() => Float)
 	price: number;

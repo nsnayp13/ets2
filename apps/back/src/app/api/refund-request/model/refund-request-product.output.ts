@@ -1,6 +1,7 @@
 import { Field, Float, Int, ObjectType } from '@nestjs/graphql';
 import type { RefundRequestId } from './refund-request-id.type';
 import { RefundRequestIdScalar } from '../refund-request-id.scalar';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class RefundRequestProductOutput {
@@ -10,7 +11,7 @@ export class RefundRequestProductOutput {
 	@Field(() => RefundRequestIdScalar)
 	refundRequestId: RefundRequestId;
 
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	productId?: number | null;
 
 	@Field(() => Float)

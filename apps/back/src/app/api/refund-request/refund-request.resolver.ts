@@ -557,9 +557,6 @@ export class RefundRequestResolver {
 		}
 
 		if (user?.id) {
-			if (!baseFilter.dateCreate) {
-				baseFilter.dateCreate = this.currentMonthPeriod();
-			}
 			if (!baseFilter.statusIds?.length && !baseFilter.excludeStatusIds?.length) {
 				baseFilter.excludeStatusIds = [1];
 			}
@@ -599,14 +596,6 @@ export class RefundRequestResolver {
 		}
 
 		return filter;
-	}
-
-	private currentMonthPeriod(): [Date, Date] {
-		const now = new Date();
-		return [
-			new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
-			new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999),
-		];
 	}
 
 	private async assertContractorAccess(account: AccountEntity, contractorCode: string): Promise<void> {

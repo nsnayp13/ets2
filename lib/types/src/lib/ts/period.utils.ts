@@ -19,6 +19,9 @@ export function periodToDate(period: Period): [Date, Date] {
 		const end = new Date(start);
 		end.setHours(23, 59, 59, 999);
 		return [start, end];
+	} else if (period === Period.LAST_6_MONTHS) {
+		start.setMonth(now.getMonth() - 5, 1);
+		start.setHours(0, 0, 0, 0);
 	} else if (period === Period.THIS_WEEK) {
 		const dayOfWeek = now.getDay();
 		const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;

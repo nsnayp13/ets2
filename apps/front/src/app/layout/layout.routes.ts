@@ -439,10 +439,22 @@ export const layoutRoutes: Routes = [
 			{
 				path: 'refund-requests',
 				canActivate: [componentRightGuard('refundResponsibleAccess')],
-				loadComponent: () =>
-					import(
-						'./admin-layout/pages/refund-requests-page/refund-requests-page.component'
-					).then(m => m.RefundRequestsPageComponent),
+				children: [
+					{
+						path: '',
+						loadComponent: () =>
+							import(
+								'./admin-layout/pages/refund-requests-page/refund-requests-page.component'
+							).then(m => m.RefundRequestsPageComponent),
+					},
+					{
+						path: ':uuid',
+						loadComponent: () =>
+							import(
+								'./admin-layout/pages/admin-refund-detail-page/admin-refund-detail-page.component'
+							).then(m => m.AdminRefundDetailPageComponent),
+					},
+				],
 			},
 			{
 				path: 'calls',

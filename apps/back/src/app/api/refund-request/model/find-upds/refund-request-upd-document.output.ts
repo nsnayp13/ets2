@@ -1,4 +1,5 @@
-import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { ObjectType, Field } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../../scalars/bigint.scalar';
 import { RefundRequestUpdProductsOutput } from './refund-request-upd-products.output';
 import { RefundRequestUpdRecentRequestIdOutput } from './refund-request-upd-recent-request-id.output';
 
@@ -36,7 +37,7 @@ export class RefundRequestUpdDocumentOutput {
 	onecId?: string | null;
 
 	/** id строки `ordr.realization` в БД ETS. */
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	realizationId?: number | null;
 
 	@Field(() => String)

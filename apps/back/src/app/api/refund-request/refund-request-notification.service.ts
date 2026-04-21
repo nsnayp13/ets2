@@ -44,7 +44,7 @@ export class RefundRequestNotificationService {
 		await this.enqueueEmail(
 			responsible?.email ?? null,
 			'Etsgroup. Новое обращение на возврат',
-			this.wrapContent(refund, 'Новое обращение на возврат.'),
+			this.wrapManagerEmailBody(refund, 'Новое обращение на возврат.'),
 		);
 	}
 
@@ -65,7 +65,7 @@ export class RefundRequestNotificationService {
 			await this.enqueueEmail(
 				responsible?.email ?? null,
 				'Etsgroup. Новое сообщение по обращению на возврат',
-				this.wrapContent(
+				this.wrapManagerEmailBody(
 					refund,
 					'Вам пришло сообщение в личном кабинете по обращению на возврат.',
 				),
@@ -76,8 +76,7 @@ export class RefundRequestNotificationService {
 		await this.enqueueEmail(
 			refund.customer?.email ?? null,
 			'Etsgroup. Новое сообщение по обращению на возврат',
-			this.wrapContent(
-				refund,
+			this.wrapCustomerEmailBody(
 				'Вам пришло сообщение в личном кабинете по обращению на возврат.',
 			),
 		);
@@ -97,23 +96,21 @@ export class RefundRequestNotificationService {
 
 		const statusId = Number(refund.status.id);
 		const statusName = refund.status.name ?? `#${statusId}`;
-		const baseContent = this.wrapContent(
-			refund,
-			`У обращения на возврат сменился статус на "${this.escapeHtml(statusName)}".`,
-		);
+		const managerStatusBody = `У обращения на возврат сменился статус на "${this.escapeHtml(statusName)}".`;
+		const customerStatusBody = `У обращения на возврат сменился статус на "${this.escapeHtml(statusName)}".`;
 
 		if (statusId === 2 || statusId === 3) {
 			const responsible = await this.getRefundResponsible(refund);
 			await this.enqueueEmail(
 				responsible?.email ?? null,
 				'Etsgroup. Смена статуса обращения на возврат',
-				baseContent,
+				this.wrapManagerEmailBody(refund, managerStatusBody),
 			);
 		} else {
 			await this.enqueueEmail(
 				refund.customer?.email ?? null,
 				'Etsgroup. Смена статуса обращения на возврат',
-				baseContent,
+				this.wrapCustomerEmailBody(customerStatusBody),
 			);
 		}
 
@@ -126,7 +123,7 @@ export class RefundRequestNotificationService {
 				return;
 			}
 
-			const qualityContent = this.wrapContent(
+			const qualityContent = this.wrapManagerEmailBody(
 				refund,
 				`У обращения на возврат сменился статус на "${this.escapeHtml(statusName)}"${
 					statusId === 8 ? '.' : '. ОРА согласовал возврат.'
@@ -196,14 +193,18 @@ export class RefundRequestNotificationService {
 		}
 	}
 
-	private wrapContent(refund: RefundRequestEntity, content: string): string {
-		return `${content}<br><a href="${this.buildRefundLink(refund)}">Подробнее в личном кабинете.</a>`;
+	private wrapManagerEmailBody(refund: RefundRequestEntity, content: string): string {
+		return `${content}<br><a href="${this.buildManagerRefundLink(refund)}">Открыть заявку в админке.</a>`;
 	}
 
-	private buildRefundLink(refund: RefundRequestEntity): string {
+	private wrapCustomerEmailBody(content: string): string {
+		return content;
+	}
+
+	private buildManagerRefundLink(refund: RefundRequestEntity): string {
 		const baseUrl = this.getSiteBaseUrl();
 		const key = refund.uuid ?? String(refund.id);
-		return `${baseUrl}/layout/profile/refunds/${encodeURIComponent(key)}`;
+		return `${baseUrl}/layout/admin/refund-requests/${encodeURIComponent(key)}`;
 	}
 
 	private getSiteBaseUrl(): string {

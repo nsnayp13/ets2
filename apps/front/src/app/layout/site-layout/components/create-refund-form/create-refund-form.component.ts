@@ -640,6 +640,16 @@ export class CreateRefundFormComponent {
 		return Number.isFinite(q) ? q : 0;
 	}
 
+	/** Максимум для поля «К возврату» — остаток после учёта возвратов в 1С; иначе количество из УПД. */
+	getItemAvailableForReturn(item: RefundRequestUpdProductItemOutput | unknown): number {
+		const i = item as RefundRequestUpdProductItemOutput;
+		const a = Number(i?.quantityAvailableForReturn);
+		if (Number.isFinite(a)) {
+			return Math.max(0, a);
+		}
+		return this.getItemQty(item);
+	}
+
 	getItemPrice(item: RefundRequestUpdProductItemOutput | unknown): number | string {
 		const p = (item as RefundRequestUpdProductItemOutput)?.price;
 		return p != null ? p : '—';
@@ -853,7 +863,8 @@ export class CreateRefundFormComponent {
 			.map((item, idx) => {
 				const qtyPurchasedRaw = this.getItemQty(item);
 				const qtyPurchased = Math.max(0, Math.floor(Number(qtyPurchasedRaw) || 0));
-				const qtyReturn = Math.min(qtyPurchased, Math.max(0, Math.floor(Number(qtyMap[idx]) || 0)));
+				const qtyMaxReturn = this.getItemAvailableForReturn(item);
+				const qtyReturn = Math.min(qtyMaxReturn, Math.max(0, Math.floor(Number(qtyMap[idx]) || 0)));
 				const line = item as RefundRequestUpdProductItemOutput;
 				return {
 					article: this.getItemArticle(item).trim() || undefined,

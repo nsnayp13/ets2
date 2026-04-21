@@ -4,6 +4,7 @@ import type { RefundRequestId } from './refund-request-id.type';
 import { RefundRequestIdScalar } from '../refund-request-id.scalar';
 import { RefundRequestQualitySubtype } from './refund-request-quality-subtype.enum';
 import type { RefundRequestQualitySubtypeType } from '@ets/service';
+import { BigIntScalar } from '../../../scalars/bigint.scalar';
 
 @ObjectType()
 export class RefundRequestOutput {
@@ -59,7 +60,7 @@ export class RefundRequestOutput {
 	documentOriginDate?: Date | null;
 
 	/** PK строки `ordr.realization`, связанной с заявкой (не Bitrix). */
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	realizationId?: number | null;
 
 	/** Ref_Key документа реализации в 1С (`ordr.realization.onec_id`) — для ссылки в тонком клиенте на фронте. */

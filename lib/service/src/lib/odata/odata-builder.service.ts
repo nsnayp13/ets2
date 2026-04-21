@@ -197,6 +197,27 @@ export class OdataRepository<T> {
 		}
 	}
 
+	/**
+	 * Сырое условие OData (фрагмент для `$filter`, без URL-кодирования).
+	 * Склеивается с остальными через ` and ` вместе с полями из `findBy`.
+	 */
+	addFilterExpression(expr: string): this {
+		const trimmed = String(expr ?? '').trim();
+		if (trimmed) {
+			this.filter.add(trimmed);
+		}
+		return this;
+	}
+
+	/** Явный `$expand` (имена навигаций через запятую в URL). */
+	addExpandField(fieldName: string): this {
+		const t = String(fieldName ?? '').trim();
+		if (t) {
+			this.expandKeys.add(t);
+		}
+		return this;
+	}
+
 	findBy(filter: Partial<T>, options: OdataRepositorySelectOptions<T> | null = null): this {
 		Object.keys(filter).map(k => {
 			if (isObject(filter[k])) {
@@ -420,23 +441,60 @@ export class OdataRepository<T> {
 		}
 	}
 
-	async getResults(): Promise<Partial<T>[]> {
+	private buildListRequestUrl(): string {
 		let url = `${this.urlConnection}${this.name}?$format=${this.format}`;
 		if (this.filter.size > 0) {
-			url += `&$filter=${Array.from(this.filter).join(' and ')}`;
+			url += `&$filter=${encodeURIComponent(Array.from(this.filter).join(' and '))}`;
 		}
 		if (this.expandKeys.size > 0) {
-			url += `&$expand=${Array.from(this.expandKeys).join(',')}`;
+			url += `&$expand=${encodeURIComponent(Array.from(this.expandKeys).join(','))}`;
 		}
 		if (this.selectKeys.size > 0) {
-			url += `&$select=${Array.from(this.selectKeys).join(',')}`;
+			url += `&$select=${encodeURIComponent(Array.from(this.selectKeys).join(','))}`;
 		}
+		return url;
+	}
+
+	async getResults(): Promise<Partial<T>[]> {
+		const url = this.buildListRequestUrl();
 		this.logger.debug(url);
 		return (
 			await firstValueFrom(
 				this.httpService.get<{ value: Partial<T>[] }>(url, { auth: this.auth }),
 			)
 		).data.value;
+	}
+
+	/** Все страницы выборки (`@odata.nextLink`), тот же `$filter`/`$select`, что у `getResults`. */
+	async getResultsPaginated(): Promise<Partial<T>[]> {
+		const acc: Partial<T>[] = [];
+		let url: string | null = this.buildListRequestUrl();
+		this.logger.debug(`getResultsPaginated (first): ${url}`);
+		while (url) {
+			const resp = await firstValueFrom(
+				this.httpService.get<{
+					value?: Partial<T>[];
+					['@odata.nextLink']?: string;
+				}>(url, { auth: this.auth }),
+			);
+			const chunk = resp.data.value ?? [];
+			acc.push(...chunk);
+			const next = resp.data['@odata.nextLink'];
+			if (!next || chunk.length === 0) {
+				break;
+			}
+			if (/^https?:\/\//i.test(next)) {
+				url = next;
+			} else {
+				try {
+					url = new URL(next, this.urlConnection).href;
+				} catch {
+					this.logger.warn(`getResultsPaginated: некорректный @odata.nextLink: ${next}`);
+					break;
+				}
+			}
+		}
+		return acc;
 	}
 }
 

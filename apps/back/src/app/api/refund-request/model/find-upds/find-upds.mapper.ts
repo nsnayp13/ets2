@@ -47,6 +47,10 @@ export interface RawUpdProductItem {
 	Сумма?: number | string;
 	НДС?: number | string;
 	НомерГТД?: string;
+	/** Уже возвращено по движениям регистра «Товары организаций» (1С), для этой строки. */
+	ВозвращеноПоРегистру?: number;
+	/** Остаток к возврату: max(0, Количество − ВозвращеноПоРегистру). */
+	ДоступноКВозврату?: number;
 }
 
 export interface RawUpdContact {
@@ -119,6 +123,14 @@ function mapProductItem(
 		sum: r.Сумма !== undefined && r.Сумма !== null ? toNum(r.Сумма) : undefined,
 		vat: r.НДС !== undefined && r.НДС !== null ? toNum(r.НДС) : undefined,
 		gtdNumber: r.НомерГТД,
+		quantityReturnedRegister:
+			r.ВозвращеноПоРегистру !== undefined && r.ВозвращеноПоРегистру !== null
+				? toNum(r.ВозвращеноПоРегистру)
+				: undefined,
+		quantityAvailableForReturn:
+			r.ДоступноКВозврату !== undefined && r.ДоступноКВозврату !== null
+				? toNum(r.ДоступноКВозврату)
+				: undefined,
 	};
 }
 

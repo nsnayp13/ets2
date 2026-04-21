@@ -2690,6 +2690,8 @@ type PartnerPeriodTypeOutput {
 
 """Периоды времени для фильтрации данных"""
 enum Period {
+  LAST_6_MONTHS
+
   """Последние 24 часа"""
   LAST_24H
 
@@ -3498,7 +3500,7 @@ type RefundRequestCreateOutput {
 input RefundRequestDocumentInput {
   documentDate: String!
   documentNumber: String!
-  realizationId: Int
+  realizationId: BigInt
 }
 
 input RefundRequestFilterInput {
@@ -3566,7 +3568,7 @@ type RefundRequestOutput {
   qualitySubtype: RefundRequestQualitySubtype
   realization: RefundRequestRealizationOutput
   realizationAuthor: UserOutput
-  realizationId: Int
+  realizationId: BigInt
   realizationOnecId: String
   reason: RefundRequestReasonOutput
   reasonId: Int
@@ -3584,7 +3586,7 @@ input RefundRequestProductInput {
   name: String
   nomenclatureCode: String
   price: Float
-  productId: Int
+  productId: BigInt
   qtyPurchased: Int!
   qtyReturn: Int!
 }
@@ -3594,7 +3596,7 @@ type RefundRequestProductOutput {
   id: Int!
   nameFromDocument: String!
   priceFromDocument: Float!
-  productId: Int
+  productId: BigInt
   qty: Float!
   refundRequestId: RefundRequestId!
 }
@@ -3660,7 +3662,7 @@ type RefundRequestUpdDocumentOutput {
   operationType: String
   organization: String
   products: RefundRequestUpdProductsOutput!
-  realizationId: Int
+  realizationId: BigInt
   recentRequestIds: [RefundRequestUpdRecentRequestIdOutput!]
   sourceDocumentDate: String
   sourceDocumentNumber: String
@@ -3690,9 +3692,25 @@ type RefundRequestUpdProductItemOutput {
   onecArticle: String
   price: Float!
 
-  """Идентификатор `prdt.product` после сопоставления."""
-  productId: Int
+  """
+  Идентификатор `prdt.product` после сопоставления (может превышать 32-bit).
+  """
+  productId: BigInt
+
+  """
+  Количество по строке реализации (ТЧ или регистр «Товары организаций» при совпадении номенклатура+ГТД). Без вычета уже оформленных возвратов — остаток см. quantityAvailableForReturn.
+  """
   quantity: Float!
+
+  """
+  Остаток к возврату: количество из УПД минус quantityReturnedRegister (не ниже 0).
+  """
+  quantityAvailableForReturn: Float
+
+  """
+  Суммарно уже возвращено по регистру накопления «Товары организаций» (1С) по этой реализации, номенклатуре и ГТД строки.
+  """
+  quantityReturnedRegister: Float
   sum: Float
   vat: Float
 }

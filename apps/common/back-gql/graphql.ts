@@ -4309,7 +4309,7 @@ export type RefundRequestProductInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   nomenclatureCode?: InputMaybe<Scalars['String']['input']>;
   price?: InputMaybe<Scalars['Float']['input']>;
-  productId?: InputMaybe<Scalars['Int']['input']>;
+  productId?: InputMaybe<Scalars['BigInt']['input']>;
   qtyPurchased: Scalars['Int']['input'];
   qtyReturn: Scalars['Int']['input'];
 };
@@ -4320,7 +4320,7 @@ export type RefundRequestProductOutput = {
   id: Scalars['Int']['output'];
   nameFromDocument: Scalars['String']['output'];
   priceFromDocument: Scalars['Float']['output'];
-  productId?: Maybe<Scalars['Int']['output']>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
   qty: Scalars['Float']['output'];
   refundRequestId: Scalars['RefundRequestId']['output'];
 };
@@ -4413,8 +4413,13 @@ export type RefundRequestUpdProductItemOutput = {
   onecArticle?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
   /** Идентификатор `prdt.product` после сопоставления. */
-  productId?: Maybe<Scalars['Int']['output']>;
+  productId?: Maybe<Scalars['BigInt']['output']>;
+  /** Количество по строке реализации (ТЧ или регистр «Товары организаций» при совпадении номенклатура+ГТД). Без вычета уже оформленных возвратов — остаток см. quantityAvailableForReturn. */
   quantity: Scalars['Float']['output'];
+  /** Остаток к возврату: количество из УПД минус quantityReturnedRegister (не ниже 0). */
+  quantityAvailableForReturn?: Maybe<Scalars['Float']['output']>;
+  /** Суммарно уже возвращено по регистру накопления «Товары организаций» (1С) по этой реализации, номенклатуре и ГТД строки. */
+  quantityReturnedRegister?: Maybe<Scalars['Float']['output']>;
   sum?: Maybe<Scalars['Float']['output']>;
   vat?: Maybe<Scalars['Float']['output']>;
 };

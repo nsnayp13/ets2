@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { Apollo } from 'apollo-angular';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, forkJoin } from 'rxjs';
 import { Period } from '@ets/types/ts';
 import { DxDataGridExtendedComponent } from '../../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
@@ -21,6 +21,8 @@ import { RefundRequestDetailComponent } from '../../../site-layout/pages/refund-
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
+
+const ADMIN_REFUND_REQUEST_STATUS_IDS = [2, 4, 8];
 
 const REFUND_COLUMNS: Any[] = [
 	{
@@ -118,6 +120,7 @@ function getRefundGridSummary(): Any {
 	standalone: true,
 	imports: [AsyncPipe, DxDataGridExtendedComponent],
 	templateUrl: './refund-requests-page.component.html',
+	styleUrls: ['./refund-requests-page.component.css'],
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RefundRequestsPageComponent {
@@ -127,7 +130,7 @@ export class RefundRequestsPageComponent {
 	private readonly apollo = inject(Apollo);
 	private readonly popupDynamicLayout = inject(PopupDynamicLayoutService);
 
-	readonly periodHint = Period.THIS_MONTH;
+	readonly periodHint = Period.LAST_6_MONTHS;
 	readonly loading$ = new BehaviorSubject<boolean>(false);
 	readonly data$ = new BehaviorSubject<Any[]>([]);
 
@@ -135,35 +138,50 @@ export class RefundRequestsPageComponent {
 
 	getDefaultPeriod(): [Date, Date] {
 		const now = new Date();
-		const from = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0);
-		const to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+		const from = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0);
+		const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
 		return [from, to];
 	}
 
 	loadData(period: [Date, Date] | null): void {
 		this.loading$.next(true);
 		const actualPeriod = period ?? this.getDefaultPeriod();
-		const variables: {
+		const periodVariables: {
 			filter: { dateCreate: [string, string] };
 		} = {
 			filter: {
 				dateCreate: [actualPeriod[0].toISOString(), actualPeriod[1].toISOString()],
 			},
 		};
-		this.apollo
-			.query<AdminRefundRequestsQueryResult>({
+		const statusVariables: {
+			filter: { statusIds: number[] };
+		} = {
+			filter: {
+				statusIds: ADMIN_REFUND_REQUEST_STATUS_IDS,
+			},
+		};
+		forkJoin({
+			periodRows: this.apollo.query<AdminRefundRequestsQueryResult>({
 				query: ADMIN_REFUND_REQUESTS,
-				variables,
+				variables: periodVariables,
 				fetchPolicy: 'network-only',
-			})
+			}),
+			statusRows: this.apollo.query<AdminRefundRequestsQueryResult>({
+				query: ADMIN_REFUND_REQUESTS,
+				variables: statusVariables,
+				fetchPolicy: 'network-only',
+			}),
+		})
 			.subscribe({
-				next: res => {
-					this.data$.next(
-						(res.data?.refundRequests ?? []).map((row: AdminRefundRequestRow) => ({
-							...row,
-							_raw: row,
-						})),
+				next: ({ periodRows, statusRows }) => {
+					const mergedRows = [
+						...(periodRows.data?.refundRequests ?? []),
+						...(statusRows.data?.refundRequests ?? []),
+					];
+					const uniqueRows = Array.from(
+						new Map(mergedRows.map(row => [row.id, row] satisfies [number, AdminRefundRequestRow])).values(),
 					);
+					this.data$.next(uniqueRows.map((row: AdminRefundRequestRow) => ({ ...row, _raw: row })));
 					this.loading$.next(false);
 				},
 				error: () => {

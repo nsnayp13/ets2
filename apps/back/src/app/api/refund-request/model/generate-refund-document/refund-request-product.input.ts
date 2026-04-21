@@ -1,8 +1,9 @@
 import { InputType, Field, Float, Int } from '@nestjs/graphql';
+import { BigIntScalar } from '../../../../scalars/bigint.scalar';
 
 @InputType()
 export class RefundRequestProductInput {
-	@Field(() => Int, { nullable: true })
+	@Field(() => BigIntScalar, { nullable: true })
 	productId?: number | null;
 
 	@Field(() => Int, { nullable: true })

@@ -30,6 +30,8 @@ export const FIND_UPD_DOCUMENT_BY_ONEC_ID = gql`
 					onecArticle
 					nomenclatureName
 					quantity
+					quantityReturnedRegister
+					quantityAvailableForReturn
 					price
 					sum
 					vat

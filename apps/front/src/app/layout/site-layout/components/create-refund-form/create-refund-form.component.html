@@ -180,7 +180,7 @@
 										<tr>
 											<th class="px-3 py-2">Артикул</th>
 											<th class="px-3 py-2">Наименование</th>
-											<th class="px-3 py-2">Куплено шт</th>
+											<th class="px-3 py-2">Доступно, шт</th>
 											<th class="px-3 py-2">Цена</th>
 											<th class="px-3 py-2">К возврату шт</th>
 										</tr>
@@ -192,16 +192,26 @@
 													{{ getItemBrand(item) }} {{ getItemArticleDisplay(item) }}
 												</td>
 												<td class="px-3 py-2">{{ getItemName(item) }}</td>
-												<td class="px-3 py-2">{{ getItemQty(item) }}</td>
+												<td class="px-3 py-2">
+													{{ getItemAvailableForReturn(item) }}
+													@if (getItemQty(item) !== getItemAvailableForReturn(item)) {
+														<span class="block text-xs text-gray-500">
+															отгружено по строке {{ getItemQty(item) }}
+															@if ((item.quantityReturnedRegister ?? 0) > 0) {
+																· уже возврат по 1С {{ item.quantityReturnedRegister }}
+															}
+														</span>
+													}
+												</td>
 												<td class="px-3 py-2">{{ getItemPrice(item) }}</td>
 												<td class="px-3 py-2">
 													<input
 														type="number"
 														min="0"
-														[max]="getItemQty(item)"
+														[max]="getItemAvailableForReturn(item)"
 														class="w-20 rounded border border-gray-300 px-2 py-1 text-sm"
 														[ngModel]="getProductQty(i)"
-														(ngModelChange)="setProductQty(i, $event, getItemQty(item))"
+														(ngModelChange)="setProductQty(i, $event, getItemAvailableForReturn(item))"
 													/>
 													@if (lastClampedProductIndex() === i) {
 														<p class="text-xs text-amber-700 mt-0.5">Указанное количество превышало возможное.</p>

@@ -1,7 +1,72 @@
-/* Токены KPI New — см. kpi-new-page.component.css; нужны для полосы «факт к плану» и синхронизации с KPI New */
-/* Первый экран дашборда: без прокрутки оболочки — только списки внутри виджетов. */
-.mgr-dash-one-screen {
+/* ══════════════════════════════════════════════════════════════
+   Pulse Strip: 4 KPI-плитки в шапке дашборда
+   ══════════════════════════════════════════════════════════════ */
+.mgr-pulse-card {
+	background: #ffffff;
+	border: 1px solid rgb(226 232 240 / 0.9);
+	border-radius: 1rem;
+	padding: 0.875rem 1rem;
+	box-shadow:
+		0 1px 2px rgb(15 23 42 / 0.04),
+		0 4px 12px -4px rgb(15 23 42 / 0.06);
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.mgr-pulse-label {
+	margin: 0 0 0.35rem;
+	font-size: 0.65rem;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.07em;
+	color: rgb(100 116 139);
+	white-space: nowrap;
+}
+
+.mgr-pulse-value {
+	margin: 0;
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1.1;
+	letter-spacing: -0.03em;
+	font-variant-numeric: tabular-nums;
+}
+
+.mgr-pulse-currency {
+	font-size: 0.65em;
+	font-weight: 600;
+	color: rgb(148 163 184);
+	margin-left: 1px;
+}
+
+.mgr-pulse-hint {
+	margin: 0.25rem 0 0;
+	font-size: 0.68rem;
+	color: rgb(148 163 184);
+}
+
+.mgr-pulse-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	align-items: center;
+}
+
+/* Один экран: ровно 100dvh, всё внутри не выходит за пределы */
+.mgr-one-screen {
+	height: 100dvh;
+	max-height: 100dvh;
 	box-sizing: border-box;
+}
+
+/* Заголовки секций */
+.mgr-section-title {
+	margin: 0;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	color: rgb(15 23 42);
+	letter-spacing: -0.01em;
 }
 
 /* Фон страницы — лёгкий «дашбордный» градиент, не сплошной серый */

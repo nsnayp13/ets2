@@ -438,7 +438,7 @@ export const layoutRoutes: Routes = [
 			},
 			{
 				path: 'refund-requests',
-				canActivate: [componentRightGuard('refundResponsibleAccess')],
+				canActivate: [componentRightGuard('refund_manage')],
 				children: [
 					{
 						path: '',

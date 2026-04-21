@@ -179,6 +179,23 @@ export type ManagerDashboardPageVariables = {
 	realizationsTodayFilter: RealizationFilterInput;
 };
 
+/**
+ * Заказы клиентов портфеля менеджера за сегодня.
+ * Запрашивается отдельным эффектом после загрузки clients (нужны clientIds).
+ */
+export const MANAGER_DASHBOARD_ORDERS_TODAY = gql`
+	query ManagerDashboardOrdersToday($filter: OrderFilterInput) {
+		orders(filter: $filter) {
+			id
+			dateCreate
+			sum
+			comment
+			clientCompanyName
+			itemsCount
+		}
+	}
+`;
+
 /** Границы календарного «сегодня» в локальной TZ браузера (ISO UTC для GraphQL DateTime). */
 export function getLocalCalendarDayBoundsIso(): { startIso: string; endIso: string } {
 	const now = new Date();

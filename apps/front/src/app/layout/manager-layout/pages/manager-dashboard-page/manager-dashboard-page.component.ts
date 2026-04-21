@@ -27,6 +27,10 @@ import {
 } from './manager-dashboard-monthly-sales-chart.util';
 import { ManagerDashboardPageDataService } from './manager-dashboard-page-data.service';
 import type { ManagerDashboardPageLoadState } from './manager-dashboard-page-data.service';
+import {
+	getLocalCalendarDayBoundsIso,
+	MANAGER_DASHBOARD_ORDERS_TODAY,
+} from './manager-dashboard-page.query';
 
 const RUB0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 
@@ -260,6 +264,14 @@ export class ManagerDashboardPageComponent {
 	private readonly dashboardData = inject(ManagerDashboardPageDataService);
 	private readonly apollo = inject(Apollo);
 	private planCorrectionRequestId = 0;
+	private ordersTodayRequestId = 0;
+
+	/** Заказы клиентов портфеля за сегодня — загружаются отдельным эффектом после clients. */
+	readonly ordersTodayState = signal<{
+		loading: boolean;
+		error: string | null;
+		data: Array<{ id: number; dateCreate?: string | null; sum?: number | null; comment?: string | null; clientCompanyName?: string | null; itemsCount: number }> | null;
+	}>({ loading: false, error: null, data: null });
 
 	/** Данные графика «план / факт по месяцам» — тот же источник, что drawer KPI New у сотрудника. */
 	readonly planCorrectionState = signal<{
@@ -422,6 +434,13 @@ export class ManagerDashboardPageComponent {
 		const raw = typeof sig === 'function' ? sig() : [];
 		return Array.isArray(raw) ? raw : [];
 	}
+
+	/** Итого по заказам за сегодня: сумма и количество. */
+	readonly ordersTodayTotals = computed(() => {
+		const list = this.ordersTodayState().data ?? [];
+		const sumTotal = list.reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
+		return { count: list.length, sumTotal };
+	});
 
 	/** Сумма и число документов за сегодня по клиенту (из `realizations`). */
 	readonly salesTodayByClient = computed(() => {
@@ -614,6 +633,40 @@ export class ManagerDashboardPageComponent {
 							error: 'Не удалось загрузить рекомендации по плану.',
 							data: null,
 						});
+					},
+				});
+			onCleanup(() => sub.unsubscribe());
+		});
+
+		// Заказы за сегодня: запрашиваем по clientIds портфеля после загрузки клиентов
+		effect(onCleanup => {
+			const clients = this.dashboard().data?.clients;
+			if (!clients?.length) {
+				this.ordersTodayState.set({ loading: false, error: null, data: [] });
+				return;
+			}
+			const clientIds = clients.map(c => c.id).filter((id): id is number => id != null);
+			if (!clientIds.length) {
+				this.ordersTodayState.set({ loading: false, error: null, data: [] });
+				return;
+			}
+			const { startIso, endIso } = getLocalCalendarDayBoundsIso();
+			const rid = ++this.ordersTodayRequestId;
+			this.ordersTodayState.set({ loading: true, error: null, data: null });
+			const sub = this.apollo
+				.query<{ orders: Array<{ id: number; dateCreate?: string | null; sum?: number | null; comment?: string | null; clientCompanyName?: string | null; itemsCount: number }> }>({
+					query: MANAGER_DASHBOARD_ORDERS_TODAY,
+					variables: { filter: { clientIds, dateFrom: startIso, dateTo: endIso, limit: 200 } },
+					fetchPolicy: 'network-only',
+				})
+				.subscribe({
+					next: r => {
+						if (rid !== this.ordersTodayRequestId) return;
+						this.ordersTodayState.set({ loading: false, error: null, data: r.data?.orders ?? [] });
+					},
+					error: (err: { message?: string }) => {
+						if (rid !== this.ordersTodayRequestId) return;
+						this.ordersTodayState.set({ loading: false, error: err?.message ?? 'Ошибка загрузки заказов', data: null });
 					},
 				});
 			onCleanup(() => sub.unsubscribe());

@@ -6,10 +6,11 @@
 </div>
 
 <div class="level-prices-container" [hidden]="!formReady()">
-	<form [formGroup]="form" (ngSubmit)="onSave()" class="level-prices-form form-stack form-content-pad">
+	<form [formGroup]="form" class="level-prices-form form-stack form-content-pad">
 		<!-- Основная наценка -->
 		<lib-control-wrap
 			label="Основная наценка"
+			[required]="true"
 			[errors]="selectedDiscountErrors()"
 			[editMode]="isFieldInEditMode('discountMain')"
 			(editModeChange)="onFieldEditModeChange('discountMain', $event, 'discountMain')"
@@ -32,7 +33,7 @@
 						placeholder="Выберите наценку"
 						optionLabel="label"
 						optionValue="value"
-						[showClear]="true"
+						[showClear]="false"
 						size="small"
 						styleClass="w-full"
 						[invalid]="isSelectedDiscountInvalid()"
@@ -59,6 +60,7 @@
 			>
 				<lib-control-wrap
 					label="Бренд"
+					[required]="true"
 					[errors]="getRowFieldErrors(i, 'brandId')"
 					[editMode]="isFieldInEditMode('brandId-' + i)"
 					(editModeChange)="
@@ -94,6 +96,7 @@
 
 				<lib-control-wrap
 					label="Наценка 1"
+					[required]="true"
 					[errors]="getRowFieldErrors(i, 'discountType')"
 					[editMode]="isFieldInEditMode('discountType-' + i)"
 					(editModeChange)="
@@ -103,7 +106,7 @@
 							'discountBrands.' + i + '.discountType'
 						)
 					"
-					class="item-field"
+					class="item-field level-prices-discount-field"
 				>
 					<lib-control-view>
 						<div #clickToEdit>
@@ -111,21 +114,21 @@
 								{{ getRowDiscountDisplayValue(i, 'discountType') }}
 							</span>
 							<ng-template #discountTypePlaceholder>
-								<span class="text-neutral-500 italic">Выберите наценку *</span>
+								<span class="text-neutral-500 italic">Выберите наценку</span>
 							</ng-template>
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="form-row-inline">
+						<div class="form-row-inline level-prices-discount-select-row">
 							<p-select
 								[options]="discountOptions()"
 								formControlName="discountType"
-								placeholder="Выберите наценку *"
+								placeholder="Выберите наценку"
 								optionLabel="label"
 								optionValue="value"
-								[showClear]="true"
+								[showClear]="false"
 								size="small"
-								styleClass="w-full"
+								styleClass="w-full level-prices-discount-pselect"
 								[invalid]="
 									isRowInvalid(i) && $any(itemControl).get('discountType')?.invalid
 								"
@@ -156,7 +159,7 @@
 							'discountBrands.' + i + '.discountNewId'
 						)
 					"
-					class="item-field"
+					class="item-field level-prices-discount-field"
 				>
 					<lib-control-view>
 						<div #clickToEdit>
@@ -169,16 +172,16 @@
 						</div>
 					</lib-control-view>
 					<lib-control>
-						<div class="form-row-inline">
+						<div class="form-row-inline level-prices-discount-select-row">
 							<p-select
 								[options]="discountOptions()"
 								formControlName="discountNewId"
 								placeholder="Выберите наценку"
 								optionLabel="label"
 								optionValue="value"
-								[showClear]="true"
+								[showClear]="false"
 								size="small"
-								styleClass="w-full"
+								styleClass="w-full level-prices-discount-pselect"
 							></p-select>
 							<button
 								*ngIf="isFieldInEditMode('discountNewId-' + i)"
@@ -221,9 +224,10 @@
 				[showReset]="false"
 				[saveLabel]="'Сохранить'"
 				[saveNativeType]="'submit'"
-				[saveDisabled]="!hasRows() || form.pristine"
+				[saveDisabled]="!hasRows() || !hasUnsavedChanges()"
 				[addLabel]="'Добавить'"
 				[addDisabled]="false"
+				(save)="onSave()"
 				(add)="addBrandRow()"
 			></ets-form-actions>
 		</div>

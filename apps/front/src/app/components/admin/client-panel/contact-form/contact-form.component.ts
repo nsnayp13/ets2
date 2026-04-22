@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import {
+	ChangeDetectionStrategy,
+	Component,
+	inject,
+	OnChanges,
+	OnInit,
+	SimpleChanges,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BaseGqlFormComponent } from '../../../../shared/components/base-gql-form/base-gql-form.component';
 import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
@@ -16,8 +23,10 @@ import { TypedFormConfig } from '../../../../shared/components/form-base/form-bu
 import {
 	GET_CONTACT,
 	CREATE_CONTACT,
+	UPDATE_CONTACT,
 	GetContactResponse,
 	CreateContactResponse,
+	UpdateContactResponse,
 } from './contact-form.graphql';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
@@ -40,6 +49,30 @@ export interface ContactFormData {
 	position?: string | null;
 	enabled?: boolean | null;
 	phones?: ContactPhoneData[];
+}
+
+function normalizeOptionalText(value: string | null | undefined): string | undefined {
+	if (value == null) return undefined;
+	const trimmed = String(value).trim();
+	return trimmed === '' ? undefined : trimmed;
+}
+
+function mapPhonesForMutation(
+	phones: ContactPhoneData[] | undefined,
+	_fallbackPhones: ContactPhoneData[] | undefined,
+): Array<{ phoneNumber?: string | null; ext?: string | null }> {
+	const source = phones ?? [];
+
+	return source
+		.map(p => {
+			const phoneNumber = normalizeOptionalText(p.phoneNumber);
+			const ext = normalizeOptionalText(p.ext);
+			return {
+				phoneNumber: phoneNumber ?? null,
+				ext: ext ?? null,
+			};
+		})
+		.filter(p => p.phoneNumber != null);
 }
 
 // Конфигурация полей формы
@@ -85,12 +118,14 @@ const ContactFormFieldsConfig: TypedFormConfig<ContactFormData> = createFormConf
 			phoneNumber: createStringField('Номер телефона', {
 				placeholder: 'Введите номер телефона',
 				required: false,
-				maxLength: 50,
+				maxLength: 20,
+				pattern: '^[0-9]*$',
 			}),
 			ext: createStringField('Добавочный номер', {
 				placeholder: 'Введите добавочный номер',
 				required: false,
 				maxLength: 20,
+				pattern: '^[0-9]*$',
 			}),
 		},
 		{
@@ -116,21 +151,34 @@ type ContactCreateInput = {
 	phones?: { phoneNumber?: string | null; ext?: string | null }[];
 };
 
+type ContactUpdateInput = {
+	id: number;
+	clientId?: number;
+	name?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	position?: string | null;
+	enabled?: boolean | null;
+	phones?: { phoneNumber?: string | null; ext?: string | null }[];
+};
+
 // Полная конфигурация формы с GQL запросами и мапперами
 const ContactFormFullConfig: GqlFormConfig<
 	ContactFormData,
 	ContactOutput,
 	ContactCreateInput,
-	never // Update не поддерживается (пока)
+	ContactUpdateInput
 > = {
 	formConfig: ContactFormFieldsConfig,
 	gql: {
 		get: GET_CONTACT,
 		create: CREATE_CONTACT,
+		update: UPDATE_CONTACT,
 	},
 	mapper: {
 		backendToForm: (backend: ContactOutput): ContactFormData => ({
 			id: backend.id,
+			clientId: backend.client?.id ?? null,
 			name: backend.name ?? null,
 			secondName: backend.secondName ?? null,
 			lastName: backend.lastName ?? null,
@@ -154,15 +202,23 @@ const ContactFormFullConfig: GqlFormConfig<
 				lastName: form.lastName ?? undefined,
 				position: form.position ?? undefined,
 				enabled: form.enabled ?? undefined,
-				phones:
-					form.phones?.map(p => ({
-						phoneNumber: p.phoneNumber ?? undefined,
-						ext: p.ext ?? undefined,
-					})) ?? [],
+				phones: mapPhonesForMutation(form.phones, undefined),
 			};
 		},
-		formToUpdateInput: (_form: ContactFormData): never => {
-			throw new Error('Обновление контакта пока не поддерживается');
+		formToUpdateInput: (form: ContactFormData): ContactUpdateInput => {
+			if (form.id == null) {
+				throw new Error('id обязателен для сохранения контакта');
+			}
+			return {
+				id: form.id,
+				clientId: form.clientId ?? undefined,
+				name: form.name ?? undefined,
+				secondName: form.secondName ?? undefined,
+				lastName: form.lastName ?? undefined,
+				position: form.position ?? undefined,
+				enabled: form.enabled ?? undefined,
+				phones: mapPhonesForMutation(form.phones, undefined),
+			};
 		},
 		extractGetResponse: (response: GetContactResponse): ContactOutput => {
 			if (!response.contact) {
@@ -172,9 +228,8 @@ const ContactFormFullConfig: GqlFormConfig<
 		},
 		extractCreateResponse: (response: CreateContactResponse): ContactOutput =>
 			response.createContact,
-		extractUpdateResponse: (): never => {
-			throw new Error('Обновление контакта пока не поддерживается');
-		},
+		extractUpdateResponse: (response: UpdateContactResponse): ContactOutput =>
+			response.updateContact,
 	},
 	meta: {
 		entityName: 'контакт',
@@ -201,8 +256,13 @@ const ContactFormFullConfig: GqlFormConfig<
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ContactFormComponent
-	extends BaseGqlFormComponent<ContactFormData, ContactOutput, ContactCreateInput, never>
-	implements TabbedComponent, OnInit
+	extends BaseGqlFormComponent<
+		ContactFormData,
+		ContactOutput,
+		ContactCreateInput,
+		ContactUpdateInput
+	>
+	implements TabbedComponent, OnInit, OnChanges
 {
 	private readonly phoneEmailValidation = inject(PhoneEmailValidationService);
 
@@ -215,7 +275,28 @@ export class ContactFormComponent
 		// При открытии формы создания контакта (clientId из дерева, id нет) подставляем clientId в форму
 		const props = this.componentProps as { id?: number; clientId?: number } | undefined;
 		if (props?.clientId != null && props?.id == null) {
-			this.formData.update(d => (d ? { ...d, clientId: props.clientId! } : d));
+			this.formData.update(d => ({
+				...(d ?? ContactFormFullConfig.meta.emptyFormData()),
+				clientId: props.clientId!,
+			}));
+		}
+	}
+
+	override ngOnChanges(changes: SimpleChanges): void {
+		super.ngOnChanges(changes);
+
+		if (!changes['componentProps']) {
+			return;
+		}
+
+		const props = this.componentProps as { id?: number; clientId?: number } | undefined;
+		// При переключении из открытого контакта в CONTACT_CREATE гарантированно
+		// проставляем clientId в новую пустую форму.
+		if (props?.clientId != null && props?.id == null) {
+			this.formData.update(d => ({
+				...(d ?? ContactFormFullConfig.meta.emptyFormData()),
+				clientId: props.clientId!,
+			}));
 		}
 	}
 
@@ -228,7 +309,7 @@ export class ContactFormComponent
 		ContactFormData,
 		ContactOutput,
 		ContactCreateInput,
-		never
+		ContactUpdateInput
 	> {
 		const base = ContactFormFullConfig;
 		const phonesField = base.formConfig['phones'];
@@ -244,6 +325,11 @@ export class ContactFormComponent
 		if (!phoneNumberField) {
 			return base;
 		}
+		const fallbackClientId =
+			(this.formData()?.clientId as number | null | undefined) ??
+			((this.componentProps as { clientId?: number } | undefined)?.clientId ?? null);
+		const currentData = this.formData();
+
 		return {
 			...base,
 			formConfig: {
@@ -266,11 +352,34 @@ export class ContactFormComponent
 					},
 				},
 			},
+			mapper: {
+				...base.mapper,
+				formToUpdateInput: (form: ContactFormData): ContactUpdateInput => {
+					const merged: ContactFormData = {
+						...(currentData ?? {}),
+						...form,
+					};
+					const resolvedId = merged.id ?? currentData?.id ?? null;
+					if (resolvedId == null) {
+						throw new Error('id обязателен для сохранения контакта');
+					}
+					return {
+						id: resolvedId,
+						clientId: merged.clientId ?? fallbackClientId ?? undefined,
+						name: merged.name ?? undefined,
+						secondName: merged.secondName ?? undefined,
+						lastName: merged.lastName ?? undefined,
+						position: merged.position ?? undefined,
+						enabled: merged.enabled ?? undefined,
+						phones: mapPhonesForMutation(merged.phones, currentData?.phones),
+					};
+				},
+			},
 		} as GqlFormConfig<
 			ContactFormData,
 			ContactOutput,
 			ContactCreateInput,
-			never
+			ContactUpdateInput
 		>;
 	}
 }

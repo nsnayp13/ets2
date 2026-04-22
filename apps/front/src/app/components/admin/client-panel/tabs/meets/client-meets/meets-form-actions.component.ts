@@ -10,6 +10,8 @@ import { FormActionsComponent } from '@app/shared/components/form-actions/form-a
 		<div *ngIf="showActions" class="form-actions-row">
 			<ets-form-actions
 				[showSave]="true"
+				[showSaveOnlyWhenDirty]="showSaveOnlyWhenDirty"
+				[isDirty]="isDirty"
 				[showAdd]="false"
 				[showCancel]="false"
 				[showReset]="false"
@@ -25,6 +27,10 @@ import { FormActionsComponent } from '@app/shared/components/form-actions/form-a
 export class MeetsFormActionsComponent {
 	/** Показывать ли блок кнопок */
 	@Input() showActions = false;
+	/** Показывать кнопку "Сохранить" только если форма грязная */
+	@Input() showSaveOnlyWhenDirty = false;
+	/** Текущая "грязность" формы */
+	@Input() isDirty = false;
 
 	/** Есть ли хоть одно поле в режиме редактирования */
 	@Input() hasFieldsInEditMode = false;

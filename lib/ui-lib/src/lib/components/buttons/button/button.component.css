@@ -2,7 +2,15 @@
 
 /* Базовые кнопки: rounded-xl, px-4 py-2.5, text-sm, font-semibold */
 .btn {
-	@apply rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-offset-1 transition-all duration-300 inline-flex items-center justify-center gap-2;
+	@apply rounded-xl px-4 py-2.5 text-sm font-semibold focus:outline-none transition-all duration-300 inline-flex items-center justify-center gap-2;
+}
+
+.btn:focus,
+.btn:focus-visible {
+	outline: none;
+	box-shadow: none;
+	--tw-ring-shadow: 0 0 #0000;
+	--tw-ring-offset-shadow: 0 0 #0000;
 }
 
 /* Активные кнопки всегда показывают pointer. */
@@ -46,9 +54,6 @@
 .btn-primary:hover {
 	background-color: var(--color-ets-accent-hover);
 }
-.btn-primary:focus {
-	--tw-ring-color: var(--color-ets-accent);
-}
 
 .btn-secondary {
 	background-color: var(--color-ets-gray);
@@ -56,9 +61,6 @@
 }
 .btn-secondary:hover {
 	background-color: var(--color-ets-gray-hover);
-}
-.btn-secondary:focus {
-	--tw-ring-color: var(--color-ets-dark-gray);
 }
 
 /* outline = тёмная обводка (Построить маршрут и т.п.) */
@@ -70,9 +72,6 @@
 .btn-outline:hover {
 	background-color: var(--color-ets-dark);
 	color: white;
-}
-.btn-outline:focus {
-	--tw-ring-color: var(--color-ets-dark);
 }
 
 /* outline-danger = тонкая обводка accent, чёрный текст; active — белый текст, фон accent */
@@ -86,9 +85,6 @@
 	background-color: var(--color-ets-accent);
 	color: white;
 }
-.btn-outline-danger:focus {
-	--tw-ring-color: var(--color-ets-accent);
-}
 
 .btn-danger {
 	background-color: var(--color-ets-red);
@@ -96,9 +92,6 @@
 }
 .btn-danger:hover {
 	background-color: var(--color-ets-red-hover);
-}
-.btn-danger:focus {
-	--tw-ring-color: var(--color-ets-red);
 }
 
 .btn-success {
@@ -108,9 +101,6 @@
 .btn-success:hover {
 	background-color: var(--color-ets-success-hover);
 }
-.btn-success:focus {
-	--tw-ring-color: var(--color-ets-success);
-}
 
 .btn-warning {
 	background-color: var(--color-ets-warning);
@@ -119,9 +109,6 @@
 .btn-warning:hover {
 	background-color: var(--color-ets-warning-hover);
 }
-.btn-warning:focus {
-	--tw-ring-color: var(--color-ets-warning);
-}
 
 .btn-info {
 	background-color: var(--color-ets-info);
@@ -129,9 +116,6 @@
 }
 .btn-info:hover {
 	background-color: var(--color-ets-info-hover);
-}
-.btn-info:focus {
-	--tw-ring-color: var(--color-ets-info);
 }
 
 /* Состояние активной кнопки (выбранная вкладка и т.п.) */

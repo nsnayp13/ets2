@@ -842,7 +842,9 @@ export class FormBaseComponent<T = Record<string, unknown>>
 		if (JSON.stringify(currentArray[index]) !== JSON.stringify(value)) {
 			const updatedArray = [...currentArray];
 			updatedArray[index] = value;
-			this.form.get(fieldName)?.setValue(updatedArray, { emitEvent: false });
+			// emitEvent=true нужен, чтобы changedFields корректно фиксировал изменение массива
+			// и update-mutation получала актуальные valuesChanges.
+			this.form.get(fieldName)?.setValue(updatedArray, { emitEvent: true });
 			this.form.get(fieldName)?.markAsDirty();
 		}
 	}
@@ -1050,6 +1052,14 @@ export class FormBaseComponent<T = Record<string, unknown>>
 	public handleSubmitSuccess(data?: FormSubmitEvent<T>): void {
 		this.isSubmitting.set(false);
 		const formData = data || this.getFormData();
+
+		// После успешного сохранения считаем текущие значения новым "чистым" состоянием формы.
+		// Это нужно, чтобы кнопка "Сохранить" снова блокировалась до следующих изменений.
+		if (this.form) {
+			this.form.markAsPristine();
+			this.form.markAsUntouched();
+			this.formChangesService.resetChangesTracking(this.form);
+		}
 
 		if (this.config.toastConfig?.showAutoToast !== false) {
 			this.showSuccessToast();

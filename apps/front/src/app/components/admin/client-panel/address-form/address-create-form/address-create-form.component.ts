@@ -21,8 +21,13 @@ import { ButtonModule } from 'primeng/button';
 import { ScrollPanel } from 'primeng/scrollpanel';
 import { SelectModule } from 'primeng/select';
 import { Apollo } from 'apollo-angular';
-import type { AddressCreateInput, AddressOutput } from '@common/back-gql/graphql';
-import { CREATE_ADDRESS, type CreateAddressResponse } from '../address-form.graphql';
+import type { AddressCreateInput, AddressOutput, AddressUpdateInput } from '@common/back-gql/graphql';
+import {
+	CREATE_ADDRESS,
+	UPDATE_ADDRESS,
+	type CreateAddressResponse,
+	type UpdateAddressResponse,
+} from '../address-form.graphql';
 import { LoggerService } from '../../../../../core/services/logger.service';
 import { CompanyService } from '../../services/company.service';
 import { TextComponent } from '@ui/components/typography/text/text.component';
@@ -31,6 +36,8 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
+import { resetInlineEditState } from '../../shared/inline-edit-state.helper';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 const RUSSIAN_REGIONS = [
 	'Алтайский край',
@@ -124,6 +131,17 @@ interface City {
 	name: string;
 	lat: number;
 	lon: number;
+}
+
+interface AddressCreateFormSnapshot {
+	addressCustom: string;
+	addressInput: string;
+	addressString: string;
+	cityInputText: string;
+	region: string;
+	cityName: string;
+	geoLat: string;
+	geoLon: string;
 }
 
 // Типы для Yandex Maps API
@@ -248,12 +266,14 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	// Входные параметры компонента
 	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
+	readonly onCreated = input<((created: AddressOutput) => void) | undefined>(undefined);
 
 	private readonly platformId = inject(PLATFORM_ID);
 	readonly isBrowser = isPlatformBrowser(this.platformId);
 	private readonly logger = inject(LoggerService);
 	private readonly apollo = inject(Apollo);
 	private readonly companyService = inject(CompanyService);
+	private readonly notificationToastService = inject(NotificationToastService);
 
 	@ViewChild('mapContainer', { static: false }) mapContainer!: ElementRef<HTMLDivElement>;
 
@@ -270,7 +290,16 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	protected readonly mapInitialized = signal(false);
 	protected readonly isSaving = signal(false);
 	protected readonly fieldEditModes = signal<Record<string, boolean>>({});
+	protected readonly initialSnapshot = signal<AddressCreateFormSnapshot | null>(null);
 	private originalValues: Record<string, string> = {};
+
+	protected readonly hasUnsavedChanges = computed(() => {
+		const initial = this.initialSnapshot();
+		if (!initial) {
+			return false;
+		}
+		return !this.areSnapshotsEqual(initial, this.buildCurrentSnapshot());
+	});
 
 	protected readonly regions: string[] = RUSSIAN_REGIONS;
 	protected readonly regionOptions = computed(() =>
@@ -289,6 +318,7 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	private readonly YANDEX_GEOCODER_API_KEY = 'f667fbfe-201b-4bd9-937b-0950f04ba746';
 
 	ngOnInit(): void {
+		this.initialSnapshot.set(this.buildCurrentSnapshot());
 		if (this.isBrowser) {
 			this.loadYandexMaps();
 		}
@@ -684,7 +714,7 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		const clientId = props?.clientId ?? null;
 
 		const customAddress = (this.addressCustom() || '').trim();
-		const manualAddress = (this.addressInput() || '').trim();
+		const searchCityText = (this.addressInput() || '').trim();
 		const fullAddressFromCity = (this.addressString() || '').trim();
 		const region = (this.selectedRegion() || '').trim();
 
@@ -693,7 +723,7 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		const city = cityFromAutocomplete || cityFromSelect || this.selectedCity();
 		const cityText = (this.cityInputText() || '').trim();
 
-		if (!customAddress && !manualAddress && !city && !cityText) {
+		if (!customAddress && !searchCityText && !city && !cityText) {
 			return null;
 		}
 
@@ -702,9 +732,9 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		}
 
 		const input: AddressCreateInput & { clientId: number } = {
-			addressCustom: customAddress || undefined,
-			addressString:
-				fullAddressFromCity || manualAddress || cityText || city?.name || undefined,
+			addressCustom: customAddress || null,
+			// Поле "Поиск города" сохраняем отдельно и не затираем значениями из других полей.
+			addressString: searchCityText || fullAddressFromCity || undefined,
 			city: cityText || city?.name || undefined,
 			region: region || undefined,
 			geoLat: city && typeof city.lat === 'number' ? String(city.lat) : undefined,
@@ -723,33 +753,94 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 		return input;
 	}
 
+	private buildUpdateInput(addressId: string): AddressUpdateInput | null {
+		const customAddress = (this.addressCustom() || '').trim();
+		const searchCityText = (this.addressInput() || '').trim();
+		const fullAddressFromCity = (this.addressString() || '').trim();
+		const region = (this.selectedRegion() || '').trim();
+		const cityFromAutocomplete = this.selectedCityAutocomplete();
+		const cityFromSelect = this.selectedCitySelect();
+		const city = cityFromAutocomplete || cityFromSelect || this.selectedCity();
+		const cityText = (this.cityInputText() || '').trim();
+
+		const input: AddressUpdateInput = {
+			id: addressId,
+			addressCustom: customAddress || null,
+			// Поле "Поиск города" сохраняем отдельно и не затираем значениями из других полей.
+			addressString: searchCityText || fullAddressFromCity || undefined,
+			city: cityText || city?.name || undefined,
+			region: region || undefined,
+			geoLat: city && typeof city.lat === 'number' ? String(city.lat) : undefined,
+			geoLon: city && typeof city.lon === 'number' ? String(city.lon) : undefined,
+		};
+
+		Object.keys(input).forEach(key => {
+			if (key !== 'id' && input[key as keyof AddressUpdateInput] === undefined) {
+				delete input[key as keyof AddressUpdateInput];
+			}
+		});
+
+		return input;
+	}
+
 	// Сохранение адреса через GraphQL
 	protected async onSave(): Promise<void> {
-		const input = this.buildCreateInput();
-		if (!input) {
+		if (!this.hasRequiredFields()) {
+			this.notificationToastService.addToast(
+				'Заполните обязательные поля: Регион и Город.',
+				'error',
+			);
 			return;
 		}
 
 		this.isSaving.set(true);
 		try {
-			const result = await this.apollo
-				.mutate<
-					CreateAddressResponse,
-					{ input: AddressCreateInput & { clientId: number } }
-				>({
-					mutation: CREATE_ADDRESS,
-					variables: { input },
-					refetchQueries: [], // Не обновляем кэш автоматически, т.к. обновляем реактивно
-				})
-				.toPromise();
-
-			const created = result?.data?.createAddress as AddressOutput | undefined;
 			const props = this.componentProps();
 			const clientId = props?.clientId;
+			const hasExistingId = props?.id != null && props.id !== 0;
 
-			if (created && typeof clientId === 'number') {
-				this.companyService.addAddressToClient(clientId, created);
+			if (hasExistingId) {
+				const updateInput = this.buildUpdateInput(String(props.id));
+				if (!updateInput) {
+					return;
+				}
+				const updateResult = await this.apollo
+					.mutate<UpdateAddressResponse, { input: AddressUpdateInput }>({
+						mutation: UPDATE_ADDRESS,
+						variables: { input: updateInput },
+						refetchQueries: [],
+					})
+					.toPromise();
+				const updated = updateResult?.data?.updateAddress as AddressOutput | undefined;
+				if (updated && typeof clientId === 'number') {
+					this.companyService.updateAddressInClient(clientId, updated);
+				}
+			} else {
+				const createInput = this.buildCreateInput();
+				if (!createInput) {
+					return;
+				}
+				const createResult = await this.apollo
+					.mutate<
+						CreateAddressResponse,
+						{ input: AddressCreateInput & { clientId: number } }
+					>({
+						mutation: CREATE_ADDRESS,
+						variables: { input: createInput },
+						refetchQueries: [], // Не обновляем кэш автоматически, т.к. обновляем реактивно
+					})
+					.toPromise();
+				const created = createResult?.data?.createAddress as AddressOutput | undefined;
+				if (created && typeof clientId === 'number') {
+					this.companyService.addAddressToClient(clientId, created);
+					this.onCreated()?.(created);
+				}
 			}
+			resetInlineEditState<string>(
+				value => this.fieldEditModes.set(value),
+				value => (this.originalValues = value),
+			);
+			this.initialSnapshot.set(this.buildCurrentSnapshot());
 		} catch (error: unknown) {
 			this.logger.error('[AddressCreateForm] CreateAddress mutation error', error);
 		} finally {
@@ -766,7 +857,11 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 	}
 
 	protected isFieldInEditMode(fieldName: string): boolean {
-		return !!this.fieldEditModes()[fieldName];
+		return this.isEditMode() || !!this.fieldEditModes()[fieldName];
+	}
+
+	protected showInlineCancel(fieldName: string): boolean {
+		return !this.isEditMode() && this.isFieldInEditMode(fieldName);
 	}
 
 	protected hasFieldsInEditMode(): boolean {
@@ -836,5 +931,35 @@ export class AddressCreateFormComponent implements OnInit, AfterViewInit, OnDest
 			this.selectedCityAutocomplete.set(null);
 			this.filteredCities.set([]);
 		}
+	}
+
+	private hasRequiredFields(): boolean {
+		return !!this.selectedRegion().trim() && !!this.cityInputText().trim();
+	}
+
+	private normalizeSnapshotValue(value: string | null | undefined): string {
+		return String(value ?? '').trim();
+	}
+
+	private buildCurrentSnapshot(): AddressCreateFormSnapshot {
+		const city = this.selectedCityAutocomplete() || this.selectedCitySelect() || this.selectedCity();
+		return {
+			addressCustom: this.normalizeSnapshotValue(this.addressCustom()),
+			addressInput: this.normalizeSnapshotValue(this.addressInput()),
+			addressString: this.normalizeSnapshotValue(this.addressString()),
+			cityInputText: this.normalizeSnapshotValue(this.cityInputText()),
+			region: this.normalizeSnapshotValue(this.selectedRegion()),
+			cityName: this.normalizeSnapshotValue(city?.name),
+			geoLat: this.normalizeSnapshotValue(
+				city && typeof city.lat === 'number' ? String(city.lat) : '',
+			),
+			geoLon: this.normalizeSnapshotValue(
+				city && typeof city.lon === 'number' ? String(city.lon) : '',
+			),
+		};
+	}
+
+	private areSnapshotsEqual(a: AddressCreateFormSnapshot, b: AddressCreateFormSnapshot): boolean {
+		return JSON.stringify(a) === JSON.stringify(b);
 	}
 }

@@ -108,7 +108,7 @@
 			[showAdd]="false"
 			[showCancel]="false"
 			[showReset]="false"
-			[saveLabel]="config.submitButtonText || (isEditMode ? 'Сохранить' : 'Создать')"
+			[saveLabel]="config.submitButtonText || (isEditMode ? 'Сохранить' : 'Добавить')"
 			[saveDisabled]="isSubmitting() || loading || (form && form.invalid) || !form?.dirty"
 			(save)="onSubmit()"
 		></ets-form-actions>

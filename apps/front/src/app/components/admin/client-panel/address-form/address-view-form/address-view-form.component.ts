@@ -36,6 +36,8 @@ import {
 	UPDATE_ADDRESS,
 	type UpdateAddressResponse,
 } from '../address-form.graphql';
+import { resetInlineEditState } from '../../shared/inline-edit-state.helper';
+import { NotificationToastService } from '@shared/services/notification-toast.service';
 
 const RUSSIAN_REGIONS = [
 	'Алтайский край',
@@ -129,6 +131,24 @@ interface City {
 	name: string;
 	lat: number;
 	lon: number;
+}
+
+interface AddressFormSnapshot {
+	addressCustom: string;
+	addressInput: string;
+	addressString: string;
+	cityName: string;
+	cityInputText: string;
+	region: string;
+	country: string;
+	street: string;
+	cityArea: string;
+	settlement: string;
+	house: string;
+	flat: string;
+	postalCode: string;
+	geoLat: string;
+	geoLon: string;
 }
 
 // Типы для Yandex Maps API
@@ -295,6 +315,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	protected readonly mapInitialized = signal(false);
 	protected readonly isSaving = signal(false);
 	protected readonly fieldEditModes = signal<Record<string, boolean>>({});
+	protected readonly initialSnapshot = signal<AddressFormSnapshot | null>(null);
 	private originalValues: Record<string, string> = {};
 
 	// Дополнительные поля из геокодера
@@ -320,8 +341,17 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 	private readonly apollo = inject(Apollo);
 	private readonly logger = inject(LoggerService);
+	private readonly notificationToastService = inject(NotificationToastService);
 
 	protected readonly regions: string[] = RUSSIAN_REGIONS;
+
+	protected readonly hasUnsavedChanges = computed(() => {
+		const initial = this.initialSnapshot();
+		if (!initial) {
+			return false;
+		}
+		return !this.areSnapshotsEqual(initial, this.buildCurrentSnapshot());
+	});
 
 	// Следим за изменениями componentProps и перезагружаем адрес при изменении id
 	private readonly componentPropsEffect = effect(() => {
@@ -1111,8 +1141,9 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 
 		const input: AddressUpdateInput = {
 			id: String(props.id),
-			addressCustom: manualAddress || undefined,
-			addressString: fullAddressFromCity || undefined,
+			addressCustom: manualAddress || null,
+			// Поле "Поиск города" сохраняем отдельно и не затираем значениями из других полей.
+			addressString: (this.addressInput() || '').trim() || fullAddressFromCity || undefined,
 			city: cityText || city?.name || undefined,
 			region: region || undefined,
 			country: this.country() || undefined,
@@ -1137,6 +1168,14 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	}
 
 	protected async onSave(): Promise<void> {
+		if (!this.hasRequiredFields()) {
+			this.notificationToastService.addToast(
+				'Заполните обязательные поля: Регион и Город.',
+				'error',
+			);
+			return;
+		}
+
 		const input = this.buildUpdateInput();
 		if (!input) {
 			return;
@@ -1150,6 +1189,11 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 					variables: { input },
 				})
 				.toPromise();
+			this.initialSnapshot.set(this.buildCurrentSnapshot());
+			resetInlineEditState<string>(
+				value => this.fieldEditModes.set(value),
+				value => (this.originalValues = value),
+			);
 		} catch (error: unknown) {
 			this.logger.error('[AddressViewForm] UpdateAddress mutation error', error);
 		} finally {
@@ -1162,7 +1206,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	}
 
 	protected isFieldInEditMode(fieldName: string): boolean {
-		return !!this.fieldEditModes()[fieldName];
+		return this.isEditMode() || !!this.fieldEditModes()[fieldName];
 	}
 
 	protected hasFieldsInEditMode(): boolean {
@@ -1196,34 +1240,71 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 	}
 
 	protected getAddressCustomDisplayValue(): string {
-		return this.addressCustom().trim();
+		return this.normalizeSnapshotValue(this.addressCustom());
 	}
 
 	protected getAddressInputDisplayValue(): string {
-		return this.addressInput().trim();
+		return this.normalizeSnapshotValue(this.addressInput());
 	}
 
 	protected getRegionDisplayValue(): string {
-		return this.selectedRegion().trim();
+		return this.normalizeSnapshotValue(this.selectedRegion());
 	}
 
 	protected getCityDisplayValue(): string {
-		return this.cityInputText().trim();
+		return this.normalizeSnapshotValue(this.cityInputText());
 	}
 
 	private getFieldValue(fieldName: string): string {
 		switch (fieldName) {
 			case 'addressCustom':
-				return this.addressCustom();
+				return this.normalizeSnapshotValue(this.addressCustom());
 			case 'addressInput':
-				return this.addressInput();
+				return this.normalizeSnapshotValue(this.addressInput());
 			case 'region':
-				return this.selectedRegion();
+				return this.normalizeSnapshotValue(this.selectedRegion());
 			case 'city':
-				return this.cityInputText();
+				return this.normalizeSnapshotValue(this.cityInputText());
 			default:
 				return '';
 		}
+	}
+
+	private normalizeSnapshotValue(value: string | null | undefined): string {
+		return String(value ?? '').trim();
+	}
+
+	private hasRequiredFields(): boolean {
+		return !!this.selectedRegion().trim() && !!this.cityInputText().trim();
+	}
+
+	private buildCurrentSnapshot(): AddressFormSnapshot {
+		const city = this.selectedCityAutocomplete();
+		const coords = this.currentCoords();
+		const lat = coords ? String(coords.lat) : city ? String(city.lat) : '';
+		const lon = coords ? String(coords.lon) : city ? String(city.lon) : '';
+
+		return {
+			addressCustom: this.normalizeSnapshotValue(this.addressCustom()),
+			addressInput: this.normalizeSnapshotValue(this.addressInput()),
+			addressString: this.normalizeSnapshotValue(this.addressStringSignal()),
+			cityName: this.normalizeSnapshotValue(city?.name),
+			cityInputText: this.normalizeSnapshotValue(this.cityInputText()),
+			region: this.normalizeSnapshotValue(this.selectedRegion()),
+			country: this.normalizeSnapshotValue(this.country()),
+			street: this.normalizeSnapshotValue(this.street()),
+			cityArea: this.normalizeSnapshotValue(this.cityArea()),
+			settlement: this.normalizeSnapshotValue(this.settlement()),
+			house: this.normalizeSnapshotValue(this.house()),
+			flat: this.normalizeSnapshotValue(this.flat()),
+			postalCode: this.normalizeSnapshotValue(this.postalCode()),
+			geoLat: this.normalizeSnapshotValue(lat),
+			geoLon: this.normalizeSnapshotValue(lon),
+		};
+	}
+
+	private areSnapshotsEqual(a: AddressFormSnapshot, b: AddressFormSnapshot): boolean {
+		return JSON.stringify(a) === JSON.stringify(b);
 	}
 
 	private async loadAddressById(id: string): Promise<void> {
@@ -1253,8 +1334,8 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 			// Загружаем все поля из сохраненного адреса
 			const addressString = address.addressString ?? '';
 			this.addressStringSignal.set(addressString);
-			const addressCustomValue = address.addressCustom || addressString || '';
-			this.addressInput.set(addressCustomValue);
+			const searchCityValue = addressString || '';
+			this.addressInput.set(searchCityValue);
 			this.addressCustom.set(address.addressCustom || '');
 
 			// Устанавливаем регион
@@ -1324,6 +1405,7 @@ export class AddressViewFormComponent implements OnInit, AfterViewInit, OnDestro
 					this.updateMapForCity(city);
 				}
 			}
+			this.initialSnapshot.set(this.buildCurrentSnapshot());
 		} catch (error: unknown) {
 			this.logger.error('[AddressViewForm] GetAddress query error', error);
 		}

@@ -44,6 +44,53 @@
 	--ets-form-actions-gap: var(--ets-space-actions-gap);
 	/* Базовый размер текста сообщений ошибок/валидации. */
 	--ets-form-message-font-size: 11px;
+
+	/* ==========================================================================
+	   Токены дерева в левой панели admin/client-panel
+	   Узлы дерева по умолчанию максимально компактные, без внутренних padding.
+	   ========================================================================== */
+	--ets-tree-font-size: 12px;
+	--ets-tree-node-padding: 2px;
+	--ets-tree-node-v-padding: 0px;
+	--ets-tree-node-h-padding: 0px;
+	--ets-tree-node-wrapper-padding: 2px 2px 2px 12px;
+	--ets-tree-node-min-height: 20px;
+	--ets-tree-node-radius: 4px;
+	--ets-tree-node-gap: 0px;
+	--ets-tree-children-gap: 0px;
+	--ets-tree-children-indent: var(--ets-space-2);
+	--ets-tree-node-label-height: 20px;
+	--ets-tree-toggle-size: 16px;
+	--ets-tree-toggle-padding: 0px;
+	--ets-tree-text-color: var(--color-ets-heading, #22262d);
+	--ets-tree-muted-color: var(--color-ets-dark-gray, #94a3b8);
+	--ets-tree-hover-bg: #eff6ff;
+	--ets-tree-selected-bg: #dbeafe;
+	--ets-tree-menu-item-color: var(--color-ets-dark, #1a1e24);
+	--ets-tree-menu-item-bg-hover: #fef2f2;
+	--ets-tree-menu-item-color-hover: var(--color-ets-accent, #e30613);
+	--ets-tree-status-active: var(--color-ets-success, #22c55e);
+	--ets-tree-status-inactive: var(--color-ets-red, #af1917);
+	--ets-tree-badge-api-bg: var(--color-ets-accent, #e30613);
+	--ets-tree-badge-api-color: #fff;
+	--ets-tree-add-btn-bg: var(--color-ets-info, #3b82f6);
+	--ets-tree-add-btn-bg-hover: var(--color-ets-info-hover, #2563eb);
+	--ets-tree-add-btn-color: #fff;
+
+	/* Popover-меню в админке (единый стиль для tree/company и client-panel). */
+	--ets-popover-menu-gap: var(--ets-space-1);
+	--ets-popover-item-padding-y: var(--ets-space-2);
+	--ets-popover-item-padding-x: var(--ets-space-3);
+	--ets-popover-item-font-size: 14px;
+	--ets-popover-item-radius: 10px;
+	--ets-popover-item-color: var(--color-ets-info, #3b82f6);
+	--ets-popover-item-hover-bg: #eff6ff;
+	--ets-popover-item-hover-color: var(--color-ets-info-hover, #2563eb);
+	--ets-popover-item-active-bg: #dbeafe;
+	--ets-popover-item-active-color: #1d4ed8;
+	--ets-popover-panel-padding: var(--ets-space-1);
+	--ets-popover-panel-bg: #fff;
+	--ets-popover-panel-radius: 12px;
 }
 
 /* Внешняя "оболочка" формы: задает общий внутренний padding области формы. */
@@ -127,6 +174,42 @@
 	font-size: 0.75rem;
 	line-height: 1.35;
 	color: var(--text-color-secondary, #6b7280);
+}
+
+/* Единый контент popover-меню в админке. */
+.admin-popover-menu {
+	display: flex;
+	flex-direction: column;
+	gap: var(--ets-popover-menu-gap, var(--ets-space-1));
+}
+
+.admin-popover-item {
+	padding: var(--ets-popover-item-padding-y, var(--ets-space-2))
+		var(--ets-popover-item-padding-x, var(--ets-space-3));
+	font-size: var(--ets-popover-item-font-size, 14px);
+	cursor: pointer;
+	color: var(--ets-popover-item-color, var(--color-ets-dark, #1a1e24));
+	border-radius: var(--ets-popover-item-radius, 10px);
+	text-align: left;
+	width: 100%;
+	transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-popover-item:hover {
+	background: var(--ets-popover-item-hover-bg, #eff6ff);
+	color: var(--ets-popover-item-hover-color, var(--color-ets-info-hover, #2563eb));
+}
+
+.admin-popover-item:active {
+	background: var(--ets-popover-item-active-bg, #dbeafe);
+	color: var(--ets-popover-item-active-color, #1d4ed8);
+}
+
+.admin-popover-panel .p-popover-content {
+	padding: var(--ets-popover-panel-padding, var(--ets-space-1)) !important;
+	background: var(--ets-popover-panel-bg, #fff);
+	border-radius: var(--ets-popover-panel-radius, 12px);
+	border: 0;
 }
 
 /* Общая строка действий формы (кнопки внизу). */

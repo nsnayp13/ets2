@@ -19,6 +19,7 @@ import { ControlInterface, ControlViewInterface, CONTROL_TEMPLATE } from '../int
 import { CommonModule, KeyValuePipe, NgClass } from '@angular/common';
 import { SafeHtmlPipe } from '../../../../../../shared/src/lib/pipes/safe-html.pipe';
 import { TooltipModule } from 'primeng/tooltip';
+import { NgControl, Validators } from '@angular/forms';
 
 // Сохраняем ссылку на CONTROL_TEMPLATE для использования в декораторе
 const CONTROL_TEMPLATE_TOKEN = CONTROL_TEMPLATE;
@@ -37,13 +38,19 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 	@Input() rulesMessageVisible = true;
 	@Input() label!: string;
 	@Input() description!: string;
-	/** Пометить поле как обязательное (показывает индикатор "!" у label) */
+	/** Пометить поле как обязательное (показывает индикатор "*" у label) */
 	@Input() required = false;
-	/** Скрыть индикатор "!" возле label даже для required-полей */
+	/**
+	 * Определяем required автоматически по валидаторам вложенного FormControl/NgModel,
+	 * чтобы не дублировать [required] в каждом шаблоне формы.
+	 */
+	projectedControlRequired = false;
+	private hasProjectedControlView = false;
+	/** Скрыть индикатор "*" возле label даже для required-полей */
 	@Input() hideRequiredIndicator = false;
-	/** Показать tooltip-текст при наведении на индикатор "!" */
+	/** Показать tooltip-текст при наведении на индикатор "*" */
 	@Input() showRequiredIndicatorText = false;
-	/** Кастомный текст tooltip для индикатора "!" */
+	/** Кастомный текст tooltip для индикатора "*" */
 	@Input() requiredIndicatorText = 'Обязательное поле';
 	/** Скрыть строку ошибки "обязательное поле" под контролом (по умолчанию скрыта глобально) */
 	@Input() hideRequiredErrorMessage = true;
@@ -69,6 +76,7 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 
 	@ContentChildren(CONTROL_TEMPLATE_TOKEN, { descendants: true })
 	controls!: QueryList<ControlInterface | ControlViewInterface>;
+	@ContentChildren(NgControl, { descendants: true }) ngControls!: QueryList<NgControl>;
 
 	// @ViewChild('container', { read: ViewContainerRef })
 	// container: ViewContainerRef;
@@ -133,6 +141,8 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 	}
 
 	subscribeToControls(controls: any[]) {
+		this.hasProjectedControlView = controls.some(control => control instanceof ControlViewComponent);
+
 		// console.log(controls);
 		controls.map(control => {
 			if (control instanceof ControlViewComponent) {
@@ -155,11 +165,55 @@ export class ControlWrapComponent implements OnInit, AfterContentInit, OnChanges
 		});
 	}
 
+	get showRequiredIndicatorInCurrentMode(): boolean {
+		// Упрощенная логика: индикатор обязательности виден во всех режимах.
+		return true;
+	}
+
 	ngAfterContentInit() {
+		this.subscribeToNgControls();
 		this.controls.changes.subscribe(controls => {
 			this.subscribeToControls(this.getControls(controls));
 		});
 		this.subscribeToControls(this.getControls(this.controls));
+	}
+
+	private subscribeToNgControls(): void {
+		this.recomputeProjectedRequired();
+
+		this.ngControls?.changes.pipe(takeUntil(this.$unsubscribe)).subscribe(() => {
+			this.recomputeProjectedRequired();
+			this.bindNgControlStatusChanges();
+		});
+
+		this.bindNgControlStatusChanges();
+	}
+
+	private bindNgControlStatusChanges(): void {
+		this.ngControls?.forEach(ngControl => {
+			ngControl.control?.statusChanges
+				?.pipe(takeUntil(this.$unsubscribe))
+				.subscribe(() => this.recomputeProjectedRequired());
+		});
+	}
+
+	private recomputeProjectedRequired(): void {
+		this.projectedControlRequired =
+			this.ngControls?.some(ngControl => {
+				const control = ngControl.control;
+				if (!control) {
+					return false;
+				}
+
+				if (typeof control.hasValidator === 'function') {
+					return (
+						control.hasValidator(Validators.required) ||
+						control.hasValidator(Validators.requiredTrue)
+					);
+				}
+
+				return false;
+			}) ?? false;
 	}
 
 	isHiddenRequiredMessage(item: { key: unknown; value: unknown } | null | undefined): boolean {

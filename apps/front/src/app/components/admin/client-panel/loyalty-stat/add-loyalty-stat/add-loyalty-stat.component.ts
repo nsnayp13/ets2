@@ -32,6 +32,7 @@ import { AddArticleListComponent } from '../add-article-list/add-article-list.co
 import { ButtonModule } from 'primeng/button';
 import { LoyaltyStatFormActionsComponent } from './loyalty-stat-form-actions.component';
 import { PhotoGalleryFieldComponent } from '../../../../../shared/components/photo-gallery-field/photo-gallery-field.component';
+import { resetInlineEditState } from '../../shared/inline-edit-state.helper';
 
 interface ProductType {
 	name: string;
@@ -360,8 +361,10 @@ export class AddLoyaltyStatComponent implements OnInit {
 			minSumInCart: 0,
 		});
 		this.articlesArray.clear();
-		this.fieldEditModes = {};
-		this.originalValues = {};
+		resetInlineEditState(
+			value => (this.fieldEditModes = value),
+			value => (this.originalValues = value),
+		);
 		this.cdr.markForCheck();
 	}
 

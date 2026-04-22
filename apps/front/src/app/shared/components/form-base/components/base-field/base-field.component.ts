@@ -5,6 +5,7 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { FieldComputedData } from '../../types/field.types';
+import { ButtonModule } from 'primeng/button';
 
 /**
  * Базовый компонент поля формы
@@ -14,15 +15,17 @@ import { FieldComputedData } from '../../types/field.types';
 	selector: 'ets-base-field',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [CommonModule, ControlWrapComponent, ControlViewComponent, ControlComponent],
+	imports: [CommonModule, ControlWrapComponent, ControlViewComponent, ControlComponent, ButtonModule],
 	template: `
 		<lib-control-wrap
+			#controlWrap
 			[label]="dynamicLabel || fieldData?.config?.label || ''"
 			[description]="fieldData?.config?.placeholder || ''"
 			[editMode]="editMode"
 			[required]="fieldData?.config?.required || false"
 			[errors]="fieldData?.hasError ? { message: fieldData?.errorMessage } : null"
 			[hideRequiredErrorMessage]="true"
+			(editModeChange)="onEditModeChange($event)"
 			class="field-control-wrap"
 		>
 			<!-- View режим (отображение значения) -->
@@ -34,7 +37,20 @@ import { FieldComputedData } from '../../types/field.types';
 
 			<!-- Control режим (редактирование) -->
 			<lib-control>
-				<ng-content select="[slot=control]"></ng-content>
+				<div class="field-control-row">
+					<div class="field-control-content">
+						<ng-content select="[slot=control]"></ng-content>
+					</div>
+					<button
+						*ngIf="!editMode && controlWrap.editMode"
+						pButton
+						type="button"
+						icon="pi pi-times"
+						class="p-button-text p-button-sm"
+						(click)="onCancelEdit(controlWrap)"
+						title="Отмена"
+					></button>
+				</div>
 			</lib-control>
 		</lib-control-wrap>
 	`,
@@ -47,6 +63,17 @@ import { FieldComputedData } from '../../types/field.types';
 			.field-input.p-invalid {
 				border-color: var(--danger-color, #dc3545);
 			}
+
+			.field-control-row {
+				display: flex;
+				align-items: flex-start;
+				gap: 0.5rem;
+			}
+
+			.field-control-content {
+				flex: 1 1 auto;
+				min-width: 0;
+			}
 		`,
 	],
 })
@@ -55,6 +82,7 @@ export class BaseFieldComponent {
 	@Input() editMode = false;
 	@Input() fieldName = '';
 	@Input() dynamicLabel?: string;
+	private editStartValue: unknown = null;
 
 	/**
 	 * Получение отображаемого значения с fallback
@@ -106,5 +134,35 @@ export class BaseFieldComponent {
 	 */
 	get isDisabled(): boolean {
 		return this.fieldData?.config?.disabled || false;
+	}
+
+	onEditModeChange(isEdit: boolean): void {
+		if (isEdit) {
+			this.editStartValue = this.cloneValue(this.control?.value);
+		}
+	}
+
+	onCancelEdit(controlWrap: ControlWrapComponent): void {
+		const control = this.control;
+		if (control) {
+			control.setValue(this.cloneValue(this.editStartValue));
+			control.markAsPristine();
+			control.markAsUntouched();
+		}
+		controlWrap.setEditMode(false);
+	}
+
+	private cloneValue<T>(value: T): T {
+		if (value == null) {
+			return value;
+		}
+		if (typeof value !== 'object') {
+			return value;
+		}
+		try {
+			return structuredClone(value);
+		} catch {
+			return JSON.parse(JSON.stringify(value)) as T;
+		}
 	}
 }

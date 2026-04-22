@@ -1,6 +1,19 @@
 import { Field, Int, InputType } from '@nestjs/graphql';
 import { AccountCreateWithClientType } from '@ets/service';
+import { Transform } from 'class-transformer';
 import { IsString, IsInt, IsBoolean, IsOptional, IsEmail, IsNumber } from 'class-validator';
+
+/** Пустые строки из GraphQL/клиента приводим к undefined, иначе @IsEmail() падает на "". */
+function emptyStringToUndefined({ value }: { value: unknown }): unknown {
+	if (value === null) {
+		return undefined;
+	}
+	if (typeof value === 'string') {
+		const t = value.trim();
+		return t === '' ? undefined : t;
+	}
+	return value;
+}
 
 @InputType()
 export class AccountCreateInput implements AccountCreateWithClientType {
@@ -10,26 +23,31 @@ export class AccountCreateInput implements AccountCreateWithClientType {
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@Transform(emptyStringToUndefined)
 	@IsEmail()
 	email?: string | null;
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@Transform(emptyStringToUndefined)
 	@IsString()
 	phone?: string | null;
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@Transform(emptyStringToUndefined)
 	@IsString()
 	name?: string;
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@Transform(emptyStringToUndefined)
 	@IsString()
 	secondName?: string;
 
 	@Field({ nullable: true })
 	@IsOptional()
+	@Transform(emptyStringToUndefined)
 	@IsString()
 	lastName?: string;
 

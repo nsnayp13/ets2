@@ -58,6 +58,7 @@ import { ControlViewComponent } from '@ui/components/form-control-wrap/control-v
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { MeetsFormActionsComponent } from '../meets-form-actions.component';
 import { PhotoGalleryFieldComponent } from '../../../../../../../shared/components/photo-gallery-field/photo-gallery-field.component';
+import { resetInlineEditState } from '../../../../shared/inline-edit-state.helper';
 
 interface SelectOption {
 	label: string;
@@ -90,6 +91,13 @@ export abstract class AbstractClientMeetsForm
 	fieldEditModes: Record<string, boolean> = {};
 	// Сохранение исходных значений для отката
 	private originalValues: Record<string, unknown> = {};
+
+	protected resetInlineFieldEditState(): void {
+		resetInlineEditState(
+			value => (this.fieldEditModes = value),
+			value => (this.originalValues = value),
+		);
+	}
 
 	@Input()
 	set componentProps(value: { id?: number } | undefined) {
@@ -376,7 +384,7 @@ export abstract class AbstractClientMeetsForm
 		// Возвращаем в режим просмотра
 		this.isEditMode = false;
 		// Сбрасываем режимы редактирования всех полей
-		this.fieldEditModes = {};
+		this.resetInlineFieldEditState();
 		this.cdr.markForCheck();
 	}
 
@@ -795,14 +803,17 @@ export abstract class AbstractClientMeetsForm
 						// Возвращаем в режим просмотра после успешного сохранения
 						this.isEditMode = false;
 						// Сбрасываем режимы редактирования всех полей
-						this.fieldEditModes = {};
-						this.originalValues = {};
+						this.resetInlineFieldEditState();
 						// Загружаем файлы для режима просмотра
 						if (meeting.fileIds && meeting.fileIds.length > 0) {
 							this.loadViewModeFiles(meeting.fileIds);
 						} else {
 							this.viewModeFiles = [];
 						}
+						// После успешного сохранения считаем форму "чистой",
+						// чтобы кнопка сохранения снова стала неактивной до новых изменений.
+						this.meetsForm.markAsPristine();
+						this.meetsForm.markAsUntouched();
 					}
 					this.isLoading = false;
 					this.cdr.markForCheck();
@@ -928,8 +939,7 @@ export abstract class AbstractClientMeetsForm
 						// Возвращаем в режим просмотра после успешного создания
 						this.isEditMode = false;
 						// Сбрасываем режимы редактирования всех полей
-						this.fieldEditModes = {};
-						this.originalValues = {};
+						this.resetInlineFieldEditState();
 						// Загружаем файлы для режима просмотра
 						if (meeting.fileIds && meeting.fileIds.length > 0) {
 							this.loadViewModeFiles(meeting.fileIds);
@@ -938,6 +948,10 @@ export abstract class AbstractClientMeetsForm
 						}
 						// Обновляем форму с данными созданной встречи
 						this.populateForm(meeting);
+						// После успешного создания считаем форму "чистой",
+						// чтобы кнопка сохранения активировалась только при новых изменениях.
+						this.meetsForm.markAsPristine();
+						this.meetsForm.markAsUntouched();
 					}
 					this.isLoading = false;
 					this.cdr.markForCheck();
@@ -1051,7 +1065,7 @@ export class ClientMeetsFormComponent extends AbstractClientMeetsForm implements
 			}
 			this.meetingId = null;
 			this.isEditMode = true;
-			this.fieldEditModes = {};
+			this.resetInlineFieldEditState();
 		}
 	}
 

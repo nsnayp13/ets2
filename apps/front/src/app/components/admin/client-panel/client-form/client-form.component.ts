@@ -48,6 +48,7 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { HrComponent } from '@ui/components/hr/hr.component';
 import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 import { ClientPotentialWidgetComponent } from '../client-potential-widget/client-potential-widget.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
@@ -59,6 +60,7 @@ import {
 	createGetUsersQuery,
 } from '../../../../shared/components/uni-select-lookup/user-select-lookup.example';
 import { UserFilterInput } from '@common/back-gql/graphql';
+import { resetInlineEditState } from '../shared/inline-edit-state.helper';
 
 const SEARCH_USERS = gql`
 	query SearchUsers($filter: UserFilterInput) {
@@ -95,6 +97,7 @@ interface SelectOption {
 		ControlComponent,
 		ButtonComponent,
 		FormActionsComponent,
+		HrComponent,
 		ClientPotentialWidgetComponent,
 		UniSelectLookupComponent,
 	],
@@ -118,6 +121,8 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 	isLoading = false;
 	fieldEditModes: Record<string, boolean> = {};
 	private originalValues: Record<string, unknown> = {};
+	private suppressChangeTracking = false;
+	private hasManualChanges = false;
 
 	clientForm!: FormGroup;
 
@@ -251,7 +256,10 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			} else {
 				this.clientForm?.reset();
 				this.fixedPotentialForValidation.set(null);
-				this.fieldEditModes = {};
+				resetInlineEditState(
+					value => (this.fieldEditModes = value),
+					value => (this.originalValues = value),
+				);
 				this.cdr.markForCheck();
 			}
 		}
@@ -286,6 +294,11 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			param30: [null],
 			site: [null],
 			automodelId: [null],
+		});
+		this.clientForm.valueChanges.subscribe(() => {
+			if (this.suppressChangeTracking) return;
+			this.hasManualChanges = true;
+			this.cdr.markForCheck();
 		});
 	}
 
@@ -404,6 +417,7 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			backend.typeService.length > 0
 				? backend.typeService.map(ts => ts.id)
 				: [];
+		this.suppressChangeTracking = true;
 		this.clientForm.patchValue({
 			id: backend.id,
 			potential: backend.potential ?? null,
@@ -434,6 +448,9 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 				? (info['automodel_id'] as number[])
 				: null,
 		});
+		this.clientForm.markAsPristine();
+		this.hasManualChanges = false;
+		this.suppressChangeTracking = false;
 		// statusBrak validators
 		const statusId = backend.statusId ?? null;
 		const ctrl = this.clientForm.get('statusBrakComment');
@@ -494,7 +511,11 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 	}
 
 	isFieldInEditMode(fieldName: string): boolean {
-		return !!this.fieldEditModes[fieldName];
+		return this.isEditMode || !!this.fieldEditModes[fieldName];
+	}
+
+	showInlineCancel(fieldName: string): boolean {
+		return !this.isEditMode && this.isFieldInEditMode(fieldName);
 	}
 
 	hasFieldsInEditMode(): boolean {
@@ -532,6 +553,7 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 		}
 		this.fieldEditModes[fieldName] = false;
 		delete this.originalValues[fieldName];
+		this.hasManualChanges = this.hasUnsavedChanges();
 		this.cdr.markForCheck();
 	}
 
@@ -539,17 +561,46 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 		const id = this.componentProps?.id ?? this.componentProps?.clientId;
 		if (id != null) this.loadClient(id);
 		else this.clientForm?.reset();
-		this.fieldEditModes = {};
-		this.originalValues = {};
+		resetInlineEditState(
+			value => (this.fieldEditModes = value),
+			value => (this.originalValues = value),
+		);
+		this.clientForm?.markAsPristine();
+		this.hasManualChanges = false;
 		this.cdr.markForCheck();
 	}
 
 	onSave(): void {
-		if (!this.clientForm) return;
-		Object.keys(this.clientForm.controls).forEach(key => {
-			this.clientForm.get(key)?.markAsTouched();
+		this.logger.info('[ClientForm] onSave click', {
+			id: this.clientForm?.get('id')?.value,
+			invalid: this.clientForm?.invalid,
+			hasUnsavedChanges: this.hasUnsavedChanges(),
+			hasBlockingValidationErrors: this.hasBlockingValidationErrors(),
 		});
-		if (this.clientForm.invalid) return;
+		console.debug('[ClientForm] onSave click', {
+			id: this.clientForm?.get('id')?.value,
+			invalid: this.clientForm?.invalid,
+			hasUnsavedChanges: this.hasUnsavedChanges(),
+			hasBlockingValidationErrors: this.hasBlockingValidationErrors(),
+		});
+		if (!this.clientForm) return;
+		if (this.hasBlockingValidationErrors()) {
+			this.logger.warn('[ClientForm] onSave blocked: hasBlockingValidationErrors');
+			console.warn('[ClientForm] onSave blocked: hasBlockingValidationErrors');
+			// Подсвечиваем только те поля, которые пользователь реально редактировал/менял
+			// и которые сейчас невалидны.
+			Object.keys(this.clientForm.controls).forEach(key => {
+				const control = this.clientForm.get(key);
+				if (!control || control.disabled || !control.invalid) return;
+				const isEdited = !!this.fieldEditModes[key];
+				const isChanged = !!control.dirty;
+				if (isEdited || isChanged) {
+					control.markAsTouched();
+				}
+			});
+			this.cdr.markForCheck();
+			return;
+		}
 
 		const id = this.clientForm.get('id')?.value;
 		if (id == null) {
@@ -604,8 +655,12 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 			.subscribe({
 				next: () => {
 					this.notificationService.addToast('Данные клиента сохранены', 'ok');
-					this.fieldEditModes = {};
-					this.originalValues = {};
+					resetInlineEditState(
+						value => (this.fieldEditModes = value),
+						value => (this.originalValues = value),
+					);
+					this.clientForm.markAsPristine();
+					this.hasManualChanges = false;
 					this.fixedPotentialForValidation.set(
 						this.clientForm.get('potential')?.value ?? null,
 					);
@@ -623,6 +678,26 @@ export class ClientFormComponent implements TabbedComponent, OnInit, OnChanges {
 					this.cdr.markForCheck();
 				},
 			});
+	}
+
+	/**
+	 * Блокирующие ошибки — только для полей, которые редактируются или уже изменены.
+	 * Это позволяет сохранять частичные правки даже у "грязных" исторических карточек,
+	 * где есть старые пустые required-поля, которые пользователь сейчас не трогает.
+	 */
+	hasBlockingValidationErrors(): boolean {
+		if (!this.clientForm) return true;
+		return Object.keys(this.clientForm.controls).some(key => {
+			const control = this.clientForm.get(key);
+			if (!control || control.disabled || !control.invalid) return false;
+			const isEdited = !!this.fieldEditModes[key];
+			const isChanged = !!control.dirty;
+			return isEdited || isChanged;
+		});
+	}
+
+	hasUnsavedChanges(): boolean {
+		return this.hasManualChanges || this.clientForm?.dirty || this.hasFieldsInEditMode();
 	}
 
 	// ——— helpers for template: invalid + errors + display value ———

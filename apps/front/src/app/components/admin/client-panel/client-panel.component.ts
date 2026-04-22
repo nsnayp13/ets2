@@ -21,6 +21,7 @@ import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
 import { Popover } from 'primeng/popover';
+import { ButtonComponent } from '@ui/components/buttons/button/button.component';
 import { TreeAdminComponent, ClientTreeNode } from '../tree-company/tree-company.component';
 import { CompanyStore } from './services/company.signal-store';
 import { CompanyService } from './services/company.service';
@@ -124,6 +125,7 @@ const PANEL_GROUP: Partial<Record<PANEL_COMPONENT_NAME, 'account' | 'client'>> =
 		ClientHistoryComponent,
 		TooltipModule,
 		ButtonModule,
+		ButtonComponent,
 		Popover,
 		BonusProgramComponent,
 		CompanyNameEditorComponent,
@@ -211,6 +213,23 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 
 	/** Есть ли активный компонент */
 	hasFormType = computed(() => !!this.activeComponent());
+
+	isAccountFormEditMode(): boolean {
+		return this.panelProps()?.id == null;
+	}
+
+	isContactFormEditMode(): boolean {
+		return this.panelProps()?.id == null;
+	}
+
+	isContractorFormEditMode(): boolean {
+		return this.panelProps()?.id == null;
+	}
+
+	isAddressFormEditMode(): boolean {
+		const id = this.panelProps()?.id;
+		return id == null || id === 0;
+	}
 
 	readonly realizationFilter = computed<Partial<RealizationFilterInput> | null>(() => {
 		const clientId = this.panelProps()?.id;
@@ -347,6 +366,20 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				.writeText(url)
 				.catch(error => this.logger.error('[ClientPanel] Copy company link error:', error));
 		}
+	}
+
+	openLegacyCompanyCard(): void {
+		if (!this.isBrowser) {
+			return;
+		}
+
+		const companyId = this.company()?.id ?? this.companyIdSignal();
+		if (!companyId) {
+			return;
+		}
+
+		const legacyUrl = `https://etsgroup.ru/companyForm?fullScreen=true&companyId=${companyId}`;
+		window.open(legacyUrl, '_blank', 'noopener,noreferrer');
 	}
 
 	private buildContractorNodes(contractors: ContractorOutput[]): TreeNode<TreeNodeData>[] {
@@ -633,20 +666,6 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 				type: 'client',
 				children: [
 					{
-						key: `${clientKey}_level_before`,
-						label:
-							client.hitManagerPercent != null
-								? `before (${client.hitManagerPercent}%)`
-								: 'before',
-						children: [],
-						type: 'before',
-						data: {
-							id: 0,
-							levelType: 'level' as TreeNodeType,
-							...rest, // Передаем все данные клиента в узел before
-						},
-					},
-					{
 						key: `${clientKey}_level_accounts`,
 						label: 'Регистрации',
 						children: this.buildAccountNodes(client.accounts || []),
@@ -692,16 +711,6 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 							levelType: 'level' as TreeNodeType,
 							clientId: id,
 							companyId: client.company?.id ?? undefined,
-						},
-					},
-					{
-						key: `${clientKey}_level_after`,
-						label: 'after',
-						children: [],
-						type: 'after',
-						data: {
-							id: 0,
-							levelType: 'level' as TreeNodeType,
 						},
 					},
 				],
@@ -873,6 +882,66 @@ export class ClientPanelComponent implements OnInit, OnChanges {
 	/** Callback после создания контакта — обновить дерево */
 	onContactFormCallback(): () => void {
 		return () => this.service.refetch(true);
+	}
+
+	/** После создания адреса открываем его в режиме редактирования (кнопка "Сохранить"). */
+	onAddressCreated(): (created: AddressOutput) => void {
+		return created => {
+			const rawId = (created as unknown as { id?: string | number | null })?.id;
+			const addressId =
+				typeof rawId === 'string'
+					? Number.parseInt(rawId, 10)
+					: typeof rawId === 'number'
+						? rawId
+						: null;
+			const currentProps = this.panelProps();
+			const clientId = currentProps?.clientId ?? currentProps?.id;
+
+			if (addressId != null && Number.isFinite(addressId)) {
+				this.layoutState.set({
+					component: {
+						name: PANEL_COMPONENT_NAME.ADDRESS_FORM,
+						props: {
+							id: addressId,
+							clientId: typeof clientId === 'number' ? clientId : undefined,
+						},
+					},
+					highlightedNode: {
+						id: addressId,
+						levelType: 'address',
+					},
+				});
+			}
+
+			this.service.refetch(true);
+		};
+	}
+
+	/** После создания контрагента открываем его в режиме редактирования (кнопка "Сохранить"). */
+	onContractorCreated(): (created: ContractorOutput) => void {
+		return created => {
+			const contractorId = created?.id ?? null;
+			const currentProps = this.panelProps();
+			const clientId = currentProps?.clientId ?? currentProps?.id;
+
+			if (contractorId != null) {
+				this.layoutState.set({
+					component: {
+						name: PANEL_COMPONENT_NAME.CONTRACTOR_FORM,
+						props: {
+							id: contractorId,
+							clientId: typeof clientId === 'number' ? clientId : undefined,
+						},
+					},
+					highlightedNode: {
+						id: contractorId,
+						levelType: 'contractor',
+					},
+				});
+			}
+
+			this.service.refetch(true);
+		};
 	}
 
 	/**

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ContractorCreateFormComponent } from './contractor-create-form/contractor-create-form.component';
 import { ContractorViewFormComponent } from './contractor-view-form/contractor-view-form.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { ContractorOutput } from '@common/back-gql/graphql';
 
 // Интерфейс данных формы контрагента
 export interface ContractorFormData {
@@ -30,9 +31,10 @@ export interface ContractorFormData {
 })
 export class ContractorFormComponent implements TabbedComponent {
 	// Входные параметры компонента
-	readonly componentProps = input<{ id?: number } | undefined>(undefined);
+	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
 	readonly callback = input<(() => void) | undefined>(undefined);
+	readonly onCreated = input<((created: ContractorOutput) => void) | undefined>(undefined);
 
 	// Проверка, находится ли форма в режиме создания
 	protected readonly isCreateMode = computed(() => {

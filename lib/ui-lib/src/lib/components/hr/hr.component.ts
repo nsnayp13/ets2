@@ -5,12 +5,14 @@ import { ImgComponent } from '../img/img.component';
 @Component({
 	selector: 'lib-hr',
 	standalone: true,
-	imports: [CommonModule, ImgComponent, ImgComponent],
+	imports: [CommonModule, ImgComponent],
 	templateUrl: './hr.component.html',
 	styleUrl: './hr.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HrComponent {
+	/** `brand` — декоративная линия сайта; `neutral` — серая линия для форм (симметричные отступы). */
+	@Input() variant: 'brand' | 'neutral' = 'brand';
 	@Input() img?: string;
 	@Input() width?: string | number; // 'full' | '1/2' | '1/3' | число процентов или Tailwind класс
 

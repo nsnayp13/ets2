@@ -7,42 +7,113 @@
 	cursor: pointer;
 }
 
+.tree-node-title {
+	color: var(--ets-tree-text-color, var(--color-ets-heading, #22262d));
+}
+
+.tree-node-meta {
+	color: var(--ets-tree-muted-color, var(--color-ets-dark-gray, #94a3b8));
+}
+
+.tree-node-menu-item {
+	padding: var(--ets-space-2, 8px) var(--ets-space-3, 12px);
+	font-size: 14px;
+	cursor: pointer;
+	color: var(--ets-tree-menu-item-color, var(--color-ets-dark, #1a1e24));
+	border-radius: var(--ets-border-radius-md, 10px);
+	text-align: left;
+	width: 100%;
+	transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tree-node-menu-item:hover {
+	background: var(--ets-tree-menu-item-bg-hover, #fef2f2);
+	color: var(--ets-tree-menu-item-color-hover, var(--color-ets-accent, #e30613));
+}
+
+.tree-status-dot-active {
+	background: var(--ets-tree-status-active, var(--color-ets-success, #22c55e));
+}
+
+.tree-status-dot-inactive {
+	background: var(--ets-tree-status-inactive, var(--color-ets-red, #af1917));
+}
+
+.tree-node-api-badge {
+	padding: 0 var(--ets-space-2, 8px);
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--ets-tree-badge-api-color, #fff);
+	background: var(--ets-tree-badge-api-bg, var(--color-ets-accent, #e30613));
+}
+
+.node-label-text {
+	display: inline-block;
+	max-width: 20ch;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
 :host ::ng-deep {
+	.clickable-tree.p-tree {
+		padding-top: 0 !important;
+		padding-bottom: 0 !important;
+		padding-block: 0 !important;
+	}
+
+	.clickable-tree .p-tree-root-children,
+	.clickable-tree .p-tree-node-children {
+		padding: 0 !important;
+		padding-block-start: 0 !important;
+	}
+
+	/* Возвращаем левый отступ только для вложенных узлов. */
+	.clickable-tree .p-tree-node-children {
+		padding-inline-start: var(--ets-tree-children-indent, var(--ets-space-2, 8px)) !important;
+	}
+
 	.p-treenode-label span {
-		font-size: 12px;
+		font-size: var(--ets-tree-font-size, 12px);
 	}
 
 	.p-tree-node-toggle-button {
-		width: 16px !important;
-		height: 16px !important;
-		padding: 2px !important;
+		width: var(--ets-tree-toggle-size, 16px) !important;
+		height: var(--ets-tree-toggle-size, 16px) !important;
+		padding: var(--ets-tree-toggle-padding, 0px) !important;
 		font-size: 10px !important;
 	}
 
 	.p-tree-node-toggle-button:hover {
-		background: #eff6ff !important;
-		color: #fff !important;
+		background: var(--ets-tree-hover-bg, #fef2f2) !important;
+		color: var(--color-ets-accent, #e30613) !important;
 	}
 
 	.p-tree-node-content {
-		padding: 0 !important;
+		padding: var(--ets-tree-node-padding, 0px) !important;
+		padding-top: var(--ets-tree-node-padding, 2px) !important;
+		padding-bottom: var(--ets-tree-node-padding, 2px) !important;
+		padding-block: var(--ets-tree-node-padding, 2px) !important;
 		display: flex !important;
 		align-items: center !important;
 		width: 100% !important;
-		border-radius: 4px !important;
+		border-radius: var(--ets-tree-node-radius, 4px) !important;
 		transition: background-color 0.2s ease !important;
-		min-height: 28px !important;
+		min-height: var(--ets-tree-node-min-height, 20px) !important;
+		gap: var(--ets-tree-node-gap, 0px) !important;
 	}
 
 	.p-tree-node-content:hover {
-		background-color: #eaf6ff !important;
-		border-radius: 4px !important;
+		background-color: var(--ets-tree-hover-bg, #fef2f2) !important;
+		border-radius: var(--ets-tree-node-radius, 4px) !important;
 	}
 
 	.p-tree-node-content.p-tree-node-selected {
 		background: var(--lib-tree-selected-bg, var(--p-tree-node-selected-background)) !important;
 		color: var(--lib-tree-selected-color, var(--p-tree-node-selected-color)) !important;
-		border-radius: 4px !important;
+		border-radius: var(--ets-tree-node-radius, 4px) !important;
 	}
 
 	.p-tree-node-label {
@@ -52,13 +123,13 @@
 		width: 100% !important;
 		max-width: 100% !important;
 		box-sizing: border-box !important;
-		border-radius: 4px !important;
+		border-radius: var(--ets-tree-node-radius, 4px) !important;
 		transition: background-color 0.2s ease !important;
 	}
 
 	.p-tree-node-label:hover {
-		background-color: #eaf6ff !important;
-		border-radius: 4px !important;
+		background-color: var(--ets-tree-hover-bg, #fef2f2) !important;
+		border-radius: var(--ets-tree-node-radius, 4px) !important;
 	}
 
 	.p-tree-node-label > * {
@@ -86,19 +157,20 @@
 }
 
 .node-wrapper {
-	padding: 4px 8px;
-	border-radius: 4px;
+	padding: var(--ets-tree-node-wrapper-padding, 2px 2px 2px 12px) !important;
+	border-radius: var(--ets-tree-node-radius, 4px);
 	transition: background-color 0.2s ease;
-	font-size: 12px;
-	line-height: 1.4;
+	font-size: var(--ets-tree-font-size, 12px);
+	line-height: 1;
+	box-sizing: border-box;
 }
 .node-wrapper:hover {
-	background-color: #eaf6ff !important;
-	border-radius: 4px !important;
+	background-color: var(--ets-tree-hover-bg, #fef2f2) !important;
+	border-radius: var(--ets-tree-node-radius, 4px) !important;
 }
 .node-wrapper.selected {
-	background-color: #e8f5ff !important;
-	border-radius: 4px !important;
+	background-color: var(--ets-tree-selected-bg, #fee2e2) !important;
+	border-radius: var(--ets-tree-node-radius, 4px) !important;
 }
 /* Уменьшение размеров элементов внутри узлов */
 .node-wrapper img {
@@ -109,6 +181,7 @@
 .node-wrapper.client > div:first-child {
 	width: 100% !important;
 }
+
 .node-wrapper.client > div:first-child > div:last-child {
 	margin-left: auto !important;
 }
@@ -120,4 +193,83 @@
 }
 .node-wrapper.contractor > div:first-child > :last-child {
 	margin-left: auto !important;
+}
+
+.tree-add-btn {
+	background: var(--ets-tree-add-btn-bg, var(--color-ets-accent, #e30613)) !important;
+	color: var(--ets-tree-add-btn-color, #fff) !important;
+	border: 0 !important;
+}
+
+.tree-add-btn:hover {
+	background: var(--ets-tree-add-btn-bg-hover, var(--color-ets-accent-hover, #c80511)) !important;
+}
+
+.tree-chip-state-neutral {
+	background-color: var(--ets-tree-chip-neutral-bg, var(--color-ets-gray-500, #f6f6f6));
+	color: var(--ets-tree-chip-neutral-color, var(--color-ets-dark, #1a1e24));
+}
+
+.tree-chip-state-danger {
+	background-color: var(--ets-tree-chip-danger-bg, #fee2e2);
+	color: var(--ets-tree-chip-danger-color, var(--color-ets-red, #af1917));
+}
+
+.tree-chip-state-warning {
+	background-color: var(--ets-tree-chip-warning-bg, #fef3c7);
+	color: var(--ets-tree-chip-warning-color, var(--color-ets-warning, #eab308));
+}
+
+.tree-chip-state-success {
+	background-color: var(--ets-tree-chip-success-bg, #dcfce7);
+	color: var(--ets-tree-chip-success-color, var(--color-ets-success, #22c55e));
+}
+
+:host ::ng-deep {
+	/* Жесткий override по DOM-секциям PrimeNG (устойчивее к изменениям theme-классов). */
+	.clickable-tree .tree-node-content-compact,
+	.clickable-tree [data-pc-section='nodecontent'] {
+		margin: 0 !important;
+		padding: var(--ets-tree-node-padding, 0px) !important;
+		padding-top: var(--ets-tree-node-padding, 2px) !important;
+		padding-bottom: var(--ets-tree-node-padding, 2px) !important;
+		padding-block: var(--ets-tree-node-padding, 2px) !important;
+		min-height: 0 !important;
+		height: auto !important;
+		line-height: 0 !important;
+		gap: var(--ets-tree-node-gap, 0px) !important;
+		row-gap: var(--ets-tree-node-gap, 0px) !important;
+		column-gap: var(--ets-tree-node-gap, 0px) !important;
+		display: grid !important;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start !important;
+	}
+
+	.clickable-tree .tree-node-children-compact,
+	.clickable-tree .tree-node-compact {
+		margin: 0 !important;
+		padding: 0 !important;
+		gap: var(--ets-tree-children-gap, 0px) !important;
+		row-gap: var(--ets-tree-children-gap, 0px) !important;
+		column-gap: var(--ets-tree-children-gap, 0px) !important;
+	}
+
+	.clickable-tree .tree-node-label-compact {
+		margin: 0 !important;
+		padding: 2px !important;
+		height: auto !important;
+		min-height: var(--ets-tree-node-label-height, 20px) !important;
+		display: flex !important;
+		align-items: center !important;
+	}
+
+	.clickable-tree .tree-node-label-compact > * {
+		padding: 2px !important;
+	}
+
+	/* Единый padding для всех типов узлов внутри PrimeNG Tree. */
+	.clickable-tree .node-wrapper {
+		padding: var(--ets-tree-node-wrapper-padding, 2px 2px 2px 12px) !important;
+		box-sizing: border-box;
+	}
 }

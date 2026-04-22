@@ -14,3 +14,15 @@ export type ContactCreateWithClientType = {
 	enabled?: boolean;
 	phones?: ContactCreatePhoneType[];
 };
+
+/** Вход для обновления существующего контакта */
+export type ContactUpdateType = {
+	id: number;
+	clientId?: number;
+	name?: string | null;
+	secondName?: string | null;
+	lastName?: string | null;
+	position?: string | null;
+	enabled?: boolean;
+	phones?: ContactCreatePhoneType[];
+};

@@ -123,7 +123,7 @@ export abstract class BaseGqlFormComponent<
 		const newConfig: FormBaseConfig<TFormData> = {
 			formConfig: config.formConfig,
 			initialData: currentFormData,
-			submitButtonText: isEdit ? 'Сохранить' : `Создать ${entityName}`,
+			submitButtonText: isEdit ? 'Сохранить' : 'Добавить',
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,
@@ -176,13 +176,20 @@ export abstract class BaseGqlFormComponent<
 			const previousValue = changes['componentProps'].previousValue;
 			const currentValue = changes['componentProps'].currentValue;
 
-			// Если componentProps стал undefined, не загружаем данные
-			if (!currentValue) {
+			const previousId = previousValue?.id;
+			const newId = currentValue?.id;
+
+			// Переход из режима редактирования в создание (id -> undefined/null)
+			if (previousId != null && newId == null) {
+				this.resetToCreateState();
 				return;
 			}
 
-			const previousId = previousValue?.id;
-			const newId = currentValue?.id;
+			// Если componentProps стал undefined, также сбрасываем в create-режим
+			if (!currentValue) {
+				this.resetToCreateState();
+				return;
+			}
 
 			// Загружаем данные только если ID действительно изменился
 			// Проверяем и по значению, и по ссылке объекта (если объект тот же, но id изменился)
@@ -196,6 +203,23 @@ export abstract class BaseGqlFormComponent<
 				this.handleComponentPropsChange(newId, previousId);
 			}
 		}
+	}
+
+	private resetToCreateState(): void {
+		const config = this.getConfig();
+
+		// Останавливаем активную подписку edit-запроса, чтобы поздний ответ не перезатер create-форму
+		if (this._subscription) {
+			this._subscription.unsubscribe();
+			this._subscription = undefined;
+		}
+
+		this._currentQueryRef = undefined;
+		this._lastLoadedId = undefined;
+		this._isLoading = false;
+		this.isLoading.set(false);
+		this.formData.set(config.meta.emptyFormData());
+		this.isFormReady.set(true);
 	}
 
 	private handleComponentPropsChange(newId: number, _previousId: number | undefined): void {
@@ -359,6 +383,12 @@ export abstract class BaseGqlFormComponent<
 		}
 
 		if (this.formData()?.id) {
+			if (config.meta.canUpdate === false) {
+				this.formBase.showErrorToast(
+					`Редактирование ${config.meta.entityName} через форму не поддерживается.`,
+				);
+				return;
+			}
 			// Обновление
 			this.updateEntity(data, config);
 		} else {

@@ -7,9 +7,9 @@
 	*ngIf="true"
 >
 	<ng-template #panel>
-		<div class="wh-full flex-col">
-			<div class="h-self px-6">
-				<div class="flex items-center gap-2 w-full">
+		<div class="wh-full flex-col left-panel-shell">
+			<div class="h-self left-panel-header">
+				<div class="flex items-center left-panel-gap-sm w-full">
 					<ets-company-name-editor
 						[companyId]="company()?.id ?? null"
 						[name]="company()?.name ?? ''"
@@ -21,7 +21,7 @@
 
 					<!-- Контекстное меню для компании (создание подразделения) -->
 					<div
-						class="shrink-0 ml-auto flex items-center justify-center relative"
+						class="shrink-0 ml-auto flex items-center justify-center relative left-panel-company-actions"
 						*ngIf="company()?.id"
 					>
 						<div class="flex justify-center">
@@ -32,18 +32,19 @@
 								[text]="true"
 								[rounded]="true"
 								(click)="toggleCompanyPopover($event)"
-								styleClass="min-w-8"
+								styleClass="min-w-8 left-panel-menu-btn"
 							></p-button>
 							<p-popover
 								#companyPopover
+								styleClass="admin-popover-panel"
 								[appendTo]="'body'"
 								[autoZIndex]="true"
 								[baseZIndex]="10000"
 								(click)="$event.stopPropagation()"
 							>
-								<div class="flex flex-col gap-1">
+								<div class="admin-popover-menu left-panel-menu-list">
 									<div
-										class="px-3 py-2 text-sm cursor-pointer text-blue-600 hover:bg-blue-50 hover:text-blue-700 rounded text-left w-full transition-colors"
+										class="admin-popover-item"
 										(click)="
 											openCreateDepartmentFromCompany($event);
 											companyPopover.hide()
@@ -57,12 +58,12 @@
 					</div>
 				</div>
 
-				<div class="flex gap-2 items-center mt-2">
-					<span *ngIf="company()?.hasAccountEnabledApi">API</span>
-					<span *ngIf="loyaltyScope()" class="text-sm">
+				<div class="left-panel-metrics flex left-panel-gap-sm items-center left-panel-mt-sm">
+					<span *ngIf="company()?.hasAccountEnabledApi" class="left-panel-pill">API</span>
+					<span *ngIf="loyaltyScope()" class="text-sm left-panel-pill">
 						Loyalty: {{ loyaltyScope() | number: '1.0-0' }}
 					</span>
-					<span *ngIf="ozonScope()" class="text-sm">
+					<span *ngIf="ozonScope()" class="text-sm left-panel-pill">
 						Ozon: {{ ozonScope() | number: '1.0-0' }}
 					</span>
 				</div>
@@ -79,41 +80,38 @@
 					(menuAction)="onTreeMenuAction($event)"
 				></ets-tree-company>
 			</p-scrollpanel>
-			<div class="px-6 py-3 flex items-center gap-2 justify-start h-self">
-				<button
-					pButton
-					type="button"
+			<div class="left-panel-footer-actions flex items-center left-panel-gap-sm justify-start h-self">
+				<lib-button
+					class="left-panel-action-btn"
+					nativeType="button"
+					type="info"
+					size="md"
+					iconLeft="pi pi-copy"
 					label="Копировать ссылку"
-					icon="pi pi-copy"
-					class="p-button-sm"
-					(click)="copyCompanyLink()"
+					(buttonClicked)="copyCompanyLink()"
 					[disabled]="!company()?.id"
-				></button>
+				></lib-button>
 
-				<button
-					pButton
-					type="button"
+				<lib-button
+					class="left-panel-action-btn left-panel-action-btn-secondary"
+					nativeType="button"
+					type="outline"
+					size="md"
 					label="Показывать ID"
-					class="p-button-sm p-button-outlined"
-					(click)="toggleShowIds()"
-					[severity]="showIdsInTree() ? 'secondary' : 'secondary'"
-				></button>
+					(buttonClicked)="toggleShowIds()"
+				></lib-button>
 			</div>
-			<div class="px-6 py-3 flex items-center gap-2 justify-start h-self">
-				<a
-					[href]="
-						'https://etsgroup.ru/companyForm?fullScreen=true&companyId=' +
-						(company()?.id ?? companyIdSignal())
-					"
-					target="_blank"
-					rel="noopener noreferrer"
-					class="p-button p-button-sm"
-					[class.p-disabled]="!(company()?.id ?? companyIdSignal())"
-					[attr.aria-disabled]="!(company()?.id ?? companyIdSignal())"
-				>
-					<i class="pi pi-external-link mr-2"></i>
-					Перейти на старую карточку
-				</a>
+			<div class="left-panel-footer-actions flex items-center left-panel-gap-sm justify-start h-self">
+				<lib-button
+					class="left-panel-link-btn"
+					nativeType="button"
+					type="outline"
+					size="md"
+					iconLeft="pi pi-external-link"
+					label="Перейти на старую карточку"
+					(buttonClicked)="openLegacyCompanyCard()"
+					[disabled]="!(company()?.id ?? companyIdSignal())"
+				></lib-button>
 			</div>
 		</div>
 	</ng-template>
@@ -142,7 +140,7 @@
 					<div class="form-container form-container-no-top">
 						<ets-account-form
 							class="wh-full"
-							[isEditMode]="false"
+							[isEditMode]="isAccountFormEditMode()"
 							[componentProps]="panelProps()"
 							[callback]="onAccountFormCallback()"
 						></ets-account-form>
@@ -180,7 +178,7 @@
 									<div class="form-container">
 										<ets-account-form
 											class="wh-full"
-											[isEditMode]="false"
+											[isEditMode]="isAccountFormEditMode()"
 											[componentProps]="panelProps()"
 											[callback]="onAccountFormCallback()"
 										></ets-account-form>
@@ -339,7 +337,7 @@
 						<div class="form-container form-container-no-top">
 							<ets-contact-form
 								class="wh-full"
-								[isEditMode]="false"
+								[isEditMode]="isContactFormEditMode()"
 								[componentProps]="panelProps()"
 								[callback]="onContactFormCallback()"
 							></ets-contact-form>
@@ -361,9 +359,10 @@
 						<div class="form-container form-container-no-top">
 							<ets-contractor-form
 								class="wh-full"
-								[isEditMode]="false"
+								[isEditMode]="isContractorFormEditMode()"
 								[componentProps]="panelProps()"
 								[callback]="onAccountFormCallback()"
+								[onCreated]="onContractorCreated()"
 							></ets-contractor-form>
 						</div>
 					</p-scrollpanel>
@@ -377,8 +376,9 @@
 						<div class="form-container form-container-no-top">
 							<ets-address-form
 								class="wh-full"
-								[isEditMode]="false"
+								[isEditMode]="isAddressFormEditMode()"
 								[componentProps]="panelProps()"
+								[onCreated]="onAddressCreated()"
 							></ets-address-form>
 						</div>
 					</p-scrollpanel>

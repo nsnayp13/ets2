@@ -43,6 +43,7 @@ import { CompanyService } from '../services/company.service';
 import { GET_COMPANY_WITH_DEPARTMENTS } from '../graphql/move-contractor.graphql';
 import type { GetCompanyWithDepartmentsResponse } from '../graphql/move-contractor.graphql';
 import { GET_COMPANY_BY_ID } from '../graphql/company.graphql';
+import { resetInlineEditState } from '../shared/inline-edit-state.helper';
 
 interface SelectOption {
 	label: string;
@@ -328,6 +329,11 @@ export class DepartmentFormComponent implements OnInit, OnChanges {
 
 				this.notifications.addToast('Подразделение успешно создано', 'ok');
 				this.form.reset();
+				this.form.markAsPristine();
+				resetInlineEditState<number | null>(
+					value => (this.fieldEditModes = value),
+					value => (this.originalValues = value),
+				);
 			} else {
 				this.notifications.addToast(
 					'Не удалось создать подразделение. Попробуйте ещё раз или обратитесь к администратору.',

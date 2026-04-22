@@ -11,6 +11,7 @@ import { AuthGuard } from '../../guards/auth.guard';
 import { DiscountBrandOutput } from './discount-brand.output';
 import { DiscountBrandOutputMapper } from './discount-brand-output.mapper';
 import { DiscountBrandUpdateInput } from './model/discount-brand-update.input';
+import { DiscountBrandCreateInput } from './model/discount-brand-create.input';
 import { EntityManager } from '@mikro-orm/postgresql';
 
 @Resolver(() => DiscountBrandOutput)
@@ -127,5 +128,23 @@ export class DiscountBrandResolver {
 		await this.em.persistAndFlush(result);
 
 		return result.map(entity => this.discountBrandOutputMapper.entityToOutput(entity));
+	}
+
+	@Mutation(() => DiscountBrandOutput)
+	async createDiscountBrand(
+		@Args('input') input: DiscountBrandCreateInput,
+	): Promise<DiscountBrandOutput> {
+		const account = this.em.getReference(AccountEntity, input.accountId);
+		const entity = this.em.create(DiscountBrandEntity, {
+			account,
+			brand: this.em.getReference(BrandEntity, input.brandId),
+			discount: this.em.getReference(DiscountEntity, input.discountId),
+			active: input.active,
+			discountNew: input.discountNewId
+				? this.em.getReference(DiscountEntity, input.discountNewId)
+				: undefined,
+		});
+		await this.em.persistAndFlush(entity);
+		return this.discountBrandOutputMapper.entityToOutput(entity);
 	}
 }

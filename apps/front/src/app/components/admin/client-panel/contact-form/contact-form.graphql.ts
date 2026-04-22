@@ -5,6 +5,9 @@ export const GET_CONTACT = gql`
 	query GetContact($id: Int!) {
 		contact(id: $id) {
 			id
+			client {
+				id
+			}
 			name
 			secondName
 			lastName
@@ -23,6 +26,30 @@ export const CREATE_CONTACT = gql`
 	mutation CreateContact($input: ContactCreateInput!) {
 		createContact(input: $input) {
 			id
+			client {
+				id
+			}
+			name
+			secondName
+			lastName
+			position
+			enabled
+			phones {
+				id
+				phoneNumber
+				ext
+			}
+		}
+	}
+`;
+
+export const UPDATE_CONTACT = gql`
+	mutation UpdateContact($input: ContactUpdateInput!) {
+		updateContact(input: $input) {
+			id
+			client {
+				id
+			}
 			name
 			secondName
 			lastName
@@ -43,4 +70,8 @@ export interface GetContactResponse {
 
 export interface CreateContactResponse {
 	createContact: ContactOutput;
+}
+
+export interface UpdateContactResponse {
+	updateContact: ContactOutput;
 }

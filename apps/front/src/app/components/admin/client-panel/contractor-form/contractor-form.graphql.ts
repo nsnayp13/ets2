@@ -45,6 +45,28 @@ export const CREATE_CONTRACTOR = gql`
 	}
 `;
 
+export const UPDATE_CONTRACTOR = gql`
+	mutation UpdateContractor($input: ContractorUpdateInput!) {
+		updateContractor(input: $input) {
+			id
+			title
+			inn
+			kpp
+			code1c
+			uid1c
+			firstName
+			secondName
+			lastName
+			fullName
+			address
+			typeId
+			type {
+				id
+			}
+		}
+	}
+`;
+
 export interface GetContractorResponse {
 	contractor: ContractorOutput | null;
 }
@@ -77,6 +99,10 @@ export const SEARCH_CONTRACTORS = gql`
 
 export interface CreateContractorResponse {
 	createContractor: ContractorOutput;
+}
+
+export interface UpdateContractorResponse {
+	updateContractor: ContractorOutput;
 }
 
 export interface SearchContractorsResponse {

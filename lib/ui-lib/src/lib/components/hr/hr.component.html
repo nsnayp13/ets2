@@ -1,3 +1,8 @@
-<div class="border-bottom border" [ngClass]="getWidthClass()" [ngStyle]="getWidthStyle()">
-	<lib-img class="absolute -right-8 -top-4 w-8" [src]="img!"></lib-img>
-</div>
+<ng-container *ngIf="variant === 'neutral'; else brandHr">
+	<hr class="lib-hr-neutral" />
+</ng-container>
+<ng-template #brandHr>
+	<div class="border-bottom border" [ngClass]="getWidthClass()" [ngStyle]="getWidthStyle()">
+		<lib-img *ngIf="img" class="absolute -right-8 -top-4 w-8" [src]="img"></lib-img>
+	</div>
+</ng-template>

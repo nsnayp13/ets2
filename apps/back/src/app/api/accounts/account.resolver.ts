@@ -23,11 +23,14 @@ import { DepartmentEntity } from '@ets/service';
 import { OrderByAccountDataLoader } from '../order/loaders/order-by-account.loader';
 import { OrderOutput } from '../order/model/order.output';
 import { OrderOutputMapper } from '../order/mappers/order-output.mapper';
+import { MinOrderSumOptionOutput } from './model/min-order-sum-option.output';
+import { EntityManager } from '@mikro-orm/postgresql';
 
 @Resolver(() => AccountOutput)
 @UseGuards(AuthGuard)
 export class AccountResolver {
 	constructor(
+		private readonly em: EntityManager,
 		private readonly accountRepository: AccountRepository,
 		private readonly accountService: AccountService,
 		private readonly clientDataLoader: ClientDataLoader,
@@ -56,6 +59,31 @@ export class AccountResolver {
 	async account(@Args('id', { type: () => Int }) id: number): Promise<AccountOutput | null> {
 		const entities = await this.accountRepository.filter({ ids: [id] });
 		return entities[0] ? this.accountOutputMapper.entityToOutput(entities[0]) : null;
+	}
+
+	@Query(() => [MinOrderSumOptionOutput])
+	async minOrderSumOptions(): Promise<MinOrderSumOptionOutput[]> {
+		const rows = await this.em.getConnection().execute<Array<{ id: number; label: string }>>(
+			`
+			select
+				m.id as id,
+				coalesce(
+					nullif(to_jsonb(m) ->> 'label', ''),
+					nullif(to_jsonb(m) ->> 'title', ''),
+					nullif(to_jsonb(m) ->> 'name', ''),
+					nullif(to_jsonb(m) ->> 'value', ''),
+					nullif(to_jsonb(m) ->> 'sum', ''),
+					concat('ID ', m.id::text)
+				) as label
+			from cstmr.min_order_sum m
+			where coalesce((to_jsonb(m) ->> 'active')::boolean, true) = true
+			order by m.id
+			`,
+		);
+		return (rows ?? []).map(row => ({
+			id: Number(row.id),
+			label: String(row.label),
+		}));
 	}
 
 	@ResolveField(() => ClientOutput, { nullable: true })

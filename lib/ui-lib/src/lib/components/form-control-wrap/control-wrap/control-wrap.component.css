@@ -104,16 +104,11 @@
 }
 
 .required-indicator {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 14px;
-	height: 14px;
+	display: inline;
 	margin-left: 4px;
-	border-radius: 999px;
-	background: var(--color-ets-dark, #0f172a);
-	color: #fff;
-	font-size: 10px;
+	background: transparent;
+	color: var(--color-ets-dark, #0f172a);
+	font-size: 14px;
 	font-weight: 700;
 	line-height: 1;
 }

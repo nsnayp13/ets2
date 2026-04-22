@@ -14,7 +14,7 @@ import {
 } from '../contractor.interface';
 import { ContractorRepository } from './contractor.repository';
 import { DadataService } from '../../dadata/dadata.service';
-import { ContractorCreateType } from './contractor.types';
+import { ContractorCreateType, ContractorUpdateType } from './contractor.types';
 import { Contractor1cService } from './contractor-1c.service';
 import { ContractorTypeEntity } from '../../entity/contractor-type.entity';
 import { DepartmentEntity } from '../../department/department.entity';
@@ -263,6 +263,38 @@ export class ContractorService {
 		const contractor = await contractorRepository.createContractor(this.em, input);
 		await this.em.populate(contractor, ['type']);
 
+		return contractor;
+	}
+
+	/**
+	 * Обновление существующего контрагента без создания новой записи.
+	 */
+	async update(input: ContractorUpdateType): Promise<ContractorEntity> {
+		const contractor = await this.contractorRepo.findOne({ id: input.id });
+		if (!contractor) {
+			throw new NotFoundException(`Contractor with id ${input.id} not found`);
+		}
+
+		if (input.title !== undefined) contractor.title = input.title ?? null;
+		if (input.inn !== undefined) contractor.inn = input.inn ?? null;
+		if (input.kpp !== undefined) contractor.kpp = input.kpp ?? null;
+		if (input.uid1c !== undefined) contractor.uid1c = input.uid1c ?? null;
+		if (input.firstName !== undefined) contractor.firstName = input.firstName ?? null;
+		if (input.secondName !== undefined) contractor.secondName = input.secondName ?? null;
+		if (input.lastName !== undefined) contractor.lastName = input.lastName ?? null;
+		if (input.fullName !== undefined) contractor.fullName = input.fullName ?? null;
+		if (input.address !== undefined) contractor.address = input.address ?? null;
+
+		if (input.typeId !== undefined) {
+			const contractorType = await this.em.findOne(ContractorTypeEntity, { id: input.typeId });
+			if (!contractorType) {
+				throw new NotFoundException(`ContractorType with id ${input.typeId} not found`);
+			}
+			contractor.type = contractorType;
+		}
+
+		await this.em.persistAndFlush(contractor);
+		await this.em.populate(contractor, ['type']);
 		return contractor;
 	}
 

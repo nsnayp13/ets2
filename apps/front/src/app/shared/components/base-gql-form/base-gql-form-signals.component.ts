@@ -129,7 +129,7 @@ export abstract class BaseGqlFormSignalsComponent<
 		return {
 			formConfig: config.formConfig,
 			initialData: data,
-			submitButtonText: isEdit ? 'Сохранить' : `Создать ${entityName}`,
+			submitButtonText: isEdit ? 'Сохранить' : 'Добавить',
 			cancelButtonText: 'Отмена',
 			resetButtonText: 'Сбросить',
 			showResetButton: true,
@@ -265,6 +265,12 @@ export abstract class BaseGqlFormSignalsComponent<
 
 		const currentData = this.formData();
 		if (currentData?.id) {
+			if (config.meta.canUpdate === false) {
+				this.formBase.showErrorToast(
+					`Редактирование ${config.meta.entityName} через форму не поддерживается.`,
+				);
+				return;
+			}
 			// Обновление
 			this.updateEntity(data, config);
 		} else {

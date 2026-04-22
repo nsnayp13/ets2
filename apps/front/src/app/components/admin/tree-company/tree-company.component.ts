@@ -85,6 +85,12 @@ const NODE_TYPE_CONTEXT_MENU_CONFIG: Record<NodeLevelType, TreeNodeContextMenuAc
 export class TreeAdminComponent {
 	treeData = input<ClientTreeNode[]>([]); // Массив клиентов (первый уровень)
 	styleClass = input<string>('');
+	readonly treePt = {
+		node: { class: 'tree-node-compact' },
+		nodechildren: { class: 'tree-node-children-compact' },
+		nodecontent: { class: 'tree-node-content-compact' },
+		nodelabel: { class: 'tree-node-label-compact' },
+	};
 
 	// Отображать ли ID элементов рядом с их названием
 	showIds = input<boolean>(false);
@@ -690,15 +696,15 @@ export class TreeAdminComponent {
 	getCallDurationClasses(minutes: number | null | undefined): string {
 		const minutesValue = minutes ?? 0;
 		if (minutesValue === 0) {
-			return 'bg-red-50 text-red-700';
+			return 'tree-chip-state-danger';
 		}
 		if (minutesValue < 5) {
-			return 'bg-red-50 text-red-700';
+			return 'tree-chip-state-danger';
 		}
 		if (minutesValue < 10) {
-			return 'bg-yellow-50 text-yellow-700';
+			return 'tree-chip-state-warning';
 		}
-		return 'bg-green-50 text-green-700';
+		return 'tree-chip-state-success';
 	}
 
 	/**
@@ -707,12 +713,12 @@ export class TreeAdminComponent {
 	 */
 	getCallLastDateClasses(date: string | Date | null | undefined): string {
 		if (!date) {
-			return 'bg-gray-100';
+			return 'tree-chip-state-neutral';
 		}
 
 		const dateObj = typeof date === 'string' ? new Date(date) : date;
 		if (isNaN(dateObj.getTime())) {
-			return 'bg-gray-100';
+			return 'tree-chip-state-neutral';
 		}
 
 		const now = new Date();
@@ -721,12 +727,12 @@ export class TreeAdminComponent {
 		const diffWeeks = Math.floor(diffDays / 7);
 
 		if (diffDays <= 7) {
-			return 'bg-green-50 text-green-700';
+			return 'tree-chip-state-success';
 		}
 		if (diffWeeks <= 3) {
-			return 'bg-yellow-50 text-yellow-700';
+			return 'tree-chip-state-warning';
 		}
-		return 'bg-red-50 text-red-700';
+		return 'tree-chip-state-danger';
 	}
 
 	/**
@@ -735,15 +741,15 @@ export class TreeAdminComponent {
 	 */
 	getMonthsWithoutPurchaseClasses(months: number | null | undefined): string {
 		if (months == null) {
-			return 'bg-gray-100';
+			return 'tree-chip-state-neutral';
 		}
 		if (months < 2) {
-			return 'bg-green-50 text-green-700';
+			return 'tree-chip-state-success';
 		}
 		if (months < 4) {
-			return 'bg-yellow-50 text-yellow-700';
+			return 'tree-chip-state-warning';
 		}
-		return 'bg-red-50 text-red-700';
+		return 'tree-chip-state-danger';
 	}
 
 	/**
@@ -752,15 +758,15 @@ export class TreeAdminComponent {
 	 */
 	getPotentialClasses(potential: number | null | undefined): string {
 		if (potential == null) {
-			return 'bg-gray-100';
+			return 'tree-chip-state-neutral';
 		}
 		if (potential < 150000) {
-			return 'bg-red-50 text-red-700';
+			return 'tree-chip-state-danger';
 		}
 		if (potential < 500000) {
-			return 'bg-yellow-50 text-yellow-700';
+			return 'tree-chip-state-warning';
 		}
-		return 'bg-green-50 text-green-700';
+		return 'tree-chip-state-success';
 	}
 
 	/**
@@ -769,15 +775,15 @@ export class TreeAdminComponent {
 	 */
 	getSalesDynamicsClasses(dynamics: number | null | undefined): string {
 		if (dynamics == null) {
-			return 'bg-gray-100';
+			return 'tree-chip-state-neutral';
 		}
 		if (dynamics <= -2) {
-			return 'bg-gray-100 text-red-700';
+			return 'tree-chip-state-danger';
 		}
 		if (dynamics < 2) {
-			return 'bg-gray-100 text-yellow-700';
+			return 'tree-chip-state-warning';
 		}
-		return 'bg-gray-100 text-green-700';
+		return 'tree-chip-state-success';
 	}
 
 	/**

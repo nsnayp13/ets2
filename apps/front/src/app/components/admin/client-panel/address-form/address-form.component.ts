@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AddressCreateFormComponent } from './address-create-form/address-create-form.component';
 import { AddressViewFormComponent } from './address-view-form/address-view-form.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
+import { AddressOutput } from '@common/back-gql/graphql';
 
 // Интерфейс данных формы адреса
 export interface AddressFormData {
@@ -26,6 +27,7 @@ export class AddressFormComponent implements TabbedComponent {
 	// Входные параметры компонента
 	readonly componentProps = input<{ id?: number; clientId?: number } | undefined>(undefined);
 	readonly isEditMode = input<boolean>(false);
+	readonly onCreated = input<((created: AddressOutput) => void) | undefined>(undefined);
 
 	// Проверка, находится ли форма в режиме создания
 	protected readonly isCreateMode = computed(() => {

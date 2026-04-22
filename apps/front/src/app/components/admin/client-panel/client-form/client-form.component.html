@@ -58,7 +58,7 @@
 							[invalid]="isResponsibleIdInvalid()"
 						></p-select>
 						<button
-							*ngIf="isFieldInEditMode('responsibleId')"
+							*ngIf="showInlineCancel('responsibleId')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -104,7 +104,7 @@
 							[invalid]="isDepartmentIdInvalid()"
 						></p-select>
 						<button
-							*ngIf="isFieldInEditMode('departmentId')"
+							*ngIf="showInlineCancel('departmentId')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -151,7 +151,7 @@
 							[invalid]="isTypeServiceIdsInvalid()"
 						></p-multiSelect>
 						<button
-							*ngIf="isFieldInEditMode('typeServiceIds')"
+							*ngIf="showInlineCancel('typeServiceIds')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -181,7 +181,7 @@
 							inputId="completless"
 						></p-checkbox>
 						<button
-							*ngIf="isFieldInEditMode('completless')"
+							*ngIf="showInlineCancel('completless')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -194,7 +194,7 @@
 			</lib-control-wrap>
 		</div>
 
-		<hr class="my-3" />
+		<lib-hr variant="neutral"></lib-hr>
 
 		<!-- Потенциал -->
 		<div class="form-section">
@@ -229,7 +229,7 @@
 							[invalid]="isPotentialInvalid()"
 						></p-inputNumber>
 						<button
-							*ngIf="isFieldInEditMode('potential')"
+							*ngIf="showInlineCancel('potential')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -286,7 +286,7 @@
 							[invalid]="isStatusIdInvalid()"
 						></p-select>
 						<button
-							*ngIf="isFieldInEditMode('statusId')"
+							*ngIf="showInlineCancel('statusId')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -319,7 +319,7 @@
 							placeholder="Укажите причину"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('statusBrakComment')"
+							*ngIf="showInlineCancel('statusBrakComment')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -332,7 +332,7 @@
 			</lib-control-wrap>
 		</div>
 
-		<hr class="my-3" />
+		<lib-hr variant="neutral"></lib-hr>
 
 		<!-- Описание -->
 		<div class="form-section">
@@ -356,7 +356,7 @@
 							[invalid]="isDescriptionInvalid()"
 						></textarea>
 						<button
-							*ngIf="isFieldInEditMode('description')"
+							*ngIf="showInlineCancel('description')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -369,7 +369,7 @@
 			</lib-control-wrap>
 		</div>
 
-		<hr class="my-3" />
+		<lib-hr variant="neutral"></lib-hr>
 
 		<!-- param2, param5, param4 -->
 		<div class="form-section">
@@ -392,7 +392,7 @@
 							placeholder="Да/нет; Описание"
 						></textarea>
 						<button
-							*ngIf="isFieldInEditMode('param2')"
+							*ngIf="showInlineCancel('param2')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -424,7 +424,7 @@
 							placeholder="Лицо принимающее решение"
 						></textarea>
 						<button
-							*ngIf="isFieldInEditMode('param5')"
+							*ngIf="showInlineCancel('param5')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -456,7 +456,7 @@
 							placeholder="Что сделать для увеличения оборота?"
 						></textarea>
 						<button
-							*ngIf="isFieldInEditMode('param4')"
+							*ngIf="showInlineCancel('param4')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -497,7 +497,7 @@
 								[appendTo]="'body'"
 							></p-multiSelect>
 							<button
-								*ngIf="isFieldInEditMode('specialization_id')"
+								*ngIf="showInlineCancel('specialization_id')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -533,7 +533,7 @@
 								[appendTo]="'body'"
 							></p-select>
 							<button
-								*ngIf="isFieldInEditMode('param7')"
+								*ngIf="showInlineCancel('param7')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -571,7 +571,7 @@
 								[appendTo]="'body'"
 							></p-select>
 							<button
-								*ngIf="isFieldInEditMode('param10')"
+								*ngIf="showInlineCancel('param10')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -609,7 +609,7 @@
 								[appendTo]="'body'"
 							></p-multiSelect>
 							<button
-								*ngIf="isFieldInEditMode('param30')"
+								*ngIf="showInlineCancel('param30')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -644,7 +644,7 @@
 								styleClass="w-full"
 							></p-inputNumber>
 							<button
-								*ngIf="isFieldInEditMode('param9')"
+								*ngIf="showInlineCancel('param9')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -676,7 +676,7 @@
 								inputId="param14"
 							></p-checkbox>
 							<button
-								*ngIf="isFieldInEditMode('param14')"
+								*ngIf="showInlineCancel('param14')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -708,7 +708,7 @@
 								inputId="param11"
 							></p-checkbox>
 							<button
-								*ngIf="isFieldInEditMode('param11')"
+								*ngIf="showInlineCancel('param11')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -746,7 +746,7 @@
 								[appendTo]="'body'"
 							></p-multiSelect>
 							<button
-								*ngIf="isFieldInEditMode('automodelId')"
+								*ngIf="showInlineCancel('automodelId')"
 								pButton
 								type="button"
 								icon="pi pi-times"
@@ -780,7 +780,7 @@
 							placeholder="Не указано"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('param3')"
+							*ngIf="showInlineCancel('param3')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -811,7 +811,7 @@
 							placeholder="Не указано"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('param6')"
+							*ngIf="showInlineCancel('param6')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -842,7 +842,7 @@
 							placeholder="Не указано"
 						/>
 						<button
-							*ngIf="isFieldInEditMode('param8')"
+							*ngIf="showInlineCancel('param8')"
 							pButton
 							type="button"
 							icon="pi pi-times"
@@ -864,7 +864,11 @@
 			[showCancel]="false"
 			[showReset]="false"
 			[saveLabel]="'Сохранить'"
-			[saveDisabled]="isLoading || clientForm.pristine"
+			[saveDisabled]="
+				isLoading ||
+				hasBlockingValidationErrors() ||
+				!hasUnsavedChanges()
+			"
 			(save)="onSave()"
 		></ets-form-actions>
 	</div>

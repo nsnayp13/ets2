@@ -37,3 +37,29 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+
+.lookup-option-row {
+	gap: var(--ets-space-group-gap, var(--ets-space-3));
+}
+
+.lookup-avatar-wrap {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.lookup-status-indicator {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 9999px;
+	flex-shrink: 0;
+}
+
+.lookup-status-dot-active {
+	background-color: var(--ets-tree-status-active, #22c55e);
+}
+
+.lookup-status-dot-inactive {
+	background-color: var(--ets-tree-status-inactive, #af1917);
+}

@@ -20,10 +20,12 @@ import {
 	CREATE_ACCOUNT,
 	UPDATE_ACCOUNT,
 	SEARCH_CONTRACTORS_BY_ACCOUNT,
+	GET_MIN_ORDER_SUM_OPTIONS,
 	GetAccountResponse,
 	CreateAccountResponse,
 	UpdateAccountResponse,
 	SearchContractorsByAccountResponse,
+	GetMinOrderSumOptionsResponse,
 } from './account-form.graphql';
 import { AccountOutput, AccountPatchInput } from '@common/back-gql/graphql';
 import { NotificationToastService } from '@shared/services/notification-toast.service';
@@ -39,10 +41,12 @@ import { ControlWrapComponent } from '@ui/components/form-control-wrap/control-w
 import { ControlViewComponent } from '@ui/components/form-control-wrap/control-view/control-view.component';
 import { ControlComponent } from '@ui/components/form-control-wrap/control/control.component';
 import { ButtonComponent } from '@ui/components/buttons/button/button.component';
+import { HrComponent } from '@ui/components/hr/hr.component';
 import { FormActionsComponent } from '@app/shared/components/form-actions/form-actions.component';
 import { TabbedComponent, TabConfig } from '../tabs-config.interface';
 import { PhoneEmailValidationService } from '../services/phone-email-validation.service';
 import { PhoneFormatPipe } from '../../../../shared/pipes/phone-format.pipe';
+import { resetInlineEditState } from '../shared/inline-edit-state.helper';
 
 interface SelectOption {
 	label: string;
@@ -66,6 +70,7 @@ interface SelectOption {
 		ControlComponent,
 		ButtonComponent,
 		FormActionsComponent,
+		HrComponent,
 		PhoneFormatPipe,
 	],
 	templateUrl: './account-form.component.html',
@@ -94,10 +99,13 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 	isLoading = false;
 	fieldEditModes: Record<string, boolean> = {};
 	private originalValues: Record<string, unknown> = {};
+	private suppressChangeTracking = false;
+	private hasManualChanges = false;
 
 	accountForm!: FormGroup;
 
 	contractorOptions: SelectOption[] = [];
+	minOrderSumOptions: SelectOption[] = [];
 
 	@HostListener('window:beforeunload', ['$event'])
 	handleBeforeUnload(event: BeforeUnloadEvent): void {
@@ -142,6 +150,7 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 
 	ngOnInit(): void {
 		this.initForm();
+		this.loadMinOrderSumOptions();
 		this.applyComponentProps();
 	}
 
@@ -179,14 +188,18 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 				contractorDefaultId: null,
 			});
 			this.contractorOptions = [];
-			this.fieldEditModes = {};
-			this.originalValues = {};
+			resetInlineEditState(
+				value => (this.fieldEditModes = value),
+				value => (this.originalValues = value),
+			);
 			this.cdr.markForCheck();
 		} else {
 			this.accountForm.reset();
 			this.contractorOptions = [];
-			this.fieldEditModes = {};
-			this.originalValues = {};
+			resetInlineEditState(
+				value => (this.fieldEditModes = value),
+				value => (this.originalValues = value),
+			);
 			this.cdr.markForCheck();
 		}
 	}
@@ -199,6 +212,7 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 			this.phoneEmailValidation.phoneTakenValidator(
 				undefined,
 				() => this.originalPhone,
+				() => this.accountForm?.get('clientId')?.value ?? null,
 			),
 		];
 		this.accountForm = this.fb.group(
@@ -210,7 +224,7 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 					{
 						validators: [Validators.required, Validators.email],
 						asyncValidators: emailValidators.filter(Boolean) as AsyncValidatorFn[],
-						updateOn: 'blur',
+						updateOn: 'change',
 					},
 				],
 				phone: [
@@ -218,7 +232,7 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 					{
 						validators: [],
 						asyncValidators: phoneValidators.filter(Boolean) as AsyncValidatorFn[],
-						updateOn: 'blur',
+						updateOn: 'change',
 					},
 				],
 				name: [null],
@@ -236,6 +250,11 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 				dateCreate: [null],
 			},
 		);
+		this.accountForm.valueChanges.subscribe(() => {
+			if (this.suppressChangeTracking) return;
+			this.hasManualChanges = true;
+			this.cdr.markForCheck();
+		});
 		// Показывать maxHitCount только при active — подписка для *ngIf
 		this.accountForm.get('active')?.valueChanges.subscribe(() => this.cdr.markForCheck());
 	}
@@ -257,6 +276,25 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 					this.cdr.markForCheck();
 				},
 				error: err => this.logger.error('[AccountForm] loadContractors', err),
+			});
+	}
+
+	private loadMinOrderSumOptions(): void {
+		this.apollo
+			.query<GetMinOrderSumOptionsResponse>({
+				query: GET_MIN_ORDER_SUM_OPTIONS,
+				fetchPolicy: 'network-only',
+			})
+			.pipe(map(result => result.data?.minOrderSumOptions ?? []))
+			.subscribe({
+				next: rows => {
+					this.minOrderSumOptions = rows.map(row => ({
+						label: row.label,
+						value: row.id,
+					}));
+					this.cdr.markForCheck();
+				},
+				error: err => this.logger.error('[AccountForm] loadMinOrderSumOptions', err),
 			});
 	}
 
@@ -313,8 +351,13 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 		this.originalPhone =
 			rawPhone != null && String(rawPhone).trim() !== '' ? String(rawPhone) : null;
 		const phoneForMask = this.normalizePhoneForMask(rawPhone);
+		this.suppressChangeTracking = true;
 		this.accountForm.patchValue({
 			id: backend.id ?? null,
+			clientId:
+				((backend as unknown as { client?: { id?: number | null } | null })?.client?.id ??
+					this.componentProps?.clientId ??
+					null),
 			email: backend.email ?? null,
 			phone: phoneForMask ?? (backend.phone != null ? String(backend.phone) : null),
 			name: backend.name ?? null,
@@ -338,6 +381,9 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 							: String(backend.dateCreate)
 					: null,
 		});
+		this.accountForm.markAsPristine();
+		this.hasManualChanges = false;
+		this.suppressChangeTracking = false;
 	}
 
 	private getFieldErrors(fieldName: string): { message: string } | null {
@@ -361,7 +407,11 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 	}
 
 	isFieldInEditMode(fieldName: string): boolean {
-		return !!this.fieldEditModes[fieldName];
+		return this.isEditMode || !!this.fieldEditModes[fieldName];
+	}
+
+	showInlineCancel(fieldName: string): boolean {
+		return !this.isEditMode && this.isFieldInEditMode(fieldName);
 	}
 
 	hasFieldsInEditMode(): boolean {
@@ -387,6 +437,7 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 		}
 		this.fieldEditModes[fieldName] = false;
 		delete this.originalValues[fieldName];
+		this.hasManualChanges = this.hasUnsavedChanges();
 		this.cdr.markForCheck();
 	}
 
@@ -414,17 +465,37 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 				contractorDefaultId: null,
 			});
 		}
-		this.fieldEditModes = {};
-		this.originalValues = {};
+		resetInlineEditState(
+			value => (this.fieldEditModes = value),
+			value => (this.originalValues = value),
+		);
+		this.accountForm?.markAsPristine();
+		this.hasManualChanges = false;
 		this.cdr.markForCheck();
 	}
 
 	onSave(): void {
+		this.logger.info('[AccountForm] onSave click', {
+			id: this.accountForm?.get('id')?.value,
+			clientId: this.accountForm?.get('clientId')?.value,
+			invalid: this.accountForm?.invalid,
+			hasUnsavedChanges: this.hasUnsavedChanges(),
+		});
+		console.debug('[AccountForm] onSave click', {
+			id: this.accountForm?.get('id')?.value,
+			clientId: this.accountForm?.get('clientId')?.value,
+			invalid: this.accountForm?.invalid,
+			hasUnsavedChanges: this.hasUnsavedChanges(),
+		});
 		if (!this.accountForm) return;
 		Object.keys(this.accountForm.controls).forEach(key => {
 			this.accountForm.get(key)?.markAsTouched();
 		});
-		if (this.accountForm.invalid) return;
+		if (this.accountForm.invalid) {
+			this.logger.warn('[AccountForm] onSave blocked: form.invalid');
+			console.warn('[AccountForm] onSave blocked: form.invalid');
+			return;
+		}
 
 		const id = this.accountForm.get('id')?.value;
 		const clientId = this.accountForm.get('clientId')?.value;
@@ -465,8 +536,12 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 					next: updated => {
 						if (updated) this.populateForm(updated);
 						this.notificationService.addToast('Данные аккаунта сохранены', 'ok');
-						this.fieldEditModes = {};
-						this.originalValues = {};
+						resetInlineEditState(
+							value => (this.fieldEditModes = value),
+							value => (this.originalValues = value),
+						);
+						this.accountForm.markAsPristine();
+						this.hasManualChanges = false;
 						this.callback?.();
 						this.isLoading = false;
 						this.cdr.markForCheck();
@@ -487,13 +562,15 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 			const phoneForBackend = form.phone
 				? this.phoneEmailValidation.normalizePhone(form.phone)
 				: undefined;
+			const emailTrimmed =
+				typeof form.email === 'string' ? form.email.trim() : form.email ?? '';
 			this.apollo
 				.mutate<CreateAccountResponse>({
 					mutation: CREATE_ACCOUNT,
 					variables: {
 						input: {
 							clientId,
-							email: form.email ?? undefined,
+							email: emailTrimmed ? emailTrimmed : undefined,
 							phone: phoneForBackend ?? undefined,
 							name: form.name ?? undefined,
 							secondName: form.secondName ?? undefined,
@@ -520,8 +597,12 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 							this.callback?.();
 						}
 						this.notificationService.addToast('Аккаунт создан', 'ok');
-						this.fieldEditModes = {};
-						this.originalValues = {};
+						resetInlineEditState(
+							value => (this.fieldEditModes = value),
+							value => (this.originalValues = value),
+						);
+						this.accountForm.markAsPristine();
+						this.hasManualChanges = false;
 						this.isLoading = false;
 						this.cdr.markForCheck();
 					},
@@ -579,6 +660,12 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 		const v = this.accountForm?.get(fieldName)?.value;
 		return v != null && v !== '' ? String(v) : '';
 	}
+	getMinOrderSumDisplayValue(): string {
+		const id = this.accountForm?.get('minOrderSum')?.value;
+		if (id == null || id === '') return '';
+		const option = this.minOrderSumOptions.find(o => o.value === id);
+		return option?.label ?? `ID: ${id}`;
+	}
 	getContractorDisplayValue(): string {
 		const v = this.accountForm?.get('contractorDefaultId')?.value;
 		if (v == null) return '';
@@ -588,5 +675,9 @@ export class AccountFormComponent implements TabbedComponent, OnInit, OnChanges 
 
 	loadingMessage(): string {
 		return 'Загрузка данных аккаунта...';
+	}
+
+	hasUnsavedChanges(): boolean {
+		return this.hasManualChanges || this.accountForm?.dirty || this.hasFieldsInEditMode();
 	}
 }

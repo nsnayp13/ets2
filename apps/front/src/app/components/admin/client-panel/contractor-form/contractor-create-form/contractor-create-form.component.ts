@@ -3,6 +3,7 @@ import {
 	Component,
 	effect,
 	inject,
+	input,
 	signal,
 	untracked,
 } from '@angular/core';
@@ -14,7 +15,9 @@ import { ButtonComponent } from '@ui/components/buttons/button/button.component'
 
 import {
 	CREATE_CONTRACTOR,
+	UPDATE_CONTRACTOR,
 	CreateContractorResponse,
+	UpdateContractorResponse,
 	GET_CONTRACTOR,
 	GetContractorResponse,
 } from '../contractor-form.graphql';
@@ -31,6 +34,8 @@ import { ContractorCreateInput, ContractorOutput } from '@common/back-gql/graphq
 import { BaseGqlFormSignalsComponent } from '../../../../../shared/components/base-gql-form/base-gql-form-signals.component';
 import { FormBaseComponent } from '../../../../../shared/components/form-base/form-base.component';
 import { CompanyService } from '../../services/company.service';
+
+type ContractorUpdateInput = ContractorCreateInput & { id: number };
 
 // Конфигурация полей формы для юридического лица (только для создания)
 const LegalEntityFormFieldsConfig: TypedFormConfig<ContractorFormData> = createFormConfig({
@@ -91,12 +96,13 @@ const LegalEntityFormFullConfig: GqlFormConfig<
 	ContractorFormData,
 	ContractorOutput,
 	ContractorCreateInput,
-	never
+	ContractorUpdateInput
 > = {
 	formConfig: LegalEntityFormFieldsConfig,
 	gql: {
 		get: GET_CONTRACTOR,
 		create: CREATE_CONTRACTOR,
+		update: UPDATE_CONTRACTOR,
 	},
 	mapper: {
 		backendToForm: (backend: ContractorOutput): ContractorFormData => ({
@@ -128,14 +134,23 @@ const LegalEntityFormFullConfig: GqlFormConfig<
 		extractCreateResponse: (response: CreateContractorResponse): ContractorOutput => {
 			return response.createContractor;
 		},
-		formToUpdateInput: undefined,
-		extractUpdateResponse: undefined,
+		formToUpdateInput: (form: ContractorFormData): ContractorUpdateInput => ({
+			id: form.id as number,
+			inn: form.inn ?? undefined,
+			title: form.title ?? undefined,
+			kpp: form.kpp ?? undefined,
+			fullName: form.fullName ?? undefined,
+			address: form.address ?? undefined,
+			typeId: form.typeId ?? undefined,
+		}),
+		extractUpdateResponse: (response: UpdateContractorResponse): ContractorOutput =>
+			response.updateContractor,
 	},
 	meta: {
 		entityName: 'контрагент',
 		loadingMessage: 'Загрузка данных контрагента...',
 		canCreate: true,
-		canUpdate: false,
+		canUpdate: true,
 		canDelete: false,
 		showAutoToast: false,
 		emptyFormData: (): ContractorFormData => ({
@@ -154,12 +169,13 @@ const IndividualFormFullConfig: GqlFormConfig<
 	ContractorFormData,
 	ContractorOutput,
 	ContractorCreateInput,
-	never
+	ContractorUpdateInput
 > = {
 	formConfig: IndividualFormFieldsConfig,
 	gql: {
 		get: GET_CONTRACTOR,
 		create: CREATE_CONTRACTOR,
+		update: UPDATE_CONTRACTOR,
 	},
 	mapper: {
 		backendToForm: (backend: ContractorOutput): ContractorFormData => ({
@@ -193,14 +209,24 @@ const IndividualFormFullConfig: GqlFormConfig<
 		extractCreateResponse: (response: CreateContractorResponse): ContractorOutput => {
 			return response.createContractor;
 		},
-		formToUpdateInput: undefined,
-		extractUpdateResponse: undefined,
+		formToUpdateInput: (form: ContractorFormData): ContractorUpdateInput => ({
+			id: form.id as number,
+			typeId: 3,
+			title: form.title ?? undefined,
+			inn: form.inn ?? undefined,
+			kpp: form.kpp ?? undefined,
+			firstName: form.firstName ?? undefined,
+			secondName: form.secondName ?? undefined,
+			lastName: form.lastName ?? undefined,
+		}),
+		extractUpdateResponse: (response: UpdateContractorResponse): ContractorOutput =>
+			response.updateContractor,
 	},
 	meta: {
 		entityName: 'контрагент',
 		loadingMessage: 'Загрузка данных контрагента...',
 		canCreate: true,
-		canUpdate: false,
+		canUpdate: true,
 		canDelete: false,
 		showAutoToast: false,
 		emptyFormData: (): ContractorFormData => ({
@@ -233,7 +259,7 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 	ContractorFormData,
 	ContractorOutput,
 	ContractorCreateInput,
-	never
+	ContractorUpdateInput
 > {
 	// Сервисы
 	private readonly logger = inject(LoggerService);
@@ -244,6 +270,7 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 	protected readonly searchInn = signal<string>('');
 	protected readonly showTypeSelection = signal(true); // Показывать ли блок выбора типа
 	protected readonly selectedContractor = signal<ContractorOutput | null>(null);
+	readonly onCreated = input<((created: ContractorOutput) => void) | undefined>(undefined);
 
 	// Методы для извлечения данных с логированием ошибок
 	private extractGetResponseWithLogging(response: GetContractorResponse): ContractorOutput {
@@ -260,6 +287,7 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 		const type = this.contractorType();
 		const baseConfig = type === 'legal' ? LegalEntityFormFullConfig : IndividualFormFullConfig;
 		const baseFormToCreateInput = baseConfig.mapper.formToCreateInput;
+		const baseFormToUpdateInput = baseConfig.mapper.formToUpdateInput;
 
 		// Возвращаем конфигурацию с обёрткой для логирования
 		return {
@@ -275,6 +303,16 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 						clientId: this.getCurrentClientId() ?? undefined,
 					};
 				},
+				formToUpdateInput: (form: ContractorFormData): ContractorUpdateInput => {
+					const baseInput = baseFormToUpdateInput
+						? baseFormToUpdateInput(form)
+						: ({} as ContractorUpdateInput);
+					return {
+						...baseInput,
+						id: form.id as number,
+						clientId: this.getCurrentClientId() ?? undefined,
+					};
+				},
 				extractGetResponse: (response: GetContractorResponse) =>
 					this.extractGetResponseWithLogging(response),
 			},
@@ -282,22 +320,24 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 				...baseConfig.hooks,
 				onAfterCreate: async (created: ContractorFormData) => {
 					if (created.id != null) {
+						const createdOutput = {
+							id: created.id,
+							title: created.title ?? undefined,
+							inn: created.inn ?? undefined,
+							kpp: created.kpp ?? undefined,
+							firstName: created.firstName ?? undefined,
+							secondName: created.secondName ?? undefined,
+							lastName: created.lastName ?? undefined,
+							fullName: created.fullName ?? undefined,
+							address: created.address ?? undefined,
+							typeId: created.typeId ?? undefined,
+							type: created.typeId ? ({ id: created.typeId } as never) : undefined,
+						} as ContractorOutput;
 						const clientId = this.getCurrentClientId();
 						if (clientId != null) {
-							this.companyService.addContractorToClient(clientId, {
-								id: created.id,
-								title: created.title ?? undefined,
-								inn: created.inn ?? undefined,
-								kpp: created.kpp ?? undefined,
-								firstName: created.firstName ?? undefined,
-								secondName: created.secondName ?? undefined,
-								lastName: created.lastName ?? undefined,
-								fullName: created.fullName ?? undefined,
-								address: created.address ?? undefined,
-								typeId: created.typeId ?? undefined,
-								type: created.typeId ? ({ id: created.typeId } as never) : undefined,
-							} as ContractorOutput);
+							this.companyService.addContractorToClient(clientId, createdOutput);
 						}
+						this.onCreated()?.(createdOutput);
 						this.callback?.();
 					}
 				},
@@ -373,6 +413,7 @@ export class ContractorCreateFormComponent extends BaseGqlFormSignalsComponent<
 				if (clientId != null) {
 					this.companyService.addContractorToClient(clientId, result.data.createContractor);
 				}
+				this.onCreated()?.(result.data.createContractor);
 				this.callback?.();
 			}
 		} catch (error) {

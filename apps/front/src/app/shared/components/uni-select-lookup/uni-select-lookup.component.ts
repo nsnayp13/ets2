@@ -151,6 +151,7 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 
 	/** Идёт поиск */
 	searching = signal(false);
+	private readonly failedPhotoIds = new Set<number>();
 
 	/** Размер селекта (приоритет: @Input() size > config.size, если не указан - undefined) */
 	get selectSize(): 'small' | 'large' | undefined {
@@ -186,20 +187,10 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 			return null;
 		}
 
-		// Для локальной разработки используем бэкенд (http://localhost:3000)
-		// Для продакшена используем apiUrlImages или apiUrl
-		let baseUrl: string;
-		if (!environment.production) {
-			// Локальная разработка: используем бэкенд сервер (файлы раздаются через /uploads)
-			// Извлекаем базовый URL из apiUrl, убирая /api
-			const backendUrl = environment.apiUrl.replace(/\/api\/?$/, '');
-			baseUrl = backendUrl || 'http://localhost:3000';
-		} else {
-			// Продакшен: используем apiUrlImages для изображений, иначе apiUrl (убираем /api)
-			const prodApiUrl =
-				environment.apiUrlImages || environment.apiUrl.replace(/\/api\/?$/, '');
-			baseUrl = prodApiUrl || 'https://api.etsgroup.ru';
-		}
+		// В dev приоритет у apiUrlETS, затем fallback на apiUrl.
+		const remoteApiBase =
+			(environment as { apiUrlETS?: string }).apiUrlETS || environment.apiUrl;
+		const baseUrl = remoteApiBase.replace(/\/api\/?$/, '');
 
 		// Убираем завершающий слеш из baseUrl, если есть
 		const cleanBaseUrl = baseUrl.replace(/\/$/, '');
@@ -260,6 +251,9 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 		const label = this.config.labelFn(item);
 		const photoFile = (item as TItem & { photoFile?: { filepath?: string } }).photoFile;
 		const photoUrl = this.buildPhotoUrl(photoFile?.filepath);
+		if (photoUrl) {
+			this.failedPhotoIds.delete(value);
+		}
 		const opt: LookupOption = {
 			label,
 			value,
@@ -584,6 +578,21 @@ export class UniSelectLookupComponent<TItem = unknown, TFilter = Record<string, 
 		if (parts.length === 0) return '?';
 		if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
 		return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+	}
+
+	shouldShowPhoto(option: LookupOption | null | undefined): boolean {
+		if (!option?.photo) {
+			return false;
+		}
+		return !this.failedPhotoIds.has(option.value);
+	}
+
+	onPhotoError(option: LookupOption | null | undefined): void {
+		if (!option) {
+			return;
+		}
+		this.failedPhotoIds.add(option.value);
+		this.cdr.markForCheck();
 	}
 
 	/**

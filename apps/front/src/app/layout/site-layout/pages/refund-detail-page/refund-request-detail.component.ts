@@ -4,7 +4,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
-import type { RefundRequestOutput, Scalars } from '@common/back-gql/graphql';
+import {
+	RefundRequestQualitySubtype,
+	type RefundRequestOutput,
+	type Scalars,
+} from '@common/back-gql/graphql';
 import {
 	CANCEL_REFUND_REQUEST,
 	CHANGE_REFUND_REQUEST_STATUS,
@@ -36,7 +40,11 @@ export interface RefundRequestDetail {
 	contactFullName: string;
 	statusId?: number | null;
 	statusName?: string | null;
+	/** Сохранённый выбор менеджера при согласовании (везти на склад или нет). */
+	deliverToWarehouse?: boolean | null;
 	reasonName?: string | null;
+	/** Подпись для «Качество»: до/после установки; для остальных причин не заполняется. */
+	qualitySubtypeLabel?: string | null;
 	contractorTitle?: string | null;
 	realizationAuthorName?: string | null;
 	/** Ref_Key реализации в 1С — ссылка в КА собирается на фронте */
@@ -79,42 +87,65 @@ interface RefundRequestStatusOption {
 				<p class="text-gray-500 py-8">Загрузка заявки…</p>
 			} @else if (error()) {
 				<p class="text-red-600 py-8">{{ error() }}</p>
-			} @else if (refund()) {
-				<div class="grid gap-6 items-stretch lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] lg:h-[700px]">
-					<div class="rounded-xl border border-gray-200 bg-white p-6 shadow h-full min-h-0 flex flex-col overflow-hidden">
+			} @else if (refund(); as r) {
+				<div
+					class="grid gap-6 items-stretch lg:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.9fr)] lg:h-[700px]"
+				>
+					<div
+						class="rounded-xl border border-gray-200 bg-white p-6 shadow h-full min-h-0 flex flex-col overflow-hidden"
+					>
 						<div class="space-y-4">
 							<h1 class="text-xl font-semibold">Заявка на возврат</h1>
 							<dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
 								<dt class="text-gray-500">Документ</dt>
 								<dd>
-									{{ refund()!.documentNumber }}@if (refund()!.documentDate) {
-										{{ ' от ' }}{{ refund()!.documentDate | date: 'dd.MM.yyyy' }}
+									{{ r.documentNumber }}
+									@if (r.documentDate) {
+										{{ ' от ' }}{{ r.documentDate | date: 'dd.MM.yyyy' }}
 									}
 								</dd>
 								<dt class="text-gray-500">Дата создания заявки</dt>
 								<dd>
-									{{ refund()!.dateCreate ? (refund()!.dateCreate | date: 'dd.MM.yyyy HH:mm') : '—' }}
+									{{
+										r.dateCreate
+											? (r.dateCreate | date: 'dd.MM.yyyy HH:mm')
+											: '—'
+									}}
 								</dd>
 								<dt class="text-gray-500">Контрагент</dt>
-								<dd>{{ refund()!.contractorTitle ?? '—' }}</dd>
+								<dd>{{ r.contractorTitle ?? '—' }}</dd>
 								<dt class="text-gray-500">Контакт</dt>
-								<dd>{{ refund()!.contactFullName }}</dd>
+								<dd>{{ r.contactFullName }}</dd>
 								<dt class="text-gray-500">Причина</dt>
-								<dd>{{ refund()!.reasonName ?? '—' }}</dd>
+								<dd>
+									@if (r.reasonName) {
+										<span>{{ r.reasonName }}</span>
+										@if (r.qualitySubtypeLabel) {
+											<span class="text-gray-600">
+												— {{ r.qualitySubtypeLabel }}
+											</span>
+										}
+									} @else {
+										—
+									}
+								</dd>
 								<dt class="text-gray-500">Статус</dt>
 								<dd>
-									<span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" [class]="statusClass()">
-										{{ refund()!.statusName ?? '—' }}
+									<span
+										class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
+										[class]="statusClass()"
+									>
+										{{ r.statusName ?? '—' }}
 									</span>
 								</dd>
 								@if (mode() === 'manager') {
 									<dt class="text-gray-500">Автор документа реализации</dt>
-									<dd>{{ refund()!.realizationAuthorName ?? '—' }}</dd>
+									<dd>{{ r.realizationAuthorName ?? '—' }}</dd>
 									<dt class="text-gray-500">Реализация в 1С</dt>
 									<dd>
-										@if (refundKaDocumentUrl()) {
+										@if (refundKaDocumentUrl(); as kaHref) {
 											<a
-												[href]="refundKaDocumentUrl()!"
+												[href]="kaHref"
 												target="_blank"
 												rel="noopener noreferrer"
 												class="text-blue-600 hover:underline font-medium"
@@ -149,7 +180,11 @@ interface RefundRequestStatusOption {
 											[disabled]="actionLoading()"
 											(click)="cancelRefund()"
 										>
-											@if (actionLoading()) { Отмена… } @else { Отменить заявку }
+											@if (actionLoading()) {
+												Отмена…
+											} @else {
+												Отменить заявку
+											}
 										</button>
 									}
 								</div>
@@ -163,10 +198,14 @@ interface RefundRequestStatusOption {
 						</div>
 
 						<div class="mt-4 flex-1 min-h-0 flex flex-col">
-							@if (refund()!.products.length > 0) {
-								<div class="flex-1 min-h-0 overflow-auto rounded border border-gray-200">
+							@if (r.products.length > 0) {
+								<div
+									class="flex-1 min-h-0 overflow-auto rounded border border-gray-200"
+								>
 									<table class="min-w-full text-sm">
-										<thead class="bg-gray-100 text-left text-xs font-medium text-gray-600 sticky top-0">
+										<thead
+											class="bg-gray-100 text-left text-xs font-medium text-gray-600 sticky top-0"
+										>
 											<tr>
 												<th class="px-3 py-2">Артикул</th>
 												<th class="px-3 py-2">Наименование</th>
@@ -176,7 +215,7 @@ interface RefundRequestStatusOption {
 											</tr>
 										</thead>
 										<tbody class="divide-y divide-gray-100 bg-white">
-											@for (p of refund()!.products; track p.id) {
+											@for (p of r.products; track p.id) {
 												<tr>
 													<td class="px-3 py-2">{{ '—' }}</td>
 													<td class="px-3 py-2">{{ p.name }}</td>
@@ -189,7 +228,9 @@ interface RefundRequestStatusOption {
 									</table>
 								</div>
 							} @else {
-								<div class="flex-1 rounded border border-dashed border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500">
+								<div
+									class="flex-1 rounded border border-dashed border-gray-200 bg-gray-50 flex items-center justify-center text-sm text-gray-500"
+								>
 									Нет товаров в заявке
 								</div>
 							}
@@ -207,16 +248,28 @@ interface RefundRequestStatusOption {
 									}
 								</select>
 								@if (selectedStatusRequiresDeliverToWarehouse()) {
-									<select
-										class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
-										[disabled]="actionLoading()"
-										[ngModel]="selectedDeliverToWarehouse()"
-										(ngModelChange)="onDeliverToWarehouseChange($event)"
-									>
-										<option [ngValue]="null">Везти на склад?</option>
-										<option [ngValue]="true">Везти на склад</option>
-										<option [ngValue]="false">Не везти</option>
-									</select>
+									<div class="flex flex-col gap-1 min-w-[14rem]">
+										<label
+											class="text-xs font-medium text-gray-600"
+											for="refund-deliver-logistics-select"
+										>
+											Логистика возврата
+											<span class="text-red-600">*</span>
+										</label>
+										<select
+											id="refund-deliver-logistics-select"
+											class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-700 disabled:opacity-50"
+											[disabled]="actionLoading()"
+											[ngModel]="selectedDeliverToWarehouse()"
+											(ngModelChange)="onDeliverToWarehouseChange($event)"
+										>
+											<option [ngValue]="null" disabled>
+												Выберите: везти товар на склад или нет
+											</option>
+											<option [ngValue]="true">Везти товар на склад</option>
+											<option [ngValue]="false">Не везти</option>
+										</select>
+									</div>
 								}
 								<button
 									type="button"
@@ -224,17 +277,27 @@ interface RefundRequestStatusOption {
 									[disabled]="!canManagerChangeStatus()"
 									(click)="changeStatus()"
 								>
-									@if (actionLoading()) { Сохранение… } @else { Сменить статус }
+									@if (actionLoading()) {
+										Сохранение…
+									} @else {
+										Сменить статус
+									}
 								</button>
 							</div>
 						}
-						@if (showManagerStatusPanel() && selectedStatusRequiresDeliverToWarehouse() && selectedDeliverToWarehouse() == null) {
-							<p class="mt-2 text-red-600 text-sm">Выберите «Везти на склад» или «Не везти».</p>
+						@if (
+							showManagerStatusPanel() &&
+							selectedStatusRequiresDeliverToWarehouse() &&
+							selectedDeliverToWarehouse() === null
+						) {
+							<p class="mt-2 text-red-600 text-sm">
+								Укажите логистику: «Везти товар на склад» или «Не везти».
+							</p>
 						}
 					</div>
 
 					<div class="h-full min-h-0">
-						<ets-refund-chat [refundRequestId]="refund()!.id" [mode]="mode()" />
+						<ets-refund-chat [refundRequestId]="r.id" [mode]="mode()" />
 					</div>
 				</div>
 			} @else {
@@ -302,7 +365,7 @@ export class RefundRequestDetailComponent {
 		if (this.mode() !== 'manager') return false;
 		return (this.refund()?.statusId ?? null) !== 3;
 	});
- 
+
 	readonly canManagerChangeStatus = computed(() => {
 		if (this.mode() !== 'manager' || this.actionLoading()) return false;
 		if ((this.refund()?.statusId ?? null) === 3) return false;
@@ -373,7 +436,10 @@ export class RefundRequestDetailComponent {
 		this.refund.set(null);
 		this.apollo
 			.watchQuery<{ refundRequest: RefundRequestOutput | null }>({
-				query: this.mode() === 'manager' ? GET_REFUND_REQUEST_MANAGER : GET_REFUND_REQUEST_CLIENT,
+				query:
+					this.mode() === 'manager'
+						? GET_REFUND_REQUEST_MANAGER
+						: GET_REFUND_REQUEST_CLIENT,
 				variables: { uuid },
 				fetchPolicy: 'network-only',
 			})
@@ -385,7 +451,7 @@ export class RefundRequestDetailComponent {
 					const mapped = data ? this.mapRefund(data) : null;
 					this.refund.set(mapped);
 					this.selectedManagerStatusId.set(mapped?.statusId ?? null);
-					this.selectedDeliverToWarehouse.set(null);
+					this.selectedDeliverToWarehouse.set(mapped?.deliverToWarehouse ?? null);
 				},
 				error: err => {
 					this.loading.set(false);
@@ -474,15 +540,18 @@ export class RefundRequestDetailComponent {
 				next: res => {
 					const updated = res.data?.cancelRefundRequest;
 					this.actionLoading.set(false);
-					if (updated && this.refund()) {
+					const current = this.refund();
+					if (updated && current) {
 						this.refund.set({
-							...this.refund()!,
-							statusId: updated.status?.id ?? updated.statusId ?? this.refund()!.statusId,
-							statusName: updated.status?.name ?? this.refund()!.statusName,
+							...current,
+							statusId: updated.status?.id ?? updated.statusId ?? current.statusId,
+							statusName: updated.status?.name ?? current.statusName,
+							deliverToWarehouse: updated.deliverToWarehouse ?? null,
 						});
 						this.selectedManagerStatusId.set(
-							updated.status?.id ?? updated.statusId ?? this.refund()!.statusId ?? null,
+							updated.status?.id ?? updated.statusId ?? current.statusId ?? null,
 						);
+						this.selectedDeliverToWarehouse.set(updated.deliverToWarehouse ?? null);
 					}
 				},
 				error: err => {
@@ -500,7 +569,7 @@ export class RefundRequestDetailComponent {
 			? this.selectedDeliverToWarehouse()
 			: null;
 		if (this.selectedStatusRequiresDeliverToWarehouse() && deliverToWarehouse == null) {
-			this.actionError.set('Выберите «Везти на склад» или «Не везти».');
+			this.actionError.set('Укажите логистику: «Везти товар на склад» или «Не везти».');
 			return;
 		}
 
@@ -521,15 +590,18 @@ export class RefundRequestDetailComponent {
 				next: res => {
 					const updated = res.data?.changeRefundRequestStatus;
 					this.actionLoading.set(false);
-					if (updated && this.refund()) {
+					const current = this.refund();
+					if (updated && current) {
 						this.refund.set({
-							...this.refund()!,
-							statusId: updated.status?.id ?? updated.statusId ?? this.refund()!.statusId,
-							statusName: updated.status?.name ?? this.refund()!.statusName,
+							...current,
+							statusId: updated.status?.id ?? updated.statusId ?? current.statusId,
+							statusName: updated.status?.name ?? current.statusName,
+							deliverToWarehouse: updated.deliverToWarehouse ?? null,
 						});
 						this.selectedManagerStatusId.set(
-							updated.status?.id ?? updated.statusId ?? this.refund()!.statusId ?? null,
+							updated.status?.id ?? updated.statusId ?? current.statusId ?? null,
 						);
+						this.selectedDeliverToWarehouse.set(updated.deliverToWarehouse ?? null);
 					}
 				},
 				error: err => {
@@ -549,7 +621,9 @@ export class RefundRequestDetailComponent {
 			contactFullName: item.contactFullName,
 			statusId: item.status?.id ?? item.statusId ?? null,
 			statusName: item.status?.name ?? null,
+			deliverToWarehouse: item.deliverToWarehouse ?? null,
 			reasonName: item.reason?.name ?? null,
+			qualitySubtypeLabel: this.refundQualitySubtypeDetailLabel(item.qualitySubtype),
 			contractorTitle: item.contractor?.title ?? null,
 			realizationAuthorName:
 				item.realizationAuthor?.fullName ?? item.realizationAuthor?.shortName ?? null,
@@ -564,6 +638,18 @@ export class RefundRequestDetailComponent {
 		};
 	}
 
+	private refundQualitySubtypeDetailLabel(
+		v: RefundRequestQualitySubtype | null | undefined,
+	): string | null {
+		if (v === RefundRequestQualitySubtype.BeforeInstallation) {
+			return 'до установки';
+		}
+		if (v === RefundRequestQualitySubtype.AfterInstallation) {
+			return 'после установки';
+		}
+		return null;
+	}
+
 	onDeliverToWarehouseChange(value: boolean | null): void {
 		this.selectedDeliverToWarehouse.set(value == null ? null : Boolean(value));
 	}
@@ -573,7 +659,9 @@ export class RefundRequestDetailComponent {
 		this.selectedDeliverToWarehouse.set(null);
 	}
 
-	private refundStatusNameRequiresDeliverToWarehouse(statusName: string | null | undefined): boolean {
+	private refundStatusNameRequiresDeliverToWarehouse(
+		statusName: string | null | undefined,
+	): boolean {
 		const n = (statusName ?? '').toLowerCase().trim();
 		if (!n) {
 			return false;
@@ -596,4 +684,3 @@ export class RefundRequestDetailComponent {
 		return false;
 	}
 }
-

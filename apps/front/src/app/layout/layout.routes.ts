@@ -199,9 +199,9 @@ export const layoutRoutes: Routes = [
 				path: 'orders',
 				canActivate: [componentRightGuard('clients')],
 				loadComponent: () =>
-					import('./admin-layout/pages/admin-orders-page/admin-orders-page.component').then(
-						m => m.AdminOrdersPageComponent,
-					),
+					import(
+						'./admin-layout/pages/admin-orders-page/admin-orders-page.component'
+					).then(m => m.AdminOrdersPageComponent),
 			},
 			{
 				path: 'clients-tables',
@@ -455,6 +455,14 @@ export const layoutRoutes: Routes = [
 							).then(m => m.AdminRefundDetailPageComponent),
 					},
 				],
+			},
+			{
+				path: 'refund-kanban',
+				canActivate: [componentRightGuard('refund_manage')],
+				loadComponent: () =>
+					import(
+						'./admin-layout/pages/refund-requests-kanban-page/refund-requests-kanban-page.component'
+					).then(m => m.RefundRequestsKanbanPageComponent),
 			},
 			{
 				path: 'calls',

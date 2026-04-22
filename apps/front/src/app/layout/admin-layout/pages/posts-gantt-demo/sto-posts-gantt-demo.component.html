@@ -1,252 +1,281 @@
-<div class="sto-app flex min-h-0 flex-1 flex-col items-stretch gap-0 p-0">
-	<section
-		class="sto-board rounded-xl border border-white/75 bg-white/90 shadow-[var(--sto-shadow)] backdrop-blur-[10px]"
-		[class.sto-board--compact]="diagramCompact()"
-	>
-		<div class="sto-board-toolbar flex shrink-0 flex-wrap items-center gap-2.5 border-b border-[#e3edf6] px-3 py-2">
-			<label
-				class="sto-toggle-pill inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--sto-line)] bg-white px-2.5 py-1.5 text-xs text-[var(--sto-text)]"
-				for="stoAllowCrossPost"
+<div
+	class="sto-app flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden box-border max-w-full"
+>
+	<div class="sto-page-body flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+		<section
+			class="sto-board sto-board--compact h-full min-h-0 min-w-0 flex-1 rounded-none border-0 shadow-none"
+		>
+			<div
+				class="sto-board-scroll min-h-0 overflow-x-auto overflow-y-hidden px-0 pb-0"
+				#boardScroll
 			>
-				<input
-					class="m-0"
-					id="stoAllowCrossPost"
-					type="checkbox"
-					[checked]="model.allowCrossPostRepair"
-					(change)="onAllowCrossPost($any($event.target).checked)"
-				/>
-				<span>Ремонт/резерв на другом посту</span>
-			</label>
-			<span class="sto-board-toolbar-spacer min-w-2 flex-1" aria-hidden="true"></span>
-			<button
-				type="button"
-				class="cursor-pointer rounded-full border-0 bg-[#eff5fb] px-3.5 py-2 text-inherit text-[var(--sto-text)]"
-				(click)="clearAllJobs()"
-			>
-				Очистить все заявки
-			</button>
-			<button
-				type="button"
-				class="sto-diagram-toggle"
-				[attr.aria-expanded]="!diagramCompact()"
-				[attr.aria-label]="diagramCompact() ? 'Развернуть диаграмму' : 'Компактный вид диаграммы'"
-				(click)="toggleDiagramCompact()"
-			>
-				<i
-					class="pi"
-					[class.pi-chevron-up]="!diagramCompact()"
-					[class.pi-chevron-down]="diagramCompact()"
-					aria-hidden="true"
-				></i>
-			</button>
-		</div>
-		<p class="sto-model-hint m-0 border-b border-[#e3edf6] bg-[var(--sto-panel-soft)] px-3 py-1.5 text-xs leading-[1.35] text-[var(--sto-muted)]" role="note">
-			<strong class="font-semibold text-[var(--sto-text)]">План постов:</strong> 9:00–18:00 (18:00 не входит). Новая заявка — двойной клик по свободной ячейке.
-		</p>
-		<div class="sto-board-scroll min-h-[140px] flex-[1_1_58%] overflow-auto px-3 pb-2" #boardScroll>
-			<div class="sto-grid" [style.--sto-total-slots]="totalSlots" #gridRoot>
-				<div class="sto-sticky-corner sto-cell sto-corner-cell" style="grid-column: 1; grid-row: 1" aria-hidden="true"></div>
-				@for (day of model.days; track $index; let dayIndex = $index) {
+				<div class="sto-grid" [style.--sto-total-slots]="totalSlots" #gridRoot>
 					<div
-						class="sto-sticky-head sto-day-head sto-cell"
-						style="grid-row: 1"
-						[style.grid-column]="dayHeadColumn(dayIndex)"
-						(mouseenter)="onDayHeadEnter($event, dayIndex)"
-						(mouseleave)="hideTooltip()"
-					>
-						<div class="sto-day-name">{{ day.dayLabel }}, {{ day.shortDateLabel }}</div>
-						<div class="sto-day-load">{{ dayLoadText(dayIndex) }}</div>
-					</div>
-				}
-				<div class="sto-sticky-corner sto-cell sto-corner-cell" style="grid-column: 1; grid-row: 2" aria-hidden="true"></div>
-				@for (slotIndex of slotRange(); track slotIndex) {
+						class="sto-sticky-corner sto-cell sto-corner-cell"
+						style="grid-column: 1; grid-row: 1"
+						aria-hidden="true"
+					></div>
+					@for (day of model.days; track $index; let dayIndex = $index) {
+						<div
+							class="sto-sticky-head sto-day-head sto-cell"
+							style="grid-row: 1"
+							[style.grid-column]="dayHeadColumn(dayIndex)"
+							(mouseenter)="onDayHeadEnter($event, dayIndex)"
+							(mouseleave)="hideTooltip()"
+						>
+							<div class="sto-day-name">
+								{{ day.dayLabel }}, {{ day.shortDateLabel }}
+							</div>
+						</div>
+					}
 					<div
-						class="sto-sticky-head sto-hour-head sto-cell"
-						style="grid-row: 2"
-						[style.grid-column]="slotIndex + 2"
-					>
-						{{ hourLabel(slotIndex) }}
-					</div>
-				}
-				@for (post of model.posts; track post.id; let rowIndex = $index) {
-					<div
-						class="sto-row-label sto-cell"
-						style="grid-column: 1"
-						[style.grid-row]="rowIndex + 3"
-						[attr.aria-label]="post.name"
+						class="sto-sticky-corner sto-cell sto-corner-cell"
+						style="grid-column: 1; grid-row: 2"
+						aria-hidden="true"
 					></div>
 					@for (slotIndex of slotRange(); track slotIndex) {
 						<div
-							class="sto-slot sto-cell"
-							[class.sto-day-end]="isDayEndSlot(slotIndex)"
-							[class.sto-drop-allowed]="slotDropAllowed(post.id, slotIndex)"
-							[class.sto-drop-active]="slotDropActive(post.id, slotIndex)"
-							[class.sto-resize-preview]="slotResizePreview(post.id, slotIndex)"
-							[class.sto-blocked]="slotBlocked(post.id, slotIndex)"
+							class="sto-sticky-head sto-hour-head sto-cell"
+							style="grid-row: 2"
 							[style.grid-column]="slotIndex + 2"
-							[style.grid-row]="rowIndex + 3"
-							[attr.data-slot-post]="post.id"
-							[attr.data-slot-i]="slotIndex"
-							(dragenter)="onSlotDragEnter($event, post.id, slotIndex)"
-							(dragover)="onSlotDragOver($event, post.id, slotIndex)"
-							(dragleave)="onSlotDragLeave($event)"
-							(drop)="onSlotDrop($event, post.id, slotIndex)"
-							(dblclick)="onSlotDblClick(post.id, slotIndex)"
-							(mouseenter)="onSlotEnter($event, post.id, slotIndex)"
-							(mouseleave)="onSlotLeave()"
 						>
-							@if (!slotOccupied(post.id, slotIndex)) {
-								<span class="sto-slot-mark">+</span>
-							}
+							{{ hourLabel(slotIndex) }}
 						</div>
 					}
-				}
-				<div class="sto-overlay">
-					@for (b of blockLayouts(); track b.trackId) {
-						<article
-							class="sto-block"
-							[class.sto-done]="b.done"
-							[class.sto-reserved]="b.reserved"
-							[class.sto-dragging]="b.dragging"
-							[class.sto-resizing]="b.resizing"
-							[style.left.px]="b.left"
-							[style.top.px]="b.top"
-							[style.width.px]="b.width"
-							[style.background]="b.background"
-							(pointerdown)="onBlockPointerDown($event, b.entry)"
-							(mouseenter)="onBlockEnter($event, b.entry)"
-							(mouseleave)="onBlockLeave()"
+					@for (post of model.posts; track post.id; let rowIndex = $index) {
+						<div
+							class="sto-row-label sto-cell"
+							style="grid-column: 1"
+							[style.grid-row]="rowIndex + 3"
+							[attr.aria-label]="post.name"
 						>
-							@if (!b.done && !b.reserved && canResizeStageUi(b.entry.stage)) {
-								<div class="sto-resize-handle sto-left"></div>
-								<div class="sto-resize-handle sto-right"></div>
-							}
-							<div class="sto-block-headline">{{ stageCaptionUi(b.entry.stage) }}</div>
-							<div>
-								<div class="sto-block-title">{{ b.entry.job.name }}</div>
-								@if (b.entry.job.car && b.entry.job.car !== '—') {
-									<div class="sto-block-sub">{{ b.entry.job.car }}</div>
-								}
-								@if (b.reserveTimer) {
-									<div
-										class="sto-block-timer"
-										[class.sto-warn]="b.reserveTimer.tone === 'warn'"
-										[class.sto-danger]="b.reserveTimer.tone === 'danger'"
-									>
-										{{ b.reserveTimer.label }}
-									</div>
+							<div class="sto-row-label-inner">
+								<div class="sto-row-label-name">{{ post.name }}</div>
+							</div>
+						</div>
+						@for (slotIndex of slotRange(); track slotIndex) {
+							<div
+								class="sto-slot sto-cell"
+								[class.sto-day-end]="isDayEndSlot(slotIndex)"
+								[class.sto-drop-allowed]="slotDropAllowed(post.id, slotIndex)"
+								[class.sto-drop-active]="slotDropActive(post.id, slotIndex)"
+								[class.sto-resize-preview]="slotResizePreview(post.id, slotIndex)"
+								[class.sto-blocked]="slotBlocked(post.id, slotIndex)"
+								[style.grid-column]="slotIndex + 2"
+								[style.grid-row]="rowIndex + 3"
+								[attr.data-slot-post]="post.id"
+								[attr.data-slot-i]="slotIndex"
+								(dragenter)="onSlotDragEnter($event, post.id, slotIndex)"
+								(dragover)="onSlotDragOver($event, post.id, slotIndex)"
+								(dragleave)="onSlotDragLeave($event)"
+								(drop)="onSlotDrop($event, post.id, slotIndex)"
+								(dblclick)="onSlotDblClick(post.id, slotIndex)"
+								(mouseenter)="onSlotEnter($event, post.id, slotIndex)"
+								(mouseleave)="onSlotLeave()"
+							>
+								@if (!slotOccupied(post.id, slotIndex)) {
+									<span class="sto-slot-mark">+</span>
 								}
 							</div>
-						</article>
+						}
 					}
-					@if (nowLineLeftPx() !== null) {
-						<div class="sto-now-line" [style.left.px]="nowLineLeftPx()!"></div>
-					}
+					<div class="sto-overlay">
+						@for (b of blockLayouts(); track b.trackId) {
+							<article
+								class="sto-block"
+								[class.sto-done]="b.done"
+								[class.sto-reserved]="b.reserved"
+								[class.sto-dragging]="b.dragging"
+								[class.sto-resizing]="b.resizing"
+								[class.sto-block--linked]="hoveredJobId() === b.entry.job.id"
+								[style.left.px]="b.left"
+								[style.top.px]="b.top"
+								[style.width.px]="b.width"
+								[style.background]="
+									blockBackgroundFor(
+										b.entry.job.colorId,
+										b.entry.stage.status,
+										hoveredJobId() === b.entry.job.id
+									)
+								"
+								(pointerdown)="onBlockPointerDown($event, b.entry)"
+								(mouseenter)="onBlockEnter($event, b.entry)"
+								(mouseleave)="onBlockLeave()"
+							>
+								@if (!b.done && !b.reserved && canResizeStageUi(b.entry.stage)) {
+									<div class="sto-resize-handle sto-left"></div>
+									<div class="sto-resize-handle sto-right"></div>
+								}
+								<div class="sto-block-headline">
+									{{ stageCaptionUi(b.entry.stage) }}
+								</div>
+								<div>
+									<div class="sto-block-title-row">
+										<span
+											class="sto-job-swatch"
+											[style.background]="colorFor(b.entry.job.colorId)"
+										></span>
+										<div class="sto-block-title">{{ b.entry.job.name }}</div>
+									</div>
+									@if (b.entry.job.car && b.entry.job.car !== '—') {
+										<div class="sto-block-sub">{{ b.entry.job.car }}</div>
+									}
+									@if (b.reserveTimer) {
+										<div
+											class="sto-block-timer"
+											[class.sto-warn]="b.reserveTimer.tone === 'warn'"
+											[class.sto-danger]="b.reserveTimer.tone === 'danger'"
+										>
+											{{ b.reserveTimer.label }}
+										</div>
+									}
+								</div>
+							</article>
+						}
+						@if (nowLineLeftPx() !== null) {
+							<div
+								class="sto-now-line"
+								[style.left.px]="nowLineLeftPx()!"
+								(pointerdown)="onNowLinePointerDown($event)"
+							></div>
+						}
+					</div>
 				</div>
 			</div>
-		</div>
 
-		<div class="sto-kanban-wrap min-w-0 flex-1 overflow-hidden border-t border-[#e3edf6] px-2 pb-1.5">
-			<p class="sto-model-hint sto-model-hint--kanban m-0 border-t border-[#e3edf6] bg-[var(--sto-panel-soft)] px-3 py-1.5 text-xs leading-[1.35] text-[var(--sto-muted)]" role="note">
-				<strong class="font-semibold text-[var(--sto-text)]">Стадия сделки (воронка):</strong> логистика и КПП; не задаёт автоматически, какие блоки есть на
-				сетке — на карточке видно запланированные окна разбора и ремонта.
-			</p>
-			<div class="sto-kanban-board" role="region" aria-label="Стадии сделок по воронке ремонта">
-				@for (col of kanbanColumnsWithJobs(); track col.id) {
-					<div class="sto-kanban-col" [style.--kb-accent]="col.accent">
-						<header class="sto-kanban-col-head">
-							<h3 class="sto-kanban-col-title">{{ col.title }}</h3>
-							<span class="sto-kanban-col-count">{{ col.jobs.length }}</span>
-						</header>
-						<div class="sto-kanban-col-scroll">
-							@if (col.jobs.length === 0) {
-								<p class="sto-kanban-empty">Нет заявок</p>
-							}
-							@for (job of col.jobs; track job.id) {
-								<article
-									class="sto-kanban-card"
-									[class.sto-kanban-card--drag]="draggedJobId() === job.id"
-									[draggable]="kanbanCardDraggable(job)"
-									[class.sto-kanban-card--no-drag]="!kanbanCardDraggable(job)"
-									(dragstart)="onJobDragStart($event, job.id)"
-									(dragend)="onJobDragEnd()"
-									(mouseenter)="onJobCardEnter($event, job)"
-									(mouseleave)="hideTooltip()"
-								>
-									<div class="sto-kanban-card-body">
-										<div class="sto-kanban-card-title-row">
-											<span
-												class="sto-kanban-swatch"
-												[style.background]="colorFor(job.colorId)"
-												aria-hidden="true"
-											></span>
-											<p class="sto-kanban-card-name">{{ job.name }}</p>
-										</div>
-										<div
-											class="sto-kanban-strip"
-											[class.sto-kanban-strip--refusal]="isKanbanRefusal(job)"
-											[attr.aria-label]="kanbanStripAriaLabel(job)"
+			<div
+				class="sto-kanban-wrap min-h-0 min-w-0 flex-1 overflow-hidden border-t border-[#dbe3ec] px-0 pb-0"
+			>
+				@if (operatorBoard(); as board) {
+					<div
+						class="sto-kanban-board"
+						role="region"
+						aria-label="Операторская доска ремонтов"
+					>
+						@for (col of board.columns; track col.id) {
+							<div class="sto-kanban-col" [style.--kb-accent]="col.accent">
+								<header class="sto-kanban-col-head">
+									<h3 class="sto-kanban-col-title">{{ col.title }}</h3>
+									<span class="sto-kanban-col-count">{{ col.cards.length }}</span>
+								</header>
+								<div class="sto-kanban-col-scroll">
+								@if (col.id === 'planned') {
+									<button
+										type="button"
+										class="sto-kanban-add-button"
+										(click)="openQuickModalFromPlannedColumn()"
+									>
+										<i class="pi pi-plus" aria-hidden="true"></i>
+										<span>Добавить заявку</span>
+									</button>
+								}
+									@if (col.cards.length === 0) {
+										<p class="sto-kanban-empty">Нет КПП</p>
+									}
+									@for (card of col.cards; track card.jobId) {
+										<article
+											class="sto-kanban-card sto-kanban-card--ops"
+											[class.sto-kanban-card--linked]="
+												hoveredJobId() === card.jobId
+											"
+											[style.--job-color]="jobColorById(card.jobId)"
+											(mouseenter)="onOperatorCardEnter(card.jobId)"
+											(mouseleave)="onOperatorCardLeave()"
 										>
-											<div class="sto-kanban-strip-seg sto-kanban-strip-seg--diag">
-												@if (job.stageDiagnostic) {
-													<span class="sto-kanban-strip-text">{{ formatWindowFor(job.stageDiagnostic) }}</span>
-												} @else {
-													<span class="sto-kanban-strip-text sto-kanban-strip-text--ghost">—</span>
-												}
-											</div>
-											<div
-												class="sto-kanban-strip-seg sto-kanban-strip-seg--repair"
-												[class.sto-kanban-strip-seg--repair-empty]="!job.stageRepair"
-												[class.sto-kanban-strip-seg--repair-solid]="
-													job.stageRepair &&
-													(job.stageRepair.status === 'confirmed' || job.stageRepair.status === 'done')
-												"
-												[class.sto-kanban-strip-seg--repair-stripes]="job.stageRepair?.status === 'reserved'"
-												[style.background]="kanbanStripRepairReservedBackground(job)"
-											>
-												@if (job.stageRepair) {
-													<span class="sto-kanban-strip-text">{{ formatWindowFor(job.stageRepair) }}</span>
-												} @else {
-													<span class="sto-kanban-strip-text sto-kanban-strip-text--ghost">—</span>
-												}
-											</div>
-										</div>
-										@if (reservationCountdown(job); as cd) {
-											<div
-												class="sto-kanban-approval-timer"
-												[class.sto-warn]="cd.tone === 'warn'"
-												[class.sto-danger]="cd.tone === 'danger'"
-											>
-												{{ cd.label }}
-											</div>
-										}
-										@if (jobActions(job).length) {
-											<div class="sto-kanban-card-actions">
-												@for (a of jobActions(job); track a.action) {
-													<button
-														type="button"
-														class="cursor-pointer rounded-full border-0 px-2 py-1 text-[0.625rem] font-semibold transition-colors"
-														[ngClass]="
-															a.variant === 'danger'
-																? 'bg-red-50 text-red-700 hover:bg-red-100'
-																: 'bg-blue-50 text-[var(--kpi-new-blue)] hover:bg-blue-100'
+											<div class="sto-kanban-card-body">
+												<div class="sto-kanban-card-title-row">
+													<span
+														class="sto-job-swatch"
+														[style.background]="
+															jobColorById(card.jobId)
 														"
-														(click)="runJobAction(job.id, a.action); $event.stopPropagation()"
-													>
-														{{ a.label }}
-													</button>
+													></span>
+													<div class="min-w-0 flex-1">
+														<p class="sto-kanban-card-name">
+															{{ card.title }}
+														</p>
+														@if (card.subtitle) {
+															<div class="sto-ops-summary-line">
+																{{ card.subtitle }}
+															</div>
+														}
+													</div>
+												</div>
+												@if (card.badges.length) {
+													<div class="sto-ops-badges">
+														@for (
+															badge of card.badges;
+															track badge.label
+														) {
+															<span
+																class="sto-ops-badge"
+																[class.sto-ops-badge--warn]="
+																	badge.tone === 'warn'
+																"
+																[class.sto-ops-badge--danger]="
+																	badge.tone === 'danger'
+																"
+																[class.sto-ops-badge--success]="
+																	badge.tone === 'success'
+																"
+															>
+																{{ badge.label }}
+															</span>
+														}
+													</div>
+												}
+												<div class="sto-ops-summary-lines">
+													@for (line of card.summaryLines; track line) {
+														<div class="sto-ops-summary-line">
+															{{ line }}
+														</div>
+													}
+												</div>
+												@if (card.actions.length) {
+													<div class="sto-kanban-card-actions">
+														@for (
+															action of card.actions;
+															track action.id
+														) {
+															<button
+																type="button"
+																class="cursor-pointer rounded-full border-0 px-2.5 py-1 text-[0.625rem] font-semibold transition-colors"
+																[ngClass]="
+																	action.id ===
+																		'confirm-diagnostic-complete' ||
+																	action.id ===
+																		'confirm-repair-plan' ||
+																	action.id ===
+																		'confirm-repair-complete'
+																		? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+																		: action.variant ===
+																			  'danger'
+																			? 'bg-red-50 text-red-700 hover:bg-red-100'
+																			: 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+																"
+																(click)="
+																	runOperatorAction(
+																		card.jobId,
+																		action.id
+																	)
+																"
+															>
+																{{ action.label }}
+															</button>
+														}
+													</div>
 												}
 											</div>
-										}
-									</div>
-								</article>
-							}
-						</div>
+										</article>
+									}
+								</div>
+							</div>
+						}
 					</div>
 				}
 			</div>
-		</div>
-	</section>
+		</section>
+	</div>
 </div>
 
 <div
@@ -258,14 +287,19 @@
 ></div>
 
 @if (quickModalOpen()) {
-	<div class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/30 p-4" (click)="onModalBackdrop($event)">
+	<div
+		class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/30 p-4"
+		(click)="onModalBackdrop($event)"
+	>
 		<form
 			class="grid w-full max-w-[420px] gap-3 rounded-xl border border-[#e2ebf3] bg-white p-4 shadow-[0_24px_48px_rgba(15,23,42,0.18)]"
 			(click)="$event.stopPropagation()"
 			(submit)="onQuickSubmit($event)"
 		>
 			<div>
-				<h3 class="m-0 text-base font-bold text-[var(--sto-text)]">{{ quickModalTitle() }}</h3>
+				<h3 class="m-0 text-base font-bold text-[var(--sto-text)]">
+					{{ quickModalTitle() }}
+				</h3>
 			</div>
 			<div class="grid gap-1.5">
 				<label class="text-xs text-[var(--sto-muted)]" for="stoQuickName">Название</label>
@@ -278,9 +312,39 @@
 					placeholder="Например: КПП клиента"
 				/>
 			</div>
+			<div class="grid gap-1.5">
+				<label class="text-xs text-[var(--sto-muted)]">
+					Когда КПП может приехать на СТО
+				</label>
+				<div class="grid grid-cols-2 gap-2.5">
+					<input
+						class="box-border w-full rounded-xl border border-[#d9e4ef] bg-[#fbfdff] px-3 py-2.5 text-inherit text-[var(--sto-text)]"
+						name="quickArrivalDate"
+						type="date"
+						[attr.min]="model.days[0]?.dateKey ?? null"
+						[attr.max]="model.days[model.days.length - 1]?.dateKey ?? null"
+						[(ngModel)]="quickArrivalDate"
+						(change)="syncQuickCreatePreview()"
+					/>
+					<select
+						class="box-border w-full rounded-xl border border-[#d9e4ef] bg-[#fbfdff] px-3 py-2.5 text-inherit text-[var(--sto-text)]"
+						name="quickArrivalHour"
+						[(ngModel)]="quickArrivalHour"
+						(change)="syncQuickCreatePreview()"
+					>
+						@for (hour of quickArrivalHourOptions; track hour) {
+							<option [ngValue]="'' + hour">
+								{{ hour < 10 ? '0' + hour : '' + hour }}:00
+							</option>
+						}
+					</select>
+				</div>
+			</div>
 			<div class="grid grid-cols-2 gap-2.5">
 				<div class="grid gap-1.5">
-					<label class="text-xs text-[var(--sto-muted)]" for="stoQuickDuration">Дефектовка, часов</label>
+					<label class="text-xs text-[var(--sto-muted)]" for="stoQuickDuration">
+						Дефектовка, часов
+					</label>
 					<input
 						class="box-border w-full rounded-xl border border-[#d9e4ef] bg-[#fbfdff] px-3 py-2.5 text-inherit text-[var(--sto-text)]"
 						id="stoQuickDuration"
@@ -294,7 +358,10 @@
 				</div>
 				<div class="grid gap-1.5">
 					<label class="text-xs text-[var(--sto-muted)]">&nbsp;</label>
-					<label class="flex cursor-pointer items-center gap-2 px-0.5 py-0.5 text-xs text-[var(--sto-text)]" for="stoQuickFastAgreement">
+					<label
+						class="flex cursor-pointer items-center gap-2 px-0.5 py-0.5 text-xs text-[var(--sto-text)]"
+						for="stoQuickFastAgreement"
+					>
 						<input
 							class="m-0"
 							id="stoQuickFastAgreement"
@@ -319,9 +386,17 @@
 				"
 				[innerHTML]="quickHintSafeHtml()"
 			></div>
-			<div class="grid gap-2 rounded-xl border border-[#d0dde8] bg-[#f4f8fc] px-3 py-2.5 text-xs leading-[1.45] text-[var(--sto-text)]">
-				<div class="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--sto-muted)]">Выберите пост</div>
-				<div class="text-[0.6875rem] leading-[1.4] text-[var(--sto-muted)]">Сортировка по быстрому ремонту: раньше конец — выше.</div>
+			<div
+				class="grid gap-2 rounded-xl border border-[#d0dde8] bg-[#f4f8fc] px-3 py-2.5 text-xs leading-[1.45] text-[var(--sto-text)]"
+			>
+				<div
+					class="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--sto-muted)]"
+				>
+					Выберите пост
+				</div>
+				<div class="text-[0.6875rem] leading-[1.4] text-[var(--sto-muted)]">
+					Сортировка по быстрому ремонту: раньше конец — выше.
+				</div>
 				@for (row of quickNearestPostRows(); track row.postId; let postIdx = $index) {
 					<div
 						class="mt-1.5"
@@ -336,17 +411,25 @@
 								[(ngModel)]="quickSelectedPostId"
 								(change)="syncQuickCreatePreview()"
 							/>
-							<span class="mb-0 text-[0.8125rem] font-bold text-[var(--sto-text)]">{{ row.postName }}</span>
+							<span class="mb-0 text-[0.8125rem] font-bold text-[var(--sto-text)]">
+								{{ row.postName }}
+							</span>
 						</label>
 						<div class="grid grid-cols-[7.5rem_1fr] items-start gap-2">
 							<span class="font-semibold text-[var(--sto-muted)]">Дефектовка</span>
-							<span class="break-words" [ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''">
+							<span
+								class="break-words"
+								[ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''"
+							>
 								{{ row.diagnosticLine }}
 							</span>
 						</div>
 						<div class="grid grid-cols-[7.5rem_1fr] items-start gap-2">
 							<span class="font-semibold text-[var(--sto-muted)]">Ремонт</span>
-							<span class="break-words" [ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''">
+							<span
+								class="break-words"
+								[ngClass]="row.missingChain ? 'text-[var(--sto-muted)]' : ''"
+							>
 								{{ row.repairLine }}
 							</span>
 						</div>
@@ -367,6 +450,91 @@
 					[disabled]="!quickCanConfirmCreate()"
 				>
 					Подтвердить
+				</button>
+			</div>
+		</form>
+	</div>
+}
+
+@if (repairPlanModalOpen()) {
+	<div
+		class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/30 p-4"
+		(click)="onRepairPlanBackdrop($event)"
+	>
+		<form
+			class="grid w-full max-w-[420px] gap-3 rounded-xl border border-[#e2ebf3] bg-white p-4 shadow-[0_24px_48px_rgba(15,23,42,0.18)]"
+			(click)="$event.stopPropagation()"
+			(submit)="onRepairPlanSubmit($event)"
+		>
+			<div>
+				<h3 class="m-0 text-base font-bold text-[var(--sto-text)]">
+					{{ repairPlanModalTitle() }}
+				</h3>
+			</div>
+			<div
+				class="rounded-xl border px-3 py-2.5 text-xs leading-[1.4]"
+				[ngClass]="
+					repairPlanHintWarn()
+						? 'border-amber-200 bg-amber-50 text-amber-700'
+						: 'border-[#dce7f2] bg-[#f7fbff] text-[var(--sto-muted)]'
+				"
+				[innerHTML]="repairPlanHintSafeHtml()"
+			></div>
+			<div
+				class="grid gap-2 rounded-xl border border-[#d0dde8] bg-[#f4f8fc] px-3 py-2.5 text-xs leading-[1.45] text-[var(--sto-text)]"
+			>
+				<div
+					class="text-[0.6875rem] font-bold uppercase tracking-[0.04em] text-[var(--sto-muted)]"
+				>
+					Выберите новое окно ремонта
+				</div>
+				<div class="text-[0.6875rem] leading-[1.4] text-[var(--sto-muted)]">
+					Показываем ближайшее полное окно, которое сразу пойдет в подтвержденный ремонт.
+				</div>
+				@for (row of repairPlanRows(); track row.postId; let postIdx = $index) {
+					<div
+						class="mt-1.5"
+						[ngClass]="postIdx > 0 ? 'border-t border-[#dce7f2] pt-2' : ''"
+					>
+						<label class="mb-1.5 flex cursor-pointer items-start gap-2">
+							<input
+								class="mt-1 shrink-0"
+								type="radio"
+								name="stoRepairPlanPickPost"
+								[value]="row.postId"
+								[(ngModel)]="repairPlanSelectedPostId"
+								(change)="syncRepairPlanPreview()"
+							/>
+							<span class="mb-0 text-[0.8125rem] font-bold text-[var(--sto-text)]">
+								{{ row.postName }}
+							</span>
+						</label>
+						<div class="grid grid-cols-[7.5rem_1fr] items-start gap-2">
+							<span class="font-semibold text-[var(--sto-muted)]">Ремонт</span>
+							<span
+								class="break-words"
+								[ngClass]="row.missingPlacement ? 'text-[var(--sto-muted)]' : ''"
+							>
+								{{ row.repairLine }}
+							</span>
+						</div>
+					</div>
+				}
+			</div>
+			<div class="flex justify-end gap-2">
+				<button
+					type="button"
+					class="cursor-pointer rounded-full border-0 bg-[#eff5fb] px-3.5 py-2 text-inherit text-[var(--sto-text)]"
+					(click)="closeRepairPlanModal()"
+				>
+					Отмена
+				</button>
+				<button
+					type="submit"
+					class="cursor-pointer rounded-full border-0 bg-[var(--kpi-new-blue)] px-3.5 py-2 text-inherit text-white disabled:cursor-not-allowed disabled:opacity-60"
+					[disabled]="!repairPlanCanConfirm()"
+				>
+					Поставить в ремонт
 				</button>
 			</div>
 		</form>

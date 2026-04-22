@@ -2,8 +2,7 @@ import {
 	COLORS,
 	HALF_WORKDAY_SLOTS,
 	HOURS_PER_DAY,
-	PLANNING_DAYS,
-	REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS,
+	REPAIR_APPROVAL_AFTER_DIAGNOSTIC_WORK_HOURS,
 	START_HOUR,
 } from './sto-posts-gantt.constants';
 import type {
@@ -109,6 +108,19 @@ export function createBusinessDaysAroundAnchor(
 	return [...past, ...forward];
 }
 
+/**
+ * Подряд `dayCount` календарных дней, начиная с полуночи `start` (локально), включая выходные.
+ */
+export function createCalendarDaysFromDate(start: Date, dayCount: number): DayInfo[] {
+	const out: DayInfo[] = [];
+	let cursor = startOfLocalDay(start);
+	for (let i = 0; i < dayCount; i += 1) {
+		out.push(formatBusinessDayInfo(cursor));
+		cursor = addCalendarDays(cursor, 1);
+	}
+	return out;
+}
+
 export function slotIndexFrom(dayIndex: number, hourOffset: number): number {
 	return dayIndex * HOURS_PER_DAY + hourOffset;
 }
@@ -127,10 +139,7 @@ export function slotToMeta(
 	};
 }
 
-export function getSlotStartDate(
-	slotIndex: number,
-	model: Pick<GanttModel, 'days'>,
-): Date | null {
+export function getSlotStartDate(slotIndex: number, model: Pick<GanttModel, 'days'>): Date | null {
 	const meta = slotToMeta(slotIndex, model);
 	if (!meta) {
 		return null;
@@ -183,6 +192,20 @@ export function slotBoundaryToMeta(
 
 export function formatHour(hourOffset: number): string {
 	return `${String(START_HOUR + hourOffset).padStart(2, '0')}:00`;
+}
+
+export function formatDateTimeLabel(input: Date | number): string {
+	const date = input instanceof Date ? input : new Date(input);
+	const datePart = new Intl.DateTimeFormat('ru-RU', {
+		day: '2-digit',
+		month: '2-digit',
+	}).format(date);
+	const timePart = new Intl.DateTimeFormat('ru-RU', {
+		hour: '2-digit',
+		minute: '2-digit',
+		hour12: false,
+	}).format(date);
+	return `${datePart}, ${timePart}`;
 }
 
 export function formatWindow(stage: Stage, model: GanttModel): string {
@@ -251,7 +274,7 @@ export function isEarlierPlacement(
 }
 
 export function getPostName(model: GanttModel, postId: string): string {
-	return model.posts.find(p => p.id === postId)?.name ?? postId;
+	return model.posts.find((p: PostDef) => p.id === postId)?.name ?? postId;
 }
 
 export function createStage(
@@ -265,12 +288,12 @@ export function createStage(
 }
 
 export function getJob(model: GanttModel, jobId: string): Job | undefined {
-	return model.jobs.find(j => j.id === jobId);
+	return model.jobs.find((j: Job) => j.id === jobId);
 }
 
 export function getStages(model: GanttModel): StageEntry[] {
 	const stages: StageEntry[] = [];
-	model.jobs.forEach(job => {
+	model.jobs.forEach((job: Job) => {
 		if (job.stageDiagnostic) {
 			stages.push({ job, stage: job.stageDiagnostic, stageKey: 'stageDiagnostic' });
 		}
@@ -383,29 +406,101 @@ function isDiagnosticComplete(job: Job): boolean {
 	return job.stageDiagnostic?.status === 'done' || job.diagnosticDone;
 }
 
-function reservationCountdownFromExpiry(expiresAt: number, expiredLabel: string): {
+function moveToNextWorkMoment(date: Date): Date {
+	const next = new Date(date);
+	const workdayEndHour = START_HOUR + HOURS_PER_DAY;
+
+	if (next.getHours() >= workdayEndHour) {
+		next.setDate(next.getDate() + 1);
+		next.setHours(START_HOUR, 0, 0, 0);
+		return next;
+	}
+
+	if (next.getHours() < START_HOUR) {
+		next.setHours(START_HOUR, 0, 0, 0);
+		return next;
+	}
+
+	return next;
+}
+
+export function addWorkingHours(from: Date, hours: number): Date {
+	let cursor = moveToNextWorkMoment(from);
+	let remainingMinutes = hours * 60;
+	const workdayEndHour = START_HOUR + HOURS_PER_DAY;
+
+	while (remainingMinutes > 0) {
+		const workdayEnd = new Date(cursor);
+		workdayEnd.setHours(workdayEndHour, 0, 0, 0);
+
+		const availableMinutes = Math.max(
+			0,
+			Math.floor((workdayEnd.getTime() - cursor.getTime()) / (60 * 1000)),
+		);
+		if (availableMinutes === 0) {
+			cursor.setDate(cursor.getDate() + 1);
+			cursor.setHours(START_HOUR, 0, 0, 0);
+			continue;
+		}
+
+		const usedMinutes = Math.min(remainingMinutes, availableMinutes);
+		cursor = new Date(cursor.getTime() + usedMinutes * 60 * 1000);
+		remainingMinutes -= usedMinutes;
+
+		if (remainingMinutes > 0) {
+			cursor.setDate(cursor.getDate() + 1);
+			cursor.setHours(START_HOUR, 0, 0, 0);
+		}
+	}
+
+	return cursor;
+}
+
+export function buildRepairApprovalExpiresAt(from: Date): number {
+	return addWorkingHours(from, REPAIR_APPROVAL_AFTER_DIAGNOSTIC_WORK_HOURS).getTime();
+}
+
+function formatReservationDeadline(expiresAt: number): string {
+	const date = new Date(expiresAt);
+	const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' })
+		.format(date)
+		.replace('.', '');
+	const time = new Intl.DateTimeFormat('ru-RU', {
+		hour: '2-digit',
+		minute: '2-digit',
+		hour12: false,
+	})
+		.format(date)
+		.replace(':', ':');
+	return `${weekday} ${time}`;
+}
+
+function reservationCountdownFromExpiry(
+	expiresAt: number,
+	expiredLabel: string,
+	nowMs: number,
+): {
 	label: string;
 	tone: '' | 'warn' | 'danger';
 } {
-	const remaining = expiresAt - Date.now();
+	const remaining = expiresAt - nowMs;
 	if (remaining <= 0) {
 		return { label: expiredLabel, tone: 'danger' };
 	}
 	const hours = Math.floor(remaining / (60 * 60 * 1000));
 	const minutes = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
 	const tone =
-		remaining < 4 * 60 * 60 * 1000
-			? 'danger'
-			: remaining < 12 * 60 * 60 * 1000
-				? 'warn'
-				: '';
+		remaining < 4 * 60 * 60 * 1000 ? 'danger' : remaining < 12 * 60 * 60 * 1000 ? 'warn' : '';
 	return {
-		label: `до снятия ${hours}ч ${String(minutes).padStart(2, '0')}м`,
+		label: `до снятия ${hours}ч ${String(minutes).padStart(2, '0')}м, ${formatReservationDeadline(expiresAt)}`,
 		tone,
 	};
 }
 
-export function getReservationCountdown(job: Job): {
+export function getReservationCountdown(
+	job: Job,
+	nowMs: number = Date.now(),
+): {
 	label: string;
 	tone: '' | 'warn' | 'danger';
 } | null {
@@ -414,11 +509,15 @@ export function getReservationCountdown(job: Job): {
 	}
 	/* Резерв на графике */
 	if (job.stageRepair?.status === 'reserved') {
-		return reservationCountdownFromExpiry(job.repairApprovalExpiresAt, 'резерв истек');
+		return reservationCountdownFromExpiry(job.repairApprovalExpiresAt, 'резерв истек', nowMs);
 	}
 	/* Нет слота ремонта: стадия согласования в Kanban, тот же отсчёт */
 	if (!job.stageRepair && job.repairKanbanColumnId === 'approval') {
-		return reservationCountdownFromExpiry(job.repairApprovalExpiresAt, 'срок согласования истёк');
+		return reservationCountdownFromExpiry(
+			job.repairApprovalExpiresAt,
+			'срок согласования истёк',
+			nowMs,
+		);
 	}
 	return null;
 }
@@ -441,15 +540,14 @@ export function getStageCaption(stage: Stage): string {
 	return stage.status === 'reserved' ? 'ремонт в резерве' : 'ремонт';
 }
 
-export function expireReservations(model: GanttModel): boolean {
-	const now = Date.now();
+export function expireReservations(model: GanttModel, nowMs: number = Date.now()): boolean {
 	let didReleaseAnyReservation = false;
-	model.jobs.forEach(job => {
+	model.jobs.forEach((job: Job) => {
 		if (
 			job.stageRepair &&
 			job.stageRepair.status === 'reserved' &&
 			job.repairApprovalExpiresAt &&
-			now > job.repairApprovalExpiresAt
+			nowMs > job.repairApprovalExpiresAt
 		) {
 			job.stageRepair = null;
 			job.repairApprovalExpiresAt = null;
@@ -461,7 +559,7 @@ export function expireReservations(model: GanttModel): boolean {
 		} else if (
 			!job.stageRepair &&
 			job.repairApprovalExpiresAt &&
-			now > job.repairApprovalExpiresAt
+			nowMs > job.repairApprovalExpiresAt
 		) {
 			job.repairApprovalExpiresAt = null;
 			job.needsReplan = true;
@@ -511,19 +609,33 @@ export function getAllowedPostsForStage(
 	const currentPostFirst = preferCurrentPostFirst
 		? [
 				stage.postId,
-				...model.posts.map(p => p.id).filter(pid => pid !== stage.postId),
+				...model.posts
+					.map((p: PostDef) => p.id)
+					.filter((pid: string) => pid !== stage.postId),
 			]
-		: model.posts.map(p => p.id);
+		: model.posts.map((p: PostDef) => p.id);
 
 	return currentPostFirst;
 }
 
-export function getEarliestAllowedStartSlot(job: Job, stage: Stage): number {
-	if (stage.kind !== 'repair' || !job.stageDiagnostic) {
+export function getArrivalToStoMinSlot(job: Job, model: Pick<GanttModel, 'days'>): number {
+	if (job.arrivalToStoAt == null) {
 		return 0;
 	}
+	return getFirstPlannableSlotIndex(model, new Date(job.arrivalToStoAt));
+}
 
-	return job.stageDiagnostic.startSlot + job.stageDiagnostic.duration;
+export function getEarliestAllowedStartSlot(
+	job: Job,
+	stage: Stage,
+	model: Pick<GanttModel, 'days'>,
+): number {
+	const arrivalStartSlot = getArrivalToStoMinSlot(job, model);
+	if (stage.kind !== 'repair' || !job.stageDiagnostic) {
+		return arrivalStartSlot;
+	}
+
+	return Math.max(arrivalStartSlot, job.stageDiagnostic.startSlot + job.stageDiagnostic.duration);
 }
 
 export interface PlacedStageEntry {
@@ -539,7 +651,7 @@ export function findEarliestStagePlacement(
 ): { postId: string; startSlot: number } | null {
 	const { job, stage, stageKey } = entry;
 	const orderedPosts = getAllowedPostsForStage(job, stage, true, model);
-	const earliestStartSlot = getEarliestAllowedStartSlot(job, stage);
+	const earliestStartSlot = getEarliestAllowedStartSlot(job, stage, model);
 	const totalSlots = model.days.length * HOURS_PER_DAY;
 
 	for (let slotIndex = earliestStartSlot; slotIndex < totalSlots; slotIndex += 1) {
@@ -658,8 +770,28 @@ export function canPlaceStage(
 		return false;
 	}
 
+	const job = getJob(model, jobId);
+	if (job) {
+		const nextEndSlotExclusive = startSlot + duration;
+		const arrivalStartSlot = getArrivalToStoMinSlot(job, model);
+		if (startSlot < arrivalStartSlot) {
+			return false;
+		}
+		if (stageKey === 'stageRepair' && job.stageDiagnostic) {
+			const diagnosticEndSlotExclusive =
+				job.stageDiagnostic.startSlot + job.stageDiagnostic.duration;
+			if (startSlot < diagnosticEndSlotExclusive) {
+				return false;
+			}
+		}
+		if (stageKey === 'stageDiagnostic' && job.stageRepair) {
+			if (nextEndSlotExclusive > job.stageRepair.startSlot) {
+				return false;
+			}
+		}
+	}
+
 	if (!model.allowCrossPostRepair && stageKey === 'stageRepair') {
-		const job = getJob(model, jobId);
 		if (job?.stageDiagnostic && job.stageDiagnostic.postId !== postId) {
 			return false;
 		}
@@ -698,8 +830,28 @@ export function canPlaceStageAgainstEntries(
 		return false;
 	}
 
+	const job = getJob(model, jobId);
+	if (job) {
+		const nextEndSlotExclusive = startSlot + duration;
+		const arrivalStartSlot = getArrivalToStoMinSlot(job, model);
+		if (startSlot < arrivalStartSlot) {
+			return false;
+		}
+		if (stageKey === 'stageRepair' && job.stageDiagnostic) {
+			const diagnosticEndSlotExclusive =
+				job.stageDiagnostic.startSlot + job.stageDiagnostic.duration;
+			if (startSlot < diagnosticEndSlotExclusive) {
+				return false;
+			}
+		}
+		if (stageKey === 'stageDiagnostic' && job.stageRepair) {
+			if (nextEndSlotExclusive > job.stageRepair.startSlot) {
+				return false;
+			}
+		}
+	}
+
 	if (!model.allowCrossPostRepair && stageKey === 'stageRepair') {
-		const job = getJob(model, jobId);
 		if (job?.stageDiagnostic && job.stageDiagnostic.postId !== postId) {
 			return false;
 		}
@@ -829,6 +981,37 @@ export function isLastHourSlotOfWorkday(slotIndex: number): boolean {
 	return slotIndex % HOURS_PER_DAY === HOURS_PER_DAY - 1;
 }
 
+export function getNextSchedulableSlotIndex(
+	model: Pick<GanttModel, 'days'>,
+	referenceDate: Date,
+): number {
+	const totalSlots = model.days.length * HOURS_PER_DAY;
+	let slotIndex = getFirstPlannableSlotIndex(model, referenceDate);
+	while (slotIndex < totalSlots && isLastHourSlotOfWorkday(slotIndex)) {
+		slotIndex += 1;
+	}
+	return Math.min(slotIndex, totalSlots);
+}
+
+export function getRepairPlanningSearchStartSlot(
+	job: Job,
+	model: Pick<GanttModel, 'days'>,
+	now: Date,
+	options?: { noLagBeforeRepairSlotSearch?: boolean },
+): number {
+	const arrivalStartSlot = getArrivalToStoMinSlot(job, model);
+	const currentStartSlot = getNextSchedulableSlotIndex(model, now);
+	if (!job.stageDiagnostic) {
+		return Math.max(arrivalStartSlot, currentStartSlot);
+	}
+	const diagnosticDrivenStartSlot = repairPlacementSearchStartAfterDiagnostic(
+		job.stageDiagnostic.startSlot,
+		job.stageDiagnostic.duration,
+		options?.noLagBeforeRepairSlotSearch ?? true,
+	);
+	return Math.max(arrivalStartSlot, currentStartSlot, diagnosticDrivenStartSlot);
+}
+
 export type FindRepairPlacementOptions = {
 	skipStartAtLastHourOfDay?: boolean;
 };
@@ -844,16 +1027,14 @@ export function findRepairPlacementAfter(
 	const orderedPosts = model.allowCrossPostRepair
 		? [
 				preferredPostId,
-				...model.posts.map(p => p.id).filter(pid => pid !== preferredPostId),
+				...model.posts
+					.map((p: PostDef) => p.id)
+					.filter((pid: string) => pid !== preferredPostId),
 			]
 		: [preferredPostId];
 	let firstPartial: Placement | null = null;
 
-	for (
-		let slotIndex = startSlot;
-		slotIndex < model.days.length * HOURS_PER_DAY;
-		slotIndex += 1
-	) {
+	for (let slotIndex = startSlot; slotIndex < model.days.length * HOURS_PER_DAY; slotIndex += 1) {
 		if (skipLastHour && isLastHourSlotOfWorkday(slotIndex)) {
 			continue;
 		}
@@ -894,13 +1075,7 @@ export function findEarliestDiagnosticPlacementForPost(
 		if (isLastHourSlotOfWorkday(slotIndex)) {
 			continue;
 		}
-		const available = getMaxFittableDurationForEntries(
-			postId,
-			slotIndex,
-			4,
-			placed,
-			model,
-		);
+		const available = getMaxFittableDurationForEntries(postId, slotIndex, 4, placed, model);
 		if (available >= 4) {
 			return { postId, startSlot: slotIndex, actualDuration: 4 };
 		}
@@ -975,13 +1150,9 @@ function tryShiftDiagnosticRepairChainOneHourEarlier(
 		diagnosticDuration,
 		noLagBeforeRepairSlotSearch,
 	);
-	const repair = findRepairPlacementAfter(
-		chain.postId,
-		repairFrom,
-		REPAIR_PLAN_HOURS,
-		model,
-		{ skipStartAtLastHourOfDay: true },
-	);
+	const repair = findRepairPlacementAfter(chain.postId, repairFrom, REPAIR_PLAN_HOURS, model, {
+		skipStartAtLastHourOfDay: true,
+	});
 	if (!repair || repair.actualDuration < REPAIR_PLAN_HOURS) {
 		return null;
 	}
@@ -1056,12 +1227,11 @@ export function findDiagnosticRepairChainsAllPostsSortedByRepairEnd(
 	const cap = Math.max(Math.floor(diagnosticRequested), 1);
 	const skipLastHour = true;
 	const total = model.days.length * HOURS_PER_DAY;
-	const minSlot = Math.max(
-		0,
-		Math.min(options?.minDiagnosticStartSlotIndex ?? 0, total),
-	);
+	const minSlot = Math.max(0, Math.min(options?.minDiagnosticStartSlotIndex ?? 0, total));
 
-	const postOrder = new Map(model.posts.map((p, i) => [p.id, i] as const));
+	const postOrder = new Map<string, number>(
+		model.posts.map((p: PostDef, i: number) => [p.id, i] as const),
+	);
 	const rows: DiagnosticRepairChainRow[] = [];
 
 	for (const post of model.posts) {
@@ -1081,13 +1251,9 @@ export function findDiagnosticRepairChainsAllPostsSortedByRepairEnd(
 				actualDiag,
 				noLagBeforeRepairSlotSearch,
 			);
-			const repair = findRepairPlacementAfter(
-				post.id,
-				repairFrom,
-				REPAIR_PLAN_HOURS,
-				model,
-				{ skipStartAtLastHourOfDay: skipLastHour },
-			);
+			const repair = findRepairPlacementAfter(post.id, repairFrom, REPAIR_PLAN_HOURS, model, {
+				skipStartAtLastHourOfDay: skipLastHour,
+			});
 			if (!repair || repair.actualDuration < REPAIR_PLAN_HOURS) {
 				continue;
 			}
@@ -1150,12 +1316,12 @@ export function findDiagnosticRepairChainsAllPostsSortedByRepairEnd(
 		const cb = b.chain;
 		const aHas = ca != null;
 		const bHas = cb != null;
-		if (aHas && bHas) {
-			if (ca!.repairEndExclusive !== cb!.repairEndExclusive) {
-				return ca!.repairEndExclusive - cb!.repairEndExclusive;
+		if (aHas && bHas && ca != null && cb != null) {
+			if (ca.repairEndExclusive !== cb.repairEndExclusive) {
+				return ca.repairEndExclusive - cb.repairEndExclusive;
 			}
-			if (ca!.diagnostic.startSlot !== cb!.diagnostic.startSlot) {
-				return ca!.diagnostic.startSlot - cb!.diagnostic.startSlot;
+			if (ca.diagnostic.startSlot !== cb.diagnostic.startSlot) {
+				return ca.diagnostic.startSlot - cb.diagnostic.startSlot;
 			}
 		}
 		if (aHas && !bHas) {
@@ -1203,16 +1369,14 @@ export function findRepairPlacementAfterInEntries(
 	const orderedPosts = model.allowCrossPostRepair
 		? [
 				preferredPostId,
-				...model.posts.map(p => p.id).filter(pid => pid !== preferredPostId),
+				...model.posts
+					.map((p: PostDef) => p.id)
+					.filter((pid: string) => pid !== preferredPostId),
 			]
 		: [preferredPostId];
 	let firstPartial: Placement | null = null;
 
-	for (
-		let slotIndex = startSlot;
-		slotIndex < model.days.length * HOURS_PER_DAY;
-		slotIndex += 1
-	) {
+	for (let slotIndex = startSlot; slotIndex < model.days.length * HOURS_PER_DAY; slotIndex += 1) {
 		if (skipLastHour && isLastHourSlotOfWorkday(slotIndex)) {
 			continue;
 		}
@@ -1261,10 +1425,7 @@ export function findFirstFreeRepairSlot(model: GanttModel): {
 	return null;
 }
 
-export function getPostLoad(
-	postId: string,
-	model: GanttModel,
-): { busy: number; capacity: number } {
+export function getPostLoad(postId: string, model: GanttModel): { busy: number; capacity: number } {
 	const stages = getStages(model).filter(e => e.stage.postId === postId);
 	return {
 		busy: stages.reduce((sum, e) => sum + e.stage.duration, 0),
@@ -1273,7 +1434,7 @@ export function getPostLoad(
 }
 
 export function getDaySummary(dayIndex: number, model: GanttModel) {
-	const busy = model.posts.reduce((sum, post) => {
+	const busy = model.posts.reduce((sum: number, post: PostDef) => {
 		let local = 0;
 		for (let hour = 0; hour < HOURS_PER_DAY; hour += 1) {
 			if (isOccupied(post.id, slotIndexFrom(dayIndex, hour), model)) {
@@ -1283,7 +1444,7 @@ export function getDaySummary(dayIndex: number, model: GanttModel) {
 		return sum + local;
 	}, 0);
 
-	const freeDiagnostic = model.posts.reduce((sum, post) => {
+	const freeDiagnostic = model.posts.reduce((sum: number, post: PostDef) => {
 		let local = 0;
 		for (let hour = 0; hour <= HOURS_PER_DAY - 1; hour += 1) {
 			if (isRangeFree(post.id, slotIndexFrom(dayIndex, hour), 4, model)) {
@@ -1293,7 +1454,7 @@ export function getDaySummary(dayIndex: number, model: GanttModel) {
 		return sum + local;
 	}, 0);
 
-	const freeRepair = model.posts.reduce((sum, post) => {
+	const freeRepair = model.posts.reduce((sum: number, post: PostDef) => {
 		let local = 0;
 		for (let hour = 0; hour <= HOURS_PER_DAY - 1; hour += 1) {
 			if (isRangeFree(post.id, slotIndexFrom(dayIndex, hour), 8, model)) {
@@ -1322,7 +1483,7 @@ export function getDiagnosticForecastByPost(model: GanttModel) {
 		e => !(e.stage.kind === 'repair' && e.stage.status === 'reserved'),
 	);
 
-	return model.posts.map(post => {
+	return model.posts.map((post: PostDef) => {
 		const guaranteed = findEarliestDiagnosticPlacementForPost(
 			post.id,
 			guaranteedEntries,
@@ -1347,7 +1508,7 @@ export function getRepairForecastByPost(model: GanttModel) {
 		e => !(e.stage.kind === 'repair' && e.stage.status === 'reserved'),
 	);
 
-	return model.posts.map(post => {
+	return model.posts.map((post: PostDef) => {
 		const diagnosticGuaranteed = findEarliestDiagnosticPlacementForPost(
 			post.id,
 			guaranteedEntries,
@@ -1431,7 +1592,11 @@ export function canDropJob(
 	 * (дефектовка уже на графике — `diagnostic-planned`, либо сняли резерв / нужен перенос).
 	 */
 	if (status === 'diagnostic-planned' && !job.stageRepair) {
-		if (!model.allowCrossPostRepair && job.stageDiagnostic && job.stageDiagnostic.postId !== postId) {
+		if (
+			!model.allowCrossPostRepair &&
+			job.stageDiagnostic &&
+			job.stageDiagnostic.postId !== postId
+		) {
 			return false;
 		}
 		const maxDur = getMaxFittableDuration(postId, slotIndex, 8, model);
@@ -1443,7 +1608,11 @@ export function canDropJob(
 	}
 
 	if (status === 'diagnostic-done' || status === 'needs-replan') {
-		if (!model.allowCrossPostRepair && job.stageDiagnostic && job.stageDiagnostic.postId !== postId) {
+		if (
+			!model.allowCrossPostRepair &&
+			job.stageDiagnostic &&
+			job.stageDiagnostic.postId !== postId
+		) {
 			return false;
 		}
 		const maxDur = getMaxFittableDuration(postId, slotIndex, 8, model);
@@ -1468,7 +1637,13 @@ export function kanbanJobDraggableToGantt(job: Job): boolean {
 	);
 }
 
-export function applyJobDrop(job: Job, postId: string, slotIndex: number, model: GanttModel): void {
+export function applyJobDrop(
+	job: Job,
+	postId: string,
+	slotIndex: number,
+	model: GanttModel,
+	nowMs: number = Date.now(),
+): void {
 	const status = getJobStatus(job).code;
 
 	if (status === 'new') {
@@ -1483,7 +1658,7 @@ export function applyJobDrop(job: Job, postId: string, slotIndex: number, model:
 		const maxDur = getMaxFittableDuration(postId, slotIndex, 8, model);
 		const dur = Math.min(8, maxDur);
 		job.stageRepair = createStage('repair', 'reserved', postId, slotIndex, dur);
-		job.repairReservedAt = Date.now();
+		job.repairReservedAt = nowMs;
 		job.repairApprovalExpiresAt = null;
 		job.needsReplan = false;
 		return;
@@ -1494,26 +1669,77 @@ export function applyJobDrop(job: Job, postId: string, slotIndex: number, model:
 		const dur = Math.min(8, maxDur);
 		job.stageRepair = createStage('repair', 'confirmed', postId, slotIndex, dur);
 		job.repairApprovalExpiresAt = null;
-		job.repairConfirmedAt = Date.now();
+		job.repairConfirmedAt = nowMs;
 		job.repairReservedAt = undefined;
 		job.needsReplan = false;
 	}
 }
 
-export function handleJobAction(model: GanttModel, jobId: string, action: string): void {
+export function alignDoneStageToCurrentHour(
+	job: Job,
+	stageKey: 'stageDiagnostic' | 'stageRepair',
+	now: Date,
+	model: GanttModel,
+): Date {
+	const stage = job[stageKey];
+	if (!stage) {
+		return now;
+	}
+
+	const totalSlots = model.days.length * HOURS_PER_DAY;
+	const originalDuration = stage.duration;
+	const originalEndSlot = stage.startSlot + originalDuration;
+	let targetBoundarySlot = getFirstPlannableSlotIndex(model, now);
+	if (targetBoundarySlot >= totalSlots) {
+		targetBoundarySlot = totalSlots;
+	}
+	targetBoundarySlot = Math.max(stage.startSlot + 1, targetBoundarySlot);
+
+	for (
+		let boundarySlot = targetBoundarySlot;
+		boundarySlot >= stage.startSlot + 1;
+		boundarySlot -= 1
+	) {
+		const nextDuration = boundarySlot - stage.startSlot;
+		if (canPlaceStage(job.id, stageKey, stage.postId, stage.startSlot, nextDuration, model)) {
+			stage.duration = nextDuration;
+			return getSlotStartDate(boundarySlot, model) ?? now;
+		}
+	}
+
+	stage.duration = originalDuration;
+	return getSlotStartDate(originalEndSlot, model) ?? now;
+}
+
+export function handleJobAction(
+	model: GanttModel,
+	jobId: string,
+	action: string,
+	options?: { now?: Date; nowMs?: number },
+): void {
 	const job = getJob(model, jobId);
 	if (!job) {
 		return;
 	}
+	const now = options?.now ?? (options?.nowMs != null ? new Date(options.nowMs) : new Date());
+	const nowMs = options?.nowMs ?? now.getTime();
 
 	if (action === 'finish-diagnostic' && job.stageDiagnostic) {
+		const diagnosticCompletedAt = alignDoneStageToCurrentHour(
+			job,
+			'stageDiagnostic',
+			now,
+			model,
+		);
 		job.stageDiagnostic.status = 'done';
 		job.diagnosticDone = true;
 
 		if (!job.stageRepair) {
 			const repairPlacement = findRepairPlacementAfter(
 				job.stageDiagnostic.postId,
-				job.stageDiagnostic.startSlot + job.stageDiagnostic.duration,
+				getRepairPlanningSearchStartSlot(job, model, now, {
+					noLagBeforeRepairSlotSearch: true,
+				}),
 				8,
 				model,
 				{ skipStartAtLastHourOfDay: true },
@@ -1527,29 +1753,42 @@ export function handleJobAction(model: GanttModel, jobId: string, action: string
 					repairPlacement.startSlot,
 					repairPlacement.actualDuration,
 				);
-				job.repairApprovalExpiresAt = Date.now() + REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS;
-				job.repairReservedAt = Date.now();
+				job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
+				job.repairReservedAt = nowMs;
 			} else {
 				job.repairKanbanColumnId = 'approval';
-				job.repairApprovalExpiresAt = Date.now() + REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS;
+				job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
 				job.needsReplan = true;
 			}
 		} else if (job.stageRepair.status === 'reserved' && job.repairApprovalExpiresAt == null) {
 			/* Ремонт зарезервирован ещё при приёме; отсчёт для клиента — только после дефектовки. */
-			job.repairApprovalExpiresAt = Date.now() + REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS;
-			job.repairReservedAt = job.repairReservedAt ?? Date.now();
+			job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
+			job.repairReservedAt = job.repairReservedAt ?? nowMs;
 		}
 	}
 
 	if (action === 'confirm-repair' && job.stageRepair) {
 		job.stageRepair.status = 'confirmed';
 		job.repairApprovalExpiresAt = null;
-		job.repairConfirmedAt = job.repairConfirmedAt || Date.now();
+		job.repairConfirmedAt = job.repairConfirmedAt || nowMs;
+		job.needsReplan = false;
 	}
 
 	if (action === 'finish-repair' && job.stageRepair) {
+		alignDoneStageToCurrentHour(job, 'stageRepair', now, model);
 		job.stageRepair.status = 'done';
 		job.repairApprovalExpiresAt = null;
+		job.needsReplan = false;
+	}
+
+	if (action === 'release-repair-reservation') {
+		job.stageRepair = null;
+		job.repairApprovalExpiresAt = null;
+		job.repairConfirmedAt = undefined;
+		job.repairReservedAt = undefined;
+		job.diagnosticDone = true;
+		job.needsReplan = true;
+		compactSchedule(model);
 	}
 
 	if (action === 'cancel-repair') {
@@ -1558,6 +1797,7 @@ export function handleJobAction(model: GanttModel, jobId: string, action: string
 		job.repairConfirmedAt = undefined;
 		job.repairReservedAt = undefined;
 		job.diagnosticDone = true;
+		job.needsReplan = false;
 		compactSchedule(model);
 	}
 
@@ -1566,7 +1806,7 @@ export function handleJobAction(model: GanttModel, jobId: string, action: string
 	}
 }
 
-export function buildJobTooltip(job: Job, model: GanttModel): string {
+export function buildJobTooltip(job: Job, model: GanttModel, nowMs: number = Date.now()): string {
 	const lines = [`<strong>${job.name}</strong>`, `Статус: ${getJobStatus(job).label}`];
 	const car = (job.car ?? '').trim();
 	if (car && car !== '—') {
@@ -1582,10 +1822,19 @@ export function buildJobTooltip(job: Job, model: GanttModel): string {
 			`${job.stageRepair.status === 'reserved' ? 'Резерв' : 'Ремонт'}: ${getPostName(model, job.stageRepair.postId)}, ${formatStageDay(job.stageRepair, model)}, ${formatWindow(job.stageRepair, model)}`,
 		);
 	}
+	const countdown = getReservationCountdown(job, nowMs);
+	if (countdown) {
+		lines.push(countdown.label);
+	}
 	return lines.join('<br>');
 }
 
-export function buildStageTooltip(job: Job, stage: Stage, model: GanttModel): string {
+export function buildStageTooltip(
+	job: Job,
+	stage: Stage,
+	model: GanttModel,
+	nowMs: number = Date.now(),
+): string {
 	const lines = [`<strong>${job.name}</strong>`];
 	const car = (job.car ?? '').trim();
 	if (car && car !== '—') {
@@ -1595,7 +1844,7 @@ export function buildStageTooltip(job: Job, stage: Stage, model: GanttModel): st
 		getStageCaption(stage),
 		`${getPostName(model, stage.postId)}, ${formatStageDay(stage, model)}, ${formatWindow(stage, model)}`,
 	);
-	const countdown = getReservationCountdown(job);
+	const countdown = getReservationCountdown(job, nowMs);
 	if (countdown && stage.kind === 'repair' && stage.status === 'reserved') {
 		lines.push(countdown.label);
 	}
@@ -1606,6 +1855,7 @@ export interface StageInteractionState {
 	mode: 'move' | 'resize-left' | 'resize-right';
 	jobId: string;
 	stageKey: 'stageDiagnostic' | 'stageRepair';
+	pointerSlotOffset: number;
 	original: StageInteractionOriginal;
 	preview: StageInteractionPreview;
 }
@@ -1619,15 +1869,16 @@ export function buildStagePreview(
 	const { original } = interaction;
 
 	if (interaction.mode === 'move') {
+		const nextStartSlot = slotIndex - interaction.pointerSlotOffset;
 		return {
 			postId,
-			startSlot: slotIndex,
+			startSlot: nextStartSlot,
 			duration: original.duration,
 			valid: canPlaceStage(
 				interaction.jobId,
 				interaction.stageKey,
 				postId,
-				slotIndex,
+				nextStartSlot,
 				original.duration,
 				model,
 			),
@@ -1698,10 +1949,7 @@ export function canResizeRight(
 	);
 }
 
-export function commitStagePreview(
-	interaction: StageInteractionState,
-	model: GanttModel,
-): void {
+export function commitStagePreview(interaction: StageInteractionState, model: GanttModel): void {
 	const job = getJob(model, interaction.jobId);
 	if (!job) {
 		return;
@@ -1717,6 +1965,14 @@ export function commitStagePreview(
 }
 
 export function createDemoJobs(): Job[] {
+	const demoArrivalAt = (dayOffset: number, hour: number): number => {
+		const date = new Date();
+		date.setHours(0, 0, 0, 0);
+		date.setDate(date.getDate() + dayOffset);
+		date.setHours(hour, 0, 0, 0);
+		return date.getTime();
+	};
+
 	return [
 		{
 			id: 'KPP-304',
@@ -1724,13 +1980,8 @@ export function createDemoJobs(): Job[] {
 			car: 'Ford Focus',
 			colorId: 'rose',
 			repairKanbanColumnId: 'delivery-to-repair',
-			stageDiagnostic: createStage(
-				'diagnostic',
-				'planned',
-				'post-1',
-				slotIndexFrom(0, 0),
-				4,
-			),
+			arrivalToStoAt: demoArrivalAt(0, 9),
+			stageDiagnostic: createStage('diagnostic', 'planned', 'post-1', slotIndexFrom(0, 0), 4),
 			stageRepair: null,
 			diagnosticDone: false,
 			needsReplan: false,
@@ -1742,23 +1993,12 @@ export function createDemoJobs(): Job[] {
 			car: 'Volvo XC60',
 			colorId: 'emerald',
 			repairKanbanColumnId: 'approval',
-			stageDiagnostic: createStage(
-				'diagnostic',
-				'done',
-				'post-2',
-				slotIndexFrom(1, 0),
-				4,
-			),
-			stageRepair: createStage(
-				'repair',
-				'reserved',
-				'post-2',
-				slotIndexFrom(1, 4),
-				8,
-			),
+			arrivalToStoAt: demoArrivalAt(1, 9),
+			stageDiagnostic: createStage('diagnostic', 'done', 'post-2', slotIndexFrom(1, 0), 4),
+			stageRepair: createStage('repair', 'reserved', 'post-2', slotIndexFrom(1, 4), 8),
 			diagnosticDone: true,
 			needsReplan: false,
-			repairApprovalExpiresAt: Date.now() + REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS,
+			repairApprovalExpiresAt: buildRepairApprovalExpiresAt(new Date()),
 			repairReservedAt: Date.now(),
 		},
 		{
@@ -1767,20 +2007,9 @@ export function createDemoJobs(): Job[] {
 			car: 'Nissan X-Trail',
 			colorId: 'violet',
 			repairKanbanColumnId: 'repair',
-			stageDiagnostic: createStage(
-				'diagnostic',
-				'planned',
-				'post-1',
-				slotIndexFrom(0, 4),
-				4,
-			),
-			stageRepair: createStage(
-				'repair',
-				'confirmed',
-				'post-1',
-				slotIndexFrom(1, 0),
-				8,
-			),
+			arrivalToStoAt: demoArrivalAt(0, 13),
+			stageDiagnostic: createStage('diagnostic', 'planned', 'post-1', slotIndexFrom(0, 4), 4),
+			stageRepair: createStage('repair', 'confirmed', 'post-1', slotIndexFrom(1, 0), 8),
 			diagnosticDone: false,
 			needsReplan: false,
 			repairApprovalExpiresAt: null,
@@ -1793,6 +2022,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Skoda Octavia',
 			colorId: 'indigo',
 			repairKanbanColumnId: 'repair-request',
+			arrivalToStoAt: demoArrivalAt(0, 15),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1805,6 +2035,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Kia Rio',
 			colorId: 'cyan',
 			repairKanbanColumnId: 'repair-request',
+			arrivalToStoAt: demoArrivalAt(1, 10),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1817,6 +2048,7 @@ export function createDemoJobs(): Job[] {
 			car: 'VW Polo',
 			colorId: 'amber',
 			repairKanbanColumnId: 'repair-request',
+			arrivalToStoAt: demoArrivalAt(1, 14),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1829,6 +2061,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Hyundai Solaris',
 			colorId: 'rose',
 			repairKanbanColumnId: 'repair-request',
+			arrivalToStoAt: demoArrivalAt(2, 9),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1841,6 +2074,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Mazda 6',
 			colorId: 'emerald',
 			repairKanbanColumnId: 'warehouse-in',
+			arrivalToStoAt: demoArrivalAt(0, 16),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1853,6 +2087,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Subaru Outback',
 			colorId: 'violet',
 			repairKanbanColumnId: 'warehouse-in',
+			arrivalToStoAt: demoArrivalAt(1, 11),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1865,6 +2100,7 @@ export function createDemoJobs(): Job[] {
 			car: 'BMW X3',
 			colorId: 'indigo',
 			repairKanbanColumnId: 'delivery-to-repair',
+			arrivalToStoAt: demoArrivalAt(0, 12),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -1877,6 +2113,7 @@ export function createDemoJobs(): Job[] {
 			car: 'Lada Vesta',
 			colorId: 'cyan',
 			repairKanbanColumnId: 'warehouse-return',
+			arrivalToStoAt: demoArrivalAt(0, 9),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,

@@ -1,5 +1,5 @@
 import { gql } from 'apollo-angular';
-import type { Scalars } from '@common/back-gql/graphql';
+import type { RefundRequestQualitySubtype, Scalars } from '@common/back-gql/graphql';
 
 type RefundRequestId = Scalars['RefundRequestId']['output'];
 
@@ -20,6 +20,7 @@ export const ADMIN_REFUND_REQUESTS = gql`
 				name
 			}
 			hasUnreadCustomerChat
+			deliverToWarehouse
 			status {
 				id
 				name
@@ -28,6 +29,7 @@ export const ADMIN_REFUND_REQUESTS = gql`
 				id
 				name
 			}
+			qualitySubtype
 			contractor {
 				id
 				title
@@ -48,11 +50,14 @@ export interface AdminRefundRequestRow {
 	documentDate?: string | null;
 	contactFullName?: string | null;
 	hasUnreadCustomerChat: boolean;
+	/** Заполнено при согласовании: везти товар на склад или нет. */
+	deliverToWarehouse?: boolean | null;
 	qty: number;
 	sumTotal: number;
 	brand?: { id: number; code: string; name: string } | null;
 	status?: { id: string; name: string } | null;
 	reason?: { id: string; name: string } | null;
+	qualitySubtype?: RefundRequestQualitySubtype | null;
 	contractor?: { id: number; title?: string | null } | null;
 	responsible?: { id: number; shortName?: string | null } | null;
 }

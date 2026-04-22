@@ -30,6 +30,8 @@ export interface Job {
 	colorId: string;
 	/** Колонка Kanban под блоком заявок (демо/UI). */
 	repairKanbanColumnId: RepairKanbanColumnId;
+	/** Самый ранний момент, когда КПП может физически приехать на СТО. */
+	arrivalToStoAt: number | null;
 	stageDiagnostic: Stage | null;
 	stageRepair: Stage | null;
 	diagnosticDone: boolean;

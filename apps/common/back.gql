@@ -3477,6 +3477,7 @@ input RefundRequestContactInput {
 
 input RefundRequestContractorInput {
   code1c: String
+  fullName: String
   title: String
 }
 

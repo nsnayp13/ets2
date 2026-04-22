@@ -11,23 +11,18 @@ export const WORKDAY_END_HOUR_EXCLUSIVE = 18;
  */
 export const HALF_WORKDAY_SLOTS = Math.floor(HOURS_PER_DAY / 2);
 
-export const PLANNING_DAYS = 8;
-
 /**
- * Демо СТО + снимок Bitrix: якорная дата «сегодня» на диаграмме.
- * До якоря — рабочие дни «уже прошли» (согласование, завершённая дефектовка под ремонт);
- * с якоря — планируемая дефектовка по первым трем колонкам Kanban и ремонт «в ремонте».
+ * Горизонт диаграммы: начинаем с сегодняшнего дня и показываем ещё 10 календарных дней вперёд.
  */
-export const STO_DEMO_ANCHOR_DATE = new Date(2026, 3, 13);
-/** Рабочих дней до якоря (включительно не заходя на понедельник 13.04 — только строго раньше). */
-export const STO_DEMO_PAST_BUSINESS_DAYS = 5;
-/** Рабочих дней начиная с якоря (13.04 и далее). */
-export const STO_DEMO_FORWARD_BUSINESS_DAYS = 12;
+export const POSTS_GANTT_DAYS_BEFORE_TODAY = 0;
+export const POSTS_GANTT_DAYS_AFTER_TODAY = 10;
+export const POSTS_GANTT_VISIBLE_DAY_COUNT =
+	POSTS_GANTT_DAYS_BEFORE_TODAY + 1 + POSTS_GANTT_DAYS_AFTER_TODAY;
 /**
- * Окно согласования ремонта **после завершённой дефектовки**: `repairApprovalExpiresAt` выставляется
- * только тогда (слот ремонта может быть в резерве с приёма заявки, но таймер «до снятия» — нет).
+ * Окно согласования ремонта после дефектовки: 4 рабочих часа, а не просто 4 астрономических.
+ * Если рабочий день закончился, остаток переносится на следующий рабочий день с 09:00.
  */
-export const REPAIR_APPROVAL_AFTER_DIAGNOSTIC_MS = 7 * 60 * 60 * 1000;
+export const REPAIR_APPROVAL_AFTER_DIAGNOSTIC_WORK_HOURS = 4;
 export const RESERVATION_CHECK_INTERVAL_MS = 5 * 1000;
 
 export const DEFAULT_POSTS: PostDef[] = [

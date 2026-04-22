@@ -11,9 +11,9 @@ import { StoPostsGanttDemoComponent } from './sto-posts-gantt-demo.component';
 	imports: [StoPostsGanttDemoComponent],
 	template: `
 		<div
-			class="box-border flex min-h-0 max-w-full flex-1 flex-col overflow-hidden px-4 pt-2 pb-0 min-w-0"
+			class="box-border flex h-full min-h-0 w-full min-w-0 max-w-full flex-1 flex-col overflow-hidden p-0"
 		>
-			<ets-sto-posts-gantt-demo class="min-h-0 flex-1" />
+			<ets-sto-posts-gantt-demo class="h-full min-h-0 w-full flex-1" />
 		</div>
 	`,
 	changeDetection: ChangeDetectionStrategy.OnPush,

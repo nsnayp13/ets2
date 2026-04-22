@@ -135,6 +135,11 @@ const NAV_GROUPS: NavGroup[] = [
 				componentRight: 'refund_manage',
 			},
 			{
+				label: 'Канбан возвратов',
+				path: '/layout/admin/refund-kanban',
+				componentRight: 'refund_manage',
+			},
+			{
 				label: 'Настройки возврата по качеству',
 				path: '/layout/admin/refund-brand-responsibles',
 				componentRight: 'refundResponsibleAccess',

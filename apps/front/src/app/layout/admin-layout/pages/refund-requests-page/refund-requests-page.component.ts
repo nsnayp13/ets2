@@ -13,7 +13,7 @@ import { Period } from '@ets/types/ts';
 import { DxDataGridExtendedComponent } from '../../../../shared/components/dx-datagrid-extended/dx-data-grid-extended.component';
 import { PopupDynamicLayoutService } from '@ui/components/popup-dynamic-layout/popup-dynamic-layout.service';
 import {
-	ADMIN_REFUND_REQUESTS, 
+	ADMIN_REFUND_REQUESTS,
 	AdminRefundRequestRow,
 	AdminRefundRequestsQueryResult,
 } from './refund-requests-page.graphql';
@@ -23,6 +23,30 @@ import { RefundRequestDetailComponent } from '../../../site-layout/pages/refund-
 type Any = any;
 
 const ADMIN_REFUND_REQUEST_STATUS_IDS = [2, 4, 8];
+
+function refundQualitySubtypeGridLabel(v: string | null | undefined): string {
+	if (v == null || v === '') {
+		return '';
+	}
+	const s = String(v).toUpperCase();
+	if (s.includes('BEFORE')) {
+		return 'До установки';
+	}
+	if (s.includes('AFTER')) {
+		return 'После установки';
+	}
+	return '';
+}
+
+function refundDeliverToWarehouseGridLabel(v: boolean | null | undefined): string {
+	if (v === true) {
+		return 'Везём на склад';
+	}
+	if (v === false) {
+		return 'Не везём';
+	}
+	return '';
+}
 
 const REFUND_COLUMNS: Any[] = [
 	{
@@ -36,13 +60,41 @@ const REFUND_COLUMNS: Any[] = [
 	},
 	{ dataField: 'id', caption: 'ID возврата', dataType: 'number', visible: true, width: 110 },
 	{ dataField: 'status.name', caption: 'Статус', dataType: 'string', visible: true },
-	{ dataField: 'responsible.shortName', caption: 'Ответственный', dataType: 'string', visible: true },
+	{
+		name: 'deliverToWarehouseDisplay',
+		caption: 'Везти на склад или нет',
+		dataType: 'string',
+		visible: true,
+		width: 170,
+		calculateCellValue: (row: Any) =>
+			refundDeliverToWarehouseGridLabel(row?.deliverToWarehouse),
+	},
+	{
+		dataField: 'responsible.shortName',
+		caption: 'Ответственный',
+		dataType: 'string',
+		visible: true,
+	},
 	{ dataField: 'documentNumber', caption: 'Номер документа', dataType: 'string', visible: true },
-	{ dataField: 'documentDate', caption: 'Дата документа', dataType: 'date', format: 'dd.MM.yyyy', visible: true },
+	{
+		dataField: 'documentDate',
+		caption: 'Дата документа',
+		dataType: 'date',
+		format: 'dd.MM.yyyy',
+		visible: true,
+	},
 	{ dataField: 'contractor.title', caption: 'Контрагент', dataType: 'string', visible: true },
 	{ dataField: 'brand.name', caption: 'Производитель', dataType: 'string', visible: true },
 	{ dataField: 'contactFullName', caption: 'Контактное лицо', dataType: 'string', visible: true },
 	{ dataField: 'reason.name', caption: 'Причина', dataType: 'string', visible: true },
+	{
+		name: 'qualitySubtypeDisplay',
+		caption: 'Качество: до / после установки',
+		dataType: 'string',
+		visible: true,
+		width: 200,
+		calculateCellValue: (row: Any) => refundQualitySubtypeGridLabel(row?.qualitySubtype),
+	},
 	{ dataField: 'qty', caption: 'Кол-во', dataType: 'number', visible: true },
 	{
 		dataField: 'sumTotal',
@@ -171,24 +223,29 @@ export class RefundRequestsPageComponent {
 				variables: statusVariables,
 				fetchPolicy: 'network-only',
 			}),
-		})
-			.subscribe({
-				next: ({ periodRows, statusRows }) => {
-					const mergedRows = [
-						...(periodRows.data?.refundRequests ?? []),
-						...(statusRows.data?.refundRequests ?? []),
-					];
-					const uniqueRows = Array.from(
-						new Map(mergedRows.map(row => [row.id, row] satisfies [number, AdminRefundRequestRow])).values(),
-					);
-					this.data$.next(uniqueRows.map((row: AdminRefundRequestRow) => ({ ...row, _raw: row })));
-					this.loading$.next(false);
-				},
-				error: () => {
-					this.data$.next([]);
-					this.loading$.next(false);
-				},
-			});
+		}).subscribe({
+			next: ({ periodRows, statusRows }) => {
+				const mergedRows = [
+					...(periodRows.data?.refundRequests ?? []),
+					...(statusRows.data?.refundRequests ?? []),
+				];
+				const uniqueRows = Array.from(
+					new Map(
+						mergedRows.map(
+							row => [row.id, row] satisfies [number, AdminRefundRequestRow],
+						),
+					).values(),
+				);
+				this.data$.next(
+					uniqueRows.map((row: AdminRefundRequestRow) => ({ ...row, _raw: row })),
+				);
+				this.loading$.next(false);
+			},
+			error: () => {
+				this.data$.next([]);
+				this.loading$.next(false);
+			},
+		});
 	}
 
 	refreshCallback = (period: [Date, Date] | null): void => {
@@ -255,4 +312,3 @@ export class RefundRequestsPageComponent {
 		);
 	}
 }
-

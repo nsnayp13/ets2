@@ -112,6 +112,25 @@
 			}
 
 			@if (selectedDocumentData()) {
+				<div
+					class="mb-4 rounded-lg border border-gray-200 bg-slate-50 px-4 py-3 text-sm text-gray-800"
+				>
+					<p class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">
+						К письму на возврат
+					</p>
+					<dl class="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,7rem)_1fr] sm:gap-x-4">
+						<dt class="text-gray-600">Документ</dt>
+						<dd>
+							{{ getDocLabel(selectedDocumentData()) }} от
+							{{ formatDate(getDocDate(selectedDocumentData())) }}
+						</dd>
+						@if (letterHeaderReasonText(); as reasonLine) {
+							<dt class="text-gray-600">Причина</dt>
+							<dd>{{ reasonLine }}</dd>
+						}
+					</dl>
+				</div>
+
 				<div class="space-y-2">
 					<label class="block text-sm font-medium text-gray-700">Причина возврата <span class="text-red-600">*</span></label>
 					<select

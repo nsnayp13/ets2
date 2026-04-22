@@ -21,12 +21,14 @@ export interface BitrixDealsSnapshotPayload {
  */
 export function createJobsFromBitrixDealsSnapshot(payload: BitrixDealsSnapshotPayload): Job[] {
 	const colorIds = COLORS.map(c => c.id);
+	const fallbackColorId = colorIds[0];
 	return payload.deals.map((deal, index) => ({
 		id: `bx-deal-${deal.ID}`,
 		name: (deal.TITLE && String(deal.TITLE).trim()) || `Сделка ${deal.ID}`,
 		car: '',
-		colorId: colorIds[index % colorIds.length]!,
+		colorId: colorIds[index % colorIds.length] ?? fallbackColorId,
 		repairKanbanColumnId: mapBitrixStageIdToKanbanColumn(deal.STAGE_ID),
+		arrivalToStoAt: null,
 		stageDiagnostic: null,
 		stageRepair: null,
 		diagnosticDone: false,

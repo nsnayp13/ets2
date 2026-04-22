@@ -1,0 +1,169 @@
+<div
+	class="refund-kanban-root flex h-full min-h-0 w-full min-w-0 flex-col box-border px-5 max-w-full"
+>
+	<div
+		class="mb-3 flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 pb-3"
+	>
+		<p-datepicker
+			[ngModel]="selectedRange()"
+			(ngModelChange)="onPeriodChange($event)"
+			selectionMode="range"
+			[numberOfMonths]="2"
+			[showIcon]="true"
+			dateFormat="dd.mm.yy"
+			[firstDayOfWeek]="1"
+			placeholder="Период (как в таблице)"
+			[size]="'small'"
+			styleClass="max-w-full"
+		></p-datepicker>
+		<p-button
+			type="button"
+			label="6 мес. по умолчанию"
+			severity="secondary"
+			[size]="'small'"
+			[outlined]="true"
+			(onClick)="resetDefaultPeriod()"
+		/>
+		<p-button
+			type="button"
+			icon="pi pi-refresh"
+			severity="secondary"
+			[size]="'small'"
+			[outlined]="true"
+			[disabled]="loading()"
+			(onClick)="refresh()"
+			pTooltip="Обновить"
+		/>
+	</div>
+
+	@if (loading()) {
+		<p class="m-0 text-sm text-slate-600">Загрузка…</p>
+	} @else if (error(); as err) {
+		<p class="m-0 text-sm kpi-new-text-warn">{{ err }}</p>
+	} @else if (!rows().length) {
+		<p class="m-0 text-sm text-slate-600">Нет возвратов за выбранные условия.</p>
+	} @else {
+		<div
+			class="refund-kanban-page-body flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden"
+		>
+			<div
+				class="refund-kanban-board flex min-h-0 w-full min-w-0 flex-1 flex-col gap-0"
+				role="region"
+				aria-label="Канбан возвратов по статусам"
+				[style.--kanban-cols]="gridTemplate()"
+			>
+				<div class="refund-kanban-board-header-strip">
+					@for (col of columnsWithItems().columns; track col.id) {
+						<header class="refund-kanban-column-header">
+							<div class="refund-kanban-column-header__content">
+								<div class="refund-kanban-column-header__top">
+									<h2 class="refund-kanban-column-header__title" [attr.title]="col.title">
+										{{ col.title }}
+									</h2>
+									@if (col.items.length > 0) {
+										<span
+											class="refund-kanban-column-header__badge tabular-nums"
+											[attr.aria-label]="col.items.length + ' карточек'"
+											[attr.title]="col.items.length + ' шт.'"
+										>
+											{{ col.items.length }}
+										</span>
+									}
+								</div>
+								@if (col.items.length) {
+									<div class="refund-kanban-column-header__sum-block">
+										<span class="refund-kanban-column-header__sum-label">Сумма</span>
+										<span class="refund-kanban-column-header__sum tabular-nums">{{
+											formatSum(col.sumTotal)
+										}}</span>
+									</div>
+								} @else {
+									<p class="refund-kanban-column-header__empty">Нет карточек</p>
+								}
+							</div>
+						</header>
+					}
+				</div>
+				<div class="refund-kanban-board-columns">
+					@for (col of columnsWithItems().columns; track col.id) {
+						<section
+							class="refund-kanban-column flex min-h-0 min-w-0 flex-col"
+							[attr.aria-label]="col.title"
+						>
+							<div class="refund-kanban-column-cards flex min-h-0 flex-1 flex-col gap-2">
+								@for (row of col.items; track row.id) {
+									<article
+										class="refund-kanban-card shrink-0 rounded-xl border border-slate-200 bg-white p-3 shadow-lg transition-colors"
+										[attr.aria-label]="'Возврат ' + row.id"
+									>
+										<div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+											<span class="min-w-0 text-sm font-semibold tabular-nums text-ets-heading">
+												#{{ row.id }}
+											</span>
+											<span class="text-sm font-semibold tabular-nums text-slate-800">
+												{{ formatSum(row.sumTotal) }}
+											</span>
+										</div>
+										@if (row.dateCreate) {
+											<p class="m-0 mt-1 text-xs tabular-nums text-slate-500">
+												{{ row.dateCreate | date: 'dd.MM.yyyy' }}
+											</p>
+										}
+										@if (row.contractor?.title; as ctitle) {
+											<p
+												class="m-0 mt-2 text-xs leading-snug text-slate-700"
+												[pTooltip]="ctitle"
+												tooltipPosition="top"
+												[tooltipDisabled]="ctitle.length < 48"
+											>
+												{{ ctitle }}
+											</p>
+										}
+										@if (row.brand?.name) {
+											<p class="m-0 mt-1 text-xs text-slate-600">{{ row.brand?.name }}</p>
+										}
+										<div class="m-0 mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+											@if (row.responsible?.shortName) {
+												<span class="font-medium">{{ row.responsible?.shortName }}</span>
+											}
+											<span class="tabular-nums">Кол-во: {{ row.qty }}</span>
+										</div>
+										<div class="mt-2 flex flex-wrap items-center gap-2">
+											@if (row.hasUnreadCustomerChat) {
+												<span
+													class="inline-flex shrink-0 text-emerald-600"
+													title="Непрочитанные сообщения от клиента"
+												>
+													<svg
+														xmlns="http://www.w3.org/2000/svg"
+														width="16"
+														height="16"
+														viewBox="0 0 24 24"
+														fill="none"
+														stroke="currentColor"
+														stroke-width="2"
+														aria-hidden="true"
+													>
+														<rect width="20" height="16" x="2" y="4" rx="2" />
+														<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+													</svg>
+												</span>
+											}
+											<button
+												type="button"
+												class="text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline"
+												(click)="openRefund(row)"
+											>
+												Открыть
+											</button>
+										</div>
+									</article>
+								}
+							</div>
+						</section>
+					}
+				</div>
+			</div>
+		</div>
+	}
+</div>

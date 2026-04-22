@@ -11,6 +11,7 @@ export const GET_REFUND_REQUEST_CLIENT = gql`
 			documentDate
 			contactFullName
 			statusId
+			deliverToWarehouse
 			status {
 				id
 				name
@@ -19,6 +20,7 @@ export const GET_REFUND_REQUEST_CLIENT = gql`
 				id
 				name
 			}
+			qualitySubtype
 			contractor {
 				id
 				title
@@ -45,6 +47,7 @@ export const GET_REFUND_REQUEST_MANAGER = gql`
 			documentDate
 			contactFullName
 			statusId
+			deliverToWarehouse
 			status {
 				id
 				name
@@ -53,6 +56,7 @@ export const GET_REFUND_REQUEST_MANAGER = gql`
 				id
 				name
 			}
+			qualitySubtype
 			contractor {
 				id
 				title

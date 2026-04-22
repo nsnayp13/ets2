@@ -19,11 +19,10 @@ import {
 	DEFAULT_POSTS,
 	HALF_WORKDAY_SLOTS,
 	HOURS_PER_DAY,
+	POSTS_GANTT_DAYS_BEFORE_TODAY,
+	POSTS_GANTT_VISIBLE_DAY_COUNT,
 	RESERVATION_CHECK_INTERVAL_MS,
 	START_HOUR,
-	STO_DEMO_ANCHOR_DATE,
-	STO_DEMO_FORWARD_BUSINESS_DAYS,
-	STO_DEMO_PAST_BUSINESS_DAYS,
 } from './sto-posts-gantt.constants';
 import {
 	applyJobDrop,
@@ -33,17 +32,21 @@ import {
 	buildReservedBlockBackground,
 	buildStagePreview,
 	buildStageTooltip,
+	canPlaceStage,
 	canDropJob,
 	canResizeStage,
 	commitStagePreview,
 	compareJobs,
-	createBusinessDaysAroundAnchor,
+	createCalendarDaysFromDate,
 	createJobId,
 	createStage,
 	expireReservations,
+	formatDateTimeLabel,
+	findRepairPlacementAfter,
 	findDiagnosticRepairChainForPost,
 	findDiagnosticRepairChainsAllPostsSortedByRepairEnd,
 	getFirstPlannableSlotIndex,
+	getRepairPlanningSearchStartSlot,
 	formatHour,
 	formatPlacement,
 	formatWindow,
@@ -56,20 +59,20 @@ import {
 	getNextColorId,
 	getOccupyingEntry,
 	getReservationCountdown,
+	getSlotStartDate,
 	getStageCaption,
 	handleJobAction,
+	hexToRgba,
 	isLockedStage,
 	kanbanJobDraggableToGantt,
 	localDateKey,
 	slotToMeta,
 	type StageInteractionState,
 } from './sto-posts-gantt.logic';
-import bitrixDealsSnapshot from './sto-bitrix24-deals-cat22.snapshot.json';
-import { applyStoBitrixDemoSchedule } from './sto-bitrix-demo-schedule';
 import {
-	createJobsFromBitrixDealsSnapshot,
-	type BitrixDealsSnapshotPayload,
-} from './sto-bitrix-deals-to-jobs';
+	buildOperatorBoardProjection,
+	type OperatorActionId,
+} from './sto-operator-board.projection';
 import { REPAIR_KANBAN_COLUMNS } from './sto-repair-kanban.columns';
 import type { GanttModel, Job, PostDef, Stage, StageEntry } from './sto-posts-gantt.types';
 
@@ -79,6 +82,15 @@ interface QuickNearestPostRow {
 	diagnosticLine: string;
 	repairLine: string;
 	missingChain: boolean;
+}
+
+interface RepairPlanRow {
+	postId: string;
+	postName: string;
+	repairLine: string;
+	missingPlacement: boolean;
+	placementStartSlot: number | null;
+	placementActualDuration: number | null;
 }
 
 interface BlockLayout {
@@ -114,20 +126,20 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	readonly HOURS_PER_DAY = HOURS_PER_DAY;
 	readonly halfWorkdaySlots = HALF_WORKDAY_SLOTS;
+	readonly quickArrivalHourOptions = Array.from(
+		{ length: HOURS_PER_DAY },
+		(_, i) => START_HOUR + i,
+	);
 
 	readonly model: GanttModel = (() => {
-		// Не createBusinessDays(PLANNING_DAYS): нужен якорь 13.04.2026 и «прошлые» рабочие дни до него.
-		const days = createBusinessDaysAroundAnchor(
-			STO_DEMO_ANCHOR_DATE,
-			STO_DEMO_PAST_BUSINESS_DAYS,
-			STO_DEMO_FORWARD_BUSINESS_DAYS,
-		);
-		const jobs = createJobsFromBitrixDealsSnapshot(bitrixDealsSnapshot as BitrixDealsSnapshotPayload);
-		applyStoBitrixDemoSchedule(jobs, { days, posts: DEFAULT_POSTS }, STO_DEMO_PAST_BUSINESS_DAYS);
+		const startDate = new Date();
+		startDate.setHours(0, 0, 0, 0);
+		startDate.setDate(startDate.getDate() - POSTS_GANTT_DAYS_BEFORE_TODAY);
+		const days = createCalendarDaysFromDate(startDate, POSTS_GANTT_VISIBLE_DAY_COUNT);
 		return {
 			posts: DEFAULT_POSTS,
 			days,
-			jobs,
+			jobs: [],
 			allowCrossPostRepair: false,
 		};
 	})();
@@ -159,14 +171,24 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	quickSelectedPostId = DEFAULT_POSTS[0]?.id ?? 'post-1';
 	quickDuration = '4';
 	quickFastAgreement = false;
+	quickArrivalDate = '';
+	quickArrivalHour = String(START_HOUR);
 	readonly quickHintSafeHtml = signal<SafeHtml | null>(null);
 	readonly quickHintWarn = signal(false);
 	readonly quickNearestPostRows = signal<QuickNearestPostRow[]>([]);
 	readonly quickCanConfirmCreate = signal(false);
-
-	readonly diagramCompact = signal(false);
+	readonly repairPlanModalOpen = signal(false);
+	readonly repairPlanModalTitle = signal('');
+	readonly repairPlanJobId = signal<string | null>(null);
+	repairPlanSelectedPostId = '';
+	readonly repairPlanHintSafeHtml = signal<SafeHtml | null>(null);
+	readonly repairPlanHintWarn = signal(false);
+	readonly repairPlanRows = signal<RepairPlanRow[]>([]);
+	readonly repairPlanCanConfirm = signal(false);
+	readonly currentTimeMs = signal(Date.now());
 
 	readonly nowLineLeftPx = signal<number | null>(null);
+	readonly hoveredJobId = signal<string | null>(null);
 
 	private initialTodayScrollDone = false;
 	private nowLineIntervalId: number | null = null;
@@ -175,13 +197,9 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.ngZone.runOutsideAngular(() => {
 			window.setInterval(() => {
 				this.ngZone.run(() => {
-					expireReservations(this.model);
-					this.touch();
+					this.setCurrentTimeMs(this.currentTimeMs() + 60_000);
 				});
 			}, RESERVATION_CHECK_INTERVAL_MS);
-			this.nowLineIntervalId = window.setInterval(() => {
-				this.ngZone.run(() => this.syncNowLineAndScroll());
-			}, 60_000);
 		});
 	}
 
@@ -209,10 +227,92 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		});
 	}
 
-	toggleDiagramCompact(): void {
-		this.diagramCompact.update(c => !c);
-		this.initialTodayScrollDone = false;
+	private setCurrentTimeMs(nextNowMs: number): void {
+		this.currentTimeMs.set(nextNowMs);
+		expireReservations(this.model, nextNowMs);
 		this.touch();
+	}
+
+	private currentTimeFromFractionalSlotIndex(fractionalSlotIndex: number): Date | null {
+		const total = this.model.days.length * HOURS_PER_DAY;
+		const clamped = Math.max(0, Math.min(total, fractionalSlotIndex));
+		if (clamped >= total) {
+			const lastBoundary = getSlotStartDate(total, this.model);
+			if (lastBoundary) {
+				return lastBoundary;
+			}
+			const lastSlot = getSlotStartDate(Math.max(0, total - 1), this.model);
+			return lastSlot ? new Date(lastSlot.getTime() + 60 * 60 * 1000) : null;
+		}
+		const dayIndex = Math.floor(clamped / HOURS_PER_DAY);
+		const hourOffset = clamped - dayIndex * HOURS_PER_DAY;
+		const dayKey = this.model.days[dayIndex]?.dateKey;
+		const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayKey ?? '');
+		if (!m) {
+			return null;
+		}
+		const totalMinutes = Math.max(0, Math.min(HOURS_PER_DAY * 60, Math.round(hourOffset * 60)));
+		const minutesFromStart = Math.min(totalMinutes, HOURS_PER_DAY * 60 - 1);
+		return new Date(
+			Number(m[1]),
+			Number(m[2]) - 1,
+			Number(m[3]),
+			START_HOUR + Math.floor(minutesFromStart / 60),
+			minutesFromStart % 60,
+			0,
+			0,
+		);
+	}
+
+	private updateCurrentTimeFromClientX(clientX: number): void {
+		const grid = this.gridRoot()?.nativeElement;
+		const firstPostId = this.model.posts[0]?.id;
+		if (!grid || !firstPostId) {
+			return;
+		}
+		const firstCell = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="0"]`,
+		);
+		const secondCell = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="1"]`,
+		);
+		if (!firstCell || !secondCell) {
+			return;
+		}
+		const slotWidth =
+			secondCell.getBoundingClientRect().left - firstCell.getBoundingClientRect().left;
+		if (slotWidth <= 0) {
+			return;
+		}
+		const fractionalSlotIndex = (clientX - firstCell.getBoundingClientRect().left) / slotWidth;
+		const nextDate = this.currentTimeFromFractionalSlotIndex(fractionalSlotIndex);
+		if (!nextDate) {
+			return;
+		}
+		this.setCurrentTimeMs(nextDate.getTime());
+		this.showTooltip(`Текущее время: ${formatDateTimeLabel(nextDate)}`, clientX, 32);
+	}
+
+	onNowLinePointerDown(event: PointerEvent): void {
+		event.preventDefault();
+		const pointerId = event.pointerId;
+		this.updateCurrentTimeFromClientX(event.clientX);
+		const onMove = (ev: PointerEvent): void => {
+			if (ev.pointerId !== pointerId) {
+				return;
+			}
+			this.updateCurrentTimeFromClientX(ev.clientX);
+		};
+		const onUp = (ev: PointerEvent): void => {
+			if (ev.pointerId !== pointerId) {
+				return;
+			}
+			window.removeEventListener('pointermove', onMove);
+			window.removeEventListener('pointerup', onUp);
+			this.hideTooltip();
+		};
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp);
 	}
 
 	private syncNowLineAndScroll(): void {
@@ -228,8 +328,12 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			return;
 		}
 
-		const cell0 = grid.querySelector<HTMLElement>(`[data-slot-post="${firstPostId}"][data-slot-i="0"]`);
-		const cell1 = grid.querySelector<HTMLElement>(`[data-slot-post="${firstPostId}"][data-slot-i="1"]`);
+		const cell0 = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="0"]`,
+		);
+		const cell1 = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="1"]`,
+		);
 		const rowLabel = grid.querySelector<HTMLElement>('.sto-row-label');
 		if (!cell0 || !cell1 || !rowLabel) {
 			this.nowLineLeftPx.set(null);
@@ -242,15 +346,17 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		}
 
 		const rowLabelWidth = rowLabel.getBoundingClientRect().width;
-		const todayKey = localDateKey(new Date());
-		const dayIndex = this.model.days.findIndex(d => d.dateKey === todayKey);
+		const now = this.currentTimeDate();
+		const todayKey = localDateKey(now);
+		const dayIndex = this.model.days.findIndex(
+			(d: GanttModel['days'][number]) => d.dateKey === todayKey,
+		);
 		if (dayIndex < 0) {
 			this.nowLineLeftPx.set(null);
 			this.initialTodayScrollDone = true;
 			return;
 		}
 
-		const now = new Date();
 		const dayDecimal = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
 		let hoursFromChartStart = dayDecimal - START_HOUR;
 		if (hoursFromChartStart < 0) {
@@ -282,9 +388,20 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.refreshTick();
 		return REPAIR_KANBAN_COLUMNS.map(col => ({
 			...col,
-			jobs: this.model.jobs.filter(j => j.repairKanbanColumnId === col.id).sort(compareJobs),
+			jobs: this.model.jobs
+				.filter((j: Job) => j.repairKanbanColumnId === col.id)
+				.sort(compareJobs),
 		}));
 	});
+
+	readonly operatorBoard = computed(() => {
+		this.refreshTick();
+		return buildOperatorBoardProjection(this.model, this.currentTimeDate());
+	});
+
+	private currentTimeDate(): Date {
+		return new Date(this.currentTimeMs());
+	}
 
 	dayHeadColumn(dayIndex: number): string {
 		const start = 2 + dayIndex * HOURS_PER_DAY;
@@ -364,7 +481,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	}
 
 	reservationCountdown(job: Job) {
-		return getReservationCountdown(job);
+		return getReservationCountdown(job, this.currentTimeMs());
 	}
 
 	repairReserveTimerActive(job: Job): boolean {
@@ -389,7 +506,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			? `Дефектовка ${job.stageDiagnostic.status === 'done' ? 'сделана' : 'запланирована'}, ${this.formatWindowFor(job.stageDiagnostic)}`
 			: 'Дефектовка не запланирована';
 		if (!job.stageRepair) {
-			const cd = getReservationCountdown(job);
+			const cd = getReservationCountdown(job, this.currentTimeMs());
 			const tail = cd ? ` Согласование: ${cd.label}.` : ' Ремонт в графике не стоит.';
 			return `${prefix}${d}.${tail}`;
 		}
@@ -412,6 +529,23 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	canResizeStageUi(stage: Stage): boolean {
 		return canResizeStage(stage);
+	}
+
+	jobColorById(jobId: string): string {
+		return getColor(getJob(this.model, jobId)?.colorId ?? 'indigo');
+	}
+
+	blockBackgroundFor(colorId: string, status: Stage['status'], highlighted: boolean): string {
+		if (highlighted) {
+			return status === 'reserved'
+				? buildReservedBlockBackground(colorId)
+				: getColor(colorId);
+		}
+		const neutral = '#94a3b8';
+		if (status === 'reserved') {
+			return `repeating-linear-gradient(135deg, ${hexToRgba(neutral, 0.92)} 0, ${hexToRgba(neutral, 0.92)} 8px, ${hexToRgba(neutral, 0.62)} 8px, ${hexToRgba(neutral, 0.62)} 16px)`;
+		}
+		return `linear-gradient(180deg, ${hexToRgba(neutral, 0.92)} 0%, ${hexToRgba(neutral, 0.82)} 100%)`;
 	}
 
 	jobActions(job: Job): { label: string; action: string; variant?: 'danger' }[] {
@@ -442,12 +576,308 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	}
 
 	runJobAction(jobId: string, action: string): void {
-		handleJobAction(this.model, jobId, action);
+		handleJobAction(this.model, jobId, action, {
+			now: this.currentTimeDate(),
+			nowMs: this.currentTimeMs(),
+		});
+		const job = getJob(this.model, jobId);
+		if (job) {
+			this.syncWorkflowAfterJobAction(job, action);
+		}
 		this.touch();
 	}
 
-	onAllowCrossPost(checked: boolean): void {
-		this.model.allowCrossPostRepair = checked;
+	runOperatorAction(jobId: string, action: OperatorActionId): void {
+		const job = getJob(this.model, jobId);
+		if (!job) {
+			return;
+		}
+
+		switch (action) {
+			case 'confirm-diagnostic-complete':
+				this.runJobAction(jobId, 'finish-diagnostic');
+				return;
+			case 'confirm-repair-plan':
+				this.runJobAction(jobId, 'confirm-repair');
+				return;
+			case 'release-repair-reservation':
+				this.runJobAction(jobId, 'release-repair-reservation');
+				return;
+			case 'confirm-repair-complete':
+				this.runJobAction(jobId, 'finish-repair');
+				return;
+			case 'cancel-repair':
+				this.runJobAction(jobId, 'cancel-repair');
+				return;
+			case 'mark-warehouse-in':
+				job.repairKanbanColumnId = 'warehouse-in';
+				break;
+			case 'mark-delivered-to-repair':
+				job.repairKanbanColumnId = 'delivery-to-repair';
+				break;
+			case 'mark-warehouse-return':
+				job.repairKanbanColumnId = 'warehouse-return';
+				break;
+			case 'mark-delivered-to-client':
+				job.repairKanbanColumnId = 'delivered-to-client';
+				break;
+			case 'extend-diagnostic':
+				this.extendStageDuration(job, 'stageDiagnostic');
+				break;
+			case 'extend-repair':
+				this.extendStageDuration(job, 'stageRepair');
+				break;
+			case 'schedule-repair':
+			case 'replan-repair':
+				this.openRepairPlanModal(job);
+				return;
+		}
+
+		this.touch();
+	}
+
+	private syncWorkflowAfterJobAction(job: Job, action: string): void {
+		if (action === 'finish-diagnostic') {
+			job.repairKanbanColumnId = 'approval';
+			return;
+		}
+
+		if (action === 'confirm-repair') {
+			job.repairKanbanColumnId = 'repair';
+			return;
+		}
+
+		if (action === 'finish-repair') {
+			job.repairKanbanColumnId = 'repair';
+			return;
+		}
+
+		if (action === 'release-repair-reservation') {
+			job.repairKanbanColumnId = 'approval';
+			return;
+		}
+
+		if (action === 'cancel-repair') {
+			job.repairKanbanColumnId = 'repair-refusal';
+		}
+	}
+
+	private extendStageDuration(job: Job, stageKey: 'stageDiagnostic' | 'stageRepair'): void {
+		const stage = job[stageKey];
+		if (!stage) {
+			return;
+		}
+
+		const nextDuration = stage.duration + 1;
+		if (
+			stageKey === 'stageDiagnostic' &&
+			job.stageRepair &&
+			stage.startSlot + nextDuration > job.stageRepair.startSlot
+		) {
+			alert('Нельзя продлить дефектовку: она пересечется с уже запланированным ремонтом.');
+			return;
+		}
+
+		if (
+			!canPlaceStage(
+				job.id,
+				stageKey,
+				stage.postId,
+				stage.startSlot,
+				nextDuration,
+				this.model,
+			)
+		) {
+			alert('Нельзя продлить этап в этой позиции. Нужен перенос или перепланирование.');
+			return;
+		}
+
+		stage.duration = nextDuration;
+	}
+
+	private replanRepair(job: Job): void {
+		this.openRepairPlanModal(job);
+	}
+
+	private getRepairPlanPostIds(job: Job): string[] {
+		if (!job.stageDiagnostic) {
+			return [];
+		}
+		return this.model.allowCrossPostRepair
+			? this.model.posts.map((post: PostDef) => post.id)
+			: [job.stageDiagnostic.postId];
+	}
+
+	private buildRepairPlanRows(job: Job): RepairPlanRow[] {
+		if (!job.stageDiagnostic) {
+			return [];
+		}
+		const planningStartSlot = getRepairPlanningSearchStartSlot(
+			job,
+			this.model,
+			this.currentTimeDate(),
+			{ noLagBeforeRepairSlotSearch: true },
+		);
+		const searchModel: GanttModel = { ...this.model, allowCrossPostRepair: false };
+		return this.getRepairPlanPostIds(job)
+			.map((postId: string) => {
+				const placement = findRepairPlacementAfter(
+					postId,
+					planningStartSlot,
+					8,
+					searchModel,
+					{
+						skipStartAtLastHourOfDay: true,
+					},
+				);
+				return {
+					postId,
+					postName: getPostName(this.model, postId),
+					repairLine: placement
+						? formatPlacement(placement, 8, this.model, { omitPost: true })
+						: '—',
+					missingPlacement: placement == null,
+					placementStartSlot: placement?.startSlot ?? null,
+					placementActualDuration: placement?.actualDuration ?? null,
+				};
+			})
+			.sort((left: RepairPlanRow, right: RepairPlanRow) => {
+				if (left.missingPlacement !== right.missingPlacement) {
+					return left.missingPlacement ? 1 : -1;
+				}
+				if (
+					left.placementStartSlot != null &&
+					right.placementStartSlot != null &&
+					left.placementStartSlot !== right.placementStartSlot
+				) {
+					return left.placementStartSlot - right.placementStartSlot;
+				}
+				return left.postName.localeCompare(right.postName, 'ru');
+			});
+	}
+
+	private getRepairPlanSelectedRow(): RepairPlanRow | null {
+		return (
+			this.repairPlanRows().find(
+				(row: RepairPlanRow) => row.postId === this.repairPlanSelectedPostId,
+			) ?? null
+		);
+	}
+
+	openRepairPlanModal(job: Job): void {
+		if (!job.stageDiagnostic || job.stageDiagnostic.status !== 'done') {
+			alert('Запланировать ремонт можно только после завершенной дефектовки.');
+			return;
+		}
+		this.repairPlanModalTitle.set(`Запланировать время ремонта: ${job.name}`);
+		this.repairPlanJobId.set(job.id);
+		this.repairPlanSelectedPostId = this.getRepairPlanPostIds(job)[0] ?? '';
+		this.repairPlanModalOpen.set(true);
+		this.syncRepairPlanPreview();
+	}
+
+	closeRepairPlanModal(): void {
+		this.repairPlanModalOpen.set(false);
+		this.repairPlanJobId.set(null);
+		this.repairPlanSelectedPostId = '';
+		this.repairPlanRows.set([]);
+		this.repairPlanCanConfirm.set(false);
+		this.repairPlanHintSafeHtml.set(null);
+	}
+
+	onRepairPlanBackdrop(event: MouseEvent): void {
+		if (event.target === event.currentTarget) {
+			this.closeRepairPlanModal();
+		}
+	}
+
+	syncRepairPlanPreview(): void {
+		const jobId = this.repairPlanJobId();
+		const job = jobId ? getJob(this.model, jobId) : undefined;
+		if (!job || !job.stageDiagnostic) {
+			this.repairPlanRows.set([]);
+			this.repairPlanCanConfirm.set(false);
+			this.repairPlanHintWarn.set(true);
+			this.repairPlanHintSafeHtml.set(
+				this.sanitizer.bypassSecurityTrustHtml(
+					'Заявка больше недоступна для перепланирования ремонта.',
+				),
+			);
+			return;
+		}
+
+		const rows = this.buildRepairPlanRows(job);
+		this.repairPlanRows.set(rows);
+		if (!rows.length) {
+			this.repairPlanCanConfirm.set(false);
+			this.repairPlanHintWarn.set(true);
+			this.repairPlanHintSafeHtml.set(
+				this.sanitizer.bypassSecurityTrustHtml(
+					'Для этой заявки нет доступных постов под планирование ремонта.',
+				),
+			);
+			return;
+		}
+
+		if (!rows.some((row: RepairPlanRow) => row.postId === this.repairPlanSelectedPostId)) {
+			this.repairPlanSelectedPostId = rows[0]?.postId ?? '';
+		}
+
+		const selectedRow = this.getRepairPlanSelectedRow();
+		const canConfirm =
+			selectedRow != null &&
+			selectedRow.placementStartSlot != null &&
+			selectedRow.placementActualDuration != null;
+		this.repairPlanCanConfirm.set(canConfirm);
+
+		if (!selectedRow || !canConfirm) {
+			this.repairPlanHintWarn.set(true);
+			this.repairPlanHintSafeHtml.set(
+				this.sanitizer.bypassSecurityTrustHtml(
+					'Свободное окно ремонта в текущем горизонте не найдено. Можно оставить заявку без слота или оформить отказ клиента.',
+				),
+			);
+			return;
+		}
+
+		this.repairPlanHintWarn.set(false);
+		this.repairPlanHintSafeHtml.set(
+			this.sanitizer.bypassSecurityTrustHtml(
+				`Точное время ремонта для «${job.name}»: ${selectedRow.repairLine}. После постановки заявка сразу перейдет в подтвержденный ремонт.`,
+			),
+		);
+	}
+
+	onRepairPlanSubmit(event: Event): void {
+		event.preventDefault();
+		const jobId = this.repairPlanJobId();
+		const job = jobId ? getJob(this.model, jobId) : undefined;
+		const selectedRow = this.getRepairPlanSelectedRow();
+		if (
+			!job ||
+			!job.stageDiagnostic ||
+			!selectedRow ||
+			selectedRow.placementStartSlot == null ||
+			selectedRow.placementActualDuration == null
+		) {
+			this.syncRepairPlanPreview();
+			return;
+		}
+
+		job.stageRepair = createStage(
+			'repair',
+			'confirmed',
+			selectedRow.postId,
+			selectedRow.placementStartSlot,
+			selectedRow.placementActualDuration,
+		);
+		job.repairReservedAt = undefined;
+		job.repairConfirmedAt = this.currentTimeMs();
+		job.repairApprovalExpiresAt = null;
+		job.needsReplan = false;
+		job.repairKanbanColumnId = 'repair';
+
+		this.closeRepairPlanModal();
 		this.touch();
 	}
 
@@ -519,14 +949,12 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		event.preventDefault();
 		this.dropHover.set(null);
 		const dragId =
-			this.draggedJobId() ||
-			(event.dataTransfer?.getData('text/plain') || '').trim() ||
-			null;
+			this.draggedJobId() || (event.dataTransfer?.getData('text/plain') || '').trim() || null;
 		const job = dragId ? getJob(this.model, dragId) : undefined;
 		if (!job || !canDropJob(job, postId, slotIndex, this.model)) {
 			return;
 		}
-		applyJobDrop(job, postId, slotIndex, this.model);
+		applyJobDrop(job, postId, slotIndex, this.model, this.currentTimeMs());
 		this.draggedJobId.set(null);
 		this.touch();
 	}
@@ -567,21 +995,35 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	}
 
 	onJobCardEnter(event: MouseEvent, job: Job): void {
-		this.showTooltip(buildJobTooltip(job, this.model), event.clientX, event.clientY);
+		this.showTooltip(
+			buildJobTooltip(job, this.model, this.currentTimeMs()),
+			event.clientX,
+			event.clientY,
+		);
+	}
+
+	onOperatorCardEnter(jobId: string): void {
+		this.hoveredJobId.set(jobId);
+	}
+
+	onOperatorCardLeave(): void {
+		this.hoveredJobId.set(null);
 	}
 
 	onBlockEnter(event: MouseEvent, entry: StageEntry): void {
 		if (this.interaction()) {
 			return;
 		}
+		this.hoveredJobId.set(entry.job.id);
 		this.showTooltip(
-			buildStageTooltip(entry.job, entry.stage, this.model),
+			buildStageTooltip(entry.job, entry.stage, this.model, this.currentTimeMs()),
 			event.clientX,
 			event.clientY,
 		);
 	}
 
 	onBlockLeave(): void {
+		this.hoveredJobId.set(null);
 		if (!this.interaction()) {
 			this.hideTooltip();
 		}
@@ -589,26 +1031,53 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	onBlockPointerDown(event: PointerEvent, entry: StageEntry): void {
 		const el = event.target as HTMLElement;
+		const blockEl = event.currentTarget as HTMLElement;
 		const handle = el.closest('.sto-resize-handle');
-		if (handle && !canResizeStage(entry.stage)) {
+		const canResize = canResizeStage(entry.stage);
+		if (handle && !canResize) {
 			return;
 		}
-		const mode: 'move' | 'resize-left' | 'resize-right' = handle
-			? handle.classList.contains('sto-left')
-				? 'resize-left'
-				: 'resize-right'
-			: 'move';
-		if (!handle && isLockedStage(entry.stage)) {
+
+		let mode: 'move' | 'resize-left' | 'resize-right' = 'move';
+		if (handle) {
+			mode = handle.classList.contains('sto-left') ? 'resize-left' : 'resize-right';
+		} else if (canResize) {
+			const rect = blockEl.getBoundingClientRect();
+			const edgeThreshold = Math.max(10, Math.min(16, rect.width * 0.18));
+			if (event.clientX - rect.left <= edgeThreshold) {
+				mode = 'resize-left';
+			} else if (rect.right - event.clientX <= edgeThreshold) {
+				mode = 'resize-right';
+			}
+		}
+
+		if (mode === 'move' && isLockedStage(entry.stage)) {
 			return;
 		}
 		event.preventDefault();
 		event.stopPropagation();
+
+		const blockRect = blockEl.getBoundingClientRect();
+		const relativeX = Math.max(0, Math.min(blockRect.width, event.clientX - blockRect.left));
+		const pointerSlotOffset =
+			mode === 'move'
+				? Math.max(
+						0,
+						Math.min(
+							entry.stage.duration - 1,
+							Math.floor(
+								(relativeX / Math.max(blockRect.width, 1)) * entry.stage.duration,
+							),
+						),
+					)
+				: 0;
 
 		const intr: InteractionInternal = {
 			pointerId: event.pointerId,
 			mode,
 			jobId: entry.job.id,
 			stageKey: entry.stageKey,
+			pointerSlotOffset,
 			original: {
 				postId: entry.stage.postId,
 				startSlot: entry.stage.startSlot,
@@ -654,8 +1123,9 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		if (!intr) {
 			return;
 		}
-		const cell = this.getSlotFromPoint(clientX, clientY);
-		if (!cell) {
+
+		const point = this.getSlotPointFromClient(clientX, clientY, intr);
+		if (!point) {
 			this.interaction.update(i =>
 				i ? { ...i, preview: { ...i.original, valid: false } } : null,
 			);
@@ -663,9 +1133,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			this.touch();
 			return;
 		}
-		const postId = cell.dataset['slotPost'] ?? '';
-		const slotIndex = Number(cell.dataset['slotI']);
-		const preview = buildStagePreview(intr, postId, slotIndex, this.model);
+		const preview = buildStagePreview(intr, point.postId, point.slotIndex, this.model);
 		this.interaction.update(i => (i ? { ...i, preview } : null));
 
 		if (preview.valid) {
@@ -689,10 +1157,66 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.touch();
 	}
 
-	private getSlotFromPoint(clientX: number, clientY: number): HTMLElement | null {
-		const target = document.elementFromPoint(clientX, clientY);
-		const el = target?.closest('.sto-slot');
-		return el instanceof HTMLElement ? el : null;
+	private getSlotPointFromClient(
+		clientX: number,
+		clientY: number,
+		intr: InteractionInternal,
+	): { postId: string; slotIndex: number } | null {
+		const grid = this.gridRoot()?.nativeElement;
+		const firstPostId = this.model.posts[0]?.id;
+		if (!grid || !firstPostId) {
+			return null;
+		}
+
+		const firstCell = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="0"]`,
+		);
+		const secondCell = grid.querySelector<HTMLElement>(
+			`[data-slot-post="${firstPostId}"][data-slot-i="1"]`,
+		);
+		if (!firstCell || !secondCell) {
+			return null;
+		}
+
+		const firstRect = firstCell.getBoundingClientRect();
+		const secondRect = secondCell.getBoundingClientRect();
+		const slotWidth = secondRect.left - firstRect.left;
+		if (slotWidth <= 0) {
+			return null;
+		}
+
+		const rawSlot = Math.floor((clientX - firstRect.left) / slotWidth);
+		const slotIndex = Math.max(0, Math.min(this.totalSlots - 1, rawSlot));
+
+		if (intr.mode !== 'move') {
+			return {
+				postId: intr.original.postId,
+				slotIndex,
+			};
+		}
+
+		let bestPostId: string | null = null;
+		let bestDistance = Number.POSITIVE_INFINITY;
+		for (const post of this.model.posts) {
+			const rowCell = grid.querySelector<HTMLElement>(
+				`[data-slot-post="${post.id}"][data-slot-i="${slotIndex}"]`,
+			);
+			if (!rowCell) {
+				continue;
+			}
+			const rect = rowCell.getBoundingClientRect();
+			if (clientY >= rect.top && clientY <= rect.bottom) {
+				return { postId: post.id, slotIndex };
+			}
+			const centerY = rect.top + rect.height / 2;
+			const distance = Math.abs(clientY - centerY);
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				bestPostId = post.id;
+			}
+		}
+
+		return bestPostId ? { postId: bestPostId, slotIndex } : null;
 	}
 
 	private layoutBlocks(): void {
@@ -702,7 +1226,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		}
 		const gridRect = grid.getBoundingClientRect();
 		const intr = this.interaction();
-		const compact = this.diagramCompact();
+		const compact = true;
 		const padL = compact ? 2 : 4;
 		const padT = compact ? 2 : 6;
 		const padW = compact ? 4 : 8;
@@ -742,7 +1266,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 				const reserveTimer =
 					entry.stageKey === 'stageRepair' && stage.status === 'reserved'
-						? getReservationCountdown(job)
+						? getReservationCountdown(job, this.currentTimeMs())
 						: null;
 
 				layouts.push({
@@ -777,22 +1301,6 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.tooltipVisible.set(false);
 	}
 
-	clearAllJobs(): void {
-		if (this.model.jobs.length === 0) {
-			return;
-		}
-		if (!confirm('Удалить все заявки? Диаграмма и Kanban очистятся.')) {
-			return;
-		}
-		this.model.jobs.length = 0;
-		this.interaction.set(null);
-		this.draggedJobId.set(null);
-		this.dropHover.set(null);
-		this.hideTooltip();
-		this.closeQuickModal();
-		this.touch();
-	}
-
 	private openBoardQuickModal(postId: string): void {
 		this.resetQuickForm();
 		this.quickSelectedPostId = postId;
@@ -805,12 +1313,28 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.quickName = '';
 		this.quickDuration = '4';
 		this.quickFastAgreement = false;
+		const firstPlannableSlot = Math.min(
+			getFirstPlannableSlotIndex(this.model, this.currentTimeDate()),
+			Math.max(0, this.totalSlots - 1),
+		);
+		const firstPlannableDate =
+			getSlotStartDate(firstPlannableSlot, this.model) ?? this.currentTimeDate();
+		this.quickArrivalDate = localDateKey(firstPlannableDate);
+		this.quickArrivalHour = String(firstPlannableDate.getHours());
 	}
 
 	closeQuickModal(): void {
 		this.quickModalOpen.set(false);
 		this.quickNearestPostRows.set([]);
 		this.quickCanConfirmCreate.set(false);
+	}
+
+	openQuickModalFromPlannedColumn(): void {
+		const firstPostId = this.model.posts[0]?.id;
+		if (!firstPostId) {
+			return;
+		}
+		this.openBoardQuickModal(firstPostId);
 	}
 
 	onModalBackdrop(event: MouseEvent): void {
@@ -821,8 +1345,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	private syncQuickCreateNearestSlots(): void {
 		const requested = this.getRequestedQuickDuration();
-		const now = new Date();
-		const minSlot = getFirstPlannableSlotIndex(this.model, now);
+		const minSlot = getFirstPlannableSlotIndex(this.model, this.getQuickArrivalReferenceDate());
 		const rowData = findDiagnosticRepairChainsAllPostsSortedByRepairEnd(
 			this.model,
 			requested,
@@ -851,8 +1374,8 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			return;
 		}
 		const diagnosticRequested = this.getRequestedQuickDuration();
-		const now = new Date();
-		const minSlot = getFirstPlannableSlotIndex(this.model, now);
+		const arrivalReference = this.getQuickArrivalReferenceDate();
+		const minSlot = getFirstPlannableSlotIndex(this.model, arrivalReference);
 		if (!this.model.posts.some((p: PostDef) => p.id === this.quickSelectedPostId)) {
 			this.quickSelectedPostId = this.model.posts[0]?.id ?? this.quickSelectedPostId;
 		}
@@ -861,7 +1384,9 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			this.quickCanConfirmCreate.set(false);
 			this.quickHintWarn.set(true);
 			this.quickHintSafeHtml.set(
-				this.sanitizer.bypassSecurityTrustHtml('Нет доступных слотов.'),
+				this.sanitizer.bypassSecurityTrustHtml(
+					`После ${this.formatQuickArrivalReference(arrivalReference)} в текущем горизонте нет доступных слотов.`,
+				),
 			);
 			return;
 		}
@@ -879,7 +1404,9 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			const postName = getPostName(this.model, this.quickSelectedPostId);
 			this.quickHintWarn.set(true);
 			this.quickHintSafeHtml.set(
-				this.sanitizer.bypassSecurityTrustHtml(`«${postName}»: нет окна под дефектовку ${diagnosticRequested} ч и ремонт 8 ч.`),
+				this.sanitizer.bypassSecurityTrustHtml(
+					`«${postName}»: нет окна под дефектовку ${diagnosticRequested} ч и ремонт 8 ч.`,
+				),
 			);
 			return;
 		}
@@ -892,9 +1419,37 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		});
 		const repLine = formatPlacement(chain.repair, 8, this.model, { omitPost: true });
 		const postName = getPostName(this.model, this.quickSelectedPostId);
-		const summary = `«${postName}». Дефектовка: ${diagLine}. ${repairKind}. Ремонт: ${repLine}.`;
+		const summary = `Приезд на СТО: ${this.formatQuickArrivalReference(arrivalReference)}. «${postName}». Дефектовка: ${diagLine}. ${repairKind}. Ремонт: ${repLine}.`;
 		this.quickHintWarn.set(false);
 		this.quickHintSafeHtml.set(this.sanitizer.bypassSecurityTrustHtml(summary));
+	}
+
+	private getQuickArrivalReferenceDate(): Date {
+		const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.quickArrivalDate);
+		const hour = Number(this.quickArrivalHour);
+		const fallback = this.currentTimeDate();
+		if (!match || !Number.isFinite(hour)) {
+			return fallback;
+		}
+
+		const candidate = new Date(
+			Number(match[1]),
+			Number(match[2]) - 1,
+			Number(match[3]),
+			hour,
+			0,
+			0,
+			0,
+		);
+		if (!Number.isFinite(candidate.getTime())) {
+			return fallback;
+		}
+
+		return candidate.getTime() < fallback.getTime() ? fallback : candidate;
+	}
+
+	private formatQuickArrivalReference(date: Date): string {
+		return `${localDateKey(date)} ${String(date.getHours()).padStart(2, '0')}:00`;
 	}
 
 	private getRequestedQuickDuration(): number {
@@ -907,12 +1462,14 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	onQuickSubmit(event: Event): void {
 		event.preventDefault();
+		const arrivalReference = this.getQuickArrivalReferenceDate();
 		const job: Job = {
 			id: createJobId(this.model.jobs),
 			name: this.quickName.trim() || `Новая КПП ${this.model.jobs.length + 1}`,
 			car: '',
 			colorId: getNextColorId(this.model.jobs),
 			repairKanbanColumnId: 'repair-request',
+			arrivalToStoAt: arrivalReference.getTime(),
 			stageDiagnostic: null,
 			stageRepair: null,
 			diagnosticDone: false,
@@ -925,7 +1482,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		}
 
 		const diagnosticRequested = this.getRequestedQuickDuration();
-		const minSlot = getFirstPlannableSlotIndex(this.model, new Date());
+		const minSlot = getFirstPlannableSlotIndex(this.model, arrivalReference);
 		const chain = findDiagnosticRepairChainForPost(
 			this.model,
 			this.quickSelectedPostId,
@@ -956,7 +1513,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			repairPlacement.startSlot,
 			repairPlacement.actualDuration,
 		);
-		job.repairReservedAt = Date.now();
+		job.repairReservedAt = this.currentTimeMs();
 		job.repairApprovalExpiresAt = null;
 		job.repairConfirmedAt = undefined;
 

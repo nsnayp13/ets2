@@ -6,6 +6,7 @@ export const CANCEL_REFUND_REQUEST = gql`
 			id
 			uuid
 			statusId
+			deliverToWarehouse
 			status {
 				id
 				name

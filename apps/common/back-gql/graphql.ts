@@ -4201,6 +4201,8 @@ export type RefundRequestContactInput = {
 
 export type RefundRequestContractorInput = {
   code1c?: InputMaybe<Scalars['String']['input']>;
+  /** Полное наименование контрагента для письма о возврате (`contractor_name` в docx). */
+  fullName?: InputMaybe<Scalars['String']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
 };
 

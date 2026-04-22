@@ -54,10 +54,7 @@ export class RefundRequestService {
 	}): Promise<UserEntity | null> {
 		const { customerId, reasonId, brandId } = params;
 
-		if (
-			reasonId === RefundRequestService.QUALITY_REASON_ID &&
-			brandId != null
-		) {
+		if (reasonId === RefundRequestService.QUALITY_REASON_ID && brandId != null) {
 			const brandResponsible = await this.em.findOne(
 				RefundBrandResponsibleEntity,
 				{ brand: { id: brandId } },
@@ -148,7 +145,10 @@ export class RefundRequestService {
 		if (!reason) {
 			throw new BadRequestException(`Причина возврата с id ${input.reasonId} не найдена`);
 		}
-		const qualitySubtype = this.validateAndNormalizeQualitySubtype(input.reasonId, input.qualitySubtype);
+		const qualitySubtype = this.validateAndNormalizeQualitySubtype(
+			input.reasonId,
+			input.qualitySubtype,
+		);
 
 		const status = await this.em.findOne(RefundRequestStatusEntity, {
 			id: RefundRequestService.CREATED_STATUS_ID,
@@ -166,7 +166,9 @@ export class RefundRequestService {
 		if (Number(reason.id) === RefundRequestService.QUALITY_REASON_ID) {
 			const bid = input.brandId != null ? Number(input.brandId) : NaN;
 			if (!Number.isFinite(bid) || bid <= 0) {
-				throw new BadRequestException('Для возврата по качеству укажите бренд (идентификатор)');
+				throw new BadRequestException(
+					'Для возврата по качеству укажите бренд (идентификатор)',
+				);
 			}
 			brand = await this.em.findOne(BrandEntity, { id: bid, markDeletion: false });
 			if (!brand) {
@@ -226,15 +228,25 @@ export class RefundRequestService {
 
 			const article = row.article?.trim();
 			const nomenKey = row.nomenclatureCode?.trim();
-			if (!article && !nomenKey) {
-				throw new BadRequestException('Для позиции возврата укажите артикул или код номенклатуры 1С');
+			const rowProductId = row.productId != null ? Number(row.productId) : NaN;
+			const hasProductId = Number.isFinite(rowProductId) && rowProductId > 0;
+
+			if (!hasProductId && !article && !nomenKey) {
+				throw new BadRequestException(
+					'Для позиции возврата укажите идентификатор товара (productId) либо артикул или код номенклатуры 1С',
+				);
 			}
 
-			let product =
-				article != null && article !== ''
-					? await this.em.findOne(ProductEntity, { oem: article })
-					: null;
-			if (!product && nomenKey) {
+			let product: ProductEntity | null = null;
+
+			if (hasProductId) {
+				product = await this.em.findOne(ProductEntity, { id: rowProductId });
+				if (!product) {
+					throw new BadRequestException(
+						`Товар с идентификатором ${rowProductId} не найден в каталоге`,
+					);
+				}
+			} else if (nomenKey) {
 				const p1c = await this.em.findOne(
 					Product1cEntity,
 					{ idref1c: nomenKey, markDel: false },
@@ -243,6 +255,9 @@ export class RefundRequestService {
 				if (p1c?.product) {
 					product = p1c.product;
 				}
+			}
+			if (!product && article) {
+				product = await this.em.findOne(ProductEntity, { oem: article });
 			}
 			if (!product) {
 				throw new BadRequestException(
@@ -266,10 +281,14 @@ export class RefundRequestService {
 					);
 				}
 				if (row.productId != null && Number(row.productId) !== Number(product.id)) {
-					throw new BadRequestException('Несовпадение идентификатора товара в позиции возврата');
+					throw new BadRequestException(
+						'Несовпадение идентификатора товара в позиции возврата',
+					);
 				}
 				if (row.brandId != null && Number(row.brandId) !== productBrandId) {
-					throw new BadRequestException('Несовпадение идентификатора бренда в позиции возврата');
+					throw new BadRequestException(
+						'Несовпадение идентификатора бренда в позиции возврата',
+					);
 				}
 			}
 

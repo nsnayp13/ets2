@@ -46,6 +46,11 @@ export class RefundDocumentGenerateService {
 	 * В архиве только основной docx (`refund_template` / `refund_before` / `refund_after`) и при «Качестве» — файлы из настроек бренда (рядом в корне zip, без .txt и без лишних вложений).
 	 */
 	async generate(input: RefundRequestGenerateDocumentInput): Promise<string> {
+		const c = input.contractor;
+		this.logger.log(
+			`[refund-doc-gen] generate start: reasonId=${String(input.reasonId)} qualitySubtype=${String(input.qualitySubtype ?? '')} products=${input.products?.length ?? 0} docNumber=${String(input.document?.documentNumber ?? '')} contractor=${JSON.stringify({ title: c?.title ?? null, fullName: c?.fullName ?? null, code1c: c?.code1c ?? null })}`,
+		);
+
 		const token = randomUUID();
 		const baseFolder = this.coreConfig.folderNas;
 		const baseDir = pathIsAbsolute(baseFolder)
@@ -72,7 +77,7 @@ export class RefundDocumentGenerateService {
 			archive.finalize();
 		});
 
-		this.logger.log(`Generated refund documents zip: ${zipPath}`);
+		this.logger.log(`[refund-doc-gen] generate done: token=${token} zipPath=${zipPath}`);
 		return token;
 	}
 
@@ -102,6 +107,10 @@ export class RefundDocumentGenerateService {
 		if (Number(input.reasonId) === QUALITY_REASON_ID) {
 			await this.appendRefundBrandResponsibleFilesToArchive(input, entries);
 		}
+
+		this.logger.log(
+			`[refund-doc-gen] zip: mainTemplate=${templatePath ?? 'none'} entries=${entries.map(e => e.name).join(', ') || '(empty)'}`,
+		);
 
 		return entries;
 	}
@@ -353,7 +362,10 @@ export class RefundDocumentGenerateService {
 		return j;
 	}
 
-	private findWTrSliceContaining(xml: string, needleOrPos: string | number): { start: number; end: number } | null {
+	private findWTrSliceContaining(
+		xml: string,
+		needleOrPos: string | number,
+	): { start: number; end: number } | null {
 		const pos = typeof needleOrPos === 'number' ? needleOrPos : xml.indexOf(needleOrPos);
 		if (pos === -1) {
 			return null;
@@ -378,7 +390,14 @@ export class RefundDocumentGenerateService {
 				return -1;
 			}
 			const after = xml.charAt(idx + 5);
-			if (after === ' ' || after === '\t' || after === '\r' || after === '\n' || after === '>' || after === '/') {
+			if (
+				after === ' ' ||
+				after === '\t' ||
+				after === '\r' ||
+				after === '\n' ||
+				after === '>' ||
+				after === '/'
+			) {
 				return idx;
 			}
 			i = idx + 5;
@@ -427,7 +446,11 @@ export class RefundDocumentGenerateService {
 	/**
 	 * Word иногда дробит `${name}` на `<w:t>${</w:t>…<w:t>name</w:t>…<w:t>}</w:t>` — тогда простой split не срабатывает.
 	 */
-	private replaceWordSplitDocxPlaceholderInRow(rowXml: string, fieldName: string, value: string): string {
+	private replaceWordSplitDocxPlaceholderInRow(
+		rowXml: string,
+		fieldName: string,
+		value: string,
+	): string {
 		const escapedName = fieldName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		const re = new RegExp(
 			`<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>\\$\\{</w:t>\\s*</w:r>[\\s\\S]*?<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>${escapedName}</w:t>\\s*</w:r>[\\s\\S]*?<w:r[^>]*>\\s*<w:t(?:\\s[^>]*)?>\\}</w:t>\\s*</w:r>`,
@@ -436,7 +459,11 @@ export class RefundDocumentGenerateService {
 		return rowXml.replace(re, `<w:r><w:t>${value}</w:t></w:r>`);
 	}
 
-	private substituteLegacyRefundField(rowXml: string, fieldName: string, valueForWText: string): string {
+	private substituteLegacyRefundField(
+		rowXml: string,
+		fieldName: string,
+		valueForWText: string,
+	): string {
 		const token = '${' + fieldName + '}';
 		if (rowXml.includes(token)) {
 			return rowXml.split(token).join(valueForWText);
@@ -477,15 +504,22 @@ export class RefundDocumentGenerateService {
 	 * Все значения — примитивы (строки/числа), без undefined.
 	 */
 	/** Только строки, реально отмеченные к возврату (защита и от старых клиентов без фильтра). */
-	private productsMarkedForReturn(input: RefundRequestGenerateDocumentInput): RefundRequestProductInput[] {
+	private productsMarkedForReturn(
+		input: RefundRequestGenerateDocumentInput,
+	): RefundRequestProductInput[] {
 		return (input.products ?? []).filter(p => (p.qtyReturn ?? 0) > 0);
 	}
 
 	private buildTemplateData(
 		input: RefundRequestGenerateDocumentInput,
 	): Record<string, string | number | Array<Record<string, string | number>>> {
-		const contractorName = String(input.contractor?.title ?? input.contractor?.code1c ?? '');
-		const isSoleTrader = contractorName.indexOf('Индивидуальный предприниматель') !== -1;
+		const contractorTitle = String(input.contractor?.title ?? '').trim();
+		const contractorLegalName = String(input.contractor?.fullName ?? '').trim();
+		const contractorNameForLetter =
+			contractorLegalName || contractorTitle || String(input.contractor?.code1c ?? '');
+		const isSoleTrader =
+			(contractorLegalName || contractorTitle).indexOf('Индивидуальный предприниматель') !==
+			-1;
 		const contactPosition = String(input.contact?.position ?? '');
 		const contactPositionRp = String(
 			input.contact?.positionRp ?? input.contact?.position ?? '',
@@ -518,12 +552,21 @@ export class RefundDocumentGenerateService {
 		const taxWhole = Math.floor(totalTax);
 		const taxPart = totalTax - taxWhole;
 
+		const contractorNameRendered = isSoleTrader ? contactFullName : contractorNameForLetter;
+		const preview = (s: string, max = 160) =>
+			s.length <= max
+				? JSON.stringify(s)
+				: `${JSON.stringify(s.slice(0, max))}…(len=${s.length})`;
+		this.logger.log(
+			`[refund-doc-gen] docx data: input.contractor=${input.contractor == null ? 'missing' : 'present'} isSoleTrader=${String(isSoleTrader)} contractor_name→${preview(contractorNameRendered)} (from fullName=${preview(contractorLegalName)} title=${preview(contractorTitle)} code1c=${preview(String(input.contractor?.code1c ?? ''))}; ИП branch uses contact.fullName=${preview(contactFullName)})`,
+		);
+
 		return {
 			current_date: this.getCurrentDateLocale(),
 			contact_person_position_inclined: isSoleTrader
 				? 'Индивидуального предпринимателя'
 				: contactPositionRp,
-			contractor_name: isSoleTrader ? contactFullName : contractorName,
+			contractor_name: contractorNameRendered,
 			contact_person_inclined: isSoleTrader ? '' : contactFullNameRp,
 			items_received_date: itemsReceivedDate,
 			document_number: documentNumber,

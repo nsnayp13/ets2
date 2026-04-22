@@ -56,7 +56,7 @@ type RefundRequestId = Scalars['RefundRequestId']['output'];
 
 /** Payload для generateRefundDocuments (ключи как в старом бэкенде / шаблоне). */
 export interface GenerateRefundDocumentPayload {
-	contractor: { title?: string | null; code1c?: string | null };
+	contractor: { title?: string | null; fullName?: string | null; code1c?: string | null };
 	contact: {
 		fullName?: string | null;
 		position?: string | null;
@@ -133,7 +133,11 @@ export class CreateRefundFormComponent {
 			position: [null],
 			positionRp: [null],
 		}),
-		document: this.fb.group({ documentNumber: [null], documentDate: [null], realizationId: [null] }),
+		document: this.fb.group({
+			documentNumber: [null],
+			documentDate: [null],
+			realizationId: [null],
+		}),
 		reasonId: [null],
 		qualitySubtype: [null],
 		brandId: [null as number | null],
@@ -167,6 +171,32 @@ export class CreateRefundFormComponent {
 			label: 'Качество после установки',
 		},
 	];
+
+	/**
+	 * Краткая строка причины для блока «к письму на возврат» в форме (не docx).
+	 * Показываем после выбора причины; для «Качества» — с уточнением до/после, если уже выбрано.
+	 */
+	readonly letterHeaderReasonText = computed((): string | null => {
+		const r = this.selectedReason();
+		if (!r) {
+			return null;
+		}
+		if (r === '1') {
+			return 'Нет потребности';
+		}
+		if (r === '2') {
+			const st = this.selectedQualitySubtype();
+			if (st === RefundRequestQualitySubtype.BeforeInstallation) {
+				return 'Качество — до установки';
+			}
+			if (st === RefundRequestQualitySubtype.AfterInstallation) {
+				return 'Качество — после установки';
+			}
+			return 'Качество';
+		}
+		return null;
+	});
+
 	/** По индексу в productsForTable — количество к возврату */
 	readonly productQuantities = signal<Record<number, number>>({});
 	/** Индекс строки, по которой только что ограничили количество (показать сообщение) */
@@ -214,7 +244,11 @@ export class CreateRefundFormComponent {
 		const brandId = this.selectedBrandId();
 		const list = doc?.products?.list;
 		if (!list) return [];
-		let arr: RefundRequestUpdProductItemOutput[] = Array.isArray(list) ? list : list ? [list] : [];
+		let arr: RefundRequestUpdProductItemOutput[] = Array.isArray(list)
+			? list
+			: list
+				? [list]
+				: [];
 		if (reason === '2' && brandId != null) {
 			arr = arr.filter(i => Number(i?.brandId) === Number(brandId));
 		}
@@ -429,7 +463,9 @@ export class CreateRefundFormComponent {
 	private applyMockFindUpds(): void {
 		this.updsLoading.set(false);
 		this.updsError.set(null);
-		const data: FindUpdsData = JSON.parse(JSON.stringify(MOCK_REFUND_FIND_UPDS)) as FindUpdsData;
+		const data: FindUpdsData = JSON.parse(
+			JSON.stringify(MOCK_REFUND_FIND_UPDS),
+		) as FindUpdsData;
 		this.updsData.set(data);
 		const contacts = data.contacts?.list ?? [];
 		const docs = data.updDocuments ?? [];
@@ -524,8 +560,9 @@ export class CreateRefundFormComponent {
 			);
 			return;
 		}
-		if (this.selectedContractor()?.code1c) {
-			this.loadDocumentDetails(this.selectedContractor()!.code1c!, onecId);
+		const contractorCode = this.selectedContractor()?.code1c;
+		if (contractorCode) {
+			this.loadDocumentDetails(contractorCode, onecId);
 		}
 	}
 
@@ -544,7 +581,9 @@ export class CreateRefundFormComponent {
 					this.selectedDocumentLoading.set(false);
 					const doc = res.data?.findUpdDocumentByOnecId;
 					if (!doc) {
-						this.selectedDocumentError.set('Не удалось загрузить товары по выбранному документу');
+						this.selectedDocumentError.set(
+							'Не удалось загрузить товары по выбранному документу',
+						);
 						return;
 					}
 					const selectedDoc = this.selectedDocumentOption();
@@ -567,7 +606,9 @@ export class CreateRefundFormComponent {
 				},
 				error: (err: { message?: string }) => {
 					this.selectedDocumentLoading.set(false);
-					this.selectedDocumentError.set(err?.message ?? 'Ошибка загрузки данных документа');
+					this.selectedDocumentError.set(
+						err?.message ?? 'Ошибка загрузки данных документа',
+					);
 				},
 			});
 	}
@@ -594,7 +635,9 @@ export class CreateRefundFormComponent {
 		const d = doc as RefundRequestUpdDocumentOutput;
 		const id = d?.onecId?.trim();
 		if (id) return id;
-		return [d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random());
+		return (
+			[d?.documentNumber, d?.documentDate].filter(Boolean).join('_') || String(Math.random())
+		);
 	}
 
 	getDocNumber(doc: unknown): string {
@@ -705,7 +748,8 @@ export class CreateRefundFormComponent {
 	onBeforeInstallationPackagePhotoSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.beforeInstallationPackagePhotoFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.beforeInstallationPackagePhotoFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -716,7 +760,8 @@ export class CreateRefundFormComponent {
 	onBeforeInstallationArticlePhotoSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.beforeInstallationArticlePhotoFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.beforeInstallationArticlePhotoFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -727,7 +772,8 @@ export class CreateRefundFormComponent {
 	onBeforeInstallationDamagePhotosSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.beforeInstallationDamagePhotosFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.beforeInstallationDamagePhotosFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -749,7 +795,8 @@ export class CreateRefundFormComponent {
 	onAfterInstallationMileagePhotoSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.afterInstallationMileagePhotoFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.afterInstallationMileagePhotoFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -760,7 +807,8 @@ export class CreateRefundFormComponent {
 	onAfterInstallationStoConclusionSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.afterInstallationStoConclusionFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.afterInstallationStoConclusionFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -782,7 +830,8 @@ export class CreateRefundFormComponent {
 	onAfterInstallationDamagePhotosSelected(event: Event): void {
 		const input = event.target as HTMLInputElement;
 		const files = input.files ? Array.from(input.files) : [];
-		if (files.length) this.afterInstallationDamagePhotosFiles.update(prev => [...prev, ...files]);
+		if (files.length)
+			this.afterInstallationDamagePhotosFiles.update(prev => [...prev, ...files]);
 		input.value = '';
 	}
 
@@ -832,7 +881,9 @@ export class CreateRefundFormComponent {
 		};
 	}
 
-	private mapAttachmentRefsForInput(refs: LocalAttachmentRef[]): RefundRequestAttachmentRefInput[] {
+	private mapAttachmentRefsForInput(
+		refs: LocalAttachmentRef[],
+	): RefundRequestAttachmentRefInput[] {
 		return refs.map(ref => ({
 			id: ref.id,
 			fileName: ref.name || undefined,
@@ -864,7 +915,10 @@ export class CreateRefundFormComponent {
 				const qtyPurchasedRaw = this.getItemQty(item);
 				const qtyPurchased = Math.max(0, Math.floor(Number(qtyPurchasedRaw) || 0));
 				const qtyMaxReturn = this.getItemAvailableForReturn(item);
-				const qtyReturn = Math.min(qtyMaxReturn, Math.max(0, Math.floor(Number(qtyMap[idx]) || 0)));
+				const qtyReturn = Math.min(
+					qtyMaxReturn,
+					Math.max(0, Math.floor(Number(qtyMap[idx]) || 0)),
+				);
 				const line = item as RefundRequestUpdProductItemOutput;
 				return {
 					article: this.getItemArticle(item).trim() || undefined,
@@ -882,7 +936,8 @@ export class CreateRefundFormComponent {
 		if (productPayload.length === 0) return null;
 		return {
 			contractor: {
-				title: contractor.title ?? contractor.fullName ?? undefined,
+				title: contractor.title ?? undefined,
+				fullName: contractor.fullName?.trim() || contractor.title?.trim() || undefined,
 				code1c: contractor.code1c ?? undefined,
 			},
 			contact: {
@@ -1105,9 +1160,10 @@ export class CreateRefundFormComponent {
 					const afterInstallationDamagePhotoRefs = this.mapAttachmentRefsForInput(
 						groupedRefs.get('afterInstallationDamagePhotos') ?? [],
 					);
-					const afterInstallationRelatedComponentPhotoRefs = this.mapAttachmentRefsForInput(
-						groupedRefs.get('afterInstallationRelatedComponentPhotos') ?? [],
-					);
+					const afterInstallationRelatedComponentPhotoRefs =
+						this.mapAttachmentRefsForInput(
+							groupedRefs.get('afterInstallationRelatedComponentPhotos') ?? [],
+						);
 					let qualityAttachments: RefundRequestQualityAttachmentsInput | undefined;
 					if (
 						beforeInstallationPackagePhotoRefs.length > 0 ||

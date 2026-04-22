@@ -13,8 +13,8 @@ export interface RepairKanbanColumnDef {
  */
 export const REPAIR_KANBAN_COLUMNS: readonly RepairKanbanColumnDef[] = [
 	{ id: 'repair-request', title: 'Заявка на ремонт', accent: '#5b6b7a' },
-	{ id: 'warehouse-in', title: 'Поступление на склад', accent: '#0d9488' },
-	{ id: 'delivery-to-repair', title: 'Доставлено в ремонт', accent: '#2563eb' },
+	{ id: 'warehouse-in', title: 'Доставлено на склад', accent: '#0d9488' },
+	{ id: 'delivery-to-repair', title: 'Доставлено на СТО', accent: '#2563eb' },
 	{ id: 'approval', title: 'Согласование', accent: '#d97706' },
 	{ id: 'repair', title: 'В ремонте', accent: '#059669' },
 	{ id: 'warehouse-return', title: 'Возвращена на склад', accent: '#64748b' },

@@ -1,4 +1,13 @@
-import { Args, Context, Int, Mutation, Parent, Query, ResolveField, Resolver } from '@nestjs/graphql';
+import {
+	Args,
+	Context,
+	Int,
+	Mutation,
+	Parent,
+	Query,
+	ResolveField,
+	Resolver,
+} from '@nestjs/graphql';
 import { ForbiddenException, BadRequestException, Logger, UseGuards } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import {
@@ -180,7 +189,8 @@ export class RefundRequestResolver {
 		if (!raw) {
 			return null;
 		}
-		const doc = mapFindUpdsResponse({ УПД: [raw], Контакты: { Список: [] } }).updDocuments[0] ?? null;
+		const doc =
+			mapFindUpdsResponse({ УПД: [raw], Контакты: { Список: [] } }).updDocuments[0] ?? null;
 		const list = doc?.products?.list;
 		if (doc && list?.length) {
 			await this.upd1cService.enrichUpdProductsWithEtsIds(list);
@@ -204,8 +214,9 @@ export class RefundRequestResolver {
 		}
 
 		const payload: RefundRequestGenerateDocumentInput =
-			(gqlContext?.req?.body?.variables?.input as RefundRequestGenerateDocumentInput | undefined) ??
-			input;
+			(gqlContext?.req?.body?.variables?.input as
+				| RefundRequestGenerateDocumentInput
+				| undefined) ?? input;
 		if (payload.contractor?.code1c) {
 			await this.assertContractorAccess(account, payload.contractor.code1c);
 		}
@@ -238,7 +249,11 @@ export class RefundRequestResolver {
 		);
 		const refundId = Number(refund.id);
 
-		const initialMessageIds = await this.createInitialChatMessages(account.id, payload, refundId);
+		const initialMessageIds = await this.createInitialChatMessages(
+			account.id,
+			payload,
+			refundId,
+		);
 
 		if (this.bitrix24Config.refundIntegrationEnabled) {
 			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
@@ -312,6 +327,12 @@ export class RefundRequestResolver {
 
 		const updated = await this.refundRequestService.changeStatus(refundRequestId, 3);
 		await this.refundRequestNotificationService.notifyStatusChanged(updated.id);
+		await this.recordRefundStatusChangeInChat({
+			refundRequestId,
+			refund: updated,
+			userType: 'customer',
+			userId: account.id,
+		});
 		await this.enqueueRefundOnecCreateIfNeeded(updated.id, updated.status?.id);
 		return this.refundRequestOutputMapper.entityToOutput(updated);
 	}
@@ -342,10 +363,19 @@ export class RefundRequestResolver {
 			throw new ForbiddenException('Заявка на возврат не найдена или доступ запрещён');
 		}
 
+		const prevStatusId = refund.status?.id != null ? Number(refund.status.id) : null;
 		const updated = await this.refundRequestService.changeStatus(refundRequestId, statusId, {
 			deliverToWarehouse,
 		});
 		await this.refundRequestNotificationService.notifyStatusChanged(updated.id);
+		if (prevStatusId !== Number(updated.status?.id)) {
+			await this.recordRefundStatusChangeInChat({
+				refundRequestId,
+				refund: updated,
+				userType: 'manager',
+				userId: user.id,
+			});
+		}
 		await this.enqueueRefundOnecCreateIfNeeded(updated.id, updated.status?.id);
 		return this.refundRequestOutputMapper.entityToOutput(updated);
 	}
@@ -395,7 +425,9 @@ export class RefundRequestResolver {
 		if (realizationId == null || !Number.isFinite(Number(realizationId))) {
 			return null;
 		}
-		const realizationEntity = await this.realizationByIdDataLoader.byId().load(Number(realizationId));
+		const realizationEntity = await this.realizationByIdDataLoader
+			.byId()
+			.load(Number(realizationId));
 		if (!realizationEntity) {
 			return null;
 		}
@@ -415,8 +447,9 @@ export class RefundRequestResolver {
 	}
 
 	@ResolveField(() => ContractorOutput, { nullable: true })
-	async contractor(@Parent() refundRequest: RefundRequestOutput): Promise<ContractorOutput | null> {
-
+	async contractor(
+		@Parent() refundRequest: RefundRequestOutput,
+	): Promise<ContractorOutput | null> {
 		const contractorId = refundRequest.contractorId;
 		if (!contractorId) {
 			return null;
@@ -499,7 +532,9 @@ export class RefundRequestResolver {
 
 	@ResolveField(() => Boolean)
 	async hasUnreadCustomerChat(@Parent() refundRequest: RefundRequestOutput): Promise<boolean> {
-		return this.refundRequestChatUnreadDataLoader.unreadCustomerFlagByRefundRequest().load(refundRequest.id);
+		return this.refundRequestChatUnreadDataLoader
+			.unreadCustomerFlagByRefundRequest()
+			.load(refundRequest.id);
 	}
 
 	@ResolveField(() => Number)
@@ -519,7 +554,9 @@ export class RefundRequestResolver {
 	}
 
 	@ResolveField(() => [RefundRequestProductOutput], { nullable: true })
-	async products(@Parent() refundRequest: RefundRequestOutput): Promise<RefundRequestProductOutput[]> {
+	async products(
+		@Parent() refundRequest: RefundRequestOutput,
+	): Promise<RefundRequestProductOutput[]> {
 		const rows = await this.refundRequestProductsDataLoader
 			.productsByRefundRequest()
 			.load(refundRequest.id);
@@ -598,7 +635,10 @@ export class RefundRequestResolver {
 		return filter;
 	}
 
-	private async assertContractorAccess(account: AccountEntity, contractorCode: string): Promise<void> {
+	private async assertContractorAccess(
+		account: AccountEntity,
+		contractorCode: string,
+	): Promise<void> {
 		if (!account?.id) {
 			throw new ForbiddenException('Требуется авторизация');
 		}
@@ -688,7 +728,10 @@ export class RefundRequestResolver {
 			messageIds.push(message.id);
 		}
 
-		const qualityAttachmentGroups: Array<{ text: string; refs: RefundRequestAttachmentRefInput[] }> = [
+		const qualityAttachmentGroups: Array<{
+			text: string;
+			refs: RefundRequestAttachmentRefInput[];
+		}> = [
 			{
 				text: 'Фото упаковки детали с этикеткой',
 				refs: input.qualityAttachments?.beforeInstallationPackagePhoto ?? [],
@@ -731,7 +774,9 @@ export class RefundRequestResolver {
 			if (!group.refs.length) {
 				continue;
 			}
-			const files = await this.refundAttachmentUploadService.materializeToFileEntities(group.refs);
+			const files = await this.refundAttachmentUploadService.materializeToFileEntities(
+				group.refs,
+			);
 			if (!files.length) {
 				continue;
 			}
@@ -748,7 +793,41 @@ export class RefundRequestResolver {
 		return messageIds;
 	}
 
-	private getOtherAttachmentRefs(input: RefundRequestCreateInput): RefundRequestAttachmentRefInput[] {
+	private buildRefundStatusChangeChatText(refund: RefundRequestEntity): string {
+		const statusName = refund.status?.name?.trim() || `№${String(refund.status?.id ?? '')}`;
+		let text = `Статус обращения изменён на «${statusName}».`;
+		if (refund.deliverToWarehouse === true) {
+			text += ' По логистике: везём товар на склад.';
+		} else if (refund.deliverToWarehouse === false) {
+			text += ' По логистике: не везём товар на склад.';
+		}
+		return text;
+	}
+
+	private async recordRefundStatusChangeInChat(params: {
+		refundRequestId: RefundRequestId;
+		refund: RefundRequestEntity;
+		userType: 'customer' | 'manager';
+		userId: number;
+	}): Promise<void> {
+		const text = this.buildRefundStatusChangeChatText(params.refund);
+		const message = await this.refundRequestChatMessageService.sendMessage({
+			refundRequestId: params.refundRequestId,
+			text,
+			userType: params.userType,
+			userId: params.userId,
+		});
+		if (this.bitrix24Config.refundIntegrationEnabled) {
+			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.SEND_MESSAGE_TO_BITRIX, {
+				messageId: message.id,
+				refundRequestId: params.refundRequestId,
+			});
+		}
+	}
+
+	private getOtherAttachmentRefs(
+		input: RefundRequestCreateInput,
+	): RefundRequestAttachmentRefInput[] {
 		if (input.otherAttachments?.length) {
 			return input.otherAttachments;
 		}
@@ -782,20 +861,26 @@ export class RefundRequestResolver {
 		refund: RefundRequestEntity,
 		products: RefundRequestProductsEntity[],
 	): Promise<RefundRequestGenerateDocumentInput> {
-		await this.em.populate(refund, ['realization']);
+		await this.em.populate(refund, ['contractor', 'realization']);
 		const documentDate =
 			refund.documentDate instanceof Date
 				? refund.documentDate.toISOString().slice(0, 10)
 				: String(refund.documentDate ?? '');
-		const contractor = refund.contractor?.id
-			? await this.fkDataLoader.create(ContractorEntity).load(refund.contractor.id)
-			: null;
+		/** Не через FKDataLoader: при int8/bigint id ключ в Map не совпадает с number — контрагент терялся, в docx пустой contractor_name. */
+		const rawContractorId = refund.contractor?.id;
+		const contractorPk =
+			rawContractorId == null ? NaN : Number(rawContractorId as number | bigint);
+		const contractor =
+			Number.isFinite(contractorPk) && contractorPk > 0
+				? await this.em.findOne(ContractorEntity, { id: contractorPk })
+				: null;
 		const brand = refund.brand?.id
 			? await this.fkDataLoader.create(BrandEntity).load(refund.brand.id)
 			: null;
 
 		const code1c = contractor?.code1c?.trim() ?? '';
-		const realizationRowId = refund.realization?.id != null ? Number(refund.realization.id) : null;
+		const realizationRowId =
+			refund.realization?.id != null ? Number(refund.realization.id) : null;
 		const linesByNomen = new Map<string, RawUpdProductItem>();
 		if (code1c && realizationRowId != null && Number.isFinite(Number(realizationRowId))) {
 			const realization = await this.em.findOne(RealizationEntity, {
@@ -804,7 +889,10 @@ export class RefundRequestResolver {
 			const onecDocId = realization?.onecId?.trim();
 			if (onecDocId) {
 				try {
-					const rawDoc = await this.upd1cService.findUpdDocumentByOnecId(code1c, onecDocId);
+					const rawDoc = await this.upd1cService.findUpdDocumentByOnecId(
+						code1c,
+						onecDocId,
+					);
 					for (const line of rawDoc?.Товары?.Список ?? []) {
 						const k = Upd1cService.normalizeNomenclatureKey1c(line.НоменклатураКод);
 						if (k) {
@@ -829,7 +917,10 @@ export class RefundRequestResolver {
 				if (pid != null) {
 					await this.em.populate(product, ['product.brand']);
 					if (linesByNomen.size > 0) {
-						p1c = await this.em.findOne(Product1cEntity, { product: pid, markDel: false });
+						p1c = await this.em.findOne(Product1cEntity, {
+							product: pid,
+							markDel: false,
+						});
 						const nk = p1c?.idref1c
 							? Upd1cService.normalizeNomenclatureKey1c(p1c.idref1c)
 							: '';
@@ -867,6 +958,7 @@ export class RefundRequestResolver {
 		return {
 			contractor: {
 				title: contractor?.title ?? undefined,
+				fullName: contractor?.fullName?.trim() || undefined,
 				code1c: contractor?.code1c ?? undefined,
 			},
 			contact: {
@@ -878,7 +970,8 @@ export class RefundRequestResolver {
 			document: {
 				documentNumber: refund.documentNumber,
 				documentDate,
-				realizationId: refund.realization?.id != null ? Number(refund.realization.id) : undefined,
+				realizationId:
+					refund.realization?.id != null ? Number(refund.realization.id) : undefined,
 			},
 			reasonId: refund.reason.id,
 			qualitySubtype: refund.qualitySubtype ?? undefined,

@@ -14,6 +14,7 @@ export const CHANGE_REFUND_REQUEST_STATUS = gql`
 			id
 			uuid
 			statusId
+			deliverToWarehouse
 			status {
 				id
 				name

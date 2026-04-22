@@ -1,0 +1,197 @@
+:host {
+	--kpi-new-warn: #e30613;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0%;
+	min-height: 0;
+	min-width: 0;
+}
+
+.kpi-new-text-warn {
+	color: var(--kpi-new-warn);
+}
+
+/** Канбан: стили шапки и колонок в духе `ora-product-moves-page` */
+.refund-kanban-board-header-strip {
+	display: grid;
+	flex-shrink: 0;
+	grid-template-columns: var(--kanban-cols, repeat(3, minmax(0, 1fr)));
+	gap: 0;
+	overflow: hidden;
+	border-radius: 12px 12px 0 0;
+	background: rgb(255 255 255);
+	border: 1px solid rgb(226 232 240);
+	box-shadow: none;
+}
+
+.refund-kanban-board-columns {
+	display: grid;
+	flex: 1;
+	grid-template-columns: var(--kanban-cols, repeat(3, minmax(0, 1fr)));
+	gap: 0;
+	min-height: 0;
+	overflow: hidden;
+	width: 100%;
+}
+
+.refund-kanban-board-columns .refund-kanban-column {
+	padding: 0;
+}
+
+.refund-kanban-column-header {
+	display: flex;
+	min-width: 0;
+	border-right: 1px solid rgb(226 232 240 / 0.65);
+	background: transparent;
+}
+
+.refund-kanban-column-header:last-child {
+	border-right: none;
+}
+
+.refund-kanban-column-header__content {
+	display: flex;
+	min-width: 0;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.65rem 0.55rem 0.65rem;
+}
+
+.refund-kanban-column-header__top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.5rem;
+	min-width: 0;
+	padding-bottom: 0.45rem;
+	border-bottom: 1px solid rgb(226 232 240 / 0.7);
+}
+
+.refund-kanban-column-header__title {
+	margin: 0;
+	flex: 1;
+	min-width: 0;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.38;
+	letter-spacing: -0.02em;
+	color: rgb(51 65 85);
+	word-break: break-word;
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+}
+
+@media (min-width: 640px) {
+	.refund-kanban-column-header__title {
+		font-size: 13px;
+	}
+}
+
+.refund-kanban-column-header__badge {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	min-width: 0;
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.2;
+	color: rgb(100 116 139);
+	font-variant-numeric: tabular-nums;
+}
+
+.refund-kanban-column-header__sum-label,
+.refund-kanban-column-header__sum {
+	font-size: 0.8125rem;
+	line-height: 1.25;
+}
+
+@media (min-width: 1024px) {
+	.refund-kanban-column-header__sum-label,
+	.refund-kanban-column-header__sum {
+		font-size: 0.875rem;
+	}
+}
+
+.refund-kanban-column-header__sum-block {
+	display: flex;
+	min-width: 0;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5rem;
+	width: 100%;
+}
+
+.refund-kanban-column-header__sum-label {
+	flex-shrink: 0;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: rgb(148 163 184);
+}
+
+.refund-kanban-column-header__sum {
+	min-width: 0;
+	text-align: right;
+	font-weight: 600;
+	letter-spacing: -0.025em;
+	color: rgb(15 23 42);
+	font-variant-numeric: tabular-nums;
+}
+
+.refund-kanban-column-header__empty {
+	margin: 0;
+	padding: 0.2rem 0 0;
+	font-size: 11px;
+	line-height: 1.45;
+	font-weight: 500;
+	color: rgb(148 163 184);
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards,
+.refund-kanban-column-cards {
+	box-sizing: border-box;
+	overflow-x: hidden;
+	overflow-y: scroll;
+	padding-block: 1.125rem;
+	padding-inline: 0.625rem;
+	scrollbar-gutter: auto;
+	scrollbar-width: thin;
+	scrollbar-color: rgb(203 213 225) transparent;
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards:hover,
+.refund-kanban-column-cards:hover {
+	scrollbar-color: rgb(148 163 184) transparent;
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards::-webkit-scrollbar,
+.refund-kanban-column-cards::-webkit-scrollbar {
+	width: 3px;
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards::-webkit-scrollbar-track,
+.refund-kanban-column-cards::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards::-webkit-scrollbar-thumb,
+.refund-kanban-column-cards::-webkit-scrollbar-thumb {
+	border-radius: 9999px;
+	background: rgb(203 213 225);
+}
+
+.refund-kanban-board-columns .refund-kanban-column .refund-kanban-column-cards:hover::-webkit-scrollbar-thumb,
+.refund-kanban-column-cards:hover::-webkit-scrollbar-thumb {
+	background: rgb(148 163 184);
+}

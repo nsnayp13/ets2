@@ -619,8 +619,8 @@ export class Upd1cService {
 		}
 
 		const contractor = await this.em.findOne(ContractorEntity, { code1c: contractorCode });
-		if (!contractor?.uid1c) {
-			throw new BadRequestException('У контрагента не заполнен guid 1С');
+		if (!contractor) {
+			throw new BadRequestException('Контрагент не найден');
 		}
 
 		const repository = this.odataKaWww.getRepository<any>('Document_РеализацияТоваровУслуг' as any);
@@ -629,14 +629,7 @@ export class Upd1cService {
 			return null;
 		}
 
-		const docContractorKey = String(doc.Контрагент_Key ?? '').toLowerCase();
-		const expectedKey = String(contractor.uid1c).toLowerCase();
-		if (docContractorKey !== expectedKey) {
-			this.logger.warn(
-				`findUpdDocumentByOnecId: контрагент документа ${docContractorKey} не совпал с ${expectedKey}`,
-			);
-			throw new BadRequestException('Документ не относится к выбранному контрагенту');
-		}
+		await this.assertRealizationBelongsToContractor(doc as Record<string, unknown>, contractor);
 
 		// ТЧ `Товары` — цена/сумма и порядок строк; номенклатура/ГТД/кол-ва — из регистра по Recorder (+ возвраты).
 		const [productRows, realizationRegRows, returnedByNomenGtd] = await Promise.all([
@@ -944,17 +937,70 @@ export class Upd1cService {
 		return out;
 	}
 
+	/**
+	 * Документ УПД должен относиться к выбранному контрагенту: совпадение `Контрагент_Key` с `uid1c` из БД
+	 * **или** (если в БД устарел guid) совпадение кода контрагента в 1С (`КодАльфа` / `Code`) с `code1c`.
+	 */
+	private async assertRealizationBelongsToContractor(
+		doc: Record<string, unknown>,
+		contractor: ContractorEntity,
+	): Promise<void> {
+		const docKeyRaw = doc['Контрагент_Key'];
+		if (Upd1cService.isNilOrZeroUuid(docKeyRaw)) {
+			throw new BadRequestException('У документа реализации не указан контрагент');
+		}
+		const docKey = Upd1cService.normGuidKey(docKeyRaw);
+		const ourUid = contractor.uid1c ? Upd1cService.normGuidKey(contractor.uid1c) : '';
+		if (ourUid && docKey === ourUid) {
+			return;
+		}
+
+		const catRepo = this.odataKaWww.getRepository<any>('Catalog_Контрагенты' as any);
+		const contractorFromDoc = (await catRepo.findOne(docKey)) as Record<string, unknown> | null;
+		const onecCode = String(
+			contractorFromDoc?.['КодАльфа'] ?? contractorFromDoc?.['Code'] ?? '',
+		).trim();
+		const ourCode = String(contractor.code1c ?? '').trim();
+		if (onecCode && ourCode && onecCode === ourCode) {
+			return;
+		}
+		throw new BadRequestException('Документ не относится к выбранному контрагенту');
+	}
+
 	private async findContactsByContractorCode(contractorCode: string): Promise<RawUpdContact[]> {
 		const contractor = await this.em.findOne(ContractorEntity, { code1c: contractorCode });
-		if (!contractor?.uid1c) {
+		if (!contractor) {
+			return [];
+		}
+		const code1cTrim = contractor.code1c?.trim() ?? '';
+		const uidTrim = contractor.uid1c?.trim() ?? '';
+		if (!uidTrim && !code1cTrim) {
 			return [];
 		}
 
-		const contractorRows = await this.odataKaWww
-			.getRepository<any>('Catalog_Контрагенты' as any)
-			.findBy({ Ref_Key: contractor.uid1c } as any, { select: ['Партнер_Key'] as any })
-			.getResults();
-		const partnerKey = contractorRows?.[0]?.Партнер_Key;
+		const contrRepo = this.odataKaWww.getRepository<any>('Catalog_Контрагенты' as any);
+		let partnerKey: string | null | undefined;
+
+		if (uidTrim) {
+			const byRef = await contrRepo
+				.findBy({ Ref_Key: uidTrim } as any, { select: ['Партнер_Key'] as any })
+				.getResults();
+			partnerKey = byRef?.[0]?.Партнер_Key;
+		}
+
+		/** В КА код из нашей БД — поле `КодАльфа` (см. создание контрагента в 1С); `requisite.code_1c` → `code1c`. */
+		if (!partnerKey && code1cTrim) {
+			const byCodeAlfa = await contrRepo
+				.findBy({ КодАльфа: code1cTrim } as any, { select: ['Партнер_Key'] as any })
+				.getResults();
+			partnerKey = byCodeAlfa?.[0]?.Партнер_Key;
+			if (partnerKey) {
+				this.logger.debug(
+					`findContactsByContractorCode: Партнер_Key по КодАльфа=${code1cTrim} (Ref_Key в БД: ${uidTrim || '—'})`,
+				);
+			}
+		}
+
 		if (!partnerKey) {
 			return [];
 		}

@@ -1,18 +1,41 @@
 <div class="flex flex-col h-full min-h-[400px] rounded-xl border border-gray-200 bg-white shadow overflow-hidden">
 	<!-- Заголовок -->
-	<div class="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+	<div class="px-4 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between gap-2 flex-wrap">
 		<h3 class="text-sm font-semibold text-gray-700">Переписка по заявке</h3>
-		@if (!loading() && !error()) {
-			<button
-				type="button"
-				class="text-xs text-blue-500 hover:text-blue-700 transition-colors"
-				(click)="loadMessages()"
-				title="Обновить"
-			>
-				↻ Обновить
-			</button>
-		}
+		<div class="flex items-center gap-2 shrink-0">
+			@if (mode() === 'manager' && hasCustomerChatAttachments() && !loading() && !error()) {
+				<p-button
+					type="button"
+					icon="pi pi-download"
+					[rounded]="true"
+					[text]="true"
+					severity="primary"
+					[loading]="zipDownloading()"
+					[disabled]="zipDownloading()"
+					styleClass="!h-9 !w-9 shrink-0"
+					pTooltip="Скачать все вложения клиента из чата (ZIP)"
+					tooltipPosition="bottom"
+					(onClick)="downloadCustomerChatAttachmentsZip()"
+				/>
+			}
+			@if (!loading() && !error()) {
+				<p-button
+					type="button"
+					icon="pi pi-refresh"
+					[rounded]="true"
+					[text]="true"
+					severity="primary"
+					styleClass="!h-9 !w-9 shrink-0"
+					pTooltip="Обновить сообщения"
+					tooltipPosition="bottom"
+					(onClick)="loadMessages()"
+				/>
+			}
+		</div>
 	</div>
+	@if (zipDownloadError()) {
+		<p class="mx-4 mt-2 text-xs text-red-600">{{ zipDownloadError() }}</p>
+	}
 
 	<!-- Список сообщений -->
 	<div

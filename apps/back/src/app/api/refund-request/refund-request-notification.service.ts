@@ -202,19 +202,17 @@ export class RefundRequestNotificationService {
 	}
 
 	private buildManagerRefundLink(refund: RefundRequestEntity): string {
-		const baseUrl = this.getSiteBaseUrl();
+		const baseUrl = this.getLayoutAppOrigin();
 		const key = refund.uuid ?? String(refund.id);
 		return `${baseUrl}/layout/admin/refund-requests/${encodeURIComponent(key)}`;
 	}
 
-	private getSiteBaseUrl(): string {
-		const appUrl = this.coreConfig.appUrl?.trim() || 'https://etsgroup.ru';
+	/** Origin SPA из APP_URL (например https://api.etsgroup.ru) — ссылки в письмах ведут в тот же хост, что и фронт. */
+	private getLayoutAppOrigin(): string {
+		const appUrl = this.coreConfig.appUrl?.trim() || 'https://api.etsgroup.ru';
 
 		try {
 			const url = new URL(appUrl);
-			if (url.hostname.startsWith('api.')) {
-				url.hostname = url.hostname.slice(4);
-			}
 			url.pathname = '';
 			url.search = '';
 			url.hash = '';

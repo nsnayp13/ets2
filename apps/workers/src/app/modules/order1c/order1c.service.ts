@@ -360,14 +360,16 @@ export class Order1cService {
 		}
 
 		const contractor = refund.contractor;
-		if (!contractor?.uid1c) {
-			throw new Error(`У контрагента возврата ${contractor?.id ?? 'unknown'} нет uid1c`);
+		if (!contractor?.uid1c?.trim() && !contractor?.code1c?.trim()) {
+			throw new Error(
+				`У контрагента возврата ${contractor?.id ?? 'unknown'} нет uid1c и code1c для поиска в 1С`,
+			);
 		}
 
 		const contractorData = await this.findContractorOdata(contractor);
 		if (!contractorData?.Ref_Key || !contractorData?.Партнер_Key) {
 			throw new Error(
-				`Контрагент ${contractor.id} ${contractor.title} (uid1c: ${contractor.uid1c}) не найден в 1С КА переход`,
+				`Контрагент ${contractor.id} ${contractor.title} (uid1c: ${contractor.uid1c}, code1c: ${contractor.code1c}) не найден в 1С КА переход`,
 			);
 		}
 
@@ -591,13 +593,33 @@ export class Order1cService {
 	private async findContractorOdata(
 		contractor: ContractorEntity,
 	): Promise<Partial<OdataKA.Catalog_Контрагенты>> {
-		const contractorOdata = (
-			await this.ka
-				.getRepository<OdataKA.Catalog_Контрагенты>(ODATA_REPO_KA.Catalog_Контрагенты)
-				.findBy({ Ref_Key: contractor.uid1c }, { select: ['Ref_Key', 'Партнер_Key'] })
-				.getResults()
-		)[0];
-		return contractorOdata;
+		const repo = this.ka.getRepository<OdataKA.Catalog_Контрагенты>(
+			ODATA_REPO_KA.Catalog_Контрагенты,
+		);
+		const uid = contractor.uid1c?.trim();
+		if (uid) {
+			const byRef = (
+				await repo.findBy({ Ref_Key: uid }, { select: ['Ref_Key', 'Партнер_Key'] }).getResults()
+			)[0];
+			if (byRef?.Партнер_Key) {
+				return byRef;
+			}
+		}
+		/** В КА наш `code1c` — поле `КодАльфа` (не стандартный `Code`). */
+		const code = contractor.code1c?.trim();
+		if (code) {
+			const byCodeAlfa = (
+				await repo
+					.findBy({ КодАльфа: code } as Record<string, string>, {
+						select: ['Ref_Key', 'Партнер_Key'],
+					})
+					.getResults()
+			)[0];
+			if (byCodeAlfa) {
+				return byCodeAlfa;
+			}
+		}
+		return {};
 	}
 
 	private async findProduct1c(offer: OfferEntity, log: (str: string) => void) {

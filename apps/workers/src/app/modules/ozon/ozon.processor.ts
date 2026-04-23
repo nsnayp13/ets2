@@ -2,9 +2,13 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { BULL_QUEUES } from '@ets/config';
 import { Logger } from '@nestjs/common';
-import { CreateRequestContext, EntityManager, raw } from '@mikro-orm/postgresql';
+import { CreateRequestContext, EntityManager } from '@mikro-orm/postgresql';
 import {
 	BonusCalculationService,
+	BonusPersonEntity,
+	BonusPersonRewardEntity,
+	ClientContractorEntity,
+	ClientEntity,
 	PeriodService,
 	RealizationEntity,
 	RealizationService,
@@ -57,14 +61,21 @@ export class OzonProcessor extends WorkerHost {
 	 *    - Реализация должна быть оплачена (isPaid = true)
 	 *    - Реализация должна быть в указанном периоде (datePayment в диапазоне)
 	 *    - У реализации должен быть партнер (подразделение) и контрагент
-	 *    - Не должно быть существующей награды за эту реализацию
+	 *    - В bonus_person_reward не должно быть ни одной строки с ссылкой на эту реализацию
+	 *      (ни тип, ни bonus_person не важны — одна выплата на документ)
 	 *
 	 * 2. **Условия для бонусного лица:**
 	 *    - Бонусное лицо должно быть одобрено (approved = true)
-	 *    - Бонусное лицо должно иметь доступ к подразделению реализации
+	 *    - У бонусного лица в bonus_person_department есть подразделение реализации (partner_id)
 	 *    - Дата создания бонусного лица должна быть раньше даты реализации
-	 *    - Бонусное лицо должно быть связано с контрагентом через цепочку:
-	 *      contractor -> clientContractors -> client -> clientContacts -> contact -> bonusPerson
+	 *    - company_id: с company на документе (если есть company_department_id), иначе — если среди
+	 *      карточек компании по этому контрагенту ровно один кандидат с доступом к partner_id реализации
+	 *    - Рассматриваются только клиенты (company_department) этой компании, у которых в
+	 *      company_department_contractor есть этот контрагент; по контактам ищется bonus_person
+	 *    - Кто получает баллы, определяется списком bonus_person_department у участника (совпадение
+	 *      с partner_id реализации), а не совпадением company_department_id документа с карточкой
+	 *    - При нескольких подходящих участниках в одной компании — минимальный id bonus_person
+	 *      (детерминированно) и предупреждение в лог
 	 *
 	 * 3. **Расчет награды:**
 	 *    - Награда рассчитывается на основе товаров в реализации
@@ -112,12 +123,8 @@ export class OzonProcessor extends WorkerHost {
 			.createQueryBuilder(RealizationEntity, 'r')
 			.leftJoinAndSelect('r.contractor', 'c')
 			.leftJoinAndSelect('r.department', 'd')
-			.leftJoinAndSelect('c.clientContractors', 'cc')
-			.leftJoinAndSelect('cc.client', 'cl')
-			.leftJoinAndSelect('cl.clientContacts', 'clc')
-			.leftJoinAndSelect('clc.contact', 'cont')
-			.leftJoinAndSelect('cont.bonusPerson', 'bp')
-			.leftJoinAndSelect('bp.departments', 'bpd')
+			.leftJoinAndSelect('r.client', 'rClient')
+			.leftJoinAndSelect('rClient.company', 'rCompany')
 			.where({
 				$and: [
 					{ isPaid: true },
@@ -125,11 +132,8 @@ export class OzonProcessor extends WorkerHost {
 					{ datePayment: { $gte: period[0], $lte: period[1] } },
 					{ department: { $ne: null } },
 					{ contractor: { $ne: null } },
-					{ 'bp.approved': true },
 				],
 			})
-			.andWhere(raw('bpd.department_id = d.id')) // Проверяем, что подразделение бонусного лица совпадает с подразделением реализации
-			.andWhere(raw('bp.date_create < r.period')) // Проверяем дату создания
 			.getResult();
 
 		const results: Array<{ realizationId: number; reward: number | string }> = [];
@@ -142,11 +146,12 @@ export class OzonProcessor extends WorkerHost {
 			try {
 				if (!realization.contractor) continue;
 
-				// Получаем бонусное лицо из уже загруженных данных
-				const bonusPerson =
-					realization.contractor.clientContractors[0]?.client.clientContacts[0]?.contact
-						.bonusPerson;
+				const rewardAlready = await readEm.count(BonusPersonRewardEntity, {
+					realization: realization.id,
+				});
+				if (rewardAlready > 0) continue;
 
+				const bonusPerson = await this.resolveOzonBonusPerson(readEm, realization);
 				if (!bonusPerson) continue;
 
 				const reward = await this.bonusCalculationService.createBonusPersonReward(
@@ -178,5 +183,85 @@ export class OzonProcessor extends WorkerHost {
 		);
 
 		return results;
+	}
+
+	/**
+	 * Участник Ozon: та же company_id, контрагент привязан к карточкам этой компании; среди контактов
+	 * ищем bonus_person, у которого в bonus_person_department есть подразделение реализации
+	 * (partner_id). Совпадение company_department_id документа с карточкой контакта не используется.
+	 */
+	private async resolveOzonBonusPerson(
+		readEm: EntityManager,
+		realization: RealizationEntity,
+	): Promise<BonusPersonEntity | null> {
+		const contractor = realization.contractor;
+		const department = realization.department;
+		if (!contractor || !department) return null;
+
+		const contractorId = contractor.id;
+		const realizationDeptId = department.id;
+		const realizationPeriod = realization.period;
+
+		const links = await readEm.find(
+			ClientContractorEntity,
+			{ contractor: contractorId },
+			{ populate: ['client.company', 'client.department'] },
+		);
+		if (!links.length) return null;
+
+		let companyId: number | null = realization.client?.company?.id ?? null;
+		if (companyId == null) {
+			const companiesWithDeptMatch = new Set<number>();
+			for (const link of links) {
+				await readEm.populate(link.client, [
+					'clientContacts.contact.bonusPerson.departments.department',
+				]);
+				for (const clc of link.client.clientContacts) {
+					const bp = clc.contact.bonusPerson;
+					if (!bp?.approved) continue;
+					if (bp.dateCreate >= realizationPeriod) continue;
+					const ok = bp.departments
+						.getItems()
+						.some(bpd => bpd.department.id === realizationDeptId);
+					if (ok) companiesWithDeptMatch.add(link.client.company.id);
+				}
+			}
+			companyId = companiesWithDeptMatch.size === 1 ? [...companiesWithDeptMatch][0]! : null;
+		}
+		if (companyId == null) return null;
+
+		const clientsInCompany = new Map<number, ClientEntity>();
+		for (const link of links) {
+			if (link.client.company.id !== companyId) continue;
+			clientsInCompany.set(link.client.id, link.client);
+		}
+		if (!clientsInCompany.size) return null;
+
+		const byBonusPersonId = new Map<number, BonusPersonEntity>();
+
+		for (const client of clientsInCompany.values()) {
+			await readEm.populate(client, ['clientContacts.contact.bonusPerson.departments.department']);
+			for (const clc of client.clientContacts) {
+				const bp = clc.contact.bonusPerson;
+				if (!bp?.approved) continue;
+				if (bp.dateCreate >= realizationPeriod) continue;
+				const deptAllowed = bp.departments
+					.getItems()
+					.some(bpd => bpd.department.id === realizationDeptId);
+				if (!deptAllowed) continue;
+				byBonusPersonId.set(bp.id, bp);
+			}
+		}
+
+		const finals = [...byBonusPersonId.values()].sort((a, b) => a.id - b.id);
+		if (!finals.length) return null;
+
+		if (finals.length > 1) {
+			this.logger.warn(
+				`Ozon: для реализации ${realization.id} в компании ${companyId} найдено ${finals.length} участников с доступом к partner_id=${realizationDeptId}, выбран bonus_person.id=${finals[0].id}`,
+			);
+		}
+
+		return finals[0]!;
 	}
 }

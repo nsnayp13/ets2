@@ -455,14 +455,28 @@ export class OdataRepository<T> {
 		return url;
 	}
 
+	/**
+	 * После `getResults` / `getResultsPaginated` сбрасываем накопленные `findBy`/`findAll`/`addFilterExpression`,
+	 * иначе повторный вызов на том же экземпляре склеивает условия в один `$filter` (Ref_Key and КодАльфа и т.д.).
+	 */
+	private clearListQueryState(): void {
+		this.filter.clear();
+		this.selectKeys.clear();
+		this.expandKeys.clear();
+	}
+
 	async getResults(): Promise<Partial<T>[]> {
 		const url = this.buildListRequestUrl();
 		this.logger.debug(url);
-		return (
-			await firstValueFrom(
-				this.httpService.get<{ value: Partial<T>[] }>(url, { auth: this.auth }),
-			)
-		).data.value;
+		try {
+			return (
+				await firstValueFrom(
+					this.httpService.get<{ value: Partial<T>[] }>(url, { auth: this.auth }),
+				)
+			).data.value;
+		} finally {
+			this.clearListQueryState();
+		}
 	}
 
 	/** Все страницы выборки (`@odata.nextLink`), тот же `$filter`/`$select`, что у `getResults`. */
@@ -470,31 +484,35 @@ export class OdataRepository<T> {
 		const acc: Partial<T>[] = [];
 		let url: string | null = this.buildListRequestUrl();
 		this.logger.debug(`getResultsPaginated (first): ${url}`);
-		while (url) {
-			const resp = await firstValueFrom(
-				this.httpService.get<{
-					value?: Partial<T>[];
-					['@odata.nextLink']?: string;
-				}>(url, { auth: this.auth }),
-			);
-			const chunk = resp.data.value ?? [];
-			acc.push(...chunk);
-			const next = resp.data['@odata.nextLink'];
-			if (!next || chunk.length === 0) {
-				break;
-			}
-			if (/^https?:\/\//i.test(next)) {
-				url = next;
-			} else {
-				try {
-					url = new URL(next, this.urlConnection).href;
-				} catch {
-					this.logger.warn(`getResultsPaginated: некорректный @odata.nextLink: ${next}`);
+		try {
+			while (url) {
+				const resp = await firstValueFrom(
+					this.httpService.get<{
+						value?: Partial<T>[];
+						['@odata.nextLink']?: string;
+					}>(url, { auth: this.auth }),
+				);
+				const chunk = resp.data.value ?? [];
+				acc.push(...chunk);
+				const next = resp.data['@odata.nextLink'];
+				if (!next || chunk.length === 0) {
 					break;
 				}
+				if (/^https?:\/\//i.test(next)) {
+					url = next;
+				} else {
+					try {
+						url = new URL(next, this.urlConnection).href;
+					} catch {
+						this.logger.warn(`getResultsPaginated: некорректный @odata.nextLink: ${next}`);
+						break;
+					}
+				}
 			}
+			return acc;
+		} finally {
+			this.clearListQueryState();
 		}
-		return acc;
 	}
 }
 

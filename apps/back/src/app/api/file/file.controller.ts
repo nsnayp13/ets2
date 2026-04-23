@@ -1,8 +1,8 @@
 import { Controller, Post, Put, Get, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiConsumes, ApiBody, ApiOperation } from '@nestjs/swagger';
 import { AuthGuard } from '../../guards/auth.guard';
-import { UserCtx } from '../../decorators/context.decorator';
-import { UserEntity } from '@ets/service';
+import { AccountCtx, UserCtx } from '../../decorators/context.decorator';
+import { AccountEntity, UserEntity } from '@ets/service';
 import { FileService } from './file.service';
 import { UploadFileDto } from './dto/upload-file.dto';
 
@@ -16,8 +16,14 @@ export class FileController {
 	@ApiOperation({ summary: 'Загрузить файл (изображение) в base64' })
 	@ApiConsumes('application/json')
 	@ApiBody({ type: UploadFileDto })
-	async uploadFile(@Body() uploadDto: UploadFileDto, @UserCtx() user: UserEntity) {
-		return this.fileService.uploadFile(uploadDto, user.id);
+	async uploadFile(
+		@Body() uploadDto: UploadFileDto,
+		@UserCtx() user: UserEntity | undefined,
+		@AccountCtx() account: AccountEntity | undefined,
+	) {
+		// Клиентский аккаунт без User в БД — в контексте только account (см. AuthGuard, Role.CLIENT).
+		const actorId = user?.id ?? account?.id ?? 0;
+		return this.fileService.uploadFile(uploadDto, actorId);
 	}
 
 	@Get(':id')
@@ -32,8 +38,10 @@ export class FileController {
 	async updateFile(
 		@Param('id') id: number,
 		@Body() updateDto: { base64: string },
-		@UserCtx() user: UserEntity,
+		@UserCtx() user: UserEntity | undefined,
+		@AccountCtx() account: AccountEntity | undefined,
 	) {
-		return this.fileService.updateFile(id, updateDto.base64, user.id);
+		const actorId = user?.id ?? account?.id ?? 0;
+		return this.fileService.updateFile(id, updateDto.base64, actorId);
 	}
 }

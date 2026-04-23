@@ -12,6 +12,9 @@ export const GET_REFUND_CHAT_MESSAGES = gql`
 			isRead
 			dateCreate
 			fileIds
+			attachments {
+				id
+			}
 			files {
 				id
 				filename

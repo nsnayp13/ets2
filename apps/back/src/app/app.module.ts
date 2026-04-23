@@ -91,6 +91,8 @@ import { Upd1cService } from './api/refund-request/upd-1c.service';
 import { RefundDocumentGenerateService } from './api/refund-request/refund-document-generate.service';
 import { RefundGeneratedDocumentController } from './api/refund-request/refund-generated-document.controller';
 import { RefundAttachmentUploadController } from './api/refund-request/refund-attachment-upload.controller';
+import { RefundChatCustomerAttachmentsController } from './api/refund-request/refund-chat-customer-attachments.controller';
+import { RefundChatCustomerAttachmentsZipService } from './api/refund-request/refund-chat-customer-attachments-zip.service';
 import { RefundAttachmentUploadService } from './api/refund-request/refund-attachment-upload.service';
 import { RefundRequestNotificationService } from './api/refund-request/refund-request-notification.service';
 import { RefundRequestOutputMapper } from './api/refund-request/mappers/refund-request-output.mapper';
@@ -478,6 +480,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RefundBrandDocumentFileController,
 		RefundGeneratedDocumentController,
 		RefundAttachmentUploadController,
+		RefundChatCustomerAttachmentsController,
 	],
 	providers: [
 		AuthGuard,
@@ -555,6 +558,7 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		RefundRequestProductsDataLoader,
 		RefundRequestChatUnreadDataLoader,
 		RefundAttachmentUploadService,
+		RefundChatCustomerAttachmentsZipService,
 		RefundRequestNotificationService,
 		ManagerReportResolver,
 		ClientResolver,

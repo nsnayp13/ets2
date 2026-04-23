@@ -2,6 +2,7 @@ import {
 	AfterViewChecked,
 	ChangeDetectionStrategy,
 	Component,
+	computed,
 	ElementRef,
 	inject,
 	input,
@@ -12,6 +13,8 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { TooltipModule } from 'primeng/tooltip';
 import { Apollo } from 'apollo-angular';
 import { PhotoUploadService } from '@ets/shared';
 import type { Scalars } from '@common/back-gql/graphql';
@@ -20,6 +23,8 @@ import {
 	MARK_REFUND_REQUEST_CHAT_AS_READ,
 	SEND_REFUND_CHAT_MESSAGE,
 } from '../../../graphql';
+import { environment } from '@environments/environment';
+import { AuthenticationService } from '../../../../../core/services/authentication.service';
 
 type RefundRequestId = Scalars['RefundRequestId']['output'];
 type RefundChatViewerMode = 'client' | 'manager';
@@ -42,6 +47,8 @@ export interface RefundChatMessage {
 	isRead: boolean;
 	dateCreate: string;
 	fileIds?: number[] | null;
+	/** Legacy-вложения из siteapi; для кнопки «скачать всё» достаточно id */
+	attachments?: { id: number }[] | null;
 	files?: RefundChatFile[] | null;
 	/** Вычисляется локально: true = сообщение от текущего пользователя-клиента */
 	isOwn: boolean;
@@ -58,7 +65,7 @@ interface PendingFile {
 @Component({
 	selector: 'ets-refund-chat',
 	standalone: true,
-	imports: [CommonModule, FormsModule],
+	imports: [CommonModule, FormsModule, ButtonModule, TooltipModule],
 	templateUrl: './refund-chat.component.html',
 	styleUrl: './refund-chat.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +74,7 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 	private static readonly CHAT_REFRESH_INTERVAL_MS = 10_000;
 	private readonly apollo = inject(Apollo);
 	private readonly uploadService = inject(PhotoUploadService);
+	private readonly authService = inject(AuthenticationService);
 
 	readonly refundRequestId = input.required<RefundRequestId>();
 	readonly mode = input<RefundChatViewerMode>('client');
@@ -78,8 +86,21 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 	readonly error = signal<string | null>(null);
 	readonly sending = signal(false);
 	readonly sendError = signal<string | null>(null);
+	readonly zipDownloading = signal(false);
+	readonly zipDownloadError = signal<string | null>(null);
 
 	readonly pendingFiles = signal<PendingFile[]>([]);
+
+	/** Вложения только в сообщениях клиента (для архива на бэке). */
+	readonly hasCustomerChatAttachments = computed(() =>
+		this.messages().some(
+			m =>
+				m.isClient &&
+				((m.files?.length ?? 0) > 0 ||
+					(m.fileIds?.length ?? 0) > 0 ||
+					(m.attachments?.length ?? 0) > 0),
+		),
+	);
 
 	messageText = '';
 
@@ -291,5 +312,47 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 
 	private getViewerModeForGql(): RefundChatViewerModeGql {
 		return this.mode() === 'manager' ? 'MANAGER' : 'CLIENT';
+	}
+
+	downloadCustomerChatAttachmentsZip(): void {
+		if (this.mode() !== 'manager' || this.zipDownloading()) {
+			return;
+		}
+		const id = this.refundRequestId();
+		const base = (environment.apiUrl ?? '').replace(/\/$/, '');
+		const url = `${base}/refund/chat/${id}/customer-attachments-zip`;
+		const rawToken = this.authService.getAccessToken();
+		const token = rawToken?.replace(/^"|"$/g, '') ?? '';
+
+		this.zipDownloading.set(true);
+		this.zipDownloadError.set(null);
+
+		fetch(url, {
+			headers: token ? { Authorization: `Bearer ${token}` } : {},
+			credentials: 'include',
+		})
+			.then(r => {
+				if (r.status === 404) {
+					throw new Error('Нет вложений от клиента в переписке');
+				}
+				if (!r.ok) {
+					throw new Error('Не удалось скачать архив');
+				}
+				return r.blob();
+			})
+			.then(blob => {
+				const objectUrl = URL.createObjectURL(blob);
+				const a = document.createElement('a');
+				a.href = objectUrl;
+				a.download = 'Вложения_клиента_чат.zip';
+				a.click();
+				URL.revokeObjectURL(objectUrl);
+			})
+			.catch((e: unknown) => {
+				this.zipDownloadError.set(e instanceof Error ? e.message : 'Ошибка загрузки');
+			})
+			.finally(() => {
+				this.zipDownloading.set(false);
+			});
 	}
 }

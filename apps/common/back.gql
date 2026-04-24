@@ -2272,11 +2272,6 @@ type Mutation {
   deleteUser(id: Int!): Boolean!
   enqueuePricelistForceLatestAutoloadEmail(priceListId: Int!): PricelistForceLatestAutoloadEmailPayload!
 
-  """
-  Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания.
-  """
-  generateRefundDocuments(input: RefundRequestGenerateDocumentInput!): RefundRequestGenerateDocumentOutput!
-
   """Генерация документов по сохранённой заявке."""
   generateRefundDocumentsByRequestId(refundRequestId: RefundRequestId!): RefundRequestGenerateDocumentOutput!
   invalidateSessions(sessionIds: [Int!]!): Boolean!
@@ -3582,6 +3577,11 @@ input RefundRequestGenerateDocumentInput {
   contact: RefundRequestContactInput!
   contractor: RefundRequestContractorInput!
   document: RefundRequestDocumentInput!
+
+  """
+  Дата в шапке исходящего письма («… от «N» месяца YYYY г.»). Если не задана — дата генерации файла; при генерации по сохранённой заявке подставляется дата создания заявки.
+  """
+  letterDate: DateTime
   products: [RefundRequestProductInput!]!
   qualitySubtype: RefundRequestQualitySubtype
   reasonId: Int!

@@ -17,7 +17,6 @@ COPY yarn.lock ./
 COPY .yarnrc.yml ./
 COPY .yarn ./.yarn
 COPY apps/front/package.json ./apps/front/
-COPY apps/web-components/ ./apps/web-components/
 COPY apps/common/ ./apps/common/
 
 # Смена владельца файлов ПЕРЕД установкой зависимостей

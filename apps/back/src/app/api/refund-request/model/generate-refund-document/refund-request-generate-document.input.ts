@@ -1,4 +1,4 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
+import { InputType, Field, GraphQLISODateTime, Int } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { RefundRequestContractorInput } from './refund-request-contractor.input';
 import { RefundRequestContactInput } from './refund-request-contact.input';
@@ -36,4 +36,11 @@ export class RefundRequestGenerateDocumentInput {
 	@Field(() => [RefundRequestProductInput])
 	@Type(() => RefundRequestProductInput)
 	products: RefundRequestProductInput[];
+
+	@Field(() => GraphQLISODateTime, {
+		nullable: true,
+		description:
+			'Дата в шапке исходящего письма («… от «N» месяца YYYY г.»). Если не задана — дата генерации файла; при генерации по сохранённой заявке подставляется дата создания заявки.',
+	})
+	letterDate?: Date | null;
 }

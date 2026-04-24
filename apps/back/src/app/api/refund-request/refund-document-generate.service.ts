@@ -562,7 +562,7 @@ export class RefundDocumentGenerateService {
 		);
 
 		return {
-			current_date: this.getCurrentDateLocale(),
+			current_date: this.getOutgoingLetterDateLocale(input),
 			contact_person_position_inclined: isSoleTrader
 				? 'Индивидуального предпринимателя'
 				: contactPositionRp,
@@ -647,8 +647,19 @@ export class RefundDocumentGenerateService {
 		return d ? d.getFullYear() : new Date().getFullYear();
 	}
 
-	private getCurrentDateLocale(): string {
-		const d = new Date();
+	/** Строка «от «N» месяца YYYY г.» для шаблона — по календарю локальной зоны процесса, не UTC-день. */
+	private getOutgoingLetterDateLocale(input: RefundRequestGenerateDocumentInput): string {
+		const raw = input.letterDate;
+		if (raw != null) {
+			const d = raw instanceof Date ? raw : new Date(String(raw));
+			if (!Number.isNaN(d.getTime())) {
+				return this.formatLetterDateLocaleRu(d);
+			}
+		}
+		return this.formatLetterDateLocaleRu(new Date());
+	}
+
+	private formatLetterDateLocaleRu(d: Date): string {
 		const day = d.getDate();
 		const monthYear = new Intl.DateTimeFormat('ru-RU', {
 			month: 'long',

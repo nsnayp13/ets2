@@ -48,7 +48,7 @@ export interface ContractorOption {
 export type FindUpdsData = RefundRequestFindUpdsOutput;
 type RefundRequestId = Scalars['RefundRequestId']['output'];
 
-/** Payload для generateRefundDocuments (ключи как в старом бэкенде / шаблоне). */
+/** Payload формы, который сохраняется в createRefundRequest как черновик заявки. */
 export interface GenerateRefundDocumentPayload {
 	contractor: { title?: string | null; fullName?: string | null; code1c?: string | null };
 	contact: {

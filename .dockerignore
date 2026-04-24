@@ -62,3 +62,7 @@ docker-volumes
 # Линтеры
 .eslintcache
 .prettierignore
+
+# Отдельный web-components проект не нужен runtime-образам монорепы;
+# фронт использует только уже собранные assets внутри apps/front/src/assets.
+apps/web-components

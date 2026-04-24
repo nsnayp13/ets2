@@ -2193,8 +2193,6 @@ export type Mutation = {
   deleteTask: Scalars['Boolean']['output'];
   deleteUser: Scalars['Boolean']['output'];
   enqueuePricelistForceLatestAutoloadEmail: PricelistForceLatestAutoloadEmailPayload;
-  /** Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания. */
-  generateRefundDocuments: RefundRequestGenerateDocumentOutput;
   /** Генерация документов по сохранённой заявке. */
   generateRefundDocumentsByRequestId: RefundRequestGenerateDocumentOutput;
   invalidateSessions: Scalars['Boolean']['output'];
@@ -2515,11 +2513,6 @@ export type MutationDeleteUserArgs = {
 
 export type MutationEnqueuePricelistForceLatestAutoloadEmailArgs = {
   priceListId: Scalars['Int']['input'];
-};
-
-
-export type MutationGenerateRefundDocumentsArgs = {
-  input: RefundRequestGenerateDocumentInput;
 };
 
 
@@ -4323,6 +4316,8 @@ export type RefundRequestGenerateDocumentInput = {
   contact: RefundRequestContactInput;
   contractor: RefundRequestContractorInput;
   document: RefundRequestDocumentInput;
+  /** Дата в шапке исходящего письма («… от «N» месяца YYYY г.»). Если не задана — дата генерации файла; при генерации по сохранённой заявке подставляется дата создания заявки. */
+  letterDate?: InputMaybe<Scalars['DateTime']['input']>;
   products: Array<RefundRequestProductInput>;
   qualitySubtype?: InputMaybe<RefundRequestQualitySubtype>;
   reasonId: Scalars['Int']['input'];

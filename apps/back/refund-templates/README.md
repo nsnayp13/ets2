@@ -12,7 +12,7 @@
 
 Для ветки «Качество» **refund_template.docx не используется** для основного письма. Положите в эту папку оба варианта (`refund_before.docx`, `refund_after.docx`) с теми же плейсхолдерами, что и в общем шаблоне (таблица позиций и т.д.).
 
-В API (`generateRefundDocuments`) подтип качества приходит как enum GraphQL: **`BEFORE_INSTALLATION`** / **`AFTER_INSTALLATION`** (или строки `before_installation` / `after_installation` из БД) — бэкенд понимает оба варианта.
+При генерации документов по сохранённой заявке подтип качества приходит в бэкенд как enum GraphQL: **`BEFORE_INSTALLATION`** / **`AFTER_INSTALLATION`** (или строки `before_installation` / `after_installation` из БД) — бэкенд понимает оба варианта.
 
 При production-сборке каталог `refund-templates` копируется в **`dist/apps/back/refund-templates`** рядом с `main.js`; дополнительно ищутся пути `apps/back/refund-templates` и `refund-templates` относительно текущей рабочей директории процесса.
 

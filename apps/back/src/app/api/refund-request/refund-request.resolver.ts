@@ -199,33 +199,6 @@ export class RefundRequestResolver {
 		return doc;
 	}
 
-	@Mutation(() => RefundRequestGenerateDocumentOutput, {
-		name: 'generateRefundDocuments',
-		description:
-			'Генерация документов по данным формы возврата. Архив сохраняется в nus/refund/temp, возвращается URL для скачивания.',
-	})
-	async generateRefundDocuments(
-		@AccountCtx() account: AccountEntity,
-		@Args('input', { type: () => RefundRequestGenerateDocumentInput })
-		input: RefundRequestGenerateDocumentInput,
-		@Context() gqlContext?: { req?: { body?: { variables?: { input?: unknown } } } },
-	): Promise<RefundRequestGenerateDocumentOutput> {
-		if (!account?.id) {
-			throw new ForbiddenException('Требуется авторизация');
-		}
-
-		const payload: RefundRequestGenerateDocumentInput =
-			(gqlContext?.req?.body?.variables?.input as
-				| RefundRequestGenerateDocumentInput
-				| undefined) ?? input;
-		if (payload.contractor?.code1c) {
-			await this.assertContractorAccess(account, payload.contractor.code1c);
-		}
-
-		const token = await this.refundDocumentGenerateService.generate(payload);
-		return { downloadUrl: `/refund/generated-documents/${token}` };
-	}
-
 	@Mutation(() => RefundRequestCreateOutput, {
 		name: 'createRefundRequest',
 		description:
@@ -1049,6 +1022,9 @@ export class RefundRequestResolver {
 			}),
 		);
 
+		const letterDate =
+			refund.dateCreate instanceof Date ? refund.dateCreate : new Date(refund.dateCreate);
+
 		return {
 			contractor: {
 				title: contractor?.title ?? undefined,
@@ -1071,6 +1047,7 @@ export class RefundRequestResolver {
 			qualitySubtype: refund.qualitySubtype ?? undefined,
 			brandId: brand?.id != null ? Number(brand.id) : undefined,
 			products: productLines,
+			letterDate,
 		};
 	}
 }

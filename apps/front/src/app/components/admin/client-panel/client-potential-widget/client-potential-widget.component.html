@@ -16,9 +16,9 @@
 					tooltipPosition="top"
 					(click)="startEdit()"
 				></button>
-				<span *ngIf="showRequestChangeLink" class="text-neutral-500 text-sm">·</span>
+				<span *ngIf="canShowRequestAction" class="text-neutral-500 text-sm">·</span>
 				<button
-					*ngIf="showRequestChangeLink"
+					*ngIf="canShowRequestAction"
 					pButton
 					type="button"
 					label="Запросить изменение"
@@ -70,7 +70,7 @@
 		</div>
 	</ng-container>
 	<!-- В режиме controlsOnly: только кнопка «Запросить изменение» (для пользователей без potential_edit) -->
-	<div *ngIf="controlsOnly() && showRequestChangeLink" class="mb-2">
+	<div *ngIf="controlsOnly() && canShowRequestAction" class="mb-2">
 		<button
 			pButton
 			type="button"

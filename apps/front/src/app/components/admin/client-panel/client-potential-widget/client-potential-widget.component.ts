@@ -42,6 +42,8 @@ interface GetClientPotentialResponse {
 	clientPotentialQueries: ClientPotentialQueryItem[];
 }
 
+type RequestActionMode = 'by-rights' | 'always' | 'hidden';
+
 @Component({
 	selector: 'ets-client-potential-widget',
 	standalone: true,
@@ -66,6 +68,12 @@ export class ClientPotentialWidgetComponent {
 
 	/** Режим «только контролы»: поле потенциала рендерится формой, виджет показывает только запрос/утверждение (как в etsgroup9) */
 	readonly controlsOnly = input<boolean>(false);
+	/** Режим показа действий запроса: по правам, всегда или скрыть. */
+	readonly requestActionMode = input<RequestActionMode>('by-rights');
+	/** Открывать форму запроса автоматически при переключении false -> true. */
+	readonly autoOpenRequestForm = input<boolean>(false);
+	/** Внешнее стартовое значение для формы запроса (например, из соседней формы). */
+	readonly requestSuggestedValue = input<number | null | undefined>(undefined);
 
 	/** Эмитится при изменении потенциала (прямое сохранение или применение запроса) — для синхронизации с формой клиента */
 	@Output() potentialChange = new EventEmitter<number | null>();
@@ -81,6 +89,7 @@ export class ClientPotentialWidgetComponent {
 	showRequestForm = signal(false);
 	requestValue = signal<number | null>(null);
 	isSubmittingRequest = signal(false);
+	private prevAutoOpenRequestForm = false;
 
 	private readonly loadEffect = effect(() => {
 		const props = this.componentProps();
@@ -92,6 +101,24 @@ export class ClientPotentialWidgetComponent {
 			this.queries.set([]);
 			this.isLoading.set(false);
 		}
+	});
+
+	private readonly syncSuggestedRequestValueEffect = effect(() => {
+		const suggested = this.requestSuggestedValue();
+		if (suggested !== undefined) {
+			this.requestValue.set(suggested);
+		}
+	});
+
+	private readonly autoOpenRequestEffect = effect(() => {
+		const shouldOpen = this.autoOpenRequestForm();
+		if (shouldOpen && !this.prevAutoOpenRequestForm && this.canShowRequestAction) {
+			this.showRequestForm.set(true);
+			if (this.requestValue() == null) {
+				this.requestValue.set(this.potential());
+			}
+		}
+		this.prevAutoOpenRequestForm = shouldOpen;
 	});
 
 	private loadData(clientId: number): void {
@@ -166,6 +193,13 @@ export class ClientPotentialWidgetComponent {
 	/** Показывать «Запросить изменение» — только если нет права potential_edit (иначе редактируют напрямую) */
 	get showRequestChangeLink(): boolean {
 		return !this.hasPotentialEditRight;
+	}
+
+	get canShowRequestAction(): boolean {
+		const mode = this.requestActionMode();
+		if (mode === 'always') return true;
+		if (mode === 'hidden') return false;
+		return this.showRequestChangeLink;
 	}
 
 	formatUserName(user: ClientPotentialQueryItem['user']): string {

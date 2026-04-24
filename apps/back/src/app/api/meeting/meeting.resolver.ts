@@ -1,7 +1,7 @@
 import { Query, Resolver, Args, Mutation, ResolveField, Parent } from '@nestjs/graphql';
-import { UseGuards } from '@nestjs/common';
+import { UseGuards, ForbiddenException } from '@nestjs/common';
 import { AuthGuard } from '../../guards/auth.guard';
-import { UserCtx } from '../../decorators/context.decorator';
+import { UserCtx, ComponentRightsCtx } from '../../decorators/context.decorator';
 import {
 	MeetingRepository,
 	MeetingService,
@@ -10,7 +10,6 @@ import {
 	UserEntity,
 	FileEntity,
 } from '@ets/service';
-import { EntityManager } from '@mikro-orm/postgresql';
 import { MeetingOutput } from './model/meeting.output';
 import { MeetingFilterInput } from './model/meeting-filter.input';
 import { MeetingCreateInput } from './model/meeting-create.input';
@@ -48,7 +47,6 @@ export class MeetingResolver {
 		private readonly addressOutputMapper: AddressOutputMapper,
 		private readonly userOutputMapper: UserOutputMapper,
 		private readonly fileOutputMapper: FileOutputMapper,
-		private readonly em: EntityManager,
 	) {}
 
 	/**
@@ -89,7 +87,10 @@ export class MeetingResolver {
 	async createMeeting(
 		@Args('input') input: MeetingCreateInput,
 		@UserCtx() user: UserEntity,
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
 	): Promise<MeetingOutput> {
+		this.assertClientsAccess(componentRightsKeys);
+
 		// Передаем userId из контекста
 		const entity = await this.meetingService.create({ ...input, userId: user.id });
 		return this.meetingOutputMapper.entityToOutput(entity);
@@ -106,7 +107,10 @@ export class MeetingResolver {
 	async updateMeeting(
 		@Args('input') input: MeetingUpdateInput,
 		@UserCtx() user: UserEntity,
+		@ComponentRightsCtx() componentRightsKeys: string[] = [],
 	): Promise<MeetingOutput> {
+		this.assertClientsAccess(componentRightsKeys);
+
 		// Передаем userId из контекста для безопасности
 		const entity = await this.meetingService.update({ ...input, userId: user.id });
 		return this.meetingOutputMapper.entityToOutput(entity);
@@ -186,5 +190,11 @@ export class MeetingResolver {
 		return fileEntities
 			.filter((entity): entity is FileEntity => entity !== null)
 			.map(entity => this.fileOutputMapper.entityToOutput(entity));
+	}
+
+	private assertClientsAccess(componentRightsKeys: string[]): void {
+		if (!componentRightsKeys.includes('clients')) {
+			throw new ForbiddenException('Нет права доступа к разделу клиентов (clients)');
+		}
 	}
 }

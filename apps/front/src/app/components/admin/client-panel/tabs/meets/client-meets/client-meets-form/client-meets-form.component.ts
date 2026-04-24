@@ -59,6 +59,7 @@ import { ControlComponent } from '@ui/components/form-control-wrap/control/contr
 import { MeetsFormActionsComponent } from '../meets-form-actions.component';
 import { PhotoGalleryFieldComponent } from '../../../../../../../shared/components/photo-gallery-field/photo-gallery-field.component';
 import { resetInlineEditState } from '../../../../shared/inline-edit-state.helper';
+import { ClientPotentialWidgetComponent } from '../../../../client-potential-widget/client-potential-widget.component';
 
 interface SelectOption {
 	label: string;
@@ -91,6 +92,7 @@ export abstract class AbstractClientMeetsForm
 	fieldEditModes: Record<string, boolean> = {};
 	// Сохранение исходных значений для отката
 	private originalValues: Record<string, unknown> = {};
+	private clientPotentialBaseline: number | null = null;
 
 	protected resetInlineFieldEditState(): void {
 		resetInlineEditState(
@@ -604,6 +606,7 @@ export abstract class AbstractClientMeetsForm
 			.pipe(
 				map(result => result.data.client),
 				map(client => {
+					this.clientPotentialBaseline = client?.potential ?? null;
 					if (!client?.addresses) return [];
 					return client.addresses.map(addr => ({
 						label:
@@ -640,6 +643,27 @@ export abstract class AbstractClientMeetsForm
 			{ label: 'Возят в другие сервисы', value: 3 },
 			{ label: 'Другое', value: 4 },
 		];
+	}
+
+	shouldShowPotentialAgreementWidget(): boolean {
+		if (!this.componentProps?.id) return false;
+		const meetingPotential = this.getMeetingPotentialNumber();
+		const clientPotential = this.clientPotentialBaseline;
+		if (meetingPotential == null || clientPotential == null) return false;
+
+		// Показываем согласование при повышении потенциала.
+		return meetingPotential > clientPotential;
+	}
+
+	shouldAutoOpenPotentialRequestForm(): boolean {
+		return this.shouldShowPotentialAgreementWidget();
+	}
+
+	private getMeetingPotentialNumber(): number | null {
+		const value = this.meetsForm?.get('potential')?.value;
+		if (value === null || value === undefined || value === '') return null;
+		const normalized = Number(value);
+		return Number.isFinite(normalized) ? normalized : null;
 	}
 
 	/**
@@ -1035,6 +1059,7 @@ export abstract class AbstractClientMeetsForm
 		TruncatePipe,
 		MeetsFormActionsComponent,
 		PhotoGalleryFieldComponent,
+		ClientPotentialWidgetComponent,
 	],
 	templateUrl: './client-meets-form.component.html',
 	styleUrls: ['./client-meets-form.component.css'],

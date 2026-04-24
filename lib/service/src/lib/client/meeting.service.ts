@@ -6,6 +6,7 @@ import { MeetingCreateType, MeetingFilterType, MeetingUpdateType } from './meeti
 import { ClientEntity } from '../entity/client.entity';
 import { AddressEntity } from '../entity/address.entity';
 import { UserEntity } from '../user/user.entity';
+import { ClientPotentialQueryEntity } from '../client-potential-query/client-potential-query.entity';
 
 /**
  * Meeting Service
@@ -34,28 +35,36 @@ export class MeetingService {
 	 * @returns Promise<MeetingEntity> - Созданная встреча
 	 */
 	async create(data: MeetingCreateType): Promise<MeetingEntity> {
-		const client = await this.em.findOneOrFail(ClientEntity, { id: data.clientId });
-		const address = await this.em.findOneOrFail(AddressEntity, { id: data.addressId });
-		const user = await this.em.findOneOrFail(UserEntity, { id: data.userId });
+		return this.em.transactional(async em => {
+			const client = await em.findOneOrFail(ClientEntity, { id: data.clientId });
+			const address = await em.findOneOrFail(AddressEntity, { id: data.addressId });
+			const user = await em.findOneOrFail(UserEntity, { id: data.userId });
 
-		const meeting = new MeetingEntity();
-		meeting.client = client;
-		meeting.address = address;
-		meeting.user = user;
-		meeting.text1 = data.text1 ?? null;
-		meeting.text2 = data.text2 ?? null;
-		meeting.text3 = data.text3 ?? null;
-		meeting.date = data.date;
-		meeting.description = data.description ?? null;
-		meeting.dateCreate = data.dateCreate;
-		meeting.potential = data.potential ?? null;
-		meeting.wirksam = data.wirksam ?? null;
-		meeting.aggregateId = data.aggregateId ?? null;
-		meeting.aggregate = data.aggregate ?? null;
-		meeting.fileIds = data.fileIds ?? null;
+			const meeting = new MeetingEntity();
+			meeting.client = client;
+			meeting.address = address;
+			meeting.user = user;
+			meeting.text1 = data.text1 ?? null;
+			meeting.text2 = data.text2 ?? null;
+			meeting.text3 = data.text3 ?? null;
+			meeting.date = data.date;
+			meeting.description = data.description ?? null;
+			meeting.dateCreate = data.dateCreate;
+			meeting.potential = data.potential ?? null;
+			meeting.wirksam = data.wirksam ?? null;
+			meeting.aggregateId = data.aggregateId ?? null;
+			meeting.aggregate = data.aggregate ?? null;
+			meeting.fileIds = data.fileIds ?? null;
 
-		await this.em.persistAndFlush(meeting);
-		return meeting;
+			await this.applyMeetingPotentialPolicy(em, {
+				client,
+				user,
+				meetingPotential: data.potential,
+			});
+
+			await em.persistAndFlush(meeting);
+			return meeting;
+		});
 	}
 
 	/**
@@ -143,5 +152,36 @@ export class MeetingService {
 		}
 
 		await this.em.removeAndFlush(meeting);
+	}
+
+	private async applyMeetingPotentialPolicy(
+		em: EntityManager,
+		params: {
+			client: ClientEntity;
+			user: UserEntity;
+			meetingPotential?: number | null;
+		},
+	): Promise<void> {
+		const meetingPotential = params.meetingPotential;
+		if (meetingPotential == null || !Number.isFinite(meetingPotential)) {
+			return;
+		}
+
+		const clientPotential = params.client.potential ?? 0;
+
+		if (meetingPotential > clientPotential) {
+			params.client.potential = meetingPotential;
+			return;
+		}
+
+		if (meetingPotential < clientPotential) {
+			const query = new ClientPotentialQueryEntity();
+			query.companyDepartment = params.client;
+			query.value = meetingPotential;
+			query.user = params.user;
+			query.accepted = null;
+			query.dateCreate = new Date();
+			em.persist(query);
+		}
 	}
 }

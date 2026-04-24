@@ -228,6 +228,19 @@
 			</lib-control>
 		</lib-control-wrap>
 
+		<div class="form-section" *ngIf="shouldShowPotentialAgreementWidget()">
+			<ets-client-potential-widget
+				[controlsOnly]="true"
+				[requestActionMode]="'always'"
+				[autoOpenRequestForm]="shouldAutoOpenPotentialRequestForm()"
+				[requestSuggestedValue]="meetsForm?.get('potential')?.value ?? null"
+				[componentProps]="{
+					id: componentProps?.id ?? undefined,
+					clientId: componentProps?.id ?? undefined,
+				}"
+			></ets-client-potential-widget>
+		</div>
+
 		<lib-control-wrap
 			label="Специализация"
 			[required]="true"

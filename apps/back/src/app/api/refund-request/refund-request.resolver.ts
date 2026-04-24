@@ -939,14 +939,26 @@ export class RefundRequestResolver {
 		);
 	}
 
+	/** YYYY-MM-DD по календарным компонентам локальной зоны процесса (как дата на бланке УПД). */
+	private static formatRefundDocumentYmdLocal(d: Date): string {
+		if (Number.isNaN(d.getTime())) {
+			return '';
+		}
+		const y = d.getFullYear();
+		const m = String(d.getMonth() + 1).padStart(2, '0');
+		const day = String(d.getDate()).padStart(2, '0');
+		return `${y}-${m}-${day}`;
+	}
+
 	private async buildGenerateInputFromEntity(
 		refund: RefundRequestEntity,
 		products: RefundRequestProductsEntity[],
 	): Promise<RefundRequestGenerateDocumentInput> {
 		await this.em.populate(refund, ['contractor', 'realization']);
+		/** Не toISOString(): иначе сдвиг на предыдущий календарный день вперёд относительно УПД (MSK и т.п.). */
 		const documentDate =
 			refund.documentDate instanceof Date
-				? refund.documentDate.toISOString().slice(0, 10)
+				? RefundRequestResolver.formatRefundDocumentYmdLocal(refund.documentDate)
 				: String(refund.documentDate ?? '');
 		/** Не через FKDataLoader: при int8/bigint id ключ в Map не совпадает с number — контрагент терялся, в docx пустой contractor_name. */
 		const rawContractorId = refund.contractor?.id;

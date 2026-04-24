@@ -67,6 +67,14 @@ function toNum(v: number | string | undefined): number {
 	return Number.isFinite(n) ? n : 0;
 }
 
+function formatYmdLocal(d: Date): string {
+	const y = d.getFullYear();
+	const m = String(d.getMonth() + 1).padStart(2, '0');
+	const day = String(d.getDate()).padStart(2, '0');
+	return `${y}-${m}-${day}`;
+}
+
+/** Календарная дата УПД: не toISOString() (сдвиг дня в UTC). */
 function normalizeDate(value?: string | null): string | null {
 	if (!value || value === '0001-01-01') {
 		return null;
@@ -77,13 +85,23 @@ function normalizeDate(value?: string | null): string | null {
 		return null;
 	}
 
+	// Уже дата в начале строки — не конвертируем в Date (UTC-срез).
+	if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+		return raw.slice(0, 10);
+	}
+
+	const dmy = raw.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+	if (dmy) {
+		return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+	}
+
 	const msJson = raw.match(/^\/Date\((-?\d+)\)\/$/);
 	if (msJson) {
 		const ts = Number(msJson[1]);
 		if (Number.isFinite(ts)) {
 			const date = new Date(ts);
 			if (!Number.isNaN(date.getTime())) {
-				return date.toISOString().slice(0, 10);
+				return formatYmdLocal(date);
 			}
 		}
 		return null;
@@ -94,14 +112,14 @@ function normalizeDate(value?: string | null): string | null {
 		if (Number.isFinite(timestamp)) {
 			const date = new Date(timestamp);
 			if (!Number.isNaN(date.getTime())) {
-				return date.toISOString().slice(0, 10);
+				return formatYmdLocal(date);
 			}
 		}
 	}
 
 	const date = new Date(raw);
 	if (!Number.isNaN(date.getTime())) {
-		return date.toISOString().slice(0, 10);
+		return formatYmdLocal(date);
 	}
 
 	return raw;

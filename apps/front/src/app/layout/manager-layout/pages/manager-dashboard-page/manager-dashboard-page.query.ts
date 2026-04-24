@@ -11,6 +11,8 @@ import type {
 	ManagerSalesPlanSnapshotOutput,
 	RealizationOutput,
 	SaleSummary,
+	TaskOutput,
+	TaskFilterInput,
 	UserOutput,
 } from '@common/back-gql/graphql';
 import { GroupBy, Period } from '@common/back-gql/graphql';
@@ -102,6 +104,7 @@ export const MANAGER_DASHBOARD_PAGE_DATA = gql`
 			duration
 			dateCreate
 			phoneNumber
+			linkRecord
 			client {
 				id
 				company {
@@ -179,6 +182,10 @@ export type ManagerDashboardPageVariables = {
 	realizationsTodayFilter: RealizationFilterInput;
 };
 
+export type ManagerDashboardOpenTasksVariables = {
+	filter: TaskFilterInput;
+};
+
 /**
  * Заказы клиентов портфеля менеджера за сегодня.
  * Запрашивается отдельным эффектом после загрузки clients (нужны clientIds).
@@ -195,6 +202,62 @@ export const MANAGER_DASHBOARD_ORDERS_TODAY = gql`
 		}
 	}
 `;
+
+/**
+ * Отдельный запрос звонков для виджета с возможностью смены периода (вчера, 7 дней).
+ * Включает linkRecord для кнопки воспроизведения.
+ */
+export const MANAGER_DASHBOARD_CALLS_WIDGET = gql`
+	query ManagerDashboardCallsWidget($filter: CallFilterInput!) {
+		calls(filter: $filter) {
+			id
+			duration
+			dateCreate
+			phoneNumber
+			linkRecord
+			client {
+				id
+				company {
+					name
+				}
+			}
+		}
+	}
+`;
+
+export const MANAGER_DASHBOARD_OPEN_TASKS = gql`
+	query ManagerDashboardOpenTasks($filter: TaskFilterInput) {
+		tasks(filter: $filter) {
+			id
+			title
+			content
+			shortDescription
+			dateDeadline
+			outOfDate
+			clientName
+			entityId
+			entityTypeId
+			user {
+				id
+				name
+				secondName
+				lastName
+				shortName
+			}
+			owner {
+				id
+				name
+				secondName
+				lastName
+				shortName
+			}
+		}
+	}
+`;
+
+export type ManagerDashboardOpenTasksQueryData = {
+	tasks: TaskOutput[];
+};
 
 /** Границы календарного «сегодня» в локальной TZ браузера (ISO UTC для GraphQL DateTime). */
 export function getLocalCalendarDayBoundsIso(): { startIso: string; endIso: string } {

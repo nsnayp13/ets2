@@ -1,11 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import type { EChartsOption } from 'echarts';
 import { NgxEchartsModule } from 'ngx-echarts';
 import { map, timer } from 'rxjs';
+import { AvatarModule } from 'primeng/avatar';
+import { ButtonModule } from 'primeng/button';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { SkeletonModule } from 'primeng/skeleton';
+import { Tab, TabList, TabPanel, TabPanels, Tabs } from 'primeng/tabs';
+import { TagModule } from 'primeng/tag';
 
 import {
 	type CallOutput,
@@ -15,6 +23,7 @@ import {
 	type ManagerKpiPlanCorrectionRecommendationsOutput,
 	type ManagerSalesPlanSnapshotOutput,
 	type SaleSummary,
+	type TaskOutput,
 	type UserOutput,
 } from '@common/back-gql/graphql';
 
@@ -29,10 +38,103 @@ import { ManagerDashboardPageDataService } from './manager-dashboard-page-data.s
 import type { ManagerDashboardPageLoadState } from './manager-dashboard-page-data.service';
 import {
 	getLocalCalendarDayBoundsIso,
+	MANAGER_DASHBOARD_CALLS_WIDGET,
+	MANAGER_DASHBOARD_OPEN_TASKS,
 	MANAGER_DASHBOARD_ORDERS_TODAY,
 } from './manager-dashboard-page.query';
 
 const RUB0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+
+type CallsPeriod = 'today' | 'yesterday' | 'last7';
+type Tone = 'success' | 'warn' | 'danger' | 'secondary' | 'contrast';
+type PortfolioBucket = 'urgent' | 'monitor' | 'stable';
+
+type ManagerDashboardAttentionItemVm = {
+	label: string;
+	value: string;
+	detail: string;
+	tone: Tone;
+};
+
+type ManagerDashboardKpiCardVm = {
+	id: string;
+	label: string;
+	value: number | null;
+	displayValue: string;
+	detail: string;
+	percent: number | null;
+	tone: Tone;
+	masked: boolean;
+	mode?: 'money' | 'number';
+};
+
+type ManagerDashboardTaskVm = {
+	id: string;
+	title: string;
+	clientName: string;
+	shortDescription: string;
+	deadlineLabel: string;
+	outOfDate: boolean;
+	priorityTone: Tone;
+};
+
+type ManagerDashboardPortfolioPriorityVm = {
+	id: number;
+	name: string;
+	potentialLetter: 'a' | 'b' | 'c' | null;
+	bucket: PortfolioBucket;
+	bucketLabel: string;
+	tone: Tone;
+	monthsWithoutPurchase: number;
+	lastCallLabel: string;
+	lastActiveLabel: string;
+	isOnline: boolean;
+	severityPct: number;
+};
+
+type ManagerDashboardExecutionVm = {
+	id: string;
+	label: string;
+	value: string;
+	detail: string;
+	tone: Tone;
+};
+
+type PrimaryAttentionVm =
+	| {
+			type: 'tasks';
+			title: string;
+			subtitle: string;
+			tone: Tone;
+			tasks: ManagerDashboardTaskVm[];
+	  }
+	| {
+			type: 'portfolio';
+			title: string;
+			subtitle: string;
+			tone: Tone;
+			clients: ManagerDashboardPortfolioPriorityVm[];
+	  }
+	| {
+			type: 'neutral';
+			title: string;
+			subtitle: string;
+			tone: Tone;
+	  };
+
+function getCallsPeriodBounds(period: CallsPeriod): { startIso: string; endIso: string } {
+	const now = new Date();
+	if (period === 'today') return getLocalCalendarDayBoundsIso();
+	if (period === 'yesterday') {
+		const d = now.getDate() - 1;
+		const start = new Date(now.getFullYear(), now.getMonth(), d, 0, 0, 0, 0);
+		const end = new Date(now.getFullYear(), now.getMonth(), d, 23, 59, 59, 999);
+		return { startIso: start.toISOString(), endIso: end.toISOString() };
+	}
+	const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+	const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+	return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
 
 function filePublicUrl(filepath: string): string {
 	const base = environment.host.replace(/\/+$/, '');
@@ -42,127 +144,78 @@ function filePublicUrl(filepath: string): string {
 
 function userPhotoUrl(user: UserOutput | null | undefined): string | null {
 	const fp = user?.photoFile?.filepath?.trim();
-	if (!fp) {
-		return null;
-	}
+	if (!fp) return null;
 	return filePublicUrl(fp);
 }
 
 function userDisplayName(user: UserOutput | null | undefined): string {
-	if (!user) {
-		return '';
-	}
+	if (!user) return '';
 	const fn = user.fullName?.trim();
-	if (fn) {
-		return fn;
-	}
+	if (fn) return fn;
 	const parts = [user.lastName, user.name, user.secondName].map(s => s?.trim()).filter(Boolean);
 	return parts.join(' ');
 }
 
 function userInitial(user: UserOutput | null | undefined): string {
 	const ln = user?.lastName?.trim();
-	if (ln?.length) {
-		return ln[0]!.toUpperCase();
-	}
+	if (ln?.length) return ln[0]!.toUpperCase();
 	const n = user?.name?.trim();
-	if (n?.length) {
-		return n[0]!.toUpperCase();
-	}
+	if (n?.length) return n[0]!.toUpperCase();
 	return '?';
 }
 
 function formatDurationSec(sec: number | null | undefined): string {
-	if (sec == null || !Number.isFinite(sec) || sec < 0) {
-		return '—';
-	}
+	if (sec == null || !Number.isFinite(sec) || sec < 0) return '—';
 	const m = Math.floor(sec / 60);
 	const s = sec % 60;
 	return `${m}:${s.toString().padStart(2, '0')}`;
 }
 
 function clampPct(n: number): number {
-	if (!Number.isFinite(n)) {
-		return 0;
-	}
+	if (!Number.isFinite(n)) return 0;
 	return Math.min(100, Math.max(0, n));
 }
 
-/** Окно «клиент сейчас на портале» по последнему hit (синхрон с poll/refetch). */
-const LAST_HIT_ONLINE_MS = 15 * 60 * 1000;
+function normalizeString(v: string | null | undefined, fallback = '—'): string {
+	const value = v?.trim();
+	return value && value.length ? value : fallback;
+}
 
-/** Как в `KpiNewPageComponent.kpiCardWarnSurfaceBackgroundFromForecastPct` — те же альфы и ref. */
-const KPI_CARD_WARN_ALPHA_AT_ZERO = 0.3;
-const KPI_CARD_WARN_ALPHA_AT_FULL = 0.05;
+function percentTone(percent: number | null | undefined): Tone {
+	if (percent == null || !Number.isFinite(Number(percent))) return 'secondary';
+	if (percent >= 100) return 'success';
+	if (percent >= 75) return 'warn';
+	return 'danger';
+}
+
+function toneLabel(tone: Tone): string {
+	switch (tone) {
+		case 'success': return 'On track';
+		case 'warn': return 'Watch';
+		case 'danger': return 'Needs action';
+		case 'contrast': return 'Hidden';
+		default: return 'Monitor';
+	}
+}
+
+const LAST_HIT_ONLINE_MS = 15 * 60 * 1000;
 const KPI_CARD_WARN_ALPHA_REF_PCT = 99.99;
 
-const PIPELINE_BUCKET_LABELS = [
-	'В этом месяце',
-	'1 мес. без покупок',
-	'2 мес. без покупок',
-	'3 мес. без покупок',
-	'4 мес. без покупок',
-	'5 мес. без покупок',
-	'6+ мес. без покупок',
-] as const;
-
-function purchasePipelineBucketIndex(monthsWithoutPurchase: number | null | undefined): number {
-	if (monthsWithoutPurchase == null || !Number.isFinite(Number(monthsWithoutPurchase))) {
-		return 6;
-	}
-	const n = Math.max(0, Math.floor(Number(monthsWithoutPurchase)));
-	return Math.min(6, n);
-}
-
-function callLastDateSortKey(iso: string | null | undefined): number {
-	if (!iso) {
-		return Number.NEGATIVE_INFINITY;
-	}
-	const t = new Date(iso).getTime();
-	return Number.isNaN(t) ? Number.NEGATIVE_INFINITY : t;
-}
-
-function compareClientsByCallLastDateOldestFirst(a: ClientOutput, b: ClientOutput): number {
-	const ka = callLastDateSortKey(a.callLastDate);
-	const kb = callLastDateSortKey(b.callLastDate);
-	if (ka !== kb) {
-		return ka - kb;
-	}
-	return (a.id ?? 0) - (b.id ?? 0);
-}
-
-/** Месяцев с отгрузками за последние 12 мес. (`purchaseFrequency` на бэке), null → 0. */
 function normPurchaseFreqMonths(v: number | null | undefined): number {
-	if (v == null || !Number.isFinite(Number(v))) {
-		return 0;
-	}
+	if (v == null || !Number.isFinite(Number(v))) return 0;
 	return Math.max(0, Math.min(12, Math.floor(Number(v))));
 }
 
-/** Месяцев без отгрузок в скользящем окне (`monthsWithoutPurchase`), null → 0 для тона. */
 function normMonthsWithoutPurchase(v: number | null | undefined): number {
-	if (v == null || !Number.isFinite(Number(v))) {
-		return 0;
-	}
+	if (v == null || !Number.isFinite(Number(v))) return 0;
 	return Math.max(0, Math.min(7, Math.floor(Number(v))));
 }
 
-/**
- * Месяцев в базе с регистрации, **не более 12** (бэк: `monthsSinceCreation`).
- * Если поля нет — 12, как окно подсчёта `purchaseFrequency` (скользящие 12 к. мес.).
- */
 function driftCompareWindowMonths(monthsSinceCreation: number | null | undefined): number {
-	if (monthsSinceCreation == null || !Number.isFinite(Number(monthsSinceCreation))) {
-		return 12;
-	}
+	if (monthsSinceCreation == null || !Number.isFinite(Number(monthsSinceCreation))) return 12;
 	return Math.min(12, Math.max(1, Math.floor(Number(monthsSinceCreation))));
 }
 
-/**
- * «Плохость» отклонения 0..KPI_CARD_WARN_ALPHA_REF_PCT для той же шкалы альфы, что KPI New.
- * 6 ступеней по паузе: `band = min(5, g)`; плюс доля избытка `(g*f - D) / (6*f)` — «6» как масштаб колонок.
- * Подсветка только при `g*f > D` (строго хуже нормы) или при `g >= 6` / (`f < 3` и `g >= 5`).
- */
 function pipelineClientDeviationSeverity(
 	purchaseFrequency: number | null | undefined,
 	monthsWithoutPurchase: number | null | undefined,
@@ -171,113 +224,84 @@ function pipelineClientDeviationSeverity(
 	const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
 	const f = normPurchaseFreqMonths(purchaseFrequency);
 	const g = normMonthsWithoutPurchase(monthsWithoutPurchase);
-	const D = driftCompareWindowMonths(monthsSinceCreation);
-
-	if (g >= 6) {
-		return ref;
-	}
-
+	const d = driftCompareWindowMonths(monthsSinceCreation);
+	if (g >= 6) return ref;
 	if (f >= 3) {
-		if (g * f <= D) {
-			return 0;
-		}
+		if (g * f <= d) return 0;
 		const band = Math.min(5, g);
 		const bandSeverity = (band / 5) * ref;
-		const excess = g * f - D;
+		const excess = g * f - d;
 		const excessSeverity = Math.min(ref, (excess / Math.max(1, 6 * Math.max(f, 1))) * ref);
 		return Math.min(ref, bandSeverity * 0.45 + excessSeverity * 0.55);
 	}
-
-	if (g >= 5) {
-		return ref;
-	}
-
+	if (g >= 5) return ref;
 	return 0;
 }
 
-/** Как `kpiCardWarnSurfaceBackgroundFromForecastPct` в KPI New: выше `p` — светлее красный. */
-function kpiWarnRgbaFromGoodnessP(p: number | null): string {
-	const a0 = KPI_CARD_WARN_ALPHA_AT_ZERO;
-	const a1 = KPI_CARD_WARN_ALPHA_AT_FULL;
-	const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
-	if (p == null || !Number.isFinite(p)) {
-		return `rgba(255, 0, 0, ${a0})`;
-	}
-	const pClamped = Math.max(0, Math.min(ref, p));
-	const alpha = a0 + (pClamped / ref) * (a1 - a0);
-	const a = Math.round(alpha * 10000) / 10000;
-	return `rgba(255, 0, 0, ${a})`;
+function bucketTone(bucket: PortfolioBucket): Tone {
+	if (bucket === 'urgent') return 'danger';
+	if (bucket === 'monitor') return 'warn';
+	return 'success';
 }
 
-/** Сортировка внутри колонки канбана: сначала сила отклонения, затем пауза, активность за год, звонок. */
-function compareClientsInPurchasePipelineColumn(a: ClientOutput, b: ClientOutput): number {
-	const sB = pipelineClientDeviationSeverity(
-		b.purchaseFrequency,
-		b.monthsWithoutPurchase,
-		b.monthsSinceCreation,
-	);
-	const sA = pipelineClientDeviationSeverity(
-		a.purchaseFrequency,
-		a.monthsWithoutPurchase,
-		a.monthsSinceCreation,
-	);
-	if (sB !== sA) {
-		return sB - sA;
-	}
-
-	const gapB = normMonthsWithoutPurchase(b.monthsWithoutPurchase);
-	const gapA = normMonthsWithoutPurchase(a.monthsWithoutPurchase);
-	if (gapB !== gapA) {
-		return gapB - gapA;
-	}
-
-	const freqB = normPurchaseFreqMonths(b.purchaseFrequency);
-	const freqA = normPurchaseFreqMonths(a.purchaseFrequency);
-	if (freqB !== freqA) {
-		return freqB - freqA;
-	}
-
-	return compareClientsByCallLastDateOldestFirst(a, b);
-}
-
-function lastActiveSortKey(c: ClientOutput): number {
-	return c.lastActive ? new Date(c.lastActive).getTime() : Number.NEGATIVE_INFINITY;
-}
-
-/**
- * Дашборд рабочего дня менеджера: `/layout/admin/manager/dashboard/:userId`.
- *
- * IA: шапка → «сегодня» / «месяц» → портфель (портал) → операционка → KPI базы/ABC → YTD →
- * канбан клиентов по `monthsWithoutPurchase` (паттерн покупок / звонок в карточке).
- */
 @Component({
 	selector: 'ets-manager-dashboard-page',
 	standalone: true,
-	imports: [CommonModule, NgxEchartsModule, KpiAnimatedMetricValueComponent],
+	imports: [
+		CommonModule,
+		NgxEchartsModule,
+		KpiAnimatedMetricValueComponent,
+		AvatarModule,
+		ButtonModule,
+		CardModule,
+		DividerModule,
+		ProgressBarModule,
+		SkeletonModule,
+		TagModule,
+		Tabs,
+		TabList,
+		Tab,
+		TabPanels,
+		TabPanel,
+	],
 	providers: [ManagerDashboardPageDataService],
 	templateUrl: './manager-dashboard-page.component.html',
-	styleUrl: './manager-dashboard-page.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManagerDashboardPageComponent {
 	private readonly route = inject(ActivatedRoute);
+	private readonly router = inject(Router);
 	private readonly dashboardData = inject(ManagerDashboardPageDataService);
 	private readonly apollo = inject(Apollo);
 	private planCorrectionRequestId = 0;
 	private ordersTodayRequestId = 0;
+	private callsWidgetRequestId = 0;
+	private tasksRequestId = 0;
 
-	/** Заказы клиентов портфеля за сегодня — загружаются отдельным эффектом после clients. */
 	readonly ordersTodayState = signal<{
 		loading: boolean;
 		error: string | null;
 		data: Array<{ id: number; dateCreate?: string | null; sum?: number | null; comment?: string | null; clientCompanyName?: string | null; itemsCount: number }> | null;
 	}>({ loading: false, error: null, data: null });
 
-	/** Данные графика «план / факт по месяцам» — тот же источник, что drawer KPI New у сотрудника. */
 	readonly planCorrectionState = signal<{
 		loading: boolean;
 		error: string | null;
 		data: ManagerKpiPlanCorrectionRecommendationsOutput | null;
+	}>({ loading: false, error: null, data: null });
+
+	readonly tasksState = signal<{
+		loading: boolean;
+		error: string | null;
+		data: TaskOutput[] | null;
+	}>({ loading: false, error: null, data: null });
+
+	readonly callsWidgetPeriod = signal<CallsPeriod>('today');
+
+	readonly callsWidgetState = signal<{
+		loading: boolean;
+		error: string | null;
+		data: CallOutput[] | null;
 	}>({ loading: false, error: null, data: null });
 
 	readonly userId = toSignal(
@@ -301,31 +325,25 @@ export class ManagerDashboardPageComponent {
 		} satisfies ManagerDashboardPageLoadState,
 	});
 
-	/** Раз в минуту пересчитываем бейджи «активен» без ожидания сети (poll запроса тоже 60 с). */
 	private readonly minuteTick = toSignal(timer(0, 60_000), { initialValue: 0 });
 
 	readonly snapshotFirst = computed(() => this.dashboard().data?.managerSalesPlanSnapshots?.[0] ?? null);
 
-	/** Сотрудник для шапки и секции маскирования: снимок → `user`. */
 	readonly displayUser = computed((): UserOutput | null => {
 		const snap = this.snapshotFirst();
-		const u = this.dashboard().data?.user;
-		return snap?.manager ?? u ?? null;
+		const user = this.dashboard().data?.user;
+		return snap?.manager ?? user ?? null;
 	});
 
 	readonly employeeSectionId = computed((): number | null => {
 		const id = this.displayUser()?.section?.id ?? this.displayUser()?.sectionId;
-		if (id == null || !Number.isFinite(Number(id))) {
-			return null;
-		}
+		if (id == null || !Number.isFinite(Number(id))) return null;
 		return Number(id);
 	});
 
 	readonly canShowAbsoluteSums = computed((): boolean => {
 		const sid = this.employeeSectionId();
-		if (sid == null) {
-			return false;
-		}
+		if (sid == null) return false;
 		const allowed = this.dashboard().data?.managerKpiAllowedSectionIds ?? [];
 		return new Set(allowed).has(sid);
 	});
@@ -339,152 +357,108 @@ export class ManagerDashboardPageComponent {
 		});
 	});
 
-	/** Суммарная и средняя длительность звонков за сегодня (сек). */
 	readonly callsTodayDurationStats = computed(() => {
 		const calls = this.callsSorted();
 		let total = 0;
-		for (const c of calls) {
-			total += Number(c.duration) || 0;
-		}
-		const n = calls.length;
-		return { n, total, avg: n > 0 ? Math.round(total / n) : 0 };
+		for (const c of calls) total += Number(c.duration) || 0;
+		const count = calls.length;
+		return { count, total, avg: count > 0 ? Math.round(total / count) : 0 };
 	});
 
-	/** Прогресс «звонки база»: факт к плану за месяц (для мини-полосы). */
 	readonly callsBaseMonthBarPct = computed((): number | null => {
 		const kb = this.snapshotFirst()?.kpiBase;
 		const plan = kb?.callsCurrentBasePlanCount;
 		const fact = kb?.callsCurrentBaseFactCount;
-		if (plan == null || fact == null) {
-			return null;
-		}
+		if (plan == null || fact == null) return null;
 		const p = Number(plan);
-		if (!Number.isFinite(p) || p <= 0) {
-			return null;
-		}
+		if (!Number.isFinite(p) || p <= 0) return null;
 		const f = Number(fact);
-		if (!Number.isFinite(f)) {
-			return null;
-		}
+		if (!Number.isFinite(f)) return null;
 		return clampPct((f / p) * 100);
 	});
 
-	/** Прогресс встреч ABC: факт к плану за месяц. */
 	readonly meetingsAbcMonthBarPct = computed((): number | null => {
 		const kb = this.snapshotFirst()?.kpiBase;
 		const plan = kb?.meetingsCurrentMonthAbcPlanCount;
 		const fact = kb?.meetingsCurrentMonthAbcFactCount;
-		if (plan == null || fact == null) {
-			return null;
-		}
+		if (plan == null || fact == null) return null;
 		const p = Number(plan);
-		if (!Number.isFinite(p) || p <= 0) {
-			return null;
-		}
+		if (!Number.isFinite(p) || p <= 0) return null;
 		const f = Number(fact);
-		if (!Number.isFinite(f)) {
-			return null;
-		}
+		if (!Number.isFinite(f)) return null;
 		return clampPct((f / p) * 100);
 	});
 
-	/** Все клиенты ответственного, свежие сверху по `lastActive`, без активности — в конце. */
-	readonly clientsPortfolioSorted = computed((): ClientOutput[] => {
-		const list = [...(this.dashboard().data?.clients ?? [])];
-		return list.sort((a, b) => {
-			const diff = lastActiveSortKey(b) - lastActiveSortKey(a);
-			if (diff !== 0) {
-				return diff;
-			}
-			return (b.id ?? 0) - (a.id ?? 0);
+	readonly callsWidgetDisplayData = computed((): CallOutput[] => {
+		const period = this.callsWidgetPeriod();
+		if (period === 'today') return this.callsSorted();
+		const raw = this.callsWidgetState().data ?? [];
+		return [...raw].sort((a, b) => {
+			const ta = a.dateCreate ? new Date(a.dateCreate).getTime() : 0;
+			const tb = b.dateCreate ? new Date(b.dateCreate).getTime() : 0;
+			return tb - ta;
 		});
 	});
 
-	/**
-	 * Снимок списка для шаблона (без `signal()` в `@for` / `@if` — избегаем редких сбоев HMR/компиляции).
-	 * Всегда массив: при горячей подмене класса сигнал может кратковременно отсутствовать.
-	 */
-	get portfolioClients(): ClientOutput[] {
-		const sig = this.clientsPortfolioSorted;
-		const raw = typeof sig === 'function' ? sig() : [];
-		return Array.isArray(raw) ? raw : [];
-	}
-
-	/**
-	 * Канбан по `monthsWithoutPurchase`: 7 колонок; внутри — по отклонению от паттерна покупок
-	 * (`purchaseFrequency` × пауза), затем по дате звонка.
-	 */
-	readonly clientsPurchasePipelineColumns = computed(() => {
-		const list = [...(this.dashboard().data?.clients ?? [])];
-		const buckets: ClientOutput[][] = Array.from({ length: 7 }, () => []);
-		for (const c of list) {
-			buckets[purchasePipelineBucketIndex(c.monthsWithoutPurchase)]!.push(c);
-		}
-		for (const col of buckets) {
-			col.sort(compareClientsInPurchasePipelineColumn);
-		}
-		return PIPELINE_BUCKET_LABELS.map((label, i) => ({
-			label,
-			clients: buckets[i] ?? [],
-		}));
+	readonly callsWidgetLoading = computed((): boolean => {
+		const period = this.callsWidgetPeriod();
+		return period === 'today' ? this.dashboard().loading : this.callsWidgetState().loading;
 	});
 
-	get purchasePipelineColumns(): { label: string; clients: ClientOutput[] }[] {
-		const sig = this.clientsPurchasePipelineColumns;
-		const raw = typeof sig === 'function' ? sig() : [];
-		return Array.isArray(raw) ? raw : [];
-	}
+	readonly callsWidgetError = computed((): string | null => {
+		const period = this.callsWidgetPeriod();
+		return period === 'today' ? this.dashboard().error : this.callsWidgetState().error;
+	});
 
-	/** Итого по заказам за сегодня: сумма и количество. */
+	readonly callsWidgetStats = computed(() => {
+		const calls = this.callsWidgetDisplayData();
+		let total = 0;
+		for (const c of calls) total += Number(c.duration) || 0;
+		const count = calls.length;
+		return { count, total, avg: count > 0 ? Math.round(total / count) : 0 };
+	});
+
+	readonly latestCall = computed((): CallOutput | null => this.callsWidgetDisplayData()[0] ?? null);
+
 	readonly ordersTodayTotals = computed(() => {
 		const list = this.ordersTodayState().data ?? [];
-		const sumTotal = list.reduce((acc, o) => acc + (Number(o.sum) || 0), 0);
+		const sumTotal = list.reduce((acc, row) => acc + (Number(row.sum) || 0), 0);
 		return { count: list.length, sumTotal };
 	});
 
-	/** Сумма и число документов за сегодня по клиенту (из `realizations`). */
 	readonly salesTodayByClient = computed(() => {
 		const rows = this.dashboard().data?.realizations ?? [];
 		const acc = new Map<number, { name: string; sum: number; docCount: number }>();
-		for (const r of rows) {
-			const cid = r.client?.id;
-			if (cid == null) {
-				continue;
-			}
-			const name = r.client?.company?.name?.trim() || `Клиент #${cid}`;
-			const cur = acc.get(cid);
-			const add = Number(r.debit) || 0;
+		for (const row of rows) {
+			const cid = row.client?.id;
+			if (cid == null) continue;
+			const name = row.client?.company?.name?.trim() || `Client #${cid}`;
+			const current = acc.get(cid);
+			const add = Number(row.debit) || 0;
 			acc.set(cid, {
 				name,
-				sum: (cur?.sum ?? 0) + add,
-				docCount: (cur?.docCount ?? 0) + 1,
+				sum: (current?.sum ?? 0) + add,
+				docCount: (current?.docCount ?? 0) + 1,
 			});
 		}
 		return [...acc.entries()]
-			.map(([clientId, v]) => ({ clientId, ...v }))
+			.map(([clientId, value]) => ({ clientId, ...value }))
 			.sort((a, b) => b.sum - a.sum);
 	});
 
-	get salesTodayRows(): { clientId: number; name: string; sum: number; docCount: number }[] {
-		const sig = this.salesTodayByClient;
-		const raw = typeof sig === 'function' ? sig() : [];
-		return Array.isArray(raw) ? raw : [];
+	get salesTodayRows(): Array<{ clientId: number; name: string; sum: number; docCount: number }> {
+		return this.salesTodayByClient();
 	}
 
-	/** Итого по всем строкам реализаций за сегодня (в т.ч. без привязки к клиенту в таблице). */
 	readonly salesTodayRealizationTotals = computed(() => {
 		const rows = this.dashboard().data?.realizations ?? [];
 		let sumTotal = 0;
-		for (const r of rows) {
-			sumTotal += Number(r.debit) || 0;
-		}
+		for (const row of rows) sumTotal += Number(row.debit) || 0;
 		return { docTotal: rows.length, sumTotal };
 	});
 
 	get salesTodayTotals(): { docTotal: number; sumTotal: number } {
-		const sig = this.salesTodayRealizationTotals;
-		const raw = typeof sig === 'function' ? sig() : { docTotal: 0, sumTotal: 0 };
-		return raw && typeof raw === 'object' ? raw : { docTotal: 0, sumTotal: 0 };
+		return this.salesTodayRealizationTotals();
 	}
 
 	readonly salesMonthlyMetric = computed((): ManagerKpiMetricValuesOutput | null => {
@@ -492,89 +466,300 @@ export class ManagerDashboardPageComponent {
 	});
 
 	readonly monthlyFactToPlanPct = computed((): number | null => {
-		const m = this.salesMonthlyMetric();
-		const plan = m?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
-		const fact = m?.factAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyFactAmount;
-		if (plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0) {
-			return null;
-		}
-		if (fact == null || !Number.isFinite(Number(fact))) {
-			return null;
-		}
+		const metric = this.salesMonthlyMetric();
+		const plan = metric?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
+		const fact = metric?.factAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyFactAmount;
+		if (plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0) return null;
+		if (fact == null || !Number.isFinite(Number(fact))) return null;
 		return (Number(fact) / Number(plan)) * 100;
 	});
 
-	/** Прогноз к плану месяца, %: с бэка `forecastPercent`, иначе из сумм. */
 	readonly monthlyForecastToPlanPct = computed((): number | null => {
-		const m = this.salesMonthlyMetric();
-		const plan = m?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
-		if (plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0) {
-			return null;
-		}
-		const fp = m?.forecastPercent;
-		if (fp != null && Number.isFinite(Number(fp))) {
-			return Number(fp);
-		}
-		const forecast = m?.forecastFact ?? this.snapshotFirst()?.kpiBase?.salesForecastAmount;
-		if (forecast == null || !Number.isFinite(Number(forecast)) || Number(forecast) < 0) {
-			return null;
-		}
+		const metric = this.salesMonthlyMetric();
+		const plan = metric?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
+		if (plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0) return null;
+		const fp = metric?.forecastPercent;
+		if (fp != null && Number.isFinite(Number(fp))) return Number(fp);
+		const forecast = metric?.forecastFact ?? this.snapshotFirst()?.kpiBase?.salesForecastAmount;
+		if (forecast == null || !Number.isFinite(Number(forecast)) || Number(forecast) < 0) return null;
 		return (Number(forecast) / Number(plan)) * 100;
 	});
 
-	/** Календарный год ряда summary — как в KPI New для оси графика коррекции плана. */
 	readonly reportCalendarYear = computed((): number => {
 		const rows = this.dashboard().data?.summary ?? [];
-		const withMonth = rows.filter((r): r is SaleSummary & { month: string } => !!r.month?.trim());
-		if (!withMonth.length) {
-			return new Date().getFullYear();
-		}
+		const withMonth = rows.filter((row): row is SaleSummary & { month: string } => !!row.month?.trim());
+		if (!withMonth.length) return new Date().getFullYear();
 		const sorted = [...withMonth].sort((a, b) => a.month.localeCompare(b.month));
-		const y = Number.parseInt(sorted[0].month.slice(0, 4), 10);
-		return Number.isFinite(y) && y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
+		const year = Number.parseInt(sorted[0].month.slice(0, 4), 10);
+		return Number.isFinite(year) && year >= 2000 && year <= 2100 ? year : new Date().getFullYear();
 	});
 
 	readonly planCorrectionKey = computed((): string | null => {
-		const d = this.dashboard();
-		if (d.loading || d.error || !d.data) {
-			return null;
-		}
-		if (!this.canShowAbsoluteSums()) {
-			return null;
-		}
+		const dash = this.dashboard();
+		if (dash.loading || dash.error || !dash.data) return null;
+		if (!this.canShowAbsoluteSums()) return null;
 		const uid = parseInt(this.userId(), 10);
 		const sid = this.employeeSectionId();
-		if (!Number.isFinite(uid) || uid <= 0 || sid == null) {
-			return null;
-		}
+		if (!Number.isFinite(uid) || uid <= 0 || sid == null) return null;
 		return `${this.reportCalendarYear()}|${uid}|${sid}`;
 	});
 
 	readonly monthlySalesChartOptions = computed((): EChartsOption | null => {
-		const st = this.planCorrectionState();
-		if (!this.canShowAbsoluteSums()) {
-			return null;
-		}
-		if (st.loading || st.error != null || st.data == null || !st.data.rows?.length) {
-			return null;
-		}
+		const state = this.planCorrectionState();
+		if (!this.canShowAbsoluteSums()) return null;
+		if (state.loading || state.error != null || state.data == null || !state.data.rows?.length) return null;
 		return buildManagerDashboardMonthlySalesEChartsOption(
-			st.data,
+			state.data,
 			this.snapshotFirst() as ManagerSalesPlanSnapshotOutput | null,
 			n => `${RUB0.format(Math.round(Number(n)))} ₽`,
 		);
 	});
 
 	readonly monthlySalesChartAriaLabel = computed((): string => {
-		const pc = this.planCorrectionState().data;
-		if (!pc?.rows?.length) {
-			return 'Нет данных по месяцам';
-		}
-		return planCorrectionChartAriaLabel(pc, n => `${RUB0.format(Math.round(Number(n)))} ₽`);
+		const data = this.planCorrectionState().data;
+		if (!data?.rows?.length) return 'No monthly sales data';
+		return planCorrectionChartAriaLabel(data, n => `${RUB0.format(Math.round(Number(n)))} ₽`);
 	});
 
-	/** Алиас для `monthlySalesChartOptions` (устойчивость к HMR/устаревшему шаблону с `ytdChartOptions()`). */
-	readonly ytdChartOptions = this.monthlySalesChartOptions;
+	readonly taskQueue = computed((): ManagerDashboardTaskVm[] => {
+		const tasks = [...(this.tasksState().data ?? [])];
+		return tasks
+			.sort((a, b) => {
+				if (a.outOfDate !== b.outOfDate) return a.outOfDate ? -1 : 1;
+				const ta = a.dateDeadline ? new Date(a.dateDeadline).getTime() : Number.POSITIVE_INFINITY;
+				const tb = b.dateDeadline ? new Date(b.dateDeadline).getTime() : Number.POSITIVE_INFINITY;
+				return ta - tb;
+			})
+			.slice(0, 7)
+			.map(task => ({
+				id: String(task.id),
+				title: normalizeString(task.title, 'Task'),
+				clientName: normalizeString(task.clientName, 'No client'),
+				shortDescription: normalizeString(task.shortDescription ?? task.content, 'No description'),
+				deadlineLabel: task.dateDeadline ? this.formatDateTime(task.dateDeadline) : 'No deadline',
+				outOfDate: task.outOfDate,
+				priorityTone: task.outOfDate ? 'danger' : task.dateDeadline ? 'warn' : 'secondary',
+			}));
+	});
+
+	readonly overdueTaskCount = computed(() => (this.tasksState().data ?? []).filter(task => task.outOfDate).length);
+
+	readonly portfolioPriorityRows = computed((): ManagerDashboardPortfolioPriorityVm[] => {
+		this.minuteTick();
+		const clients = [...(this.dashboard().data?.clients ?? [])];
+		const score = (client: ClientOutput): number => {
+			const months = normMonthsWithoutPurchase(client.monthsWithoutPurchase);
+			const freq = normPurchaseFreqMonths(client.purchaseFrequency);
+			const callAge = client.callLastDate
+				? Math.floor((Date.now() - new Date(client.callLastDate).getTime()) / 86_400_000)
+				: 999;
+			return months * 4 + Math.min(callAge, 180) / 30 + (freq >= 3 ? months * 2 : 0);
+		};
+		return clients
+			.sort((a, b) => score(b) - score(a))
+			.map(client => {
+				const severity = pipelineClientDeviationSeverity(
+					client.purchaseFrequency,
+					client.monthsWithoutPurchase,
+					client.monthsSinceCreation,
+				);
+				let bucket: PortfolioBucket = 'stable';
+				let bucketLabel = 'Stable';
+				if (severity >= 85) {
+					bucket = 'urgent';
+					bucketLabel = 'Urgent';
+				} else if (severity >= 55 || normMonthsWithoutPurchase(client.monthsWithoutPurchase) >= 2) {
+					bucket = 'monitor';
+					bucketLabel = 'Monitor';
+				}
+				return {
+					id: client.id,
+					name: client.company?.name?.trim() || `Client #${client.id}`,
+					potentialLetter: this.clientPotentialLetter(client.potential),
+					bucket,
+					bucketLabel,
+					tone: bucketTone(bucket),
+					monthsWithoutPurchase: normMonthsWithoutPurchase(client.monthsWithoutPurchase),
+					lastCallLabel: this.portfolioCallAgeLabel(client.callLastDate),
+					lastActiveLabel: this.formatLastActiveLabel(client.lastActive),
+					isOnline: this.isClientOnlineByHit(client.lastActive),
+					severityPct: clampPct(severity),
+				};
+			});
+	});
+
+	readonly urgentPortfolioCount = computed(() => this.portfolioPriorityRows().filter(item => item.bucket === 'urgent').length);
+
+	readonly attentionItems = computed((): ManagerDashboardAttentionItemVm[] => [
+		{
+			label: 'Overdue tasks',
+			value: String(this.overdueTaskCount()),
+			detail: this.overdueTaskCount() > 0 ? 'Assigned work needs immediate action' : 'No overdue tasks assigned',
+			tone: this.overdueTaskCount() > 0 ? 'danger' : 'success',
+		},
+		{
+			label: 'Urgent clients',
+			value: String(this.urgentPortfolioCount()),
+			detail: this.urgentPortfolioCount() > 0 ? 'High-risk portfolio accounts' : 'No urgent client drift',
+			tone: this.urgentPortfolioCount() > 0 ? 'danger' : 'success',
+		},
+		{
+			label: 'Calls today',
+			value: String(this.callsTodayDurationStats().count),
+			detail: `Avg ${formatDurationSec(this.callsTodayDurationStats().avg)}`,
+			tone: this.callsTodayDurationStats().count > 0 ? 'success' : 'secondary',
+		},
+		{
+			label: 'Orders today',
+			value: String(this.ordersTodayTotals().count),
+			detail: this.canShowAbsoluteSums() ? this.formatRub(this.ordersTodayTotals().sumTotal) : 'Amounts hidden',
+			tone: this.ordersTodayTotals().count > 0 ? 'success' : 'secondary',
+		},
+		{
+			label: 'Shipments today',
+			value: String(this.salesTodayTotals.docTotal),
+			detail: this.canShowAbsoluteSums() ? this.formatRub(this.salesTodayTotals.sumTotal) : 'Amounts hidden',
+			tone: this.salesTodayTotals.docTotal > 0 ? 'success' : 'secondary',
+		},
+	]);
+
+	readonly todayExecutionSummary = computed((): ManagerDashboardExecutionVm[] => [
+		{
+			id: 'calls',
+			label: 'Calls',
+			value: String(this.callsWidgetStats().count),
+			detail: `${formatDurationSec(this.callsWidgetStats().avg)} avg · ${formatDurationSec(this.callsWidgetStats().total)} total`,
+			tone: this.callsWidgetStats().count > 0 ? 'success' : 'secondary',
+		},
+		{
+			id: 'orders',
+			label: 'Orders',
+			value: String(this.ordersTodayTotals().count),
+			detail: this.canShowAbsoluteSums() ? this.formatRub(this.ordersTodayTotals().sumTotal) : 'Amounts hidden',
+			tone: this.ordersTodayTotals().count > 0 ? 'success' : 'secondary',
+		},
+		{
+			id: 'shipments',
+			label: 'Shipments',
+			value: String(this.salesTodayTotals.docTotal),
+			detail: this.canShowAbsoluteSums() ? this.formatRub(this.salesTodayTotals.sumTotal) : 'Amounts hidden',
+			tone: this.salesTodayTotals.docTotal > 0 ? 'success' : 'secondary',
+		},
+		{
+			id: 'latest',
+			label: 'Latest call',
+			value: this.latestCall()?.dateCreate ? this.formatCallTime(this.latestCall()?.dateCreate) : 'No activity',
+			detail: this.latestCall() ? this.callCounterpartyLabel(this.latestCall()!) : 'No calls in selected period',
+			tone: this.latestCall() ? 'warn' : 'secondary',
+		},
+	]);
+
+	readonly kpiCards = computed((): ManagerDashboardKpiCardVm[] => {
+		const kb = this.snapshotFirst()?.kpiBase;
+		const canShow = this.canShowAbsoluteSums();
+		const salesTodayPlan = Number(kb?.salesDailyPlanAmount) || 0;
+		const salesTodayFact = Number(kb?.salesFactTodayAmount) || 0;
+		const salesTodayPercent = salesTodayPlan > 0 ? clampPct((salesTodayFact / salesTodayPlan) * 100) : null;
+		return [
+			{
+				id: 'sales-today',
+				label: 'Today sales',
+				value: kb?.salesFactTodayAmount ?? null,
+				displayValue: canShow ? this.formatRub(kb?.salesFactTodayAmount) : '—',
+				detail: canShow
+					? `Plan ${this.formatRub(kb?.salesDailyPlanAmount)}`
+					: 'Amounts hidden for this section',
+				percent: salesTodayPercent,
+				tone: canShow ? (salesTodayPlan > 0 ? percentTone(salesTodayPercent) : salesTodayFact > 0 ? 'success' : 'secondary') : 'contrast',
+				masked: !canShow,
+				mode: 'money',
+			},
+			{
+				id: 'sales-month',
+				label: 'Month sales',
+				value: this.salesMonthlyMetric()?.factAmount ?? null,
+				displayValue: canShow ? this.formatRub(this.salesMonthlyMetric()?.factAmount) : '—',
+				detail: this.monthlyFactToPlanPct() == null
+					? 'No monthly plan'
+					: `${Math.round(this.monthlyFactToPlanPct()!)}% of plan`,
+				percent: this.monthlyFactToPlanPct() == null ? null : clampPct(this.monthlyFactToPlanPct()!),
+				tone: canShow ? percentTone(this.monthlyFactToPlanPct()) : 'contrast',
+				masked: !canShow,
+				mode: 'money',
+			},
+			{
+				id: 'calls-base',
+				label: 'Calls base',
+				value: this.callsTodayDurationStats().count,
+				displayValue: String(this.callsTodayDurationStats().count),
+				detail: kb?.callsCurrentBasePlanCount != null
+					? `${kb?.callsCurrentBaseFactCount ?? 0}/${kb?.callsCurrentBasePlanCount}`
+					: 'No base plan',
+				percent: this.callsBaseMonthBarPct(),
+				tone: percentTone(this.callsBaseMonthBarPct()),
+				masked: false,
+				mode: 'number',
+			},
+			{
+				id: 'meetings-abc',
+				label: 'ABC meetings',
+				value: kb?.meetingsCurrentMonthAbcFactCount ?? null,
+				displayValue: `${kb?.meetingsCurrentMonthAbcFactCount ?? '—'} / ${kb?.meetingsCurrentMonthAbcPlanCount ?? '—'}`,
+				detail: 'Monthly ABC meeting target',
+				percent: this.meetingsAbcMonthBarPct(),
+				tone: percentTone(this.meetingsAbcMonthBarPct()),
+				masked: false,
+				mode: 'number',
+			},
+		];
+	});
+
+	readonly performanceNarrative = computed(() => ({
+		monthStatusTone: percentTone(this.monthlyFactToPlanPct()),
+		monthStatusLabel: toneLabel(percentTone(this.monthlyFactToPlanPct())),
+		forecastLabel: this.monthlyForecastToPlanPct() == null ? 'No forecast' : `${Math.round(this.monthlyForecastToPlanPct()!)}% forecast`,
+		planValue: this.canShowAbsoluteSums() ? this.formatRub(this.salesMonthlyMetric()?.planAmount) : '—',
+		factValue: this.canShowAbsoluteSums() ? this.formatRub(this.salesMonthlyMetric()?.factAmount) : '—',
+		forecastValue: this.canShowAbsoluteSums() ? this.formatRub(this.salesMonthlyMetric()?.forecastFact) : '—',
+		completionPercent: this.monthlyFactToPlanPct() == null ? 0 : clampPct(this.monthlyFactToPlanPct()!),
+	}));
+
+	readonly primaryAttention = computed((): PrimaryAttentionVm => {
+		if (this.overdueTaskCount() > 0) {
+			return {
+				type: 'tasks',
+				title: 'Assigned work needs attention',
+				subtitle: 'Overdue tasks are surfaced first so the manager can unblock execution immediately.',
+				tone: 'danger',
+				tasks: this.taskQueue().slice(0, 5),
+			};
+		}
+		if (this.urgentPortfolioCount() > 0) {
+			return {
+				type: 'portfolio',
+				title: 'Urgent portfolio risk',
+				subtitle: 'These clients show the strongest drift and should be contacted before the day closes.',
+				tone: 'warn',
+				clients: this.portfolioPriorityRows().filter(item => item.bucket === 'urgent').slice(0, 4),
+			};
+		}
+		return {
+			type: 'neutral',
+			title: 'Execution is on track',
+			subtitle: 'No overdue tasks or urgent portfolio risks are detected right now.',
+			tone: 'success',
+		};
+	});
+
+	readonly primaryAttentionTasks = computed(() => {
+		const attention = this.primaryAttention();
+		return attention.type === 'tasks' ? attention.tasks : [];
+	});
+
+	readonly primaryAttentionClients = computed(() => {
+		const attention = this.primaryAttention();
+		return attention.type === 'portfolio' ? attention.clients : [];
+	});
 
 	constructor() {
 		effect(onCleanup => {
@@ -587,9 +772,7 @@ export class ManagerDashboardPageComponent {
 			const year = Number(yStr);
 			const userId = Number(uStr);
 			const sectionId = Number(sStr);
-			if (!Number.isFinite(year) || !Number.isFinite(userId) || !Number.isFinite(sectionId)) {
-				return;
-			}
+			if (!Number.isFinite(year) || !Number.isFinite(userId) || !Number.isFinite(sectionId)) return;
 			const rid = ++this.planCorrectionRequestId;
 			this.planCorrectionState.set({ loading: true, error: null, data: null });
 			const sub = this.apollo
@@ -599,46 +782,28 @@ export class ManagerDashboardPageComponent {
 					query: KPI_PLAN_CORRECTION_RECOMMENDATIONS,
 					variables: {
 						filter: null,
-						input: {
-							year,
-							mode: KpiPlanCorrectionMode.Employee,
-							userId,
-							sectionId,
-						},
+						input: { year, mode: KpiPlanCorrectionMode.Employee, userId, sectionId },
 					},
 					fetchPolicy: 'network-only',
 				})
 				.subscribe({
-					next: r => {
-						if (rid !== this.planCorrectionRequestId) {
-							return;
-						}
-						const payload = r.data?.managerKpiPlanCorrectionRecommendations ?? null;
+					next: response => {
+						if (rid !== this.planCorrectionRequestId) return;
+						const payload = response.data?.managerKpiPlanCorrectionRecommendations ?? null;
 						if (payload != null) {
 							this.planCorrectionState.set({ loading: false, error: null, data: payload });
 						} else {
-							this.planCorrectionState.set({
-								loading: false,
-								error: 'Сервер не вернул данные рекомендаций.',
-								data: null,
-							});
+							this.planCorrectionState.set({ loading: false, error: 'No chart data available.', data: null });
 						}
 					},
 					error: () => {
-						if (rid !== this.planCorrectionRequestId) {
-							return;
-						}
-						this.planCorrectionState.set({
-							loading: false,
-							error: 'Не удалось загрузить рекомендации по плану.',
-							data: null,
-						});
+						if (rid !== this.planCorrectionRequestId) return;
+						this.planCorrectionState.set({ loading: false, error: 'Failed to load chart data.', data: null });
 					},
 				});
 			onCleanup(() => sub.unsubscribe());
 		});
 
-		// Заказы за сегодня: запрашиваем по clientIds портфеля после загрузки клиентов
 		effect(onCleanup => {
 			const clients = this.dashboard().data?.clients;
 			if (!clients?.length) {
@@ -660,229 +825,243 @@ export class ManagerDashboardPageComponent {
 					fetchPolicy: 'network-only',
 				})
 				.subscribe({
-					next: r => {
+					next: response => {
 						if (rid !== this.ordersTodayRequestId) return;
-						this.ordersTodayState.set({ loading: false, error: null, data: r.data?.orders ?? [] });
+						this.ordersTodayState.set({ loading: false, error: null, data: response.data?.orders ?? [] });
 					},
 					error: (err: { message?: string }) => {
 						if (rid !== this.ordersTodayRequestId) return;
-						this.ordersTodayState.set({ loading: false, error: err?.message ?? 'Ошибка загрузки заказов', data: null });
+						this.ordersTodayState.set({ loading: false, error: err?.message ?? 'Orders failed to load', data: null });
+					},
+				});
+			onCleanup(() => sub.unsubscribe());
+		});
+
+		effect(onCleanup => {
+			const period = this.callsWidgetPeriod();
+			if (period === 'today') {
+				this.callsWidgetState.set({ loading: false, error: null, data: null });
+				return;
+			}
+			const uid = parseInt(this.userId(), 10);
+			if (!Number.isFinite(uid) || uid <= 0) return;
+			const { startIso, endIso } = getCallsPeriodBounds(period);
+			const rid = ++this.callsWidgetRequestId;
+			this.callsWidgetState.set({ loading: true, error: null, data: null });
+			const sub = this.apollo
+				.query<{ calls: CallOutput[] }>({
+					query: MANAGER_DASHBOARD_CALLS_WIDGET,
+					variables: { filter: { userIds: [uid], period: [startIso, endIso], limit: 500 } },
+					fetchPolicy: 'network-only',
+				})
+				.subscribe({
+					next: response => {
+						if (rid !== this.callsWidgetRequestId) return;
+						this.callsWidgetState.set({ loading: false, error: null, data: response.data?.calls ?? [] });
+					},
+					error: (err: { message?: string }) => {
+						if (rid !== this.callsWidgetRequestId) return;
+						this.callsWidgetState.set({ loading: false, error: err?.message ?? 'Calls failed to load', data: null });
+					},
+				});
+			onCleanup(() => sub.unsubscribe());
+		});
+
+		effect(onCleanup => {
+			const uid = parseInt(this.userId(), 10);
+			if (!Number.isFinite(uid) || uid <= 0) {
+				this.tasksState.set({ loading: false, error: null, data: null });
+				return;
+			}
+			const rid = ++this.tasksRequestId;
+			this.tasksState.set({ loading: true, error: null, data: null });
+			const sub = this.apollo
+				.query<{ tasks: TaskOutput[] }>({
+					query: MANAGER_DASHBOARD_OPEN_TASKS,
+					variables: { filter: { userIds: [uid], closed: false } },
+					fetchPolicy: 'network-only',
+				})
+				.subscribe({
+					next: response => {
+						if (rid !== this.tasksRequestId) return;
+						this.tasksState.set({ loading: false, error: null, data: response.data?.tasks ?? [] });
+					},
+					error: (err: { message?: string }) => {
+						if (rid !== this.tasksRequestId) return;
+						this.tasksState.set({ loading: false, error: err?.message ?? 'Tasks failed to load', data: null });
 					},
 				});
 			onCleanup(() => sub.unsubscribe());
 		});
 	}
 
-	monthlySalesChartTitle(): string {
-		const y = this.reportCalendarYear();
-		const du = this.displayUser();
-		const name = userDisplayName(du).trim();
-		return name
-			? `План и факт продаж по месяцам, ${y} г. — ${name}`
-			: `План и факт продаж по месяцам, ${y} г.`;
+	setPeriod(period: CallsPeriod): void {
+		this.callsWidgetPeriod.set(period);
 	}
 
-	userPhotoUrl(u: UserOutput | null): string | null {
-		return userPhotoUrl(u);
+	openOrder(orderId: number): void {
+		void this.router.navigate(['/layout/admin/orders'], { queryParams: { id: orderId } });
 	}
 
-	userDisplayName(u: UserOutput | null): string {
-		return userDisplayName(u);
+	openTask(taskId: string): void {
+		void this.router.navigate(['/layout/admin/task', taskId]);
 	}
 
-	userInitial(u: UserOutput | null): string {
-		return userInitial(u);
+	openTasksPage(): void {
+		void this.router.navigate(['/layout/admin/tasks']);
 	}
 
-	/** Подпись к фото в шапке для screen reader и при ошибке загрузки изображения. */
-	managerPhotoAlt(u: UserOutput | null): string {
-		const name = userDisplayName(u);
-		return name ? `Фото: ${name}` : 'Фото сотрудника';
+	userPhotoUrl(user: UserOutput | null): string | null {
+		return userPhotoUrl(user);
 	}
 
-	formatDurationSec(sec: number | null | undefined): string {
-		return formatDurationSec(sec);
+	userDisplayName(user: UserOutput | null): string {
+		return userDisplayName(user);
 	}
 
-	formatRub(n: number | null | undefined): string {
-		if (n == null || !Number.isFinite(Number(n))) {
-			return '—';
-		}
-		return `${RUB0.format(Math.round(Number(n)))} ₽`;
+	userInitial(user: UserOutput | null): string {
+		return userInitial(user);
+	}
+
+	managerPhotoAlt(user: UserOutput | null): string {
+		const name = userDisplayName(user);
+		return name ? `Photo: ${name}` : 'Employee photo';
+	}
+
+	formatRub(value: number | null | undefined): string {
+		if (value == null || !Number.isFinite(Number(value))) return '—';
+		return `${RUB0.format(Math.round(Number(value)))} ₽`;
+	}
+
+	formatDurationSec(value: number | null | undefined): string {
+		return formatDurationSec(value);
 	}
 
 	formatCallTime(iso: string | null | undefined): string {
-		if (!iso) {
-			return '';
-		}
+		if (!iso) return '';
 		const d = new Date(iso);
-		if (Number.isNaN(d.getTime())) {
-			return '';
-		}
+		if (Number.isNaN(d.getTime())) return '';
 		return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 	}
 
-	/** Подпись к звонку: клиент, иначе телефон. */
-	callCounterpartyLabel(c: CallOutput): string {
-		const company = c.client?.company?.name?.trim();
-		if (company) {
-			return company;
-		}
-		const phone = c.phoneNumber?.trim();
-		if (phone) {
-			return phone;
-		}
-		if (c.client?.id != null) {
-			return `Клиент #${c.client.id}`;
-		}
-		return 'Без привязки';
-	}
-
-	todaySalesEmpty(): boolean {
-		const kb = this.snapshotFirst()?.kpiBase;
-		const fact = kb?.salesFactTodayAmount;
-		return fact == null || !Number.isFinite(Number(fact)) || Number(fact) === 0;
-	}
-
-	monthlyPlanMissing(): boolean {
-		const m = this.salesMonthlyMetric();
-		const plan = m?.planAmount ?? this.snapshotFirst()?.kpiBase?.salesMonthlyPlanAmount;
-		return plan == null || !Number.isFinite(Number(plan)) || Number(plan) <= 0;
-	}
-
-	stripWidthPct(): number {
-		const pct = this.monthlyFactToPlanPct();
-		return pct == null ? 0 : clampPct(pct);
-	}
-
-	/** Есть ли хотя бы один hit по аккаунтам клиента не старше 15 минут. */
-	isClientOnlineByHit(iso: string | null | undefined): boolean {
-		this.minuteTick();
-		if (!iso) {
-			return false;
-		}
-		const t = new Date(iso).getTime();
-		if (Number.isNaN(t)) {
-			return false;
-		}
-		return Date.now() - t <= LAST_HIT_ONLINE_MS;
-	}
-
-	/** Стили карточки канбана (рамка/тень); фон — `clientPipelineCardWarnBackground` как в KPI New. */
-	clientPipelineCardHostClass(_client: ClientOutput): string {
-		return 'mgr-pipeline-kanban-card kpi-new-card-interactive flex h-[9.25rem] cursor-default flex-col self-stretch rounded-xl border border-slate-200 bg-white p-3 px-3.5 shadow-md box-border';
-	}
-
-	/**
-	 * Фон карточки канбана: та же логика альфы, что у сотрудников в KPI New (`kpiCardWarnSurfaceBackgroundFromForecastPct`),
-	 * «хорошесть» p = ref − severity, severity из паузы (6 ступеней) и избытка g×f − D.
-	 */
-	clientPipelineCardWarnBackground(client: ClientOutput): string | null {
-		const ref = KPI_CARD_WARN_ALPHA_REF_PCT;
-		const s = pipelineClientDeviationSeverity(
-			client.purchaseFrequency,
-			client.monthsWithoutPurchase,
-			client.monthsSinceCreation,
-		);
-		if (s <= 0) {
-			return null;
-		}
-		const p = ref - Math.min(ref, s);
-		return kpiWarnRgbaFromGoodnessP(p);
-	}
-
-	/** Месяцев с отгрузками за последние 12 мес. (для подписи на карточке). */
-	pipelineMonthsWithSalesLabel(client: ClientOutput): string {
-		return String(normPurchaseFreqMonths(client.purchaseFrequency));
-	}
-
-	/**
-	 * Знаменатель «N/…» на карточке: месяцев в базе с регистрации, не более 12 (`monthsSinceCreation`).
-	 * Если поля нет — 12. Совпадает с D в `pipelineClientDeviationSeverity`.
-	 */
-	pipelineTenureDenominatorMonths(client: ClientOutput): number {
-		return driftCompareWindowMonths(client.monthsSinceCreation);
-	}
-
-	/** Месяцев без отгрузок в окне бэка — строка для карточки. */
-	pipelineMonthsWithoutCaption(client: ClientOutput): string {
-		if (client.monthsWithoutPurchase == null || !Number.isFinite(Number(client.monthsWithoutPurchase))) {
-			return 'нет данных';
-		}
-		return `${client.monthsWithoutPurchase} мес.`;
-	}
-
-	formatCallLastDateLabel(iso: string | null | undefined): string {
-		if (!iso) {
-			return 'Нет звонков';
-		}
+	formatCallDateFull(iso: string | null | undefined): string {
+		if (!iso) return '';
 		const d = new Date(iso);
-		if (Number.isNaN(d.getTime())) {
-			return '—';
-		}
+		if (Number.isNaN(d.getTime())) return '';
 		return d.toLocaleString('ru-RU', {
 			day: '2-digit',
 			month: '2-digit',
-			year: 'numeric',
 			hour: '2-digit',
 			minute: '2-digit',
 		});
 	}
 
-	/**
-	 * Класс потенциала a/b/c — те же пороги, что поле `pontentialLabel` на бэкенде (ClientResolver).
-	 */
+	formatDateTime(iso: string | Date | null | undefined): string {
+		if (!iso) return '—';
+		const d = iso instanceof Date ? iso : new Date(iso);
+		if (Number.isNaN(d.getTime())) return '—';
+		return d.toLocaleString('ru-RU', {
+			day: '2-digit',
+			month: '2-digit',
+			hour: '2-digit',
+			minute: '2-digit',
+		});
+	}
+
+	callCounterpartyLabel(call: CallOutput): string {
+		const company = call.client?.company?.name?.trim();
+		if (company) return company;
+		const phone = call.phoneNumber?.trim();
+		if (phone) return phone;
+		if (call.client?.id != null) return `Client #${call.client.id}`;
+		return 'Unassigned';
+	}
+
+	tagSeverity(tone: Tone): 'success' | 'warn' | 'danger' | 'secondary' | 'contrast' {
+		return tone;
+	}
+
+	toneLabel(tone: Tone): string {
+		return toneLabel(tone);
+	}
+
+	toneClass(tone: Tone): string {
+		return tone;
+	}
+
+	chipToneClass(tone: Tone): string {
+		return tone;
+	}
+
+	priorityMeterClass(bucket: PortfolioBucket): string {
+		return bucket;
+	}
+
+	todaySalesStatus(): { label: string; tone: Tone } {
+		const card = this.kpiCards().find(item => item.id === 'sales-today');
+		return {
+			label: card ? toneLabel(card.tone) : 'Monitor',
+			tone: card?.tone ?? 'secondary',
+		};
+	}
+
+	executionHeadline(): string {
+		if (this.overdueTaskCount() > 0) return 'Overdue work needs attention';
+		if (this.urgentPortfolioCount() > 0) return 'Urgent clients need follow-up';
+		if (this.ordersTodayTotals().count + this.salesTodayTotals.docTotal + this.callsTodayDurationStats().count === 0) {
+			return 'Quiet operating window';
+		}
+		return 'Daily execution is in motion';
+	}
+
+	monthlySalesChartTitle(): string {
+		const year = this.reportCalendarYear();
+		const user = this.displayUser();
+		const name = userDisplayName(user).trim();
+		return name ? `Monthly sales plan vs fact, ${year} — ${name}` : `Monthly sales plan vs fact, ${year}`;
+	}
+
 	clientPotentialLetter(potential: number | null | undefined): 'a' | 'b' | 'c' | null {
-		if (potential == null || !Number.isFinite(Number(potential))) {
-			return null;
-		}
+		if (potential == null || !Number.isFinite(Number(potential))) return null;
 		const p = Number(potential);
-		if (p >= 500_000) {
-			return 'a';
-		}
-		if (p >= 300_000) {
-			return 'b';
-		}
+		if (p >= 500_000) return 'a';
+		if (p >= 300_000) return 'b';
 		return 'c';
 	}
 
-	/** Квадратный значок: цвета как у колонки «класс» в таблице клиентов (`cell-abc-*`). */
-	clientPotentialBadgeClass(letter: 'a' | 'b' | 'c' | null): string {
-		const base =
-			'mgr-potential-badge flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[0.8125rem] font-bold leading-none text-white shadow-sm';
-		if (letter === 'a') {
-			return `${base} mgr-potential-badge--a`;
-		}
-		if (letter === 'b') {
-			return `${base} mgr-potential-badge--b`;
-		}
-		if (letter === 'c') {
-			return `${base} mgr-potential-badge--c`;
-		}
-		return '';
+	clientCallDaysAgo(iso: string | null | undefined): number | null {
+		if (!iso) return null;
+		const t = new Date(iso).getTime();
+		if (Number.isNaN(t)) return null;
+		return Math.floor((Date.now() - t) / 86_400_000);
 	}
 
-	/** Короткая подпись для колонки «последняя активность» (портфель на портале). */
+	portfolioCallAgeLabel(iso: string | null | undefined): string {
+		const days = this.clientCallDaysAgo(iso);
+		if (days == null) return 'No calls';
+		if (days === 0) return 'Today';
+		if (days === 1) return 'Yesterday';
+		return `${days} days ago`;
+	}
+
+	isClientOnlineByHit(iso: string | null | undefined): boolean {
+		this.minuteTick();
+		if (!iso) return false;
+		const t = new Date(iso).getTime();
+		if (Number.isNaN(t)) return false;
+		return Date.now() - t <= LAST_HIT_ONLINE_MS;
+	}
+
 	formatLastActiveLabel(iso: string | null | undefined): string {
 		this.minuteTick();
-		if (!iso) {
-			return 'нет данных';
-		}
+		if (!iso) return 'No data';
 		const t = new Date(iso).getTime();
-		if (Number.isNaN(t)) {
-			return '—';
-		}
+		if (Number.isNaN(t)) return '—';
 		const diffMin = Math.floor((Date.now() - t) / 60_000);
-		if (diffMin < 1) {
-			return 'только что';
-		}
-		if (diffMin < 60) {
-			return `${diffMin} мин назад`;
-		}
+		if (diffMin < 1) return 'Just now';
+		if (diffMin < 60) return `${diffMin} min ago`;
 		const diffH = Math.floor(diffMin / 60);
-		if (diffH < 24) {
-			return `${diffH} ч назад`;
-		}
+		if (diffH < 24) return `${diffH}h ago`;
 		return new Date(iso).toLocaleString('ru-RU', {
 			day: '2-digit',
 			month: '2-digit',
@@ -890,6 +1069,14 @@ export class ManagerDashboardPageComponent {
 			minute: '2-digit',
 		});
 	}
+
+	readonly CALLS_PERIOD_LABELS: Record<CallsPeriod, string> = {
+		today: 'Today',
+		yesterday: 'Yesterday',
+		last7: '7 days',
+	};
+
+	readonly CALLS_PERIODS: CallsPeriod[] = ['today', 'yesterday', 'last7'];
 
 	protected readonly Math = Math;
 }

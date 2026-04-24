@@ -119,34 +119,65 @@
 												{{ ctitle }}
 											</p>
 										}
-										@if (row.brand?.name) {
-											<p class="m-0 mt-1 text-xs text-slate-600">{{ row.brand?.name }}</p>
+										@if (row.brand?.name; as bname) {
+											<p class="m-0 mt-1 text-xs font-medium text-slate-800" [attr.title]="bname">
+												Бренд: {{ bname }}
+											</p>
 										}
-										<div class="m-0 mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600">
-											@if (row.responsible?.shortName) {
-												<span class="font-medium">{{ row.responsible?.shortName }}</span>
+										@if (qualityLabel(row); as qLabel) {
+											<p class="m-0 mt-0.5 text-xs text-slate-600">{{ qLabel }}</p>
+										}
+										<!-- qualitySubtype: null — блок выше не рендерится (qualityLabel) -->
+										@if (row.deliverToWarehouse != null) {
+											<span
+												class="mt-1 inline-flex max-w-full rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight"
+												[ngClass]="
+													row.deliverToWarehouse
+														? 'bg-emerald-100 text-emerald-800'
+														: 'bg-slate-100 text-slate-600'
+												"
+											>
+												{{
+													row.deliverToWarehouse
+														? 'Везти на склад'
+														: 'Не везти на склад'
+												}}
+											</span>
+										}
+										<div
+											class="m-0 mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600"
+										>
+											@if (row.responsible) {
+												<div class="flex min-w-0 items-center gap-2">
+													@if (responsiblePhotoUrl(row.responsible); as photoUrl) {
+														<img
+															[src]="photoUrl"
+															alt=""
+															class="h-8 w-8 shrink-0 rounded-full object-cover"
+														/>
+													} @else {
+														<span
+															class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold uppercase text-slate-700"
+														>
+															{{ initialsForResponsible(row) }}
+														</span>
+													}
+													@if (row.responsible?.shortName) {
+														<span class="min-w-0 font-medium leading-tight">{{
+															row.responsible?.shortName
+														}}</span>
+													}
+												</div>
 											}
 											<span class="tabular-nums">Кол-во: {{ row.qty }}</span>
 										</div>
 										<div class="mt-2 flex flex-wrap items-center gap-2">
 											@if (row.hasUnreadCustomerChat) {
 												<span
-													class="inline-flex shrink-0 text-emerald-600"
+													class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-600 text-white"
 													title="Непрочитанные сообщения от клиента"
 												>
-													<svg
-														xmlns="http://www.w3.org/2000/svg"
-														width="16"
-														height="16"
-														viewBox="0 0 24 24"
-														fill="none"
-														stroke="currentColor"
-														stroke-width="2"
-														aria-hidden="true"
-													>
-														<rect width="20" height="16" x="2" y="4" rx="2" />
-														<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-													</svg>
+													<i class="pi pi-envelope text-xs leading-none" aria-hidden="true"></i>
 												</span>
 											}
 											<button

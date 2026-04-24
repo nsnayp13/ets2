@@ -1,7 +1,17 @@
 import { gql } from 'apollo-angular';
-import type { RefundRequestQualitySubtype, Scalars } from '@common/back-gql/graphql';
+import type {
+	FileOutput,
+	RefundRequestQualitySubtype,
+	Scalars,
+	UserOutput,
+} from '@common/back-gql/graphql';
 
 type RefundRequestId = Scalars['RefundRequestId']['output'];
+
+/** Поля `responsible` в `AdminRefundRequests` — без дублирования полного `UserOutput`/`FileOutput`. */
+export type AdminRefundRequestResponsible = Pick<UserOutput, 'id' | 'shortName'> & {
+	photoFile?: Pick<FileOutput, 'id' | 'filepath'> | null;
+};
 
 export const ADMIN_REFUND_REQUESTS = gql`
 	query AdminRefundRequests($filter: RefundRequestFilterInput) {
@@ -37,6 +47,10 @@ export const ADMIN_REFUND_REQUESTS = gql`
 			responsible {
 				id
 				shortName
+				photoFile {
+					id
+					filepath
+				}
 			}
 		}
 	}
@@ -59,7 +73,7 @@ export interface AdminRefundRequestRow {
 	reason?: { id: string; name: string } | null;
 	qualitySubtype?: RefundRequestQualitySubtype | null;
 	contractor?: { id: number; title?: string | null } | null;
-	responsible?: { id: number; shortName?: string | null } | null;
+	responsible?: AdminRefundRequestResponsible | null;
 }
 
 export interface AdminRefundRequestsQueryResult {

@@ -1,536 +1,496 @@
-<div class="mgr-dash-root box-border w-full">
-
-	<!-- ══════════════════════════════════════════════════════════════════
-	     СОСТОЯНИЯ: загрузка / ошибка / нет userId
-	     ══════════════════════════════════════════════════════════════════ -->
+<div class="min-h-full bg-surface-50 p-4 md:p-6">
 	@if (dashboard().loading) {
-		<div class="flex h-[100dvh] flex-col gap-2 overflow-hidden p-3" aria-busy="true">
-			<div class="mgr-surface-card shrink-0 rounded-xl border p-3">
-				<div class="flex items-center gap-3">
-					<div class="h-8 w-8 shrink-0 animate-pulse rounded-full bg-slate-200"></div>
-					<div class="flex-1 space-y-1.5">
-						<div class="h-3.5 max-w-[10rem] animate-pulse rounded bg-slate-200"></div>
-						<div class="h-2.5 max-w-[7rem] animate-pulse rounded bg-slate-200/80"></div>
-					</div>
-				</div>
-			</div>
-			<div class="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-4" aria-hidden="true">
-				@for (_ of [1,2,3,4]; track $index) {
-					<div class="h-20 animate-pulse rounded-xl border bg-white/80"></div>
+		<div class="flex flex-col gap-4" aria-busy="true">
+			<p-skeleton height="9rem" styleClass="w-full rounded-2xl"></p-skeleton>
+			<div class="grid gap-4 xl:grid-cols-5 md:grid-cols-2">
+				@for (_ of [1,2,3,4,5]; track $index) {
+					<p-skeleton height="7rem" styleClass="w-full rounded-2xl"></p-skeleton>
 				}
 			</div>
-			<div class="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-3" aria-hidden="true">
-				<div class="animate-pulse rounded-xl border bg-white/80"></div>
-				<div class="animate-pulse rounded-xl border bg-white/80"></div>
-				<div class="animate-pulse rounded-xl border bg-white/80"></div>
+			<div class="grid gap-4 xl:grid-cols-3">
+				@for (_ of [1,2,3]; track $index) {
+					<p-skeleton height="20rem" styleClass="w-full rounded-2xl"></p-skeleton>
+				}
 			</div>
-			<div class="grid min-h-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-2" aria-hidden="true">
-				<div class="animate-pulse rounded-xl border bg-white/80"></div>
-				<div class="animate-pulse rounded-xl border bg-white/80"></div>
+			<div class="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
+				@for (_ of [1,2]; track $index) {
+					<p-skeleton height="24rem" styleClass="w-full rounded-2xl"></p-skeleton>
+				}
 			</div>
 		</div>
-
 	} @else if (dashboard().error) {
-		<div class="p-4">
-			<section class="rounded-xl border border-red-200 bg-red-50/40 p-5 shadow-sm" role="alert" aria-labelledby="mgr-err-title">
-				<h1 id="mgr-err-title" class="m-0 text-base font-semibold text-red-900">Не удалось загрузить дашборд</h1>
-				<p class="m-0 mt-2 text-sm leading-snug text-red-800/90">{{ dashboard().error }}</p>
-			</section>
-		</div>
-
+		<p-card styleClass="rounded-2xl border border-red-200 shadow-sm">
+			<div class="flex items-start gap-3">
+				<i class="pi pi-exclamation-circle mt-1 text-red-500"></i>
+				<div>
+					<h1 class="m-0 text-lg font-semibold text-surface-900">Manager dashboard failed to load</h1>
+					<p class="mt-1 text-sm text-surface-600">{{ dashboard().error }}</p>
+				</div>
+			</div>
+		</p-card>
 	} @else if (!userId() || !dashboard().data) {
-		<div class="p-4">
-			<section class="rounded-xl border border-amber-200 bg-amber-50/35 p-5 shadow-sm" role="status" aria-labelledby="mgr-noid-title">
-				<h1 id="mgr-noid-title" class="m-0 text-base font-semibold text-ets-heading">Дашборд менеджера</h1>
-				<p class="m-0 mt-2 text-sm leading-snug text-ets-dark-gray">
-					Укажите корректный числовой <span class="font-medium text-ets-heading">userId</span> в адресе страницы
-					(например, <span class="tabular-nums">/layout/admin/manager/dashboard/76</span>).
-				</p>
-			</section>
-		</div>
-
+		<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+			<div class="flex items-start gap-3">
+				<i class="pi pi-info-circle mt-1 text-primary"></i>
+				<div>
+					<h1 class="m-0 text-lg font-semibold text-surface-900">Manager dashboard</h1>
+					<p class="mt-1 text-sm text-surface-600">Provide a valid numeric <span class="rounded bg-surface-100 px-1.5 py-0.5 font-mono">userId</span> in the route.</p>
+				</div>
+			</div>
+		</p-card>
 	} @else {
-
-		@let kbOps = snapshotFirst()?.kpiBase;
-
-		<!-- ══════════════════════════════════════════════════════════════════
-		     ОДИН ЭКРАН: h-[100dvh], flex-col, overflow-hidden
-		     ══════════════════════════════════════════════════════════════════ -->
-		<div class="mgr-one-screen box-border flex flex-col gap-2 overflow-hidden p-2.5 sm:gap-2.5 sm:p-3">
-
-			<!-- ─── 1. ШАПКА ──────────────────────────────────────────────── -->
-			<header
-				class="mgr-surface-card flex shrink-0 items-center justify-between gap-3 rounded-xl border px-3 py-2"
-				aria-labelledby="mgr-hero-name"
-			>
-				@if (displayUser(); as du) {
-					<div class="flex min-w-0 items-center gap-2.5">
-						<div class="h-8 w-8 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-200 shadow ring-1 ring-slate-100">
-							@if (userPhotoUrl(du); as url) {
-								<img class="block h-full w-full object-cover" [src]="url" [alt]="managerPhotoAlt(du)" decoding="async" />
-							} @else {
-								<div class="flex h-full w-full items-center justify-center text-xs font-bold text-ets-dark-gray" aria-hidden="true">
-									{{ userInitial(du) }}
-								</div>
-							}
-						</div>
-						<div class="min-w-0">
-							<h1 id="mgr-hero-name" class="m-0 truncate text-sm font-bold leading-tight tracking-tight text-ets-heading">
-								{{ userDisplayName(du) || '—' }}
-							</h1>
-							<p class="m-0 truncate text-[0.7rem] text-slate-500">{{ du.section?.title?.trim() || 'Секция не указана' }}</p>
+		@let du = displayUser();
+		<div class="flex flex-col gap-4">
+			<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+				<div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
+					<div class="flex min-w-0 flex-1 items-start gap-4">
+						@if (du && userPhotoUrl(du); as photoUrl) {
+							<img [src]="photoUrl" [alt]="userDisplayName(du)" class="h-16 w-16 rounded-2xl object-cover ring-1 ring-surface-200" />
+						} @else {
+							<p-avatar [label]="du ? userInitial(du) : '?'" shape="circle" size="xlarge"></p-avatar>
+						}
+						<div class="min-w-0 flex-1">
+							<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Manager cockpit</p>
+							<h1 class="mt-2 text-2xl font-semibold text-surface-900">{{ userDisplayName(du) || ('userId ' + userId()) }}</h1>
+							<div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-surface-600">
+								<span>{{ du?.section?.title?.trim() || 'Section not specified' }}</span>
+								<span class="hidden h-1 w-1 rounded-full bg-surface-300 md:inline-block"></span>
+								<span>{{ primaryAttention().title }}</span>
+							</div>
+							<div class="mt-4 flex flex-wrap gap-2">
+								<p-tag [value]="performanceNarrative().monthStatusLabel" [severity]="tagSeverity(performanceNarrative().monthStatusTone)"></p-tag>
+								<p-tag [value]="toneLabel(kpiCards()[0].tone)" [severity]="tagSeverity(kpiCards()[0].tone)"></p-tag>
+								<p-tag [value]="urgentPortfolioCount() + ' urgent clients'" [severity]="tagSeverity(urgentPortfolioCount() > 0 ? 'danger' : 'success')"></p-tag>
+							</div>
 						</div>
 					</div>
-					<span class="mgr-ribbon shrink-0">Рабочий день</span>
-				} @else {
-					<h1 id="mgr-hero-name" class="m-0 text-sm font-semibold text-ets-heading">userId {{ userId() }} — нет данных</h1>
-				}
-			</header>
 
-			@if (displayUser()) {
-
-				<!-- ─── 2. KPI PULSE: 4 плитки ──────────────────────────── -->
-				<div class="grid shrink-0 grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Ключевые показатели">
-
-					<!-- Сегодня -->
-					<section class="mgr-pulse-card" aria-labelledby="mgr-p-today">
-						<p id="mgr-p-today" class="mgr-pulse-label">Сегодня · факт</p>
-						@if (canShowAbsoluteSums()) {
-							<p class="mgr-pulse-value kpi-new-text-blue">
-								<ets-kpi-animated-metric-value [numeric]="kbOps?.salesFactTodayAmount" mode="compactMoney" /><span class="mgr-pulse-cur">₽</span>
-							</p>
-							<p class="mgr-pulse-sub">
-								план&nbsp;<span class="font-semibold text-slate-700"><ets-kpi-animated-metric-value [numeric]="kbOps?.salesDailyPlanAmount" mode="compactMoney" />₽</span>
-								@if ((kbOps?.salesCatchUpTodayPlanAmount ?? 0) > 0) {
-									<span class="ml-1.5 rounded bg-amber-50 px-1 py-px text-amber-700 font-semibold">
-										догон <ets-kpi-animated-metric-value [numeric]="kbOps?.salesCatchUpTodayPlanAmount" mode="compactMoney" />₽
-									</span>
-								}
-							</p>
-						} @else {
-							<p class="mgr-pulse-value text-slate-300">—</p>
-							<p class="mgr-pulse-sub text-slate-400">суммы скрыты</p>
-						}
-					</section>
-
-					<!-- Месяц -->
-					<section class="mgr-pulse-card" aria-labelledby="mgr-p-month">
-						<p id="mgr-p-month" class="mgr-pulse-label">Месяц · факт</p>
-						@if (canShowAbsoluteSums()) {
-							<p class="mgr-pulse-value kpi-new-text-green">
-								<ets-kpi-animated-metric-value [numeric]="salesMonthlyMetric()?.factAmount" mode="compactMoney" /><span class="mgr-pulse-cur">₽</span>
-							</p>
-							<div class="mt-1 flex items-center gap-1.5">
-								@if (monthlyFactToPlanPct(); as ftp) {
-									<span class="rounded px-1.5 py-px text-[0.68rem] font-bold tabular-nums"
-										[class]="ftp >= 100 ? 'bg-emerald-50 text-emerald-700' : ftp >= 75 ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'">
-										<ets-kpi-animated-metric-value [numeric]="ftp" mode="percent1" />
-									</span>
-									<span class="text-[0.67rem] text-slate-500">к плану</span>
-								} @else {
-									<span class="text-[0.67rem] text-slate-400">план не задан</span>
-								}
-							</div>
-							@if (monthlyFactToPlanPct() != null) {
-								<div class="kpi-new-bar-track mt-1.5 h-1 w-full overflow-hidden rounded-full" role="presentation">
-									<div class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500" [style.width.%]="stripWidthPct()"></div>
+					<div class="grid gap-3 sm:grid-cols-2 xl:w-[28rem]">
+						@for (item of todayExecutionSummary(); track item.id) {
+							<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+								<div class="flex items-center justify-between gap-2">
+									<p class="m-0 text-sm font-medium text-surface-600">{{ item.label }}</p>
+									<p-tag [value]="toneLabel(item.tone)" [severity]="tagSeverity(item.tone)"></p-tag>
 								</div>
-							}
-						} @else {
-							<p class="mgr-pulse-value text-slate-300">—</p>
-							<p class="mgr-pulse-sub text-slate-400">суммы скрыты</p>
-						}
-					</section>
-
-					<!-- Звонки -->
-					<section class="mgr-pulse-card" aria-labelledby="mgr-p-calls">
-						<p id="mgr-p-calls" class="mgr-pulse-label">Звонки · сегодня</p>
-						<p class="mgr-pulse-value text-slate-900">{{ callsSorted().length }}</p>
-						<div class="mt-1 space-y-0.5">
-							@if (callsTodayDurationStats().n > 0) {
-								<p class="mgr-pulse-sub">
-									ср.&nbsp;<span class="font-semibold text-slate-700">{{ formatDurationSec(callsTodayDurationStats().avg) }}</span>
-									&nbsp;·&nbsp;{{ formatDurationSec(callsTodayDurationStats().total) }}&nbsp;всего
-								</p>
-							}
-							@if ((kbOps?.callsCurrentBasePlanCount ?? 0) > 0) {
-								<p class="mgr-pulse-sub">
-									база&nbsp;<span class="font-semibold text-slate-700 tabular-nums">{{ kbOps?.callsCurrentBaseFactCount ?? 0 }}/{{ kbOps?.callsCurrentBasePlanCount }}</span>
-								</p>
-								@if (callsBaseMonthBarPct(); as cbPct) {
-									<div class="kpi-new-bar-track mt-1 h-1 w-full overflow-hidden rounded-full" role="presentation">
-										<div class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500" [style.width.%]="cbPct"></div>
-									</div>
-								}
-							} @else {
-								<p class="mgr-pulse-sub text-slate-400">план не задан</p>
-							}
-						</div>
-					</section>
-
-					<!-- Встречи ABC -->
-					<section class="mgr-pulse-card" aria-labelledby="mgr-p-meet">
-						<p id="mgr-p-meet" class="mgr-pulse-label">Встречи ABC · месяц</p>
-						<p class="mgr-pulse-value text-slate-900">
-							{{ kbOps?.meetingsCurrentMonthAbcFactCount ?? '—' }}<span class="mx-1 text-lg font-medium text-slate-300">/</span><span class="text-xl font-bold text-slate-500">{{ kbOps?.meetingsCurrentMonthAbcPlanCount ?? '—' }}</span>
-						</p>
-						<p class="mgr-pulse-sub">факт / план</p>
-						@if (meetingsAbcMonthBarPct(); as mPct) {
-							<div class="kpi-new-bar-track mt-1.5 h-1 w-full overflow-hidden rounded-full" role="presentation">
-								<div class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500" [style.width.%]="mPct"></div>
+								<p class="mt-3 text-2xl font-semibold text-surface-900">{{ item.value }}</p>
+								<p class="mt-1 text-sm text-surface-500">{{ item.detail }}</p>
 							</div>
 						}
-					</section>
+					</div>
 				</div>
+			</p-card>
 
-				<!-- ─── 3. АКТИВНОСТЬ + АНАЛИТИКА ────────────────────────── -->
-				<div class="flex min-h-0 flex-1 flex-col gap-2 sm:gap-2.5">
+			<div class="grid gap-4 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))] md:grid-cols-2">
+				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+					<div class="flex h-full flex-col gap-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Needs attention</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">{{ primaryAttention().title }}</h2>
+								<p class="mt-1 text-sm text-surface-600">{{ primaryAttention().subtitle }}</p>
+							</div>
+							<p-tag [value]="toneLabel(primaryAttention().tone)" [severity]="tagSeverity(primaryAttention().tone)"></p-tag>
+						</div>
 
-					<!-- Строка A: Отгрузки | Заказы | Звонки -->
-					<div class="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-3">
-
-						<!-- Отгрузки сегодня -->
-						<section class="mgr-surface-card flex min-h-0 flex-col overflow-hidden rounded-xl border" aria-labelledby="mgr-h2-sales">
-							<div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2">
-								<h2 id="mgr-h2-sales" class="mgr-section-title">Отгрузки сегодня</h2>
-								@if (salesTodayTotals.docTotal > 0 && canShowAbsoluteSums()) {
-									<span class="text-[0.68rem] font-semibold tabular-nums text-slate-500">
-										{{ salesTodayTotals.docTotal }}&nbsp;дк&nbsp;·&nbsp;{{ formatRub(salesTodayTotals.sumTotal) }}
-									</span>
+						@if (primaryAttention().type === 'tasks') {
+							<div class="flex flex-col gap-2">
+								@for (task of primaryAttentionTasks(); track task.id) {
+									<button
+										type="button"
+										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
+										(click)="openTask(task.id)">
+										<div class="min-w-0">
+											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ task.title }}</p>
+											<p class="mt-1 truncate text-sm text-surface-600">{{ task.clientName }}</p>
+											<p class="mt-1 truncate text-xs text-surface-500">{{ task.shortDescription }}</p>
+										</div>
+										<div class="shrink-0 text-right">
+											<p-tag [value]="task.outOfDate ? 'Overdue' : 'Open'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
+											<p class="mt-2 text-xs text-surface-500">{{ task.deadlineLabel }}</p>
+										</div>
+									</button>
+								}
+								<div class="pt-1">
+									<button pButton type="button" label="Open all tasks" icon="pi pi-arrow-right" class="p-button-text p-button-sm" (click)="openTasksPage()"></button>
+								</div>
+							</div>
+						} @else if (primaryAttention().type === 'portfolio') {
+							<div class="flex flex-col gap-2">
+								@for (client of primaryAttentionClients(); track client.id) {
+									<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+										<div class="flex items-start justify-between gap-3">
+											<div class="min-w-0">
+												<div class="flex items-center gap-2">
+													@if (client.potentialLetter) {
+														<span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-primary-100 px-2 text-xs font-semibold uppercase text-primary-700">{{ client.potentialLetter }}</span>
+													}
+													<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ client.name }}</p>
+												</div>
+												<p class="mt-2 text-xs text-surface-500">Last call {{ client.lastCallLabel }} · Last active {{ client.lastActiveLabel }}</p>
+											</div>
+											<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
+										</div>
+									</div>
 								}
 							</div>
-							@if (todaySalesEmpty()) {
-								<div class="flex flex-1 items-center justify-center">
-									<p class="text-xs text-slate-400">Нет отгрузок за сегодня</p>
-								</div>
-							} @else {
-								<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-									<div class="min-h-0 flex-1 overflow-auto">
-										<table class="mgr-dash-table w-full min-w-0 border-collapse">
-											<thead class="sticky top-0 z-[1] backdrop-blur-sm">
-												<tr><th>Клиент</th><th class="w-10 text-right">Дк.</th><th class="text-right">Сумма</th></tr>
-											</thead>
-											<tbody>
-												@for (row of salesTodayRows ?? []; track row.clientId) {
-													<tr>
-														<td class="max-w-0"><span class="block truncate font-medium" [title]="row.name">{{ row.name }}</span></td>
-														<td class="text-right tabular-nums text-slate-600">{{ row.docCount }}</td>
-														<td class="whitespace-nowrap text-right font-semibold text-slate-900">
-															@if (canShowAbsoluteSums()) { {{ formatRub(row.sum) }} } @else { — }
-														</td>
-													</tr>
-												}
-											</tbody>
-										</table>
-									</div>
-									<div class="grid shrink-0 grid-cols-[1fr_2.5rem_auto] items-baseline gap-x-2 border-t border-slate-200 bg-slate-50/90 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-800">
-										<span>Итого</span>
-										<span class="text-right tabular-nums text-slate-600">{{ salesTodayTotals.docTotal }}</span>
-										<span class="text-right tabular-nums">
-											@if (canShowAbsoluteSums()) { {{ formatRub(salesTodayTotals.sumTotal) }} } @else { — }
-										</span>
-									</div>
-								</div>
-							}
-						</section>
+						} @else {
+							<div class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+								No overdue tasks or urgent portfolio issues are currently blocking daily execution.
+							</div>
+						}
+					</div>
+				</p-card>
 
-						<!-- Заказы сегодня -->
-					<section class="mgr-surface-card flex min-h-0 flex-col overflow-hidden rounded-xl border" aria-labelledby="mgr-h2-orders">
-						<div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2">
-							<h2 id="mgr-h2-orders" class="mgr-section-title">Заказы сегодня</h2>
-							@if (ordersTodayTotals().count > 0 && canShowAbsoluteSums()) {
-								<span class="text-[0.68rem] font-semibold tabular-nums text-slate-500">
-									{{ ordersTodayTotals().count }}&nbsp;зк&nbsp;·&nbsp;{{ formatRub(ordersTodayTotals().sumTotal) }}
-								</span>
-							} @else if (ordersTodayTotals().count > 0) {
-								<span class="text-[0.68rem] font-semibold tabular-nums text-slate-500">{{ ordersTodayTotals().count }}&nbsp;зк</span>
+				@for (item of attentionItems(); track item.label) {
+					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+						<div class="flex h-full flex-col gap-3">
+							<div class="flex items-center justify-between gap-2">
+								<p class="m-0 text-sm font-medium text-surface-600">{{ item.label }}</p>
+								<p-tag [value]="toneLabel(item.tone)" [severity]="tagSeverity(item.tone)"></p-tag>
+							</div>
+							<p class="text-3xl font-semibold text-surface-900">{{ item.value }}</p>
+							<p class="text-sm text-surface-500">{{ item.detail }}</p>
+						</div>
+					</p-card>
+				}
+			</div>
+
+			<div class="grid gap-4 xl:grid-cols-4 md:grid-cols-2">
+				@for (card of kpiCards(); track card.id) {
+					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+						<div class="flex h-full flex-col gap-4">
+							<div class="flex items-center justify-between gap-2">
+								<p class="m-0 text-sm font-medium text-surface-600">{{ card.label }}</p>
+								<p-tag [value]="toneLabel(card.tone)" [severity]="tagSeverity(card.tone)"></p-tag>
+							</div>
+							<div>
+								@if (!card.masked && card.mode === 'money') {
+									<p class="text-2xl font-semibold text-surface-900">
+										<ets-kpi-animated-metric-value [numeric]="card.value" [mode]="'compactMoney'"></ets-kpi-animated-metric-value>
+										<span class="ml-1 text-base text-surface-500">₽</span>
+									</p>
+								} @else {
+									<p class="text-2xl font-semibold text-surface-900">{{ card.displayValue }}</p>
+								}
+							</div>
+							<p class="text-sm text-surface-500">{{ card.detail }}</p>
+							@if (card.percent != null) {
+								<p-progressbar [value]="card.percent" [showValue]="false" styleClass="h-2"></p-progressbar>
 							}
 						</div>
+					</p-card>
+				}
+			</div>
+
+			<div class="grid gap-4 xl:grid-cols-3">
+				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm xl:col-span-1">
+					<div class="flex h-full flex-col gap-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Calls</h2>
+							</div>
+							<p-tag [value]="'' + callsWidgetStats().count" severity="secondary"></p-tag>
+						</div>
+
+						<p-tabs [value]="callsWidgetPeriod()" class="block">
+							<p-tablist>
+								@for (period of CALLS_PERIODS; track period) {
+									<p-tab [value]="period" (click)="setPeriod(period)">{{ CALLS_PERIOD_LABELS[period] }}</p-tab>
+								}
+							</p-tablist>
+							<p-tabpanels>
+								<p-tabpanel [value]="callsWidgetPeriod()">
+									<div class="grid gap-3 sm:grid-cols-2">
+										@for (item of todayExecutionSummary().slice(0, 2); track item.id) {
+											<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+												<p class="m-0 text-xs uppercase tracking-wide text-surface-500">{{ item.label }}</p>
+												<p class="mt-2 text-xl font-semibold text-surface-900">{{ item.value }}</p>
+												<p class="mt-1 text-xs text-surface-500">{{ item.detail }}</p>
+											</div>
+										}
+									</div>
+									<p-divider></p-divider>
+									<div class="min-h-0">
+										@if (callsWidgetLoading()) {
+											<div class="flex flex-col gap-2">
+												@for (_ of [1,2,3,4]; track $index) {
+													<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+												}
+											</div>
+										} @else if (callsWidgetError()) {
+											<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ callsWidgetError() }}</div>
+										} @else if (!callsWidgetDisplayData().length) {
+											<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No calls in this period.</div>
+										} @else {
+											<div class="flex max-h-[22rem] flex-col gap-2 overflow-auto">
+												@let showDate = callsWidgetPeriod() !== 'today';
+												@for (call of callsWidgetDisplayData(); track call.id) {
+													<div class="flex items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3">
+														<div class="min-w-0">
+															<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ callCounterpartyLabel(call) }}</p>
+															<p class="mt-1 text-xs text-surface-500">
+																{{ showDate ? formatCallDateFull(call.dateCreate) : formatCallTime(call.dateCreate) }}
+																· {{ formatDurationSec(call.duration) }}
+															</p>
+														</div>
+														@if (call.linkRecord) {
+															<a
+																[href]="call.linkRecord"
+																target="_blank"
+																rel="noopener noreferrer"
+																class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-surface-200 bg-surface-50 text-surface-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary">
+																<i class="pi pi-play text-sm"></i>
+															</a>
+														}
+													</div>
+												}
+											</div>
+										}
+									</div>
+								</p-tabpanel>
+							</p-tabpanels>
+						</p-tabs>
+					</div>
+				</p-card>
+
+				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+					<div class="flex h-full flex-col gap-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Orders today</h2>
+							</div>
+							<p-tag [value]="'' + ordersTodayTotals().count" severity="secondary"></p-tag>
+						</div>
+
 						@if (ordersTodayState().loading) {
-							<div class="flex flex-1 items-center justify-center">
-								<p class="text-xs text-slate-400">Загрузка…</p>
+							<div class="flex flex-col gap-2">
+								@for (_ of [1,2,3,4]; track $index) {
+									<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+								}
 							</div>
 						} @else if (ordersTodayState().error) {
-							<div class="flex flex-1 items-center justify-center px-3">
-								<p class="text-xs font-semibold text-red-500">{{ ordersTodayState().error }}</p>
-							</div>
+							<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ ordersTodayState().error }}</div>
 						} @else if (!(ordersTodayState().data ?? []).length) {
-							<div class="flex flex-1 items-center justify-center">
-								<p class="text-xs text-slate-400">Нет заказов за сегодня</p>
-							</div>
+							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No orders for today.</div>
 						} @else {
-							<div class="flex min-h-0 flex-1 flex-col overflow-hidden">
-								<div class="min-h-0 flex-1 overflow-auto">
-									<table class="mgr-dash-table w-full min-w-0 border-collapse">
-										<thead class="sticky top-0 z-[1] backdrop-blur-sm">
-											<tr>
-												<th>Клиент</th>
-												<th class="w-10 text-right">Поз.</th>
-												<th class="text-right">Сумма</th>
-											</tr>
-										</thead>
-										<tbody>
-											@for (o of ordersTodayState().data ?? []; track o.id) {
-												<tr>
-													<td class="max-w-0">
-														<span class="block truncate font-medium" [title]="o.clientCompanyName ?? ''">
-															{{ o.clientCompanyName || '—' }}
-														</span>
-														@if (o.comment) {
-															<span class="block truncate text-[0.68rem] text-slate-400" [title]="o.comment">{{ o.comment }}</span>
-														}
-													</td>
-													<td class="text-right tabular-nums text-slate-600">{{ o.itemsCount }}</td>
-													<td class="whitespace-nowrap text-right font-semibold text-slate-900">
-														@if (canShowAbsoluteSums()) { {{ formatRub(o.sum) }} } @else { — }
-													</td>
-												</tr>
+							<div class="flex max-h-[26rem] flex-col gap-2 overflow-auto">
+								@for (order of ordersTodayState().data ?? []; track order.id) {
+									<button
+										type="button"
+										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
+										(click)="openOrder(order.id)">
+										<div class="min-w-0">
+											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ order.clientCompanyName || '—' }}</p>
+											@if (order.comment) {
+												<p class="mt-1 truncate text-xs text-surface-500">{{ order.comment }}</p>
 											}
-										</tbody>
-									</table>
-								</div>
-								<div class="grid shrink-0 grid-cols-[1fr_2.5rem_auto] items-baseline gap-x-2 border-t border-slate-200 bg-slate-50/90 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-800">
-									<span>Итого</span>
-									<span class="text-right tabular-nums text-slate-600">{{ ordersTodayTotals().count }}</span>
-									<span class="text-right tabular-nums">
-										@if (canShowAbsoluteSums()) { {{ formatRub(ordersTodayTotals().sumTotal) }} } @else { — }
-									</span>
-								</div>
-							</div>
-						}
-					</section>
-
-					<!-- Звонки сегодня -->
-						<section class="mgr-surface-card flex min-h-0 flex-col overflow-hidden rounded-xl border" aria-labelledby="mgr-h2-calls">
-							<div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2">
-								<h2 id="mgr-h2-calls" class="mgr-section-title">Звонки сегодня</h2>
-								@if (callsSorted().length > 0) {
-									<span class="text-[0.68rem] font-semibold tabular-nums text-slate-500">
-										{{ callsSorted().length }}&nbsp;·&nbsp;{{ formatDurationSec(callsTodayDurationStats().total) }}&nbsp;всего
-									</span>
+										</div>
+										<div class="shrink-0 text-right">
+											<p class="text-xs text-surface-500">{{ order.itemsCount }} items</p>
+											@if (canShowAbsoluteSums()) {
+												<p class="mt-1 text-sm font-semibold text-surface-900">{{ formatRub(order.sum) }}</p>
+											}
+										</div>
+									</button>
 								}
 							</div>
-							@if (!callsSorted().length) {
-								<div class="flex flex-1 items-center justify-center">
-									<p class="text-xs text-slate-400">Нет звонков за сегодня</p>
-								</div>
-							} @else {
-								<div class="min-h-0 flex-1 overflow-auto">
-									<table class="mgr-dash-table w-full min-w-0 border-collapse">
-										<thead class="sticky top-0 z-[1] backdrop-blur-sm">
-											<tr><th>Контрагент</th><th class="w-14">Время</th><th class="w-14 text-right">Длит.</th></tr>
-										</thead>
-										<tbody>
-											@for (c of callsSorted(); track c.id) {
-												<tr>
-													<td class="max-w-0"><span class="block truncate font-medium" [title]="callCounterpartyLabel(c)">{{ callCounterpartyLabel(c) }}</span></td>
-													<td class="tabular-nums text-slate-600">{{ formatCallTime(c.dateCreate) }}</td>
-													<td class="text-right tabular-nums font-medium text-slate-800">{{ formatDurationSec(c.duration) }}</td>
-												</tr>
-											}
-										</tbody>
-									</table>
-								</div>
-							}
-						</section>
+						}
+
+						<div class="mt-auto rounded-xl bg-surface-50 px-4 py-3 text-sm text-surface-700">
+							<div class="flex items-center justify-between">
+								<span>Total queue</span>
+								<span class="font-semibold">{{ canShowAbsoluteSums() ? formatRub(ordersTodayTotals().sumTotal) : '—' }}</span>
+							</div>
+						</div>
 					</div>
+				</p-card>
 
-					<!-- Строка Б: Портфель онлайн | Месячный тренд -->
-					<div class="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:gap-2.5 lg:grid-cols-2">
-
-						<!-- Портфель: активность на портале -->
-						<section class="mgr-surface-card flex min-h-0 flex-col overflow-hidden rounded-xl border" aria-labelledby="mgr-h2-portfolio">
-							<div class="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2">
-								<h2 id="mgr-h2-portfolio" class="mgr-section-title">Портфель · на портале</h2>
-								<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-800">
-									<span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>онлайн &lt; 15 мин
-								</span>
+				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+					<div class="flex h-full flex-col gap-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Shipments today</h2>
 							</div>
-							@if (!(portfolioClients ?? []).length) {
-								<div class="flex flex-1 items-center justify-center">
-									<p class="text-xs text-slate-400">Нет закреплённых клиентов</p>
-								</div>
-							} @else {
-								<div class="min-h-0 flex-1 overflow-auto">
-									<table class="mgr-dash-table w-full min-w-0 border-collapse">
-										<thead class="sticky top-0 z-[1] backdrop-blur-sm">
-											<tr><th>Клиент</th><th class="w-28 text-right sm:text-left">Активность</th><th class="w-16 text-right">Статус</th></tr>
-										</thead>
-										<tbody>
-											@for (cl of portfolioClients ?? []; track cl.id) {
-												<tr>
-													<td class="max-w-0 font-medium"><span class="block truncate" [title]="cl.company?.name?.trim() || ''">{{ cl.company?.name?.trim() || 'Клиент #' + cl.id }}</span></td>
-													<td class="whitespace-nowrap text-right text-xs tabular-nums text-slate-500 sm:text-left">{{ formatLastActiveLabel(cl.lastActive) }}</td>
-													<td class="text-right">
-														@if (isClientOnlineByHit(cl.lastActive)) {
-															<span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-emerald-800">
-																<span class="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>онлайн
-															</span>
-														} @else {
-															<span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-slate-500">нет</span>
-														}
-													</td>
-												</tr>
-											}
-										</tbody>
-									</table>
-								</div>
-							}
-						</section>
+							<p-tag [value]="'' + salesTodayTotals.docTotal" severity="secondary"></p-tag>
+						</div>
 
-						<!-- Месячный тренд: Plan / Fact / Forecast + годовой график -->
-						<section class="mgr-surface-card flex min-h-0 flex-col overflow-hidden rounded-xl border" aria-labelledby="mgr-h2-trend">
-							<div class="shrink-0 border-b border-slate-100 px-3 py-2">
-								<h2 id="mgr-h2-trend" class="mgr-section-title">Динамика продаж · месяц и год</h2>
-							</div>
-							@if (!canShowAbsoluteSums()) {
-								<div class="flex flex-1 items-center justify-center">
-									<p class="text-xs text-slate-400">Суммы скрыты</p>
-								</div>
-							} @else {
-								<div class="flex min-h-0 flex-1 flex-col px-3 pb-3 pt-2">
-									<!-- Текущий месяц: план / факт / прогноз -->
-									@if (monthlyPlanMissing()) {
-										<p class="mb-2 shrink-0 text-xs text-slate-400">План месяца не задан</p>
-									} @else {
-										<div class="mb-2 flex shrink-0 flex-wrap items-end gap-x-5 gap-y-1.5">
-											<div class="min-w-0">
-												<p class="text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500">План</p>
-												<p class="mt-0.5 text-sm font-bold kpi-new-text-blue tabular-nums sm:text-base">
-													<ets-kpi-animated-metric-value [numeric]="salesMonthlyMetric()?.planAmount" mode="compactMoney" /><span class="text-[0.7em] text-slate-400">₽</span>
-												</p>
-											</div>
-											<div class="min-w-0">
-												<p class="text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500">Факт</p>
-												<p class="mt-0.5 text-sm font-bold kpi-new-text-green tabular-nums sm:text-base">
-													<ets-kpi-animated-metric-value [numeric]="salesMonthlyMetric()?.factAmount" mode="compactMoney" /><span class="text-[0.7em] text-slate-400">₽</span>
-												</p>
-												@if (monthlyFactToPlanPct(); as ftp) {
-													<p class="mt-0.5 text-[0.62rem] font-medium text-slate-500"><ets-kpi-animated-metric-value [numeric]="ftp" mode="percent1" /> к плану</p>
-												}
-											</div>
-											<div class="min-w-0">
-												<p class="text-[0.62rem] font-semibold uppercase tracking-wide text-slate-500">Прогноз</p>
-												<p class="mt-0.5 text-sm font-bold text-slate-700 tabular-nums sm:text-base">
-													<ets-kpi-animated-metric-value [numeric]="salesMonthlyMetric()?.forecastFact" mode="compactMoney" /><span class="text-[0.7em] text-slate-400">₽</span>
-												</p>
-												@if (monthlyForecastToPlanPct(); as fctp) {
-													<p class="mt-0.5 text-[0.62rem] font-medium text-slate-500"><ets-kpi-animated-metric-value [numeric]="fctp" mode="percent1" /> к плану</p>
-												}
-											</div>
+						@if (!salesTodayRows.length) {
+							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No shipments for today.</div>
+						} @else {
+							<div class="flex max-h-[26rem] flex-col gap-2 overflow-auto">
+								@for (row of salesTodayRows; track row.clientId) {
+									<div class="flex items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3">
+										<div class="min-w-0">
+											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ row.name }}</p>
+											<p class="mt-1 text-xs text-surface-500">{{ row.docCount }} docs shipped</p>
 										</div>
-										@if (monthlyFactToPlanPct() != null) {
-											<div class="kpi-new-bar-track mb-2 h-1.5 shrink-0 w-full overflow-hidden rounded-full" role="progressbar"
-												[attr.aria-valuenow]="stripWidthPct()"
-												[attr.aria-label]="'Выполнение плана: ' + Math.round(monthlyFactToPlanPct()!) + '%'"
-												aria-valuemin="0" aria-valuemax="100">
-												<div class="kpi-new-bar-fact h-full rounded-full transition-[width] duration-500" [style.width.%]="stripWidthPct()"></div>
-											</div>
-										}
-									}
-									<!-- Годовой график -->
-									<div class="flex min-h-0 flex-1 flex-col">
-										@if (planCorrectionState().loading) {
-											<div class="flex flex-1 items-center justify-center">
-												<p class="text-xs text-slate-400">Загрузка графика…</p>
-											</div>
-										} @else if (planCorrectionState().error) {
-											<p class="text-xs font-semibold text-red-600">{{ planCorrectionState().error }}</p>
-										} @else if (monthlySalesChartOptions(); as opts) {
-											<div class="flex min-h-0 flex-1 flex-col rounded-lg bg-slate-50/60 p-1.5 ring-1 ring-inset ring-slate-200/50" role="region" [attr.aria-label]="monthlySalesChartTitle()">
-												<p class="mb-0.5 shrink-0 text-center text-[0.65rem] font-semibold uppercase tracking-wide text-slate-500">{{ monthlySalesChartTitle() }}</p>
-												<div echarts class="block min-h-0 w-full min-w-0 flex-1" tabindex="0" [options]="opts" [autoResize]="true" [attr.aria-label]="monthlySalesChartAriaLabel()"></div>
-											</div>
-										} @else {
-											<div class="flex flex-1 items-center justify-center">
-												<p class="text-xs text-slate-400">Нет данных для графика</p>
-											</div>
-										}
-									</div>
-								</div>
-							}
-						</section>
-					</div>
-
-				</div>
-				<!-- /активность + аналитика -->
-
-			} <!-- /displayUser -->
-
-		</div>
-		<!-- /mgr-one-screen -->
-
-		<!-- ══════════════════════════════════════════════════════════════════
-		     КАНБАН: ниже первого экрана, доступен прокруткой
-		     ══════════════════════════════════════════════════════════════════ -->
-		@if (displayUser()) {
-			<div class="px-2.5 pb-10 pt-3 sm:px-3">
-				<section
-					id="mgr-purchase-pipeline"
-					class="mgr-surface-card scroll-mt-4 rounded-xl border"
-					aria-labelledby="mgr-h2-pipeline"
-				>
-					<div class="flex flex-col gap-1 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-						<div>
-							<h2 id="mgr-h2-pipeline" class="mgr-section-title">Пайплайн · клиенты по давности покупок</h2>
-							<p class="m-0 mt-1 max-w-[40rem] text-[0.7rem] leading-relaxed text-slate-500">
-								Колонки — месяцев без отгрузок (окно 7 к. мес.). На карточке: отгрузки за 12 к. мес. / стаж в базе; заливка — отклонение от паттерна покупок.
-							</p>
-						</div>
-					</div>
-					<div class="p-3 sm:p-4">
-						<div
-							class="flex flex-row flex-nowrap gap-2.5 overflow-x-auto pb-2 [-webkit-overflow-scrolling:touch] sm:gap-3 lg:grid lg:grid-cols-7 lg:overflow-x-visible"
-							role="region"
-							aria-label="Колонки по месяцам без покупок"
-						>
-							@for (col of purchasePipelineColumns; track col.label) {
-								<div class="flex w-[min(100%,11.5rem)] shrink-0 flex-col gap-2 lg:w-auto lg:min-w-0">
-									<h3 class="m-0 shrink-0 rounded-lg border border-slate-100 bg-slate-50/90 px-2 py-1.5 text-center text-[0.62rem] font-semibold uppercase leading-tight tracking-wide text-slate-600">
-										{{ col.label }}
-									</h3>
-									@if (!col.clients.length) {
-										<p class="m-0 rounded-lg border border-dashed border-slate-200 px-2 py-4 text-center text-[0.68rem] leading-snug text-slate-400">Нет</p>
-									} @else {
-										<ul class="m-0 flex list-none flex-col gap-2 p-0" role="list">
-											@for (cl of col.clients; track cl.id) {
-												<li role="listitem" class="min-w-0">
-													<div [class]="clientPipelineCardHostClass(cl)" [style.background-color]="clientPipelineCardWarnBackground(cl)">
-														<div class="flex h-full min-h-0 w-full flex-col justify-between gap-1.5">
-															<div class="flex min-h-0 w-full min-w-0 items-start justify-between gap-2">
-																<p class="m-0 min-h-0 max-h-[2.2rem] flex-1 overflow-hidden text-[0.82rem] font-semibold leading-snug text-ets-heading line-clamp-2" [title]="cl.company?.name?.trim() || ''">
-																	{{ cl.company?.name?.trim() || 'Клиент #' + cl.id }}
-																</p>
-																@if (clientPotentialLetter(cl.potential); as pl) {
-																	<span [class]="clientPotentialBadgeClass(pl)" [attr.aria-label]="'Потенциал: класс ' + pl">{{ pl }}</span>
-																}
-															</div>
-															<div class="min-w-0 text-[0.62rem] leading-snug text-slate-600"
-																[attr.aria-label]="'Месяцев с отгрузками: ' + pipelineMonthsWithSalesLabel(cl) + '. В базе: ' + pipelineTenureDenominatorMonths(cl) + '. Без отгрузок: ' + pipelineMonthsWithoutCaption(cl)">
-																<div class="tabular-nums">С отгрузками:&nbsp;<strong>{{ pipelineMonthsWithSalesLabel(cl) }}</strong>/{{ pipelineTenureDenominatorMonths(cl) }}&nbsp;мес.</div>
-																<div class="mt-0.5 tabular-nums">Без отгрузок:&nbsp;<strong>{{ pipelineMonthsWithoutCaption(cl) }}</strong></div>
-															</div>
-															<div class="flex min-w-0 items-center gap-1.5 text-[0.75rem] font-medium leading-snug text-slate-700 tabular-nums"
-																[attr.aria-label]="'Последний звонок: ' + formatCallLastDateLabel(cl.callLastDate)">
-																<svg class="h-3.5 w-3.5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-																	<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-																</svg>
-																<span class="min-w-0 truncate">{{ formatCallLastDateLabel(cl.callLastDate) }}</span>
-															</div>
-														</div>
-													</div>
-												</li>
+										<div class="shrink-0 text-right">
+											<p-tag [value]="row.docCount + ' docs'" severity="success"></p-tag>
+											@if (canShowAbsoluteSums()) {
+												<p class="mt-2 text-sm font-semibold text-surface-900">{{ formatRub(row.sum) }}</p>
 											}
-										</ul>
-									}
-								</div>
-							}
+										</div>
+									</div>
+								}
+							</div>
+						}
+
+						<div class="mt-auto rounded-xl bg-surface-50 px-4 py-3 text-sm text-surface-700">
+							<div class="flex items-center justify-between">
+								<span>Total shipped</span>
+								<span class="font-semibold">{{ canShowAbsoluteSums() ? formatRub(salesTodayTotals.sumTotal) : '—' }}</span>
+							</div>
 						</div>
 					</div>
-				</section>
+				</p-card>
 			</div>
-		}
 
-	} <!-- /else main content -->
+			<div class="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
+				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+					<div class="flex h-full flex-col gap-4">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Performance + forecast</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Monthly sales trajectory</h2>
+							</div>
+							<p-tag [value]="performanceNarrative().monthStatusLabel" [severity]="tagSeverity(performanceNarrative().monthStatusTone)"></p-tag>
+						</div>
 
+						@if (!canShowAbsoluteSums()) {
+							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">Absolute amounts are hidden for this section.</div>
+						} @else {
+							<div class="grid gap-3 md:grid-cols-3">
+								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Plan</p>
+									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().planValue }}</p>
+								</div>
+								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Fact</p>
+									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().factValue }}</p>
+								</div>
+								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Forecast</p>
+									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().forecastValue }}</p>
+								</div>
+							</div>
+
+							<div class="rounded-xl border border-surface-200 bg-surface-0 p-4">
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<p class="m-0 text-sm font-medium text-surface-700">Month completion</p>
+									<p class="m-0 text-sm text-surface-500">{{ performanceNarrative().forecastLabel }}</p>
+								</div>
+								<p class="mt-2 text-xl font-semibold text-surface-900">{{ Math.round(performanceNarrative().completionPercent) }}%</p>
+								<p-progressbar [value]="performanceNarrative().completionPercent" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
+							</div>
+
+							<div class="h-80 overflow-hidden rounded-xl border border-surface-200 bg-surface-0 p-3">
+								@if (planCorrectionState().loading) {
+									<div class="flex h-full items-center justify-center">
+										<p-skeleton height="100%" styleClass="w-full rounded-xl"></p-skeleton>
+									</div>
+								} @else if (planCorrectionState().error) {
+									<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ planCorrectionState().error }}</div>
+								} @else if (monthlySalesChartOptions(); as opts) {
+									<div echarts class="h-full w-full" [options]="opts" [autoResize]="true" [attr.aria-label]="monthlySalesChartAriaLabel()"></div>
+								} @else {
+									<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No chart data available.</div>
+								}
+							</div>
+						}
+					</div>
+				</p-card>
+
+				<div class="flex flex-col gap-4">
+					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Tasks</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Open tasks</h2>
+							</div>
+							<p-tag [value]="'' + ((tasksState().data ?? []).length)" severity="secondary"></p-tag>
+						</div>
+
+						@if (tasksState().loading) {
+							<div class="mt-4 flex flex-col gap-2">
+								@for (_ of [1,2,3]; track $index) {
+									<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+								}
+							</div>
+						} @else if (tasksState().error) {
+							<div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ tasksState().error }}</div>
+						} @else if (!taskQueue().length) {
+							<div class="mt-4 rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No open tasks assigned.</div>
+						} @else {
+							<div class="mt-4 flex flex-col gap-2">
+								@for (task of taskQueue(); track task.id) {
+									<button
+										type="button"
+										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
+										(click)="openTask(task.id)">
+										<div class="min-w-0">
+											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ task.title }}</p>
+											<p class="mt-1 truncate text-xs text-surface-500">{{ task.clientName }}</p>
+										</div>
+										<div class="shrink-0 text-right">
+											<p-tag [value]="task.outOfDate ? 'Overdue' : 'Open'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
+											<p class="mt-2 text-xs text-surface-500">{{ task.deadlineLabel }}</p>
+										</div>
+									</button>
+								}
+							</div>
+						}
+					</p-card>
+
+					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+						<div class="flex items-start justify-between gap-3">
+							<div>
+								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Portfolio priorities</p>
+								<h2 class="mt-2 text-lg font-semibold text-surface-900">Client reactivation</h2>
+							</div>
+							<div class="flex flex-wrap gap-2">
+								<p-tag [value]="'Urgent ' + urgentPortfolioCount()" [severity]="tagSeverity(urgentPortfolioCount() > 0 ? 'danger' : 'success')"></p-tag>
+								<p-tag [value]="'Total ' + portfolioPriorityRows().length" severity="secondary"></p-tag>
+							</div>
+						</div>
+
+						@if (!portfolioPriorityRows().length) {
+							<div class="mt-4 rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No assigned clients.</div>
+						} @else {
+							<div class="mt-4 flex max-h-[30rem] flex-col gap-2 overflow-auto">
+								@for (client of portfolioPriorityRows(); track client.id) {
+									<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
+										<div class="flex items-start justify-between gap-3">
+											<div class="min-w-0">
+												<div class="flex items-center gap-2">
+													@if (client.potentialLetter) {
+														<span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-primary-100 px-2 text-xs font-semibold uppercase text-primary-700">{{ client.potentialLetter }}</span>
+													}
+													<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ client.name }}</p>
+													@if (client.isOnline) {
+														<span class="inline-flex h-2.5 w-2.5 rounded-full bg-green-500"></span>
+													}
+												</div>
+												<div class="mt-2 flex flex-wrap gap-2 text-xs text-surface-500">
+													<span>{{ client.monthsWithoutPurchase }} mo without purchase</span>
+													<span>·</span>
+													<span>Last call {{ client.lastCallLabel }}</span>
+													<span>·</span>
+													<span>{{ client.lastActiveLabel }}</span>
+												</div>
+											</div>
+											<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
+										</div>
+										<p-progressbar [value]="client.severityPct" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
+									</div>
+								}
+							</div>
+						}
+					</p-card>
+				</div>
+			</div>
+		</div>
+	}
 </div>

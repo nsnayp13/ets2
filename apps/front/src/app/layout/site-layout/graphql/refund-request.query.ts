@@ -6,6 +6,7 @@ export const GET_REFUND_REQUEST_CLIENT = gql`
 		refundRequest(uuid: $uuid) {
 			id
 			uuid
+			isDraft
 			dateCreate
 			documentNumber
 			documentDate
@@ -42,6 +43,7 @@ export const GET_REFUND_REQUEST_MANAGER = gql`
 		refundRequest(uuid: $uuid) {
 			id
 			uuid
+			isDraft
 			dateCreate
 			documentNumber
 			documentDate

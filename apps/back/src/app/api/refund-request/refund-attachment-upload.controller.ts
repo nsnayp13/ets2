@@ -11,7 +11,21 @@ import { extname } from 'path';
 import { AuthGuard } from '../../guards/auth.guard';
 import { RefundAttachmentUploadService, UploadedFileRef } from './refund-attachment-upload.service';
 
-const ALLOWED_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'];
+const ALLOWED_EXTENSIONS = [
+	'.pdf',
+	'.jpg',
+	'.jpeg',
+	'.png',
+	'.gif',
+	'.webp',
+	'.doc',
+	'.docx',
+	'.xls',
+	'.xlsx',
+	'.zip',
+	'.rar',
+	'.txt',
+];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 const MAX_FILES = 20;
 

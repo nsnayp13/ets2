@@ -1,0 +1,130 @@
+.header-widget {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	border-radius: 1.75rem;
+	background:
+		radial-gradient(circle at top right, rgb(251 191 36 / 0.18), transparent 26%),
+		linear-gradient(135deg, rgb(255 255 255) 0%, rgb(248 250 252) 42%, rgb(239 246 255) 100%);
+	border: 1px solid rgb(226 232 240);
+	padding: 1.5rem;
+	box-shadow: 0 16px 40px rgb(15 23 42 / 0.08);
+}
+
+.header-widget__top,
+.header-widget__identity,
+.header-widget__controls,
+.header-widget__focus,
+.header-widget__skeleton {
+	display: flex;
+	gap: 1rem;
+}
+
+.header-widget__top {
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.header-widget__identity {
+	min-width: 0;
+	flex: 1;
+	align-items: flex-start;
+}
+
+.header-widget__photo {
+	height: 4rem;
+	width: 4rem;
+	border-radius: 1rem;
+	object-fit: cover;
+	border: 1px solid rgb(226 232 240);
+}
+
+.header-widget__eyebrow,
+.header-widget__focus-label {
+	margin: 0;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: rgb(100 116 139);
+}
+
+.header-widget__title {
+	margin: 0.35rem 0 0;
+	font-size: clamp(1.6rem, 2vw, 2.4rem);
+	font-weight: 800;
+	line-height: 1.05;
+	color: rgb(15 23 42);
+}
+
+.header-widget__subtitle {
+	margin: 0.65rem 0 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	font-size: 0.96rem;
+	color: rgb(71 85 105);
+}
+
+.header-widget__controls {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.header-widget__focus {
+	flex-direction: column;
+	gap: 0.75rem;
+	border-top: 1px solid rgb(226 232 240);
+	padding-top: 1rem;
+}
+
+.header-widget__focus-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.header-widget__chip {
+	border: 1px solid rgb(203 213 225);
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.75);
+	padding: 0.5rem 0.9rem;
+	font-size: 0.86rem;
+	font-weight: 600;
+	color: rgb(51 65 85);
+	transition: 160ms ease;
+}
+
+.header-widget__chip:hover,
+.header-widget__chip--active {
+	border-color: rgb(14 116 144);
+	background: rgb(236 254 255);
+	color: rgb(21 94 117);
+}
+
+.header-widget__message {
+	border-radius: 1rem;
+	padding: 1rem;
+	font-size: 0.92rem;
+}
+
+.header-widget__message--error {
+	background: rgb(254 242 242);
+	color: rgb(185 28 28);
+	border: 1px solid rgb(254 202 202);
+}
+
+@media (max-width: 768px) {
+	.header-widget {
+		padding: 1rem;
+		border-radius: 1.25rem;
+	}
+
+	.header-widget__top {
+		flex-direction: column;
+	}
+
+	.header-widget__controls {
+		justify-content: flex-start;
+	}
+}

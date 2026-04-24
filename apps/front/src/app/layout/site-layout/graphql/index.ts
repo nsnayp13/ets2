@@ -33,6 +33,7 @@ export { GET_REFUND_REQUEST_STATUSES } from './refund-request-statuses.query';
 export { CHANGE_REFUND_REQUEST_STATUS } from './change-refund-request-status.mutation';
 export { CANCEL_REFUND_REQUEST } from './cancel-refund-request.mutation';
 export { GENERATE_REFUND_DOCUMENTS_BY_REQUEST_ID } from './generate-refund-documents-by-request-id.mutation';
+export { SUBMIT_REFUND_REQUEST } from './submit-refund-request.mutation';
 export { GET_WIRKSAM_SOUVENIRS } from './wirksam-souvenirs.query';
 export { GET_REFUND_CHAT_MESSAGES } from './refund-chat-messages.query';
 export { SEND_REFUND_CHAT_MESSAGE } from './send-refund-chat-message.mutation';

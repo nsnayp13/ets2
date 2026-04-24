@@ -52,8 +52,10 @@ function parseWeight(value: string | null | undefined): number | null {
 
 			@if (loading()) {
 				<p class="text-gray-500 py-8">Загрузка корзин...</p>
+			} @else if (error()) {
+				<p class="text-red-600 py-8">{{ error() }}</p>
 			} @else if (baskets().length === 0) {
-				<p class="text-gray-500 py-8">Нет корзин для текущего аккаунта.</p>
+				<p class="text-gray-500 py-8">Подготавливаем рабочую корзину...</p>
 			} @else {
 				<!-- Layout: список корзин слева, содержимое справа -->
 				<div class="flex gap-6">
@@ -472,6 +474,7 @@ export class BasketsPageComponent {
 	private readonly loyaltyStore = inject(LoyaltyStore);
 
 	readonly loading = this.basketStore.loading;
+	readonly error = this.basketStore.error;
 	readonly baskets = this.basketStore.baskets;
 	/** Корзины слева, отсортированные по дате создания (сначала новые). */
 	readonly basketsByDate = computed(() => {
@@ -606,23 +609,23 @@ export class BasketsPageComponent {
 	/** Минимальное количество (кратность). */
 	isMinQuantity(offer: OfferCalculated): boolean {
 		const qty = offer.basketItem?.quantity ?? 0;
-		const mult = this.multiplicity(offer);
-		return qty <= mult;
+		const allowed = this.allowedQuantities(offer);
+		return allowed.length === 0 || qty <= allowed[0]!;
 	}
 
 	/** Достигнут ли максимум по остатку. */
 	isMaxQuantity(offer: OfferCalculated): boolean {
 		const qty = offer.basketItem?.quantity ?? 0;
-		return qty >= this.rest(offer);
+		const allowed = this.allowedQuantities(offer);
+		return allowed.length === 0 || qty >= allowed[allowed.length - 1]!;
 	}
 
 	/** Уменьшить количество в корзине (запрос на бек). */
 	onQuantityMinus(offer: OfferCalculated): void {
 		const item = offer.basketItem;
 		if (!item) return;
-		const mult = this.multiplicity(offer);
 		const current = item.quantity ?? 0;
-		const newQty = Math.max(mult, current - mult);
+		const newQty = this.getPreviousAllowedQuantity(offer, current);
 		if (newQty === current) return;
 		this.basketStore.updateBasketItem({
 			itemId: Number(item.id),
@@ -636,10 +639,8 @@ export class BasketsPageComponent {
 	onQuantityPlus(offer: OfferCalculated): void {
 		const item = offer.basketItem;
 		if (!item) return;
-		const mult = this.multiplicity(offer);
-		const rest = this.rest(offer);
 		const current = item.quantity ?? 0;
-		const newQty = Math.min(rest, current + mult);
+		const newQty = this.getNextAllowedQuantity(offer, current);
 		if (newQty === current) return;
 		this.basketStore.updateBasketItem({
 			itemId: Number(item.id),
@@ -719,5 +720,32 @@ export class BasketsPageComponent {
 		if (path.startsWith('http')) return path;
 		const normalized = path.replace(/\\/g, '/').replace(/^\//, '');
 		return `/${normalized}`;
+	}
+
+	private allowedQuantities(offer: OfferCalculated): number[] {
+		const mult = Math.max(1, Math.floor(this.multiplicity(offer)));
+		const rest = Math.max(0, Math.floor(this.rest(offer)));
+		if (rest <= 0) return [];
+
+		const quantities = new Set<number>();
+		for (let qty = mult; qty <= rest; qty += mult) {
+			quantities.add(qty);
+		}
+		quantities.add(rest);
+
+		return [...quantities].sort((a, b) => a - b);
+	}
+
+	private getPreviousAllowedQuantity(offer: OfferCalculated, current: number): number {
+		const allowed = this.allowedQuantities(offer);
+		if (allowed.length === 0) return current;
+		const previous = [...allowed].reverse().find(qty => qty < current);
+		return previous ?? current;
+	}
+
+	private getNextAllowedQuantity(offer: OfferCalculated, current: number): number {
+		const allowed = this.allowedQuantities(offer);
+		if (allowed.length === 0) return current;
+		return allowed.find(qty => qty > current) ?? current;
 	}
 }

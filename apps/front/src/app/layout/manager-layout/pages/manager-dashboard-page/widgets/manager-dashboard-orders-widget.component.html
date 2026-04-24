@@ -1,0 +1,60 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Операционная зона"
+	title="Заказы за сегодня"
+	subtitle="Компактная очередь заказов по портфелю менеджера."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !rows().length"
+	emptyTitle="Сегодня заказов нет"
+	emptyMessage="По текущему портфелю очередь заказов пустая.">
+	<div frame-actions class="widget-filter-row">
+		@for (modeOption of modeOptions; track modeOption) {
+			<button
+				type="button"
+				class="widget-chip"
+				[class.widget-chip--active]="mode() === modeOption"
+				(click)="setMode(modeOption)">
+				{{ modeOption === 'all' ? 'Все' : modeOption === 'with-comment' ? 'С комментарием' : 'Крупные' }}
+			</button>
+		}
+	</div>
+
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3, 4]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="orders-summary">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Заказы</p>
+				<p class="widget-metric__value">{{ totals().count }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Сумма очереди</p>
+				<p class="widget-metric__value">{{ canShowAbsoluteSums() ? formatRub(totals().sum) : '—' }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@for (order of rows().slice(0, 12); track order.id) {
+				<button type="button" class="widget-list-item" (click)="openOrder(order.id)">
+					<div class="min-w-0">
+						<p class="widget-list-item__title">{{ order.clientCompanyName || '—' }}</p>
+						<p class="widget-list-item__meta">{{ order.comment || 'Без комментария' }}</p>
+					</div>
+					<div class="text-right">
+						<p class="widget-list-item__title">{{ order.itemsCount }} поз.</p>
+						<p class="widget-list-item__meta">{{ canShowAbsoluteSums() ? formatRub(order.sum) : 'Суммы скрыты' }}</p>
+					</div>
+				</button>
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<span>Итог за день</span>
+		<strong>{{ canShowAbsoluteSums() ? formatRub(totals().sum) : '—' }}</strong>
+	</div>
+</ets-manager-dashboard-widget-frame>

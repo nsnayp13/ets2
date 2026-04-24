@@ -37,7 +37,7 @@ export class RefundRequestChatMessageEntity {
 	})
 	dateCreate!: Date;
 
-	/** Идентификаторы файлов из FileEntity (через POST /files/upload, folder=refund-attachments) */
+	/** Идентификаторы FileEntity (POST /files/upload, folder=refund_site_files; NAS: uploads/refund/attachments/) */
 	@Property({ type: 'integer[]', nullable: true, default: null, fieldName: 'file_ids' })
 	fileIds: number[] | null = null;
 

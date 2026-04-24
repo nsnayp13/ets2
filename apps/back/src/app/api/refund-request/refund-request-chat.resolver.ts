@@ -90,6 +90,14 @@ export class RefundRequestChatResolver {
 		if (input.viewerMode === RefundRequestViewerMode.CLIENT && !account?.id) {
 			throw new ForbiddenException('Отправка от клиента требует клиентского аккаунта');
 		}
+		if (
+			input.viewerMode === RefundRequestViewerMode.CLIENT &&
+			RefundRequestService.isDraftStatusId(refund.status?.id)
+		) {
+			throw new ForbiddenException(
+				'Пока заявка находится в черновике, сообщения клиента отправлять нельзя',
+			);
+		}
 
 		const message = await this.chatService.sendMessage({
 			refundRequestId: input.refundRequestId,
@@ -155,7 +163,9 @@ export class RefundRequestChatResolver {
 		user: UserEntity | null,
 	): Promise<RefundRequestEntity> {
 		const filter = user?.id
-			? { ids: [refundRequestId] }
+			? {
+					ids: [refundRequestId],
+				}
 			: account?.id
 				? { ids: [refundRequestId], customerIds: [account.id] }
 				: null;

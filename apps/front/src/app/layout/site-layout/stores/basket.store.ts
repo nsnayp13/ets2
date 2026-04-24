@@ -677,6 +677,10 @@ export class BasketStore {
 					accountId: this.accountStore.accountId() ?? 0,
 					basketId,
 				});
+				if (this._baskets().length === 0) {
+					await this.refreshBaskets();
+					return this._baskets().length > 0;
+				}
 				return true;
 			}
 		} catch (err) {
@@ -690,15 +694,20 @@ export class BasketStore {
 	 */
 	async refreshBaskets(): Promise<void> {
 		const accountKey = this.accountStore.accountKey();
-		const activeId = this._activeBasket()?.id;
-		if (!accountKey || activeId == null) return;
+		if (!accountKey) return;
 
-		const baskets = await this.fetchBaskets();
-		this._baskets.set(baskets);
-		const next = baskets.find(b => Number(b.id) === Number(activeId)) ?? baskets[0] ?? null;
-		if (next) {
-			this._activeBasket.set(next);
-			this.persistence.setBasketIdForAccount(accountKey, String(next.id));
+		this._loading.set(true);
+		this._error.set(null);
+
+		try {
+			const preferredBasketId = this._activeBasket()?.id ?? null;
+			const baskets = await this.fetchBaskets();
+			this.applyLoadedBaskets(accountKey, baskets, preferredBasketId);
+		} catch (err) {
+			this.logger.error('[BasketStore] Error refreshing baskets', err);
+			this._error.set(err instanceof Error ? err.message : 'Ошибка загрузки корзин');
+		} finally {
+			this._loading.set(false);
 		}
 	}
 
@@ -745,28 +754,7 @@ export class BasketStore {
 		try {
 			this.logger.info('[BasketStore] Loading baskets for accountKey:', accountKey);
 			const baskets = await this.fetchBaskets();
-			this._baskets.set(baskets);
-
-			if (baskets.length === 0) {
-				this._activeBasket.set(null);
-				return;
-			}
-
-			// Восстановление активной корзины из localStorage
-			const savedBasketId = this.persistence.getBasketIdForAccount(accountKey);
-			let activeBasket: BasketModel | null = null;
-
-			if (savedBasketId) {
-				activeBasket = baskets.find(b => String(b.id) === savedBasketId) ?? null;
-			}
-
-			// Если не найдена — выбираем первую
-			if (!activeBasket) {
-				activeBasket = baskets[0];
-			}
-
-			this._activeBasket.set(activeBasket);
-			this.persistence.setBasketIdForAccount(accountKey, String(activeBasket.id));
+			this.applyLoadedBaskets(accountKey, baskets);
 		} catch (err) {
 			this.logger.error('[BasketStore] Error loading baskets', err);
 			this._error.set(err instanceof Error ? err.message : 'Ошибка загрузки корзин');
@@ -785,6 +773,31 @@ export class BasketStore {
 		this._loyaltyProductsByBasketId.set({});
 		this._loading.set(false);
 		this._error.set(null);
+	}
+
+	private applyLoadedBaskets(
+		accountKey: AccountKey,
+		baskets: BasketModel[],
+		preferredBasketId?: number | string | null,
+	): void {
+		this._baskets.set(baskets);
+
+		if (baskets.length === 0) {
+			this._activeBasket.set(null);
+			this.persistence.removeBasketIdForAccount(accountKey);
+			this._error.set('Не удалось получить рабочую корзину для аккаунта.');
+			return;
+		}
+
+		const preferredId = preferredBasketId == null ? null : String(preferredBasketId);
+		const savedBasketId = this.persistence.getBasketIdForAccount(accountKey);
+		const activeBasket =
+			(preferredId ? baskets.find(b => String(b.id) === preferredId) : null) ??
+			(savedBasketId ? baskets.find(b => String(b.id) === savedBasketId) : null) ??
+			baskets[0]!;
+
+		this._activeBasket.set(activeBasket);
+		this.persistence.setBasketIdForAccount(accountKey, String(activeBasket.id));
 	}
 
 	/**

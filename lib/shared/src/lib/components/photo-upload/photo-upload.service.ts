@@ -21,9 +21,14 @@ export class PhotoUploadService {
 			// Конвертируем файл в base64
 			const base64 = await this.fileToBase64(file);
 
+			const mimeType =
+				typeof file.type === 'string' && file.type.trim().length > 0
+					? file.type
+					: 'application/octet-stream';
+
 			const payload: { filename: string; mimeType: string; base64: string; folder?: string } = {
 				filename: file.name,
-				mimeType: file.type,
+				mimeType,
 				base64: base64,
 			};
 

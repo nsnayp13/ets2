@@ -1,0 +1,55 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="План и портфель"
+	title="Траектория продаж месяца"
+	subtitle="План, факт и прогноз в одной рабочей секции."
+	[statusLabel]="toneLabel(monthTone())"
+	[statusTone]="monthTone()"
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !state().data?.snapshot"
+	emptyTitle="Нет KPI-снимка за месяц"
+	emptyMessage="Для менеджера пока нет данных KPI за этот период.">
+	<div frame-loading class="flex flex-col gap-3">
+		<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		<p-skeleton height="18rem" styleClass="w-full rounded-xl"></p-skeleton>
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		@if (!canShowAbsoluteSums()) {
+			<div class="monthly-mask">Абсолютные суммы скрыты для этого отдела. Относительный прогресс остаётся видимым.</div>
+		}
+
+		<div class="monthly-summary">
+			<div class="monthly-summary__card">
+				<p class="monthly-summary__label">План</p>
+				<p class="monthly-summary__value">{{ narrative().plan }}</p>
+			</div>
+			<div class="monthly-summary__card">
+				<p class="monthly-summary__label">Факт</p>
+				<p class="monthly-summary__value">{{ narrative().fact }}</p>
+			</div>
+			<div class="monthly-summary__card">
+				<p class="monthly-summary__label">Прогноз</p>
+				<p class="monthly-summary__value">{{ narrative().forecast }}</p>
+			</div>
+		</div>
+
+		<div class="monthly-progress">
+			<div class="flex items-center justify-between gap-3">
+				<p class="monthly-progress__label">Выполнение месяца</p>
+				<p class="monthly-progress__label">{{ narrative().forecastLabel }}</p>
+			</div>
+			<p class="monthly-progress__value">{{ Math.round(completionPercent()) }}%</p>
+			<p-progressbar [value]="completionPercent()" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
+		</div>
+
+		<div class="monthly-chart">
+			@if (chartOptions(); as options) {
+				<div echarts class="h-full w-full" [options]="options" [autoResize]="true" [attr.aria-label]="chartAriaLabel()"></div>
+			} @else {
+				<div class="monthly-mask">Для текущего месяца ещё нет данных для графика.</div>
+			}
+		</div>
+	</div>
+</ets-manager-dashboard-widget-frame>

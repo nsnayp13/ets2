@@ -1114,6 +1114,17 @@ export type ContactPhoneOutput = {
   phoneNumber?: Maybe<Scalars['String']['output']>;
 };
 
+export type ContactUpdateInput = {
+  clientId?: InputMaybe<Scalars['Int']['input']>;
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  id: Scalars['Int']['input'];
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  phones?: InputMaybe<Array<ContactCreatePhoneInput>>;
+  position?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type ContractorCreateInput = {
   /** Адрес (передаётся в 1С при создании через SOAP) */
   address?: InputMaybe<Scalars['String']['input']>;
@@ -1174,6 +1185,21 @@ export type ContractorSearchFilterInput = {
 export type ContractorTypeOutput = {
   __typename?: 'ContractorTypeOutput';
   id: Scalars['Int']['output'];
+};
+
+export type ContractorUpdateInput = {
+  /** Адрес контрагента */
+  address?: InputMaybe<Scalars['String']['input']>;
+  firstName?: InputMaybe<Scalars['String']['input']>;
+  fullName?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['Int']['input'];
+  inn?: InputMaybe<Scalars['String']['input']>;
+  kpp?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  secondName?: InputMaybe<Scalars['String']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  typeId?: InputMaybe<Scalars['Int']['input']>;
+  uid1c?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ContractorWizardInput = {
@@ -1279,6 +1305,14 @@ export type DepartmentResponsibleCreateInput = {
   companyId: Scalars['Int']['input'];
   departmentId: Scalars['Int']['input'];
   responsibleId: Scalars['Int']['input'];
+};
+
+export type DiscountBrandCreateInput = {
+  accountId: Scalars['Int']['input'];
+  active: Scalars['Boolean']['input'];
+  brandId: Scalars['Int']['input'];
+  discountId: Scalars['Int']['input'];
+  discountNewId?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type DiscountBrandItemInput = {
@@ -2057,6 +2091,12 @@ export type MeetingUpdateInput = {
   wirksam?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type MinOrderSumOptionOutput = {
+  __typename?: 'MinOrderSumOptionOutput';
+  id: Scalars['Int']['output'];
+  label: Scalars['String']['output'];
+};
+
 export type MoveAccountToClientOutput = {
   __typename?: 'MoveAccountToClientOutput';
   accountId: Scalars['Int']['output'];
@@ -2106,7 +2146,7 @@ export type Mutation = {
   basketRemoveItem: Scalars['Boolean']['output'];
   basketUpdateItem?: Maybe<ItemModel>;
   callUpdate: CallOutput;
-  /** Отмена собственной заявки клиентом. */
+  /** Отмена заявки аккаунтом-владельцем (в т.ч. при выборе аккаунта клиента в запросе), если статус допускает отмену. */
   cancelRefundRequest: RefundRequestOutput;
   /** Смена статуса заявки менеджером. */
   changeRefundRequestStatus: RefundRequestOutput;
@@ -2120,6 +2160,7 @@ export type Mutation = {
   createContact: ContactOutput;
   createContractor: ContractorOutput;
   createDepartmentWithResponsible: Scalars['Boolean']['output'];
+  createDiscountBrand: DiscountBrandOutput;
   createLoyalty: LoyaltyOutput;
   /** Создание продукта лояльности (сувенира). Без работы с изображениями. */
   createLoyaltyProduct: LoyaltyProductOutput;
@@ -2132,7 +2173,7 @@ export type Mutation = {
   createPricelist: PriceListOutput;
   createPricelistIn1C: PriceListOutput;
   createRefundBrandResponsible: RefundBrandResponsibleOutput;
-  /** Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload. */
+  /** Создание черновика заявки на возврат без обязательной загрузки файлов и без initial chat messages. */
   createRefundRequest: RefundRequestCreateOutput;
   createRoleForModule5: RoleOutput;
   createTask: TaskOutput;
@@ -2178,9 +2219,13 @@ export type Mutation = {
   saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
   sendRefundRequestChatMessage: RefundRequestChatMessageOutput;
+  /** Отправка черновика на рассмотрение: проверка вложений, публикация в чат, смена статуса. Доступно аккаунту-владельцу заявки (в т.ч. при выборе аккаунта клиента в запросе). */
+  submitRefundRequest: RefundRequestOutput;
   updateAddress: AddressOutput;
   updateClientPotentialQuery: ClientPotentialQueryOutput;
   updateComponent: ComponentOutput;
+  updateContact: ContactOutput;
+  updateContractor: ContractorOutput;
   updateDiscountBrands: Array<DiscountBrandOutput>;
   updateLoyalty: LoyaltyOutput;
   /** Обновление продукта лояльности. Без работы с изображениями. */
@@ -2314,6 +2359,11 @@ export type MutationCreateContractorArgs = {
 
 export type MutationCreateDepartmentWithResponsibleArgs = {
   input: DepartmentResponsibleCreateInput;
+};
+
+
+export type MutationCreateDiscountBrandArgs = {
+  input: DiscountBrandCreateInput;
 };
 
 
@@ -2578,6 +2628,11 @@ export type MutationSendRefundRequestChatMessageArgs = {
 };
 
 
+export type MutationSubmitRefundRequestArgs = {
+  input: RefundRequestSubmitInput;
+};
+
+
 export type MutationUpdateAddressArgs = {
   input: AddressUpdateInput;
 };
@@ -2590,6 +2645,16 @@ export type MutationUpdateClientPotentialQueryArgs = {
 
 export type MutationUpdateComponentArgs = {
   input: ComponentUpdateInput;
+};
+
+
+export type MutationUpdateContactArgs = {
+  input: ContactUpdateInput;
+};
+
+
+export type MutationUpdateContractorArgs = {
+  input: ContractorUpdateInput;
 };
 
 
@@ -3050,6 +3115,7 @@ export type PartnerPeriodTypeOutput = {
 
 /** Периоды времени для фильтрации данных */
 export enum Period {
+  Last_6Months = 'LAST_6_MONTHS',
   /** Последние 24 часа */
   Last_24H = 'LAST_24H',
   /** Прошлый месяц */
@@ -3477,6 +3543,7 @@ export type Query = {
   managerSalesPlanSnapshots: Array<ManagerSalesPlanSnapshotOutput>;
   meeting?: Maybe<MeetingOutput>;
   meetings: Array<MeetingOutput>;
+  minOrderSumOptions: Array<MinOrderSumOptionOutput>;
   myRecentCallsWithoutClient: Array<CallOutput>;
   offer?: Maybe<OfferOutput>;
   offerRequest?: Maybe<OfferRequestOutput>;
@@ -4201,7 +4268,6 @@ export type RefundRequestContactInput = {
 
 export type RefundRequestContractorInput = {
   code1c?: InputMaybe<Scalars['String']['input']>;
-  /** Полное наименование контрагента для письма о возврате (`contractor_name` в docx). */
   fullName?: InputMaybe<Scalars['String']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
 };
@@ -4213,7 +4279,7 @@ export type RefundRequestCreateInput = {
   otherAttachments?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
   qualityAttachments?: InputMaybe<RefundRequestQualityAttachmentsInput>;
   recentRequestIds?: InputMaybe<Array<Scalars['RefundRequestId']['input']>>;
-  returnLetterFileId: Scalars['String']['input'];
+  returnLetterFileId?: InputMaybe<Scalars['String']['input']>;
   returnLetterFileName?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -4221,13 +4287,15 @@ export type RefundRequestCreateOutput = {
   __typename?: 'RefundRequestCreateOutput';
   documentNumber: Scalars['String']['output'];
   id: Scalars['RefundRequestId']['output'];
+  isDraft: Scalars['Boolean']['output'];
+  statusId: Scalars['Int']['output'];
   uuid?: Maybe<Scalars['String']['output']>;
 };
 
 export type RefundRequestDocumentInput = {
   documentDate: Scalars['String']['input'];
   documentNumber: Scalars['String']['input'];
-  realizationId?: InputMaybe<Scalars['Int']['input']>;
+  realizationId?: InputMaybe<Scalars['BigInt']['input']>;
 };
 
 export type RefundRequestFilterInput = {
@@ -4288,12 +4356,13 @@ export type RefundRequestOutput = {
   documentOriginNumber?: Maybe<Scalars['String']['output']>;
   hasUnreadCustomerChat: Scalars['Boolean']['output'];
   id: Scalars['RefundRequestId']['output'];
+  isDraft: Scalars['Boolean']['output'];
   products?: Maybe<Array<RefundRequestProductOutput>>;
   qty: Scalars['Float']['output'];
   qualitySubtype?: Maybe<RefundRequestQualitySubtype>;
   realization?: Maybe<RefundRequestRealizationOutput>;
   realizationAuthor?: Maybe<UserOutput>;
-  realizationId?: Maybe<Scalars['Int']['output']>;
+  realizationId?: Maybe<Scalars['BigInt']['output']>;
   realizationOnecId?: Maybe<Scalars['String']['output']>;
   reason?: Maybe<RefundRequestReasonOutput>;
   reasonId?: Maybe<Scalars['Int']['output']>;
@@ -4362,6 +4431,14 @@ export type RefundRequestStatusOutput = {
   name: Scalars['String']['output'];
 };
 
+export type RefundRequestSubmitInput = {
+  otherAttachments?: InputMaybe<Array<RefundRequestAttachmentRefInput>>;
+  qualityAttachments?: InputMaybe<RefundRequestQualityAttachmentsInput>;
+  recentRequestIds?: InputMaybe<Array<Scalars['RefundRequestId']['input']>>;
+  refundRequestId: Scalars['RefundRequestId']['input'];
+  returnLetterAttachment?: InputMaybe<RefundRequestAttachmentRefInput>;
+};
+
 export type RefundRequestUpdContactOutput = {
   __typename?: 'RefundRequestUpdContactOutput';
   fullName: Scalars['String']['output'];
@@ -4392,7 +4469,7 @@ export type RefundRequestUpdDocumentOutput = {
   operationType?: Maybe<Scalars['String']['output']>;
   organization?: Maybe<Scalars['String']['output']>;
   products: RefundRequestUpdProductsOutput;
-  realizationId?: Maybe<Scalars['Int']['output']>;
+  realizationId?: Maybe<Scalars['BigInt']['output']>;
   recentRequestIds?: Maybe<Array<RefundRequestUpdRecentRequestIdOutput>>;
   sourceDocumentDate?: Maybe<Scalars['String']['output']>;
   sourceDocumentNumber?: Maybe<Scalars['String']['output']>;
@@ -4414,7 +4491,7 @@ export type RefundRequestUpdProductItemOutput = {
   /** Артикул в 1С (как в УПД); для отображения. В заявку уходит article (каталог сайта). */
   onecArticle?: Maybe<Scalars['String']['output']>;
   price: Scalars['Float']['output'];
-  /** Идентификатор `prdt.product` после сопоставления. */
+  /** Идентификатор `prdt.product` после сопоставления (может превышать 32-bit). */
   productId?: Maybe<Scalars['BigInt']['output']>;
   /** Количество по строке реализации (ТЧ или регистр «Товары организаций» при совпадении номенклатура+ГТД). Без вычета уже оформленных возвратов — остаток см. quantityAvailableForReturn. */
   quantity: Scalars['Float']['output'];

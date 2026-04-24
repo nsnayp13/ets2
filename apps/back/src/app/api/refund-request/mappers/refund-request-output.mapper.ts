@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RefundRequestEntity, RefundRequestId } from '@ets/service';
+import { RefundRequestEntity, RefundRequestId, RefundRequestService } from '@ets/service';
 import { RefundRequestOutput } from '../model/refund-request.output';
 
 /** Убираем устаревшие ключи из jsonb (до миграции могли лежать в bitrix). */
@@ -28,6 +28,7 @@ export class RefundRequestOutputMapper {
 		output.reasonId = entity.reason?.id != null ? Number(entity.reason.id) : null;
 		output.qualitySubtype = entity.qualitySubtype ?? null;
 		output.statusId = entity.status?.id != null ? Number(entity.status.id) : null;
+		output.isDraft = RefundRequestService.isDraftStatusId(output.statusId);
 		output.contactFullName = entity.contactFullName;
 		output.contactFullNameRp = entity.contactFullNameRp ?? null;
 		output.contactPosition = entity.contactPosition ?? null;

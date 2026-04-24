@@ -8,6 +8,7 @@ import {
 	input,
 	OnDestroy,
 	OnInit,
+	output,
 	signal,
 	ViewChild,
 } from '@angular/core';
@@ -25,6 +26,7 @@ import {
 } from '../../../graphql';
 import { environment } from '@environments/environment';
 import { AuthenticationService } from '../../../../../core/services/authentication.service';
+import { REFUND_SITE_FILE_UPLOAD_FOLDER } from '@common/refund-file-upload.constants';
 
 type RefundRequestId = Scalars['RefundRequestId']['output'];
 type RefundChatViewerMode = 'client' | 'manager';
@@ -62,6 +64,22 @@ interface PendingFile {
 	error: boolean;
 }
 
+interface DraftChatAttachmentGroup {
+	key: string;
+	label: string;
+	required: boolean;
+	multiple: boolean;
+	description?: string;
+}
+
+interface DraftChatAttachmentEntry {
+	localId: string;
+	file: File;
+	uploadedId: string | null;
+	uploading: boolean;
+	error: boolean;
+}
+
 @Component({
 	selector: 'ets-refund-chat',
 	standalone: true,
@@ -78,8 +96,22 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 
 	readonly refundRequestId = input.required<RefundRequestId>();
 	readonly mode = input<RefundChatViewerMode>('client');
+	/** true — клиентский draft: чат ещё не открыт, показываем заглушку */
+	readonly draftMode = input<boolean>(false);
 	/** true — заявка закрыта, отправка заблокирована */
 	readonly locked = input<boolean>(false);
+	readonly draftAttachmentGroups = input<DraftChatAttachmentGroup[]>([]);
+	readonly draftAttachmentsState = input<Record<string, DraftChatAttachmentEntry[]>>({});
+	readonly draftAttachmentAccept = input('image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar,.txt');
+	readonly draftSubmitLoading = input(false);
+	readonly draftSubmitError = input<string | null>(null);
+	readonly draftDownloadDocumentsLoading = input(false);
+	readonly draftDownloadDocumentsError = input<string | null>(null);
+
+	readonly draftFilesSelected = output<{ groupKey: string; event: Event }>();
+	readonly draftDownloadDocumentsRequested = output<void>();
+	readonly draftAttachmentRemoved = output<{ groupKey: string; localId: string }>();
+	readonly draftSubmitRequested = output<void>();
 
 	readonly messages = signal<RefundChatMessage[]>([]);
 	readonly loading = signal(true);
@@ -100,6 +132,13 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 					(m.fileIds?.length ?? 0) > 0 ||
 					(m.attachments?.length ?? 0) > 0),
 		),
+	);
+
+	readonly draftHasAnyAttachments = computed(() =>
+		this.draftAttachmentGroups().some(group => {
+			const entries = this.draftAttachmentsState()[group.key] ?? [];
+			return entries.length > 0;
+		}),
 	);
 
 	messageText = '';
@@ -211,7 +250,7 @@ export class RefundChatComponent implements OnInit, AfterViewChecked, OnDestroy 
 
 		// Загружаем каждый файл последовательно
 		for (const entry of newEntries) {
-			const result = await this.uploadService.uploadFile(entry.file, 'refund-attachments');
+			const result = await this.uploadService.uploadFile(entry.file, REFUND_SITE_FILE_UPLOAD_FOLDER);
 			this.pendingFiles.update(list =>
 				list.map(f =>
 					f === entry

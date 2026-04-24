@@ -1,0 +1,55 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Фокус дня"
+	[title]="attention().title"
+	[subtitle]="attention().subtitle"
+	[statusLabel]="toneLabel(attention().tone)"
+	[statusTone]="attention().tone"
+	[loading]="state().loading"
+	[error]="state().error"
+	[bodyClass]="'flex min-h-0 flex-1 flex-col gap-3'">
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-3">
+		@if (attention().type === 'tasks') {
+			@for (task of attentionTasks(); track task.id) {
+				<button type="button" class="attention-item" (click)="openTask(task.id)">
+					<div class="min-w-0">
+						<p class="attention-item__title">{{ task.title }}</p>
+						<p class="attention-item__meta">{{ task.clientName }}</p>
+						<p class="attention-item__meta">{{ task.shortDescription }}</p>
+					</div>
+					<div class="text-right">
+						<p-tag [value]="task.outOfDate ? 'Просрочено' : 'Открыто'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
+						<p class="attention-item__meta mt-2">{{ task.deadlineLabel }}</p>
+					</div>
+				</button>
+			}
+		} @else if (attention().type === 'portfolio') {
+			@for (client of attentionClients(); track client.id) {
+				<div class="attention-item">
+					<div class="min-w-0">
+						<p class="attention-item__title">{{ client.name }}</p>
+						<p class="attention-item__meta">Последний звонок {{ client.lastCallLabel }} · {{ client.lastActiveLabel }}</p>
+					</div>
+					<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
+				</div>
+			}
+		} @else {
+			<div class="attention-clear">Критичных блокеров сейчас нет. Ниже можно следить за выполнением дня и динамикой месяца.</div>
+		}
+	</div>
+
+	<div frame-footer class="attention-footer">
+		@if (attention().type === 'tasks') {
+			<button type="button" class="footer-link" (click)="openTasksPage()">Открыть список задач</button>
+		} @else if (attention().type === 'portfolio') {
+			<button type="button" class="footer-link" (click)="openClientsPage()">Открыть таблицу клиентов</button>
+		} @else {
+			<span>День под контролем</span>
+		}
+	</div>
+</ets-manager-dashboard-widget-frame>

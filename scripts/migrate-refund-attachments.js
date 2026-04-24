@@ -4,7 +4,7 @@
  * What it does:
  * - reads legacy attachments from public.refund_request_chat_message_attachments
  * - downloads files from https://siteapi.etsgroup.ru
- * - saves them to Z:\callrecords\uploads\refund-attachments
+ * - saves them to Z:\callrecords\uploads\refund\attachments (единый каталог с сайтом)
  * - creates rows in public.file
  * - appends created file ids to public.refund_request_chat_messages.file_ids
  *
@@ -19,7 +19,7 @@
  *   node scripts/migrate-refund-attachments.js --created-from 2025-01-01
  *   node scripts/migrate-refund-attachments.js --refund-id 6853
  *   node scripts/migrate-refund-attachments.js --env .env.production
- *   node scripts/migrate-refund-attachments.js --target-dir "Z:\\callrecords\\uploads\\refund-attachments"
+ *   node scripts/migrate-refund-attachments.js --target-dir "Z:\\callrecords\\uploads\\refund\\attachments"
  */
 
 'use strict';
@@ -33,8 +33,8 @@ const { URL } = require('url');
 
 const DEFAULT_ENV_FILE = '.env.development';
 const DEFAULT_BASE_URL = 'https://siteapi.etsgroup.ru';
-const DEFAULT_TARGET_DIR = 'Z:\\callrecords\\uploads\\refund-attachments';
-const FILEPATH_PREFIX = 'uploads/refund-attachments';
+const DEFAULT_TARGET_DIR = 'Z:\\callrecords\\uploads\\refund\\attachments';
+const FILEPATH_PREFIX = 'uploads/refund/attachments';
 
 const ENV_FILE = getArgValue('--env') || DEFAULT_ENV_FILE;
 const REFUND_ID = parseOptionalIntegerArg('--refund-id');

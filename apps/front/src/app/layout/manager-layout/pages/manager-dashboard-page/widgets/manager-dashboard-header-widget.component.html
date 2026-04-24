@@ -1,0 +1,58 @@
+<section class="header-widget">
+	@if (state().loading) {
+		<div class="header-widget__skeleton">
+			<p-skeleton shape="circle" size="4rem"></p-skeleton>
+			<div class="flex flex-1 flex-col gap-3">
+				<p-skeleton height="1rem" width="8rem"></p-skeleton>
+				<p-skeleton height="2rem" width="18rem"></p-skeleton>
+				<p-skeleton height="1rem" width="14rem"></p-skeleton>
+			</div>
+		</div>
+	} @else if (state().error) {
+		<div class="header-widget__message header-widget__message--error">{{ state().error }}</div>
+	} @else {
+		@let profile = user();
+		<div class="header-widget__top">
+			<div class="header-widget__identity">
+				@if (userPhotoUrl(profile); as photoUrl) {
+					<img [src]="photoUrl" [alt]="userDisplayName(profile)" class="header-widget__photo" />
+				} @else {
+					<p-avatar [label]="userInitial(profile)" size="xlarge" shape="circle"></p-avatar>
+				}
+
+				<div class="min-w-0 flex-1">
+					<p class="header-widget__eyebrow">Профиль менеджера</p>
+					<h1 class="header-widget__title">{{ userDisplayName(profile) || ('Менеджер #' + userId()) }}</h1>
+					<p class="header-widget__subtitle">
+						{{ profile?.section?.title?.trim() || 'Отдел не указан' }}
+						<span class="hidden md:inline">·</span>
+						{{ monthStatus().label }}
+					</p>
+				</div>
+			</div>
+
+			<div class="header-widget__controls">
+				<p-tag [value]="monthStatus().label" [severity]="tagSeverity(monthStatus().tone)"></p-tag>
+				<p-tag
+					[value]="canShowAbsoluteSums() ? 'Суммы открыты' : 'Суммы скрыты'"
+					[severity]="tagSeverity(canShowAbsoluteSums() ? 'success' : 'contrast')"></p-tag>
+				<button pButton type="button" icon="pi pi-refresh" label="Обновить" class="p-button-sm p-button-outlined" (click)="refresh.emit()"></button>
+			</div>
+		</div>
+
+		<div class="header-widget__focus">
+			<p class="header-widget__focus-label">Фокус портфеля</p>
+			<div class="header-widget__focus-actions">
+				@for (focus of focusOptions; track focus) {
+					<button
+						type="button"
+						class="header-widget__chip"
+						[class.header-widget__chip--active]="portfolioFocus() === focus"
+						(click)="setPortfolioFocus(focus)">
+						{{ portfolioFilterLabels[focus] }}
+					</button>
+				}
+			</div>
+		</div>
+	}
+</section>

@@ -53,6 +53,7 @@ import { mapFindUpdsResponse, type RawUpdProductItem } from './model/find-upds/f
 import { RefundRequestCreateInput } from './model/create-refund-request/refund-request-create.input';
 import { RefundRequestAttachmentRefInput } from './model/create-refund-request/refund-request-attachment-ref.input';
 import { RefundRequestCreateOutput } from './model/create-refund-request/refund-request-create.output';
+import { RefundRequestSubmitInput } from './model/create-refund-request/refund-request-submit.input';
 import { RefundRequestOutput } from './model/refund-request.output';
 import { RefundRequestRealizationOutput } from './model/refund-request-realization.output';
 import { RefundRequestFilterInput } from './model/refund-request-filter.input';
@@ -228,7 +229,7 @@ export class RefundRequestResolver {
 	@Mutation(() => RefundRequestCreateOutput, {
 		name: 'createRefundRequest',
 		description:
-			'Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload.',
+			'Создание черновика заявки на возврат без обязательной загрузки файлов и без initial chat messages.',
 	})
 	async createRefundRequest(
 		@AccountCtx() account: AccountEntity,
@@ -246,28 +247,70 @@ export class RefundRequestResolver {
 		const refund = await this.refundRequestService.create(
 			account.id,
 			this.mapCreateRefundRequestInput(payload),
+			{ lifecycle: 'draft', runPostSubmitSideEffects: false },
 		);
 		const refundId = Number(refund.id);
-
-		const initialMessageIds = await this.createInitialChatMessages(
-			account.id,
-			payload,
-			refundId,
-		);
-
-		if (this.bitrix24Config.refundIntegrationEnabled) {
-			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
-				refundRequestId: refundId,
-				initialMessageIds,
-			});
-		}
-		await this.refundRequestNotificationService.notifyNewRefundRequest(refundId);
 
 		return {
 			id: refundId,
 			uuid: refund.uuid ?? undefined,
 			documentNumber: refund.documentNumber,
+			statusId: RefundRequestService.DRAFT_STATUS_ID,
+			isDraft: true,
 		};
+	}
+
+	@Mutation(() => RefundRequestOutput, {
+		name: 'submitRefundRequest',
+		description:
+			'Отправка черновика на рассмотрение: проверка вложений, публикация в чат, смена статуса. Доступно аккаунту-владельцу заявки (в т.ч. при выборе аккаунта клиента в запросе).',
+	})
+	async submitRefundRequest(
+		@AccountCtx() account: AccountEntity,
+		@Args('input', { type: () => RefundRequestSubmitInput })
+		input: RefundRequestSubmitInput,
+	): Promise<RefundRequestOutput> {
+		if (!account?.id) {
+			throw new ForbiddenException('Требуется авторизация');
+		}
+
+		const refund = (
+			await this.refundRequestService.filter(
+				this.buildRefundRequestAccessFilter(account, null, input.refundRequestId),
+			)
+		)[0];
+		if (!refund) {
+			throw new ForbiddenException('Нет доступа к заявке или заявка не найдена');
+		}
+		if (!RefundRequestService.isDraftStatusId(refund.status?.id)) {
+			throw new BadRequestException('На рассмотрение можно отправить только черновик');
+		}
+
+		this.validateDraftSubmitAttachments(input, refund);
+
+		const updated = await this.refundRequestService.changeStatus(
+			input.refundRequestId,
+			RefundRequestService.SUBMITTED_STATUS_ID,
+		);
+		await this.refundRequestService.runPostSubmitSideEffects(
+			updated.id,
+			input.recentRequestIds ?? null,
+		);
+
+		const initialMessageIds = await this.createInitialChatMessages(
+			account.id,
+			input,
+			updated.id,
+		);
+		if (this.bitrix24Config.refundIntegrationEnabled) {
+			await this.bitrixChatQueue.add(BITRIX_CHAT_JOBS.CREATE_REFUND_DEAL_AND_CHAT, {
+				refundRequestId: Number(updated.id),
+				initialMessageIds,
+			});
+		}
+		await this.refundRequestNotificationService.notifyNewRefundRequest(updated.id);
+
+		return this.refundRequestOutputMapper.entityToOutput(updated);
 	}
 
 	@Mutation(() => RefundRequestGenerateDocumentOutput, {
@@ -300,18 +343,14 @@ export class RefundRequestResolver {
 
 	@Mutation(() => RefundRequestOutput, {
 		name: 'cancelRefundRequest',
-		description: 'Отмена собственной заявки клиентом.',
+		description:
+			'Отмена заявки аккаунтом-владельцем (в т.ч. при выборе аккаунта клиента в запросе), если статус допускает отмену.',
 	})
 	async cancelRefundRequest(
 		@AccountCtx() account: AccountEntity,
-		@UserCtx() user: UserEntity | null,
 		@Args('refundRequestId', { type: () => RefundRequestIdScalar })
 		refundRequestId: RefundRequestId,
 	): Promise<RefundRequestOutput> {
-		if (user?.id) {
-			throw new ForbiddenException('Отмена доступна только со стороны клиента');
-		}
-
 		const refund = (
 			await this.refundRequestService.filter(
 				this.buildRefundRequestAccessFilter(account, null, refundRequestId),
@@ -594,9 +633,10 @@ export class RefundRequestResolver {
 		}
 
 		if (user?.id) {
-			if (!baseFilter.statusIds?.length && !baseFilter.excludeStatusIds?.length) {
-				baseFilter.excludeStatusIds = [1];
-			}
+			baseFilter.excludeStatusIds = [
+				...(baseFilter.excludeStatusIds ?? []),
+				...RefundRequestService.BACKOFFICE_HIDDEN_STATUS_IDS,
+			].filter((statusId, index, list) => list.indexOf(statusId) === index);
 			return baseFilter;
 		}
 
@@ -683,23 +723,73 @@ export class RefundRequestResolver {
 				price: p.price ?? null,
 				gtd: p.gtd ?? null,
 			})),
-			returnLetterFileId: input.returnLetterFileId,
-			otherAttachmentIds: input.otherAttachmentIds ?? null,
 			recentRequestIds: input.recentRequestIds ?? null,
 		};
 	}
 
+	private validateDraftSubmitAttachments(
+		input: RefundRequestSubmitInput,
+		refund: RefundRequestEntity,
+	): void {
+		if (!input.returnLetterAttachment?.id?.trim()) {
+			throw new BadRequestException(
+				'Для отправки заявки на рассмотрение нужно приложить письмо на возврат',
+			);
+		}
+
+		const qualityAttachments = input.qualityAttachments;
+		const reasonId = refund.reason?.id != null ? Number(refund.reason.id) : null;
+		if (reasonId !== 2) {
+			return;
+		}
+
+		if (refund.qualitySubtype === 'before_installation') {
+			if (!this.hasAttachmentRefs(qualityAttachments?.beforeInstallationPackagePhoto)) {
+				throw new BadRequestException(
+					'Для возврата по качеству до установки нужно приложить фото упаковки детали с этикеткой',
+				);
+			}
+			if (!this.hasAttachmentRefs(qualityAttachments?.beforeInstallationArticlePhoto)) {
+				throw new BadRequestException(
+					'Для возврата по качеству до установки нужно приложить фото детали с нанесенным артикулом',
+				);
+			}
+			if (!this.hasAttachmentRefs(qualityAttachments?.beforeInstallationDamagePhotos)) {
+				throw new BadRequestException(
+					'Для возврата по качеству до установки нужно приложить фото повреждений детали',
+				);
+			}
+		}
+
+		if (
+			refund.qualitySubtype === 'after_installation' &&
+			!this.hasAttachmentRefs(qualityAttachments?.afterInstallationDamagePhotos)
+		) {
+			throw new BadRequestException(
+				'Для возврата по качеству после установки нужно приложить фото повреждений',
+			);
+		}
+	}
+
+	private hasAttachmentRefs(refs?: RefundRequestAttachmentRefInput[] | null): boolean {
+		return (refs ?? []).some(ref => Boolean(ref?.id?.trim()));
+	}
+
 	private async createInitialChatMessages(
 		accountId: number,
-		input: RefundRequestCreateInput,
+		input: RefundRequestSubmitInput,
 		refundRequestId: RefundRequestId,
 	): Promise<number[]> {
 		const messageIds: number[] = [];
+		const returnLetterRef = input.returnLetterAttachment;
+		if (!returnLetterRef?.id?.trim()) {
+			return messageIds;
+		}
 		const returnLetterAttachments =
 			await this.refundAttachmentUploadService.materializeToFileEntities([
 				{
-					id: input.returnLetterFileId,
-					fileName: input.returnLetterFileName ?? 'Письмо на возврат',
+					id: returnLetterRef.id,
+					fileName: returnLetterRef.fileName ?? 'Письмо на возврат',
 				},
 			]);
 		const returnLetter = returnLetterAttachments[0];
@@ -795,13 +885,8 @@ export class RefundRequestResolver {
 
 	private buildRefundStatusChangeChatText(refund: RefundRequestEntity): string {
 		const statusName = refund.status?.name?.trim() || `№${String(refund.status?.id ?? '')}`;
-		let text = `Статус обращения изменён на «${statusName}».`;
-		if (refund.deliverToWarehouse === true) {
-			text += ' По логистике: везём товар на склад.';
-		} else if (refund.deliverToWarehouse === false) {
-			text += ' По логистике: не везём товар на склад.';
-		}
-		return text;
+		// deliverToWarehouse — внутренний признак, в чат с клиентом не выносим
+		return `Статус обращения изменён на «${statusName}».`;
 	}
 
 	private async recordRefundStatusChangeInChat(params: {
@@ -826,12 +911,9 @@ export class RefundRequestResolver {
 	}
 
 	private getOtherAttachmentRefs(
-		input: RefundRequestCreateInput,
+		input: RefundRequestSubmitInput,
 	): RefundRequestAttachmentRefInput[] {
-		if (input.otherAttachments?.length) {
-			return input.otherAttachments;
-		}
-		return (input.otherAttachmentIds ?? []).map(id => ({ id, fileName: id }));
+		return input.otherAttachments ?? [];
 	}
 
 	private async enqueueRefundOnecCreateIfNeeded(

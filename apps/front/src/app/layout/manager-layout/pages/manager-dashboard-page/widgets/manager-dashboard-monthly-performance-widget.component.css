@@ -1,0 +1,53 @@
+.monthly-summary {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem;
+}
+
+.monthly-summary__card,
+.monthly-progress {
+	border: 1px solid rgb(226 232 240);
+	border-radius: 0.85rem;
+	background: rgb(255 255 255);
+	padding: 0.7rem;
+}
+
+.monthly-summary__label,
+.monthly-progress__label {
+	margin: 0;
+	font-size: 0.72rem;
+	color: rgb(100 116 139);
+}
+
+.monthly-summary__value,
+.monthly-progress__value {
+	margin: 0.18rem 0 0;
+	font-size: 0.98rem;
+	font-weight: 700;
+	color: rgb(15 23 42);
+}
+
+.monthly-chart {
+	height: 18rem;
+	overflow: hidden;
+	border: 1px solid rgb(226 232 240);
+	border-radius: 0.85rem;
+	background: rgb(255 255 255);
+	padding: 0.55rem;
+}
+
+.monthly-mask {
+	border: 1px solid rgb(226 232 240);
+	border-radius: 0.85rem;
+	background: rgb(248 250 252);
+	padding: 0.7rem;
+	font-size: 0.78rem;
+	line-height: 1.3;
+	color: rgb(71 85 105);
+}
+
+@media (max-width: 768px) {
+	.monthly-summary {
+		grid-template-columns: 1fr;
+	}
+}

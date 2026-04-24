@@ -1,0 +1,68 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Операционная зона"
+	title="Звонки"
+	subtitle="Свежие звонки менеджера с быстрым переключением периода."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !rows().length"
+	emptyTitle="Нет звонков за период"
+	emptyMessage="Смените период или обновите данные позже.">
+	<div frame-actions class="widget-filter-row">
+		@for (periodOption of periods; track periodOption) {
+			<button
+				type="button"
+				class="widget-chip"
+				[class.widget-chip--active]="period() === periodOption"
+				(click)="period.set(periodOption)">
+				{{ labels[periodOption] }}
+			</button>
+		}
+	</div>
+
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3, 4]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="widget-metric-grid">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Звонки</p>
+				<p class="widget-metric__value">{{ summary().count }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Средний</p>
+				<p class="widget-metric__value">{{ formatDurationSec(summary().avgDurationSec) }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Последний</p>
+				<p class="widget-metric__value">{{ summary().latestCall?.dateCreate ? formatTime(summary().latestCall?.dateCreate) : '—' }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@for (call of rows().slice(0, 12); track call.id) {
+				<div class="widget-list-item">
+					<div class="min-w-0">
+						<p class="widget-list-item__title">{{ callCounterpartyLabel(call) }}</p>
+						<p class="widget-list-item__meta">
+							{{ period() === 'today' ? formatTime(call.dateCreate) : formatDateShortTime(call.dateCreate) }}
+							· {{ formatDurationSec(call.duration) }}
+						</p>
+					</div>
+					@if (call.linkRecord) {
+						<a [href]="call.linkRecord" target="_blank" rel="noopener noreferrer" class="widget-play-link">
+							<i class="pi pi-play"></i>
+						</a>
+					}
+				</div>
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<span>Общее время разговора</span>
+		<strong>{{ formatDurationSec(summary().totalDurationSec) }}</strong>
+	</div>
+</ets-manager-dashboard-widget-frame>

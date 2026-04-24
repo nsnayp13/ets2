@@ -18,7 +18,7 @@ export class RefundRequestChatMessageSendInput {
 	@IsEnum(RefundRequestViewerMode)
 	viewerMode: RefundRequestViewerMode;
 
-	/** Идентификаторы файлов, загруженных через POST /files/upload (folder=refund-attachments) */
+	/** Идентификаторы файлов из `public.file` (POST /files/upload, folder=refund_site_files → NAS `uploads/refund/attachments/`) */
 	@Field(() => [Int], { nullable: true })
 	@IsOptional()
 	fileIds?: number[] | null;

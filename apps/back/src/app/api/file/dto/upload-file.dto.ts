@@ -17,7 +17,11 @@ export class UploadFileDto {
 	@IsNotEmpty()
 	base64!: string;
 
-	@ApiProperty({ description: 'Подпапка для сохранения (например: loyalty)', required: false })
+	@ApiProperty({
+		description:
+			'Подпапка для сохранения (например: loyalty). Для возвратов на сайте: refund_site_files → NAS uploads/refund/attachments/',
+		required: false,
+	})
 	@IsOptional()
 	@IsString()
 	@Matches(/^[a-zA-Z0-9_-]+$/, { message: 'folder должен содержать только буквы, цифры, _ и -' })

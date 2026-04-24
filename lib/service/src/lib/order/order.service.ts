@@ -23,6 +23,44 @@ export class OrderService {
 		private readonly orderRepo: OrderRepository,
 	) {}
 
+	calculateOrderTotal(lines: Array<{ price?: number | null; qty?: number | null }>): number {
+		return lines.reduce((sum, line) => sum + (line.price ?? 0) * (line.qty ?? 0), 0);
+	}
+
+	getMinimumOrderValidation(params: {
+		account: AccountEntity;
+		totalSum: number;
+	}): {
+		isValid: boolean;
+		minOrderSum: number | null;
+		message?: string;
+	} {
+		const minOrderSum =
+			typeof params.account.minOrderSum === 'number' && params.account.minOrderSum > 0
+				? params.account.minOrderSum
+				: null;
+
+		if (minOrderSum === null || params.totalSum >= minOrderSum) {
+			return {
+				isValid: true,
+				minOrderSum,
+			};
+		}
+
+		return {
+			isValid: false,
+			minOrderSum,
+			message: `Минимальная сумма заказа ${minOrderSum} руб.`,
+		};
+	}
+
+	assertMinimumOrderSum(params: { account: AccountEntity; totalSum: number }): void {
+		const validation = this.getMinimumOrderValidation(params);
+		if (!validation.isValid) {
+			throw new BadRequestException(validation.message);
+		}
+	}
+
 	/**
 	 * Статус позиции по коду (например `O.` — оформленный заказ).
 	 * Общая точка для `orderCreate` и админ-создания из черновика.
@@ -41,7 +79,12 @@ export class OrderService {
 	async createPersistedOrderHeader(
 		account: AccountEntity,
 		comment?: string | null,
+		totalSum?: number | null,
 	): Promise<OrderEntity> {
+		if (typeof totalSum === 'number') {
+			this.assertMinimumOrderSum({ account, totalSum });
+		}
+
 		const order = this.em.create(OrderEntity, {
 			account,
 			comment: comment ?? undefined,
@@ -93,7 +136,8 @@ export class OrderService {
 		}
 
 		const orderStatus = await this.getItemStatusOrFail('O.');
-		const order = await this.createPersistedOrderHeader(account, comment);
+		const totalSum = this.calculateOrderTotal(lines);
+		const order = await this.createPersistedOrderHeader(account, comment, totalSum);
 
 		for (const line of lines) {
 			const offer = offerById.get(line.offerId)!;

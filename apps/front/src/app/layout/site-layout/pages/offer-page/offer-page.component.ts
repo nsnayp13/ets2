@@ -208,7 +208,7 @@ import { Fancybox } from '@fancyapps/ui';
 								<!-- Главное фото (клик — открыть галерею в Fancybox), снизу оверлей с брендом и артикулом -->
 								<button
 									type="button"
-									class="relative w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 block"
+									class="relative w-full aspect-square rounded-xl border border-gray-200 overflow-hidden bg-gray-50 cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#e30613] block"
 									(click)="openProductGallery(selectedImageIndex())"
 								>
 									<img
@@ -232,7 +232,7 @@ import { Fancybox } from '@fancyapps/ui';
 									</div>
 								</button>
 								<!-- Миниатюры: максимум 4, остальные — через Fancybox -->
-								<div class="flex justify-between flex-wrap gap-1.5 items-center">
+								<div class="flex justify-between flex-wrap gap-1 items-center">
 									@for (
 										img of visibleThumbnails();
 										track img.id;
@@ -240,9 +240,12 @@ import { Fancybox } from '@fancyapps/ui';
 									) {
 										<button
 											type="button"
-											class="shrink-0 w-11 h-11 rounded-lg border-2 overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
-											[class.border-blue-500]="selectedImageIndex() === i"
-											[class.border-gray-200]="selectedImageIndex() !== i"
+											class="shrink-0 w-11 h-11 rounded-lg border overflow-hidden transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#e30613]"
+											[ngClass]="
+												selectedImageIndex() === i
+													? 'border-[#e30613]'
+													: 'border-gray-200'
+											"
 											(click)="selectedImageIndex.set(i)"
 										>
 											<img
@@ -255,7 +258,7 @@ import { Fancybox } from '@fancyapps/ui';
 									@if (store.images().length > 4) {
 										<button
 											type="button"
-											class="shrink-0 w-11 h-11 rounded-lg border-2 border-gray-200 bg-gray-100 text-gray-600 text-xs font-medium flex items-center justify-center hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-colors cursor-pointer"
+											class="shrink-0 w-11 h-11 rounded-lg border border-gray-200 bg-gray-100 text-gray-600 text-xs font-medium flex items-center justify-center hover:bg-gray-200 focus:outline-none focus:ring-1 focus:ring-[#e30613] transition-colors cursor-pointer"
 											(click)="openProductGallery(4)"
 											title="Ещё {{ store.images().length - 4 }} фото"
 										>

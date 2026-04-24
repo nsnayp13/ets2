@@ -42,12 +42,12 @@
 							/>
 						</div>
 						@if (product()!.images.length > 1) {
-							<div class="flex gap-2 overflow-x-auto pb-2" role="list" aria-label="Миниатюры изображений">
+							<div class="flex gap-1 overflow-x-auto pb-2" role="list" aria-label="Миниатюры изображений">
 								@for (image of product()!.images; track image.id; let i = $index) {
 									<button
 										type="button"
 										(click)="selectImage(i)"
-										class="flex-shrink-0 w-20 h-20 rounded-lg border-2"
+										class="flex-shrink-0 w-20 h-20 rounded-lg border"
 										[class.border-orange-500]="selectedImageIndex() === i"
 										[class.border-gray-200]="selectedImageIndex() !== i"
 										[attr.aria-label]="'Показать изображение ' + (i + 1)"

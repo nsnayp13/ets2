@@ -126,8 +126,14 @@ export class OrderResolver {
 			throw new Error('В корзине нет товаров для заказа');
 		}
 
+		const totalSum = this.orderService.calculateOrderTotal(
+			basketItems.map(item => ({
+				price: item.price,
+				qty: item.qty,
+			})),
+		);
 		const orderStatus = await this.orderService.getItemStatusOrFail('O.');
-		const order = await this.orderService.createPersistedOrderHeader(account, comment);
+		const order = await this.orderService.createPersistedOrderHeader(account, comment, totalSum);
 
 		// Обновляем все позиции: меняем статус на 'O.' и привязываем к заказу
 		for (const item of basketItems) {

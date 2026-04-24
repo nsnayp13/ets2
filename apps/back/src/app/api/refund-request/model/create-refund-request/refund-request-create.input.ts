@@ -13,24 +13,24 @@ export class RefundRequestCreateInput {
 	})
 	formData: RefundRequestGenerateDocumentInput;
 
-	/** Идентификатор приложенного письма на возврат (из POST /refund/attachments/upload) */
-	@Field(() => String)
-	returnLetterFileId: string;
+	/** Письмо на возврат для финального submit. Для создания draft не требуется. */
+	@Field(() => String, { nullable: true })
+	returnLetterFileId?: string | null;
 
-	/** Оригинальное имя приложенного письма на возврат. */
+	/** Оригинальное имя приложенного письма на возврат для финального submit. */
 	@Field(() => String, { nullable: true })
 	returnLetterFileName?: string | null;
 
-	/** Идентификаторы прочих приложенных файлов (необязательно) */
+	/** Идентификаторы прочих приложенных файлов для финального submit (необязательно). */
 	@Field(() => [String], { nullable: true })
 	otherAttachmentIds?: string[] | null;
 
-	/** Идентификаторы прочих приложенных файлов с исходными именами. */
+	/** Идентификаторы прочих приложенных файлов с исходными именами для финального submit. */
 	@Field(() => [RefundRequestAttachmentRefInput], { nullable: true })
 	@Type(() => RefundRequestAttachmentRefInput)
 	otherAttachments?: RefundRequestAttachmentRefInput[] | null;
 
-	/** Дополнительные вложения для подтипов причины "Качество". */
+	/** Дополнительные вложения для подтипов причины "Качество" на финальном submit. */
 	@Field(() => RefundRequestQualityAttachmentsInput, { nullable: true })
 	@Type(() => RefundRequestQualityAttachmentsInput)
 	qualityAttachments?: RefundRequestQualityAttachmentsInput | null;

@@ -2,6 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { CreateRequestContext } from '@mikro-orm/core';
 import { CoreConfig } from '@ets/config';
+import {
+	LEGACY_REFUND_SITE_FILE_UPLOAD_FOLDER,
+	REFUND_NESTED_UPLOADS_PATH_PREFIX,
+	REFUND_SITE_FILE_UPLOAD_FOLDER,
+} from '@common/refund-file-upload.constants';
 import { FileEntity } from '@ets/service';
 import { randomUUID } from 'crypto';
 import { join as pathJoin, resolve as pathResolve, isAbsolute as pathIsAbsolute } from 'path';
@@ -111,6 +116,25 @@ export class FileService {
 		});
 	}
 
+	private resolveUploadDirAndRelativePrefix(
+		baseDir: string,
+		subFolder: string,
+	): { uploadDir: string; relativePrefix: string } {
+		if (
+			subFolder === REFUND_SITE_FILE_UPLOAD_FOLDER ||
+			subFolder === LEGACY_REFUND_SITE_FILE_UPLOAD_FOLDER
+		) {
+			return {
+				uploadDir: pathJoin(baseDir, ...REFUND_NESTED_UPLOADS_PATH_PREFIX.split('/')),
+				relativePrefix: REFUND_NESTED_UPLOADS_PATH_PREFIX,
+			};
+		}
+		return {
+			uploadDir: pathJoin(baseDir, 'uploads', subFolder),
+			relativePrefix: pathJoin('uploads', subFolder).replace(/\\/g, '/'),
+		};
+	}
+
 	private async saveBufferAsFileEntity(params: {
 		buffer: Buffer;
 		originalFilename: string;
@@ -124,7 +148,10 @@ export class FileService {
 			? baseFolder
 			: pathResolve(process.cwd(), baseFolder);
 
-		const uploadDir = pathJoin(baseDir, 'uploads', params.subFolder);
+		const { uploadDir, relativePrefix } = this.resolveUploadDirAndRelativePrefix(
+			baseDir,
+			params.subFolder,
+		);
 		await fs.mkdir(uploadDir, { recursive: true });
 
 		const timestamp = Date.now();
@@ -138,7 +165,7 @@ export class FileService {
 			`[FileService] File saved: ${newFileName} for user ${params.userId}, path: ${filePath}`,
 		);
 
-		const relativePath = pathJoin('uploads', params.subFolder, newFileName).replace(/\\/g, '/');
+		const relativePath = pathJoin(relativePrefix, newFileName).replace(/\\/g, '/');
 		const fileEntity = new FileEntity();
 		fileEntity.filename = params.originalFilename;
 		fileEntity.filepath = relativePath;

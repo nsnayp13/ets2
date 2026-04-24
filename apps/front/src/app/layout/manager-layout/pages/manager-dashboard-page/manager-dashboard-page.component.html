@@ -1,496 +1,171 @@
-<div class="min-h-full bg-surface-50 p-4 md:p-6">
-	@if (dashboard().loading) {
-		<div class="flex flex-col gap-4" aria-busy="true">
-			<p-skeleton height="9rem" styleClass="w-full rounded-2xl"></p-skeleton>
-			<div class="grid gap-4 xl:grid-cols-5 md:grid-cols-2">
-				@for (_ of [1,2,3,4,5]; track $index) {
-					<p-skeleton height="7rem" styleClass="w-full rounded-2xl"></p-skeleton>
+<div class="manager-dashboard-page">
+	@if (state().loading && !state().data) {
+		<div class="dashboard-board dashboard-board--loading">
+			<div class="dashboard-loading-aside">
+				<p-skeleton height="2rem" width="8rem"></p-skeleton>
+				@for (_ of [1, 2, 3, 4, 5]; track $index) {
+					<p-skeleton height="2.8rem" styleClass="w-full rounded-xl"></p-skeleton>
 				}
 			</div>
-			<div class="grid gap-4 xl:grid-cols-3">
-				@for (_ of [1,2,3]; track $index) {
-					<p-skeleton height="20rem" styleClass="w-full rounded-2xl"></p-skeleton>
-				}
-			</div>
-			<div class="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
-				@for (_ of [1,2]; track $index) {
-					<p-skeleton height="24rem" styleClass="w-full rounded-2xl"></p-skeleton>
-				}
+			<div class="dashboard-loading-main">
+				<div class="dashboard-toolbar">
+					<p-skeleton height="2rem" width="10rem"></p-skeleton>
+					<p-skeleton height="2rem" width="16rem"></p-skeleton>
+				</div>
+				<div class="flex flex-col gap-4">
+					<p-skeleton height="8rem" styleClass="w-full rounded-[1.25rem]"></p-skeleton>
+					<div class="grid gap-3 xl:grid-cols-4 md:grid-cols-2">
+						@for (_ of [1, 2, 3, 4]; track $index) {
+							<p-skeleton height="7rem" styleClass="w-full rounded-[1rem]"></p-skeleton>
+						}
+					</div>
+				</div>
 			</div>
 		</div>
-	} @else if (dashboard().error) {
-		<p-card styleClass="rounded-2xl border border-red-200 shadow-sm">
+	} @else if (state().error) {
+		<p-card styleClass="rounded-3xl border border-red-200 shadow-sm">
 			<div class="flex items-start gap-3">
 				<i class="pi pi-exclamation-circle mt-1 text-red-500"></i>
 				<div>
-					<h1 class="m-0 text-lg font-semibold text-surface-900">Manager dashboard failed to load</h1>
-					<p class="mt-1 text-sm text-surface-600">{{ dashboard().error }}</p>
+					<h1 class="m-0 text-lg font-semibold text-slate-900">Дашборд менеджера не загрузился</h1>
+					<p class="mt-1 text-sm text-slate-600">{{ state().error }}</p>
 				</div>
 			</div>
 		</p-card>
-	} @else if (!userId() || !dashboard().data) {
-		<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
+	} @else if (!userId()) {
+		<p-card styleClass="rounded-3xl border border-slate-200 shadow-sm">
 			<div class="flex items-start gap-3">
-				<i class="pi pi-info-circle mt-1 text-primary"></i>
+				<i class="pi pi-info-circle mt-1 text-cyan-600"></i>
 				<div>
-					<h1 class="m-0 text-lg font-semibold text-surface-900">Manager dashboard</h1>
-					<p class="mt-1 text-sm text-surface-600">Provide a valid numeric <span class="rounded bg-surface-100 px-1.5 py-0.5 font-mono">userId</span> in the route.</p>
+					<h1 class="m-0 text-lg font-semibold text-slate-900">Дашборд менеджера</h1>
+					<p class="mt-1 text-sm text-slate-600">Передайте корректный числовой <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono">userId</span> в route.</p>
 				</div>
 			</div>
 		</p-card>
 	} @else {
-		@let du = displayUser();
-		<div class="flex flex-col gap-4">
-			<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-				<div class="flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
-					<div class="flex min-w-0 flex-1 items-start gap-4">
-						@if (du && userPhotoUrl(du); as photoUrl) {
-							<img [src]="photoUrl" [alt]="userDisplayName(du)" class="h-16 w-16 rounded-2xl object-cover ring-1 ring-surface-200" />
-						} @else {
-							<p-avatar [label]="du ? userInitial(du) : '?'" shape="circle" size="xlarge"></p-avatar>
-						}
-						<div class="min-w-0 flex-1">
-							<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Manager cockpit</p>
-							<h1 class="mt-2 text-2xl font-semibold text-surface-900">{{ userDisplayName(du) || ('userId ' + userId()) }}</h1>
-							<div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-surface-600">
-								<span>{{ du?.section?.title?.trim() || 'Section not specified' }}</span>
-								<span class="hidden h-1 w-1 rounded-full bg-surface-300 md:inline-block"></span>
-								<span>{{ primaryAttention().title }}</span>
-							</div>
-							<div class="mt-4 flex flex-wrap gap-2">
-								<p-tag [value]="performanceNarrative().monthStatusLabel" [severity]="tagSeverity(performanceNarrative().monthStatusTone)"></p-tag>
-								<p-tag [value]="toneLabel(kpiCards()[0].tone)" [severity]="tagSeverity(kpiCards()[0].tone)"></p-tag>
-								<p-tag [value]="urgentPortfolioCount() + ' urgent clients'" [severity]="tagSeverity(urgentPortfolioCount() > 0 ? 'danger' : 'success')"></p-tag>
-							</div>
-						</div>
-					</div>
-
-					<div class="grid gap-3 sm:grid-cols-2 xl:w-[28rem]">
-						@for (item of todayExecutionSummary(); track item.id) {
-							<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-								<div class="flex items-center justify-between gap-2">
-									<p class="m-0 text-sm font-medium text-surface-600">{{ item.label }}</p>
-									<p-tag [value]="toneLabel(item.tone)" [severity]="tagSeverity(item.tone)"></p-tag>
-								</div>
-								<p class="mt-3 text-2xl font-semibold text-surface-900">{{ item.value }}</p>
-								<p class="mt-1 text-sm text-surface-500">{{ item.detail }}</p>
-							</div>
-						}
-					</div>
+		<div class="dashboard-board">
+			<aside class="dashboard-sidebar">
+				<div class="dashboard-sidebar__brand">
+					<p class="dashboard-sidebar__brand-title">ETS Sales</p>
+					<p class="dashboard-sidebar__brand-subtitle">Manager Pro</p>
 				</div>
-			</p-card>
 
-			<div class="grid gap-4 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))] md:grid-cols-2">
-				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-					<div class="flex h-full flex-col gap-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Needs attention</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">{{ primaryAttention().title }}</h2>
-								<p class="mt-1 text-sm text-surface-600">{{ primaryAttention().subtitle }}</p>
-							</div>
-							<p-tag [value]="toneLabel(primaryAttention().tone)" [severity]="tagSeverity(primaryAttention().tone)"></p-tag>
+				<nav class="dashboard-sidebar__nav">
+					@for (item of sideMenuItems; track item.label) {
+						<button type="button" class="dashboard-sidebar__link" [class.dashboard-sidebar__link--active]="item.active">
+							<i [class]="item.icon"></i>
+							<span>{{ item.label }}</span>
+						</button>
+					}
+				</nav>
+
+				<div class="dashboard-sidebar__footer">
+					<button type="button" class="dashboard-sidebar__link">
+						<i class="pi pi-cog"></i>
+						<span>Настройки</span>
+					</button>
+					<button type="button" class="dashboard-sidebar__link">
+						<i class="pi pi-sign-out"></i>
+						<span>Выход</span>
+					</button>
+				</div>
+			</aside>
+
+			<section class="dashboard-workspace">
+				<div class="dashboard-toolbar">
+					<div class="dashboard-toolbar__left">
+						<button type="button" class="dashboard-toolbar__menu-button">
+							<i class="pi pi-bars"></i>
+						</button>
+						<div>
+							<p class="dashboard-toolbar__eyebrow">Панель менеджера</p>
+							<h2 class="dashboard-toolbar__title">{{ userDisplayName(user()) || ('Менеджер #' + userId()) }}</h2>
 						</div>
-
-						@if (primaryAttention().type === 'tasks') {
-							<div class="flex flex-col gap-2">
-								@for (task of primaryAttentionTasks(); track task.id) {
-									<button
-										type="button"
-										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
-										(click)="openTask(task.id)">
-										<div class="min-w-0">
-											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ task.title }}</p>
-											<p class="mt-1 truncate text-sm text-surface-600">{{ task.clientName }}</p>
-											<p class="mt-1 truncate text-xs text-surface-500">{{ task.shortDescription }}</p>
-										</div>
-										<div class="shrink-0 text-right">
-											<p-tag [value]="task.outOfDate ? 'Overdue' : 'Open'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
-											<p class="mt-2 text-xs text-surface-500">{{ task.deadlineLabel }}</p>
-										</div>
-									</button>
-								}
-								<div class="pt-1">
-									<button pButton type="button" label="Open all tasks" icon="pi pi-arrow-right" class="p-button-text p-button-sm" (click)="openTasksPage()"></button>
-								</div>
-							</div>
-						} @else if (primaryAttention().type === 'portfolio') {
-							<div class="flex flex-col gap-2">
-								@for (client of primaryAttentionClients(); track client.id) {
-									<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-										<div class="flex items-start justify-between gap-3">
-											<div class="min-w-0">
-												<div class="flex items-center gap-2">
-													@if (client.potentialLetter) {
-														<span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-primary-100 px-2 text-xs font-semibold uppercase text-primary-700">{{ client.potentialLetter }}</span>
-													}
-													<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ client.name }}</p>
-												</div>
-												<p class="mt-2 text-xs text-surface-500">Last call {{ client.lastCallLabel }} · Last active {{ client.lastActiveLabel }}</p>
-											</div>
-											<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
-										</div>
-									</div>
-								}
-							</div>
-						} @else {
-							<div class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-								No overdue tasks or urgent portfolio issues are currently blocking daily execution.
-							</div>
-						}
 					</div>
-				</p-card>
-
-				@for (item of attentionItems(); track item.label) {
-					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-						<div class="flex h-full flex-col gap-3">
-							<div class="flex items-center justify-between gap-2">
-								<p class="m-0 text-sm font-medium text-surface-600">{{ item.label }}</p>
-								<p-tag [value]="toneLabel(item.tone)" [severity]="tagSeverity(item.tone)"></p-tag>
-							</div>
-							<p class="text-3xl font-semibold text-surface-900">{{ item.value }}</p>
-							<p class="text-sm text-surface-500">{{ item.detail }}</p>
-						</div>
-					</p-card>
-				}
-			</div>
-
-			<div class="grid gap-4 xl:grid-cols-4 md:grid-cols-2">
-				@for (card of kpiCards(); track card.id) {
-					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-						<div class="flex h-full flex-col gap-4">
-							<div class="flex items-center justify-between gap-2">
-								<p class="m-0 text-sm font-medium text-surface-600">{{ card.label }}</p>
-								<p-tag [value]="toneLabel(card.tone)" [severity]="tagSeverity(card.tone)"></p-tag>
-							</div>
-							<div>
-								@if (!card.masked && card.mode === 'money') {
-									<p class="text-2xl font-semibold text-surface-900">
-										<ets-kpi-animated-metric-value [numeric]="card.value" [mode]="'compactMoney'"></ets-kpi-animated-metric-value>
-										<span class="ml-1 text-base text-surface-500">₽</span>
-									</p>
-								} @else {
-									<p class="text-2xl font-semibold text-surface-900">{{ card.displayValue }}</p>
-								}
-							</div>
-							<p class="text-sm text-surface-500">{{ card.detail }}</p>
-							@if (card.percent != null) {
-								<p-progressbar [value]="card.percent" [showValue]="false" styleClass="h-2"></p-progressbar>
+					<div class="dashboard-toolbar__meta">
+						<div class="dashboard-toolbar__chips">
+							@for (focus of portfolioFocusOptions; track focus) {
+								<button
+									type="button"
+									class="dashboard-toolbar__chip"
+									[class.dashboard-toolbar__chip--active]="context.portfolioFocus() === focus"
+									(click)="onPortfolioFocusChange(focus)">
+									{{ portfolioFilterLabels[focus] }}
+								</button>
 							}
 						</div>
-					</p-card>
-				}
-			</div>
-
-			<div class="grid gap-4 xl:grid-cols-3">
-				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm xl:col-span-1">
-					<div class="flex h-full flex-col gap-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Calls</h2>
-							</div>
-							<p-tag [value]="'' + callsWidgetStats().count" severity="secondary"></p-tag>
-						</div>
-
-						<p-tabs [value]="callsWidgetPeriod()" class="block">
-							<p-tablist>
-								@for (period of CALLS_PERIODS; track period) {
-									<p-tab [value]="period" (click)="setPeriod(period)">{{ CALLS_PERIOD_LABELS[period] }}</p-tab>
-								}
-							</p-tablist>
-							<p-tabpanels>
-								<p-tabpanel [value]="callsWidgetPeriod()">
-									<div class="grid gap-3 sm:grid-cols-2">
-										@for (item of todayExecutionSummary().slice(0, 2); track item.id) {
-											<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-												<p class="m-0 text-xs uppercase tracking-wide text-surface-500">{{ item.label }}</p>
-												<p class="mt-2 text-xl font-semibold text-surface-900">{{ item.value }}</p>
-												<p class="mt-1 text-xs text-surface-500">{{ item.detail }}</p>
-											</div>
-										}
-									</div>
-									<p-divider></p-divider>
-									<div class="min-h-0">
-										@if (callsWidgetLoading()) {
-											<div class="flex flex-col gap-2">
-												@for (_ of [1,2,3,4]; track $index) {
-													<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
-												}
-											</div>
-										} @else if (callsWidgetError()) {
-											<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ callsWidgetError() }}</div>
-										} @else if (!callsWidgetDisplayData().length) {
-											<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No calls in this period.</div>
-										} @else {
-											<div class="flex max-h-[22rem] flex-col gap-2 overflow-auto">
-												@let showDate = callsWidgetPeriod() !== 'today';
-												@for (call of callsWidgetDisplayData(); track call.id) {
-													<div class="flex items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3">
-														<div class="min-w-0">
-															<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ callCounterpartyLabel(call) }}</p>
-															<p class="mt-1 text-xs text-surface-500">
-																{{ showDate ? formatCallDateFull(call.dateCreate) : formatCallTime(call.dateCreate) }}
-																· {{ formatDurationSec(call.duration) }}
-															</p>
-														</div>
-														@if (call.linkRecord) {
-															<a
-																[href]="call.linkRecord"
-																target="_blank"
-																rel="noopener noreferrer"
-																class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-surface-200 bg-surface-50 text-surface-700 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary">
-																<i class="pi pi-play text-sm"></i>
-															</a>
-														}
-													</div>
-												}
-											</div>
-										}
-									</div>
-								</p-tabpanel>
-							</p-tabpanels>
-						</p-tabs>
-					</div>
-				</p-card>
-
-				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-					<div class="flex h-full flex-col gap-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Orders today</h2>
-							</div>
-							<p-tag [value]="'' + ordersTodayTotals().count" severity="secondary"></p-tag>
-						</div>
-
-						@if (ordersTodayState().loading) {
-							<div class="flex flex-col gap-2">
-								@for (_ of [1,2,3,4]; track $index) {
-									<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
-								}
-							</div>
-						} @else if (ordersTodayState().error) {
-							<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ ordersTodayState().error }}</div>
-						} @else if (!(ordersTodayState().data ?? []).length) {
-							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No orders for today.</div>
-						} @else {
-							<div class="flex max-h-[26rem] flex-col gap-2 overflow-auto">
-								@for (order of ordersTodayState().data ?? []; track order.id) {
-									<button
-										type="button"
-										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
-										(click)="openOrder(order.id)">
-										<div class="min-w-0">
-											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ order.clientCompanyName || '—' }}</p>
-											@if (order.comment) {
-												<p class="mt-1 truncate text-xs text-surface-500">{{ order.comment }}</p>
-											}
-										</div>
-										<div class="shrink-0 text-right">
-											<p class="text-xs text-surface-500">{{ order.itemsCount }} items</p>
-											@if (canShowAbsoluteSums()) {
-												<p class="mt-1 text-sm font-semibold text-surface-900">{{ formatRub(order.sum) }}</p>
-											}
-										</div>
-									</button>
-								}
-							</div>
-						}
-
-						<div class="mt-auto rounded-xl bg-surface-50 px-4 py-3 text-sm text-surface-700">
-							<div class="flex items-center justify-between">
-								<span>Total queue</span>
-								<span class="font-semibold">{{ canShowAbsoluteSums() ? formatRub(ordersTodayTotals().sumTotal) : '—' }}</span>
+						<span class="dashboard-toolbar__badge"><i class="pi pi-calendar mr-2"></i>{{ toolbarDate() }}</span>
+						<button pButton type="button" icon="pi pi-refresh" class="p-button-text p-button-sm dashboard-toolbar__refresh" (click)="onRefresh()"></button>
+						<div class="dashboard-toolbar__profile">
+							@if (userPhotoUrl(user()); as photoUrl) {
+								<img [src]="photoUrl" [alt]="userDisplayName(user())" class="dashboard-toolbar__avatar" />
+							} @else {
+								<span class="dashboard-toolbar__avatar dashboard-toolbar__avatar--fallback">{{ userInitial(user()) }}</span>
+							}
+							<div class="dashboard-toolbar__profile-meta">
+								<p class="dashboard-toolbar__profile-name">{{ userDisplayName(user()) || ('Менеджер #' + userId()) }}</p>
+								<p class="dashboard-toolbar__profile-role">{{ user()?.section?.title?.trim() || 'Отдел не указан' }}</p>
 							</div>
 						</div>
 					</div>
-				</p-card>
-
-				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-					<div class="flex h-full flex-col gap-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Today execution</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Shipments today</h2>
-							</div>
-							<p-tag [value]="'' + salesTodayTotals.docTotal" severity="secondary"></p-tag>
-						</div>
-
-						@if (!salesTodayRows.length) {
-							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No shipments for today.</div>
-						} @else {
-							<div class="flex max-h-[26rem] flex-col gap-2 overflow-auto">
-								@for (row of salesTodayRows; track row.clientId) {
-									<div class="flex items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3">
-										<div class="min-w-0">
-											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ row.name }}</p>
-											<p class="mt-1 text-xs text-surface-500">{{ row.docCount }} docs shipped</p>
-										</div>
-										<div class="shrink-0 text-right">
-											<p-tag [value]="row.docCount + ' docs'" severity="success"></p-tag>
-											@if (canShowAbsoluteSums()) {
-												<p class="mt-2 text-sm font-semibold text-surface-900">{{ formatRub(row.sum) }}</p>
-											}
-										</div>
-									</div>
-								}
-							</div>
-						}
-
-						<div class="mt-auto rounded-xl bg-surface-50 px-4 py-3 text-sm text-surface-700">
-							<div class="flex items-center justify-between">
-								<span>Total shipped</span>
-								<span class="font-semibold">{{ canShowAbsoluteSums() ? formatRub(salesTodayTotals.sumTotal) : '—' }}</span>
-							</div>
-						</div>
-					</div>
-				</p-card>
-			</div>
-
-			<div class="grid gap-4 xl:grid-cols-[1.2fr_1fr]">
-				<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-					<div class="flex h-full flex-col gap-4">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Performance + forecast</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Monthly sales trajectory</h2>
-							</div>
-							<p-tag [value]="performanceNarrative().monthStatusLabel" [severity]="tagSeverity(performanceNarrative().monthStatusTone)"></p-tag>
-						</div>
-
-						@if (!canShowAbsoluteSums()) {
-							<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">Absolute amounts are hidden for this section.</div>
-						} @else {
-							<div class="grid gap-3 md:grid-cols-3">
-								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Plan</p>
-									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().planValue }}</p>
-								</div>
-								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Fact</p>
-									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().factValue }}</p>
-								</div>
-								<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-									<p class="m-0 text-xs uppercase tracking-wide text-surface-500">Forecast</p>
-									<p class="mt-2 text-xl font-semibold text-surface-900">{{ performanceNarrative().forecastValue }}</p>
-								</div>
-							</div>
-
-							<div class="rounded-xl border border-surface-200 bg-surface-0 p-4">
-								<div class="flex flex-wrap items-center justify-between gap-2">
-									<p class="m-0 text-sm font-medium text-surface-700">Month completion</p>
-									<p class="m-0 text-sm text-surface-500">{{ performanceNarrative().forecastLabel }}</p>
-								</div>
-								<p class="mt-2 text-xl font-semibold text-surface-900">{{ Math.round(performanceNarrative().completionPercent) }}%</p>
-								<p-progressbar [value]="performanceNarrative().completionPercent" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
-							</div>
-
-							<div class="h-80 overflow-hidden rounded-xl border border-surface-200 bg-surface-0 p-3">
-								@if (planCorrectionState().loading) {
-									<div class="flex h-full items-center justify-center">
-										<p-skeleton height="100%" styleClass="w-full rounded-xl"></p-skeleton>
-									</div>
-								} @else if (planCorrectionState().error) {
-									<div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ planCorrectionState().error }}</div>
-								} @else if (monthlySalesChartOptions(); as opts) {
-									<div echarts class="h-full w-full" [options]="opts" [autoResize]="true" [attr.aria-label]="monthlySalesChartAriaLabel()"></div>
-								} @else {
-									<div class="rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No chart data available.</div>
-								}
-							</div>
-						}
-					</div>
-				</p-card>
-
-				<div class="flex flex-col gap-4">
-					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Tasks</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Open tasks</h2>
-							</div>
-							<p-tag [value]="'' + ((tasksState().data ?? []).length)" severity="secondary"></p-tag>
-						</div>
-
-						@if (tasksState().loading) {
-							<div class="mt-4 flex flex-col gap-2">
-								@for (_ of [1,2,3]; track $index) {
-									<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
-								}
-							</div>
-						} @else if (tasksState().error) {
-							<div class="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ tasksState().error }}</div>
-						} @else if (!taskQueue().length) {
-							<div class="mt-4 rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No open tasks assigned.</div>
-						} @else {
-							<div class="mt-4 flex flex-col gap-2">
-								@for (task of taskQueue(); track task.id) {
-									<button
-										type="button"
-										class="flex w-full items-start justify-between gap-3 rounded-xl border border-surface-200 bg-surface-0 p-3 text-left transition hover:border-primary-200 hover:bg-primary-50"
-										(click)="openTask(task.id)">
-										<div class="min-w-0">
-											<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ task.title }}</p>
-											<p class="mt-1 truncate text-xs text-surface-500">{{ task.clientName }}</p>
-										</div>
-										<div class="shrink-0 text-right">
-											<p-tag [value]="task.outOfDate ? 'Overdue' : 'Open'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
-											<p class="mt-2 text-xs text-surface-500">{{ task.deadlineLabel }}</p>
-										</div>
-									</button>
-								}
-							</div>
-						}
-					</p-card>
-
-					<p-card styleClass="rounded-2xl border border-surface-200 shadow-sm">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<p class="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-surface-500">Portfolio priorities</p>
-								<h2 class="mt-2 text-lg font-semibold text-surface-900">Client reactivation</h2>
-							</div>
-							<div class="flex flex-wrap gap-2">
-								<p-tag [value]="'Urgent ' + urgentPortfolioCount()" [severity]="tagSeverity(urgentPortfolioCount() > 0 ? 'danger' : 'success')"></p-tag>
-								<p-tag [value]="'Total ' + portfolioPriorityRows().length" severity="secondary"></p-tag>
-							</div>
-						</div>
-
-						@if (!portfolioPriorityRows().length) {
-							<div class="mt-4 rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm text-surface-600">No assigned clients.</div>
-						} @else {
-							<div class="mt-4 flex max-h-[30rem] flex-col gap-2 overflow-auto">
-								@for (client of portfolioPriorityRows(); track client.id) {
-									<div class="rounded-xl border border-surface-200 bg-surface-0 p-3">
-										<div class="flex items-start justify-between gap-3">
-											<div class="min-w-0">
-												<div class="flex items-center gap-2">
-													@if (client.potentialLetter) {
-														<span class="inline-flex h-6 min-w-6 items-center justify-center rounded bg-primary-100 px-2 text-xs font-semibold uppercase text-primary-700">{{ client.potentialLetter }}</span>
-													}
-													<p class="m-0 truncate text-sm font-semibold text-surface-900">{{ client.name }}</p>
-													@if (client.isOnline) {
-														<span class="inline-flex h-2.5 w-2.5 rounded-full bg-green-500"></span>
-													}
-												</div>
-												<div class="mt-2 flex flex-wrap gap-2 text-xs text-surface-500">
-													<span>{{ client.monthsWithoutPurchase }} mo without purchase</span>
-													<span>·</span>
-													<span>Last call {{ client.lastCallLabel }}</span>
-													<span>·</span>
-													<span>{{ client.lastActiveLabel }}</span>
-												</div>
-											</div>
-											<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
-										</div>
-										<p-progressbar [value]="client.severityPct" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
-									</div>
-								}
-							</div>
-						}
-					</p-card>
 				</div>
-			</div>
+
+				<div class="dashboard-grid">
+					<ets-manager-dashboard-kpi-strip-widget
+						class="dashboard-grid__kpi"
+						[userId]="userId()!"
+						[refreshToken]="context.refreshToken()"
+						[canShowAbsoluteSums]="state().data?.canShowAbsoluteSums ?? false"></ets-manager-dashboard-kpi-strip-widget>
+
+					<div class="dashboard-grid__wide-left">
+						<ets-manager-dashboard-attention-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[portfolioFocus]="context.portfolioFocus()"></ets-manager-dashboard-attention-widget>
+					</div>
+
+					<div class="dashboard-grid__wide-right">
+						<ets-manager-dashboard-calls-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"></ets-manager-dashboard-calls-widget>
+					</div>
+
+					<div class="dashboard-grid__large-left">
+						<ets-manager-dashboard-monthly-performance-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[canShowAbsoluteSums]="state().data?.canShowAbsoluteSums ?? false"></ets-manager-dashboard-monthly-performance-widget>
+					</div>
+
+					<div class="dashboard-grid__large-right">
+						<ets-manager-dashboard-shipments-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[canShowAbsoluteSums]="state().data?.canShowAbsoluteSums ?? false"></ets-manager-dashboard-shipments-widget>
+					</div>
+
+					<div class="dashboard-grid__bottom-left">
+						<ets-manager-dashboard-orders-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[canShowAbsoluteSums]="state().data?.canShowAbsoluteSums ?? false"></ets-manager-dashboard-orders-widget>
+					</div>
+
+					<div class="dashboard-grid__bottom-right">
+						<ets-manager-dashboard-tasks-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"></ets-manager-dashboard-tasks-widget>
+						<ets-manager-dashboard-reactivation-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[portfolioFocus]="context.portfolioFocus()"></ets-manager-dashboard-reactivation-widget>
+						<ets-manager-dashboard-refunds-widget
+							[userId]="userId()!"
+							[refreshToken]="context.refreshToken()"
+							[canShowAbsoluteSums]="state().data?.canShowAbsoluteSums ?? false"></ets-manager-dashboard-refunds-widget>
+					</div>
+				</div>
+			</section>
 		</div>
 	}
 </div>

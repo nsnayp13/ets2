@@ -2216,7 +2216,9 @@ type Mutation {
   basketUpdateItem(avia: Boolean, itemId: Float!, price: Float!, qty: Float!): ItemModel
   callUpdate(input: CallUpdateInput!): CallOutput!
 
-  """Отмена собственной заявки клиентом."""
+  """
+  Отмена заявки аккаунтом-владельцем (в т.ч. при выборе аккаунта клиента в запросе), если статус допускает отмену.
+  """
   cancelRefundRequest(refundRequestId: RefundRequestId!): RefundRequestOutput!
 
   """Смена статуса заявки менеджером."""
@@ -2248,7 +2250,7 @@ type Mutation {
   createRefundBrandResponsible(input: RefundBrandResponsibleCreateInput!): RefundBrandResponsibleOutput!
 
   """
-  Создание заявки на возврат. Сначала загрузите файлы через POST /refund/attachments/upload.
+  Создание черновика заявки на возврат без обязательной загрузки файлов и без initial chat messages.
   """
   createRefundRequest(input: RefundRequestCreateInput!): RefundRequestCreateOutput!
   createRoleForModule5(input: RoleCreateInput!): RoleOutput!
@@ -2305,6 +2307,11 @@ type Mutation {
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
   sendRefundRequestChatMessage(input: RefundRequestChatMessageSendInput!): RefundRequestChatMessageOutput!
+
+  """
+  Отправка черновика на рассмотрение: проверка вложений, публикация в чат, смена статуса. Доступно аккаунту-владельцу заявки (в т.ч. при выборе аккаунта клиента в запросе).
+  """
+  submitRefundRequest(input: RefundRequestSubmitInput!): RefundRequestOutput!
   updateAddress(input: AddressUpdateInput!): AddressOutput!
   updateClientPotentialQuery(input: ClientPotentialQueryUpdateInput!): ClientPotentialQueryOutput!
   updateComponent(input: ComponentUpdateInput!): ComponentOutput!
@@ -3531,13 +3538,15 @@ input RefundRequestCreateInput {
   otherAttachments: [RefundRequestAttachmentRefInput!]
   qualityAttachments: RefundRequestQualityAttachmentsInput
   recentRequestIds: [RefundRequestId!]
-  returnLetterFileId: String!
+  returnLetterFileId: String
   returnLetterFileName: String
 }
 
 type RefundRequestCreateOutput {
   documentNumber: String!
   id: RefundRequestId!
+  isDraft: Boolean!
+  statusId: Int!
   uuid: String
 }
 
@@ -3607,6 +3616,7 @@ type RefundRequestOutput {
   documentOriginNumber: String
   hasUnreadCustomerChat: Boolean!
   id: RefundRequestId!
+  isDraft: Boolean!
   products: [RefundRequestProductOutput!]
   qty: Float!
   qualitySubtype: RefundRequestQualitySubtype
@@ -3675,6 +3685,14 @@ type RefundRequestReasonOutput {
 type RefundRequestStatusOutput {
   id: Int!
   name: String!
+}
+
+input RefundRequestSubmitInput {
+  otherAttachments: [RefundRequestAttachmentRefInput!]
+  qualityAttachments: RefundRequestQualityAttachmentsInput
+  recentRequestIds: [RefundRequestId!]
+  refundRequestId: RefundRequestId!
+  returnLetterAttachment: RefundRequestAttachmentRefInput
 }
 
 type RefundRequestUpdContactOutput {

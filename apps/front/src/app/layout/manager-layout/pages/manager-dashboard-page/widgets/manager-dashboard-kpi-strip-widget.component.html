@@ -1,0 +1,38 @@
+<section class="kpi-strip">
+	@if (state().loading) {
+		@for (_ of [1, 2, 3, 4]; track $index) {
+			<div class="kpi-card">
+				<p-skeleton height="1rem" width="8rem"></p-skeleton>
+				<p-skeleton height="2.3rem" width="9rem"></p-skeleton>
+				<p-skeleton height="0.9rem" width="10rem"></p-skeleton>
+				<p-skeleton height="0.5rem" width="100%"></p-skeleton>
+			</div>
+		}
+	} @else if (state().error) {
+		<div class="kpi-strip__message">{{ state().error }}</div>
+	} @else {
+		@for (card of cards(); track card.id) {
+			<div class="kpi-card">
+				<div class="flex items-start justify-between gap-3">
+					<p class="kpi-card__label">{{ card.label }}</p>
+					<p-tag [value]="toneLabel(card.tone)" [severity]="tagSeverity(card.tone)"></p-tag>
+				</div>
+
+				<div class="kpi-card__value">
+					@if (!card.masked && card.mode === 'money') {
+						<ets-kpi-animated-metric-value [numeric]="card.value" mode="compactMoney"></ets-kpi-animated-metric-value>
+						<span class="text-base text-slate-500">₽</span>
+					} @else {
+						{{ card.displayValue }}
+					}
+				</div>
+
+				<p class="kpi-card__detail">{{ card.detail }}</p>
+
+				@if (card.percent != null) {
+					<p-progressbar [value]="card.percent" [showValue]="false" styleClass="h-2"></p-progressbar>
+				}
+			</div>
+		}
+	}
+</section>

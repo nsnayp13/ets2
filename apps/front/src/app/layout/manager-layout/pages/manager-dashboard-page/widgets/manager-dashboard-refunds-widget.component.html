@@ -1,0 +1,75 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Возвраты"
+	title="Возвраты менеджера"
+	subtitle="Очередь возвратов за 90 дней с приоритетом по чату и статусу."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !rows().length"
+	emptyTitle="Возвратов не найдено"
+	emptyMessage="По выбранному менеджеру нет связанных возвратов за последние 90 дней.">
+	<div frame-actions class="widget-filter-row">
+		@for (modeOption of modeOptions; track modeOption) {
+			<button
+				type="button"
+				class="widget-chip"
+				[class.widget-chip--active]="mode() === modeOption"
+				(click)="setMode(modeOption)">
+				{{
+					modeOption === 'all'
+						? 'Все'
+						: modeOption === 'active'
+							? 'В работе'
+							: modeOption === 'chat'
+								? 'С чатом'
+								: 'Качество'
+				}}
+			</button>
+		}
+	</div>
+
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="refunds-summary">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Всего</p>
+				<p class="widget-metric__value">{{ totals().total }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">В работе</p>
+				<p class="widget-metric__value">{{ totals().active }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Чат</p>
+				<p class="widget-metric__value">{{ totals().chat }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@for (row of rows().slice(0, 10); track row.id) {
+				<div class="refund-item">
+					<div class="min-w-0">
+						<p class="refund-item__title">{{ rowTitle(row) }}</p>
+						<p class="refund-item__meta">{{ rowMeta(row) }}</p>
+					</div>
+					<div class="refund-item__side">
+						<p-tag [value]="statusLabel(row)" [severity]="statusSeverity(row)"></p-tag>
+						<p class="refund-item__meta refund-item__meta--right">
+							{{ canShowAbsoluteSums() ? formatRub(row.sumTotal) : (row.qty + ' шт.') }}
+						</p>
+					</div>
+				</div>
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<span>Сумма возвратов</span>
+		<strong>{{ canShowAbsoluteSums() ? formatRub(totals().sum) : 'Суммы скрыты' }}</strong>
+		<button type="button" class="footer-link" (click)="openRefundsPage()">Открыть таблицу</button>
+	</div>
+</ets-manager-dashboard-widget-frame>

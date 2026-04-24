@@ -4,8 +4,7 @@ import {
 	BasketService,
 	UserEntity,
 	ItemEntity,
-	ItemStatusEntity,
-	OrderEntity,
+	OrderService,
 	OfferRequestService,
 	OfferRequestStatus,
 } from '@ets/service';
@@ -74,6 +73,7 @@ export class BasketResolver {
 
 	constructor(
 		private readonly basketService: BasketService,
+		private readonly orderService: OrderService,
 		private readonly offerRequestService: OfferRequestService,
 		private readonly em: EntityManager,
 		@Inject(PUB_SUB) private readonly pubSub: PubSub,
@@ -81,7 +81,7 @@ export class BasketResolver {
 
 	@Query(() => [BasketModel])
 	async baskets(@AccountCtx() account: AccountEntity): Promise<BasketModel[]> {
-		const baskets = await this.basketService.findAllForAccount(account);
+		const baskets = await this.basketService.findAllForAccountEnsuringFirstWorkingBasket(account);
 		return baskets.map(b => ({
 			...b,
 			dc: toDate(b.dc),
@@ -330,19 +330,18 @@ export class BasketResolver {
 			throw new Error('В корзине нет товаров для заказа');
 		}
 
-		// Получаем статус 'O.' для заказа
-		const orderStatus = await this.em.findOne(ItemStatusEntity, { code: 'O.' });
-		if (!orderStatus) {
-			throw new Error('Статус заказа "O." не найден');
-		}
-
-		// Создаем новый заказ
-		const order = this.em.create(OrderEntity, {
-			account: orderAccount,
+		const totalSum = this.orderService.calculateOrderTotal(
+			basketItems.map(item => ({
+				price: item.price,
+				qty: item.qty,
+			})),
+		);
+		const orderStatus = await this.orderService.getItemStatusOrFail('O.');
+		const order = await this.orderService.createPersistedOrderHeader(
+			orderAccount,
 			comment,
-			dateCreate: new Date(),
-		});
-		await this.em.persistAndFlush(order);
+			totalSum,
+		);
 
 		// Обновляем все позиции: меняем статус на 'O.' и привязываем к заказу
 		for (const item of basketItems) {

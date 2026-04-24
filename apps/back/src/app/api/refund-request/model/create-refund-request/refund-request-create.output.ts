@@ -12,4 +12,10 @@ export class RefundRequestCreateOutput {
 
 	@Field(() => String)
 	documentNumber: string;
+
+	@Field(() => Int)
+	statusId: number;
+
+	@Field(() => Boolean)
+	isDraft: boolean;
 }

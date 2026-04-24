@@ -5,8 +5,7 @@ import {
 	BasketEntity,
 	BasketService,
 	ItemEntity,
-	ItemStatusEntity,
-	OrderEntity,
+	OrderService,
 	ProductService,
 } from '@ets/service';
 import { KeyEncodeService } from './key-encode.service';
@@ -48,6 +47,7 @@ export class ExtApiService {
 		private readonly em: EntityManager,
 		private readonly productService: ProductService,
 		private readonly basketService: BasketService,
+		private readonly orderService: OrderService,
 		private readonly keyEncodeService: KeyEncodeService,
 	) {}
 
@@ -356,27 +356,30 @@ export class ExtApiService {
 			return { error: true, errorCode: 400, description: 'Корзина пуста' };
 		}
 
-		// Проверка минимальной суммы заказа
-		if (account.minOrderSum) {
-			const total = basketItems.reduce((sum, i) => sum + i.price * (i.qty ?? 1), 0);
-			if (total < account.minOrderSum) {
-				return {
-					error: true,
-					errorCode: 400,
-					description: `Минимальная сумма заказа ${account.minOrderSum} руб.`,
-				};
-			}
+		const totalSum = this.orderService.calculateOrderTotal(
+			basketItems.map(item => ({
+				price: item.price,
+				qty: item.qty,
+			})),
+		);
+		const minimumOrderValidation = this.orderService.getMinimumOrderValidation({
+			account,
+			totalSum,
+		});
+		if (!minimumOrderValidation.isValid) {
+			return {
+				error: true,
+				errorCode: 400,
+				description: minimumOrderValidation.message ?? 'Минимальная сумма заказа не достигнута',
+			};
 		}
 
-		// Найти статус 'O.' для позиций заказа
-		const orderStatus = await this.em.findOne(ItemStatusEntity, { code: 'O.' });
-
-		// Создать заказ
-		const order = new OrderEntity();
-		order.account = account;
-		order.comment = comment;
-		order.dateCreate = new Date();
-		this.em.persist(order);
+		const orderStatus = await this.orderService.getItemStatusOrFail('O.');
+		const order = await this.orderService.createPersistedOrderHeader(
+			account,
+			comment,
+			totalSum,
+		);
 
 		// Перенести позиции из корзины в заказ
 		for (const item of basketItems) {

@@ -1,0 +1,59 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Портфель"
+	title="Реактивация клиентов"
+	subtitle="Приоритетный список клиентов с риском выпадения из ритма закупок."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !rows().length"
+	emptyTitle="Нет клиентов в этом срезе"
+	emptyMessage="Попробуйте сменить фокус портфеля в верхнем блоке.">
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="portfolio-summary">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Срочные</p>
+				<p class="widget-metric__value">{{ totals().urgent }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Контроль</p>
+				<p class="widget-metric__value">{{ totals().monitor }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Видимые</p>
+				<p class="widget-metric__value">{{ totals().total }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@for (client of rows().slice(0, 10); track client.id) {
+				<div class="portfolio-item">
+					<div class="min-w-0">
+						<div class="flex items-center gap-2">
+							@if (client.potentialLetter) {
+								<span class="portfolio-item__letter">{{ client.potentialLetter }}</span>
+							}
+							<p class="portfolio-item__title">{{ client.name }}</p>
+							@if (client.isOnline) {
+								<span class="portfolio-item__online"></span>
+							}
+						</div>
+						<p class="portfolio-item__meta">
+							{{ client.monthsWithoutPurchase }} мес. без покупки · Последний звонок {{ client.lastCallLabel }} · {{ client.lastActiveLabel }}
+						</p>
+						<p-progressbar [value]="client.severityPct" [showValue]="false" styleClass="mt-3 h-2"></p-progressbar>
+					</div>
+					<p-tag [value]="client.bucketLabel" [severity]="tagSeverity(client.tone)"></p-tag>
+				</div>
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<button type="button" class="footer-link" (click)="openClientsPage()">Открыть таблицу клиентов</button>
+	</div>
+</ets-manager-dashboard-widget-frame>

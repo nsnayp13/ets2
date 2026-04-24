@@ -14,19 +14,32 @@ import { RefundRequestReasonEntity } from './refund-request-reason.entity';
 import { RefundRequestStatusEntity } from './refund-request-status.entity';
 import { RefundBrandResponsibleEntity } from '../refund/refund-brand-responsible.entity';
 import {
+	REFUND_REQUEST_BACKOFFICE_HIDDEN_STATUS_IDS,
+	REFUND_REQUEST_CANCELLED_STATUS_ID,
+	REFUND_REQUEST_CLOSED_STATUS_IDS,
+	REFUND_REQUEST_ONE_C_CREATE_STATUS_IDS,
 	RefundRequestCreateType,
+	RefundRequestCreateOptionsType,
 	RefundRequestFilterType,
 	RefundRequestQualitySubtypeType,
+	isRefundRequestDraftStatusId,
+	resolveRefundRequestCreateStatusId,
+	shouldHideRefundRequestFromBackoffice,
+	shouldRunRefundRequestPostSubmitSideEffects,
 } from './refund-request.types';
 import { RefundRequestRepository } from './refund-request.repository';
 import { refundStatusNameRequiresDeliverToWarehouse } from './refund-status-deliver-warehouse';
 
 @Injectable()
 export class RefundRequestService {
-	private static readonly CREATED_STATUS_ID = 2;
-	private static readonly CANCELLED_STATUS_ID = 3;
-	private static readonly CLOSED_STATUS_IDS = [3, 5, 6, 7];
-	static readonly ONE_C_CREATE_STATUS_IDS = [6, 7, 8];
+	static readonly SUBMITTED_STATUS_ID = resolveRefundRequestCreateStatusId('submitted');
+	static readonly DRAFT_STATUS_ID = resolveRefundRequestCreateStatusId('draft');
+	static readonly BACKOFFICE_HIDDEN_STATUS_IDS: number[] = [
+		...REFUND_REQUEST_BACKOFFICE_HIDDEN_STATUS_IDS,
+	];
+	private static readonly CANCELLED_STATUS_ID = REFUND_REQUEST_CANCELLED_STATUS_ID;
+	private static readonly CLOSED_STATUS_IDS: number[] = [...REFUND_REQUEST_CLOSED_STATUS_IDS];
+	static readonly ONE_C_CREATE_STATUS_IDS: number[] = [...REFUND_REQUEST_ONE_C_CREATE_STATUS_IDS];
 	private static readonly QUALITY_REASON_ID = 2;
 	private static readonly QUALITY_FALLBACK_RESPONSIBLE_ID = 39;
 	private static readonly QUALITY_SUBTYPE_VALUES: RefundRequestQualitySubtypeType[] = [
@@ -41,6 +54,14 @@ export class RefundRequestService {
 
 	filter(filter: RefundRequestFilterType = {}): Promise<RefundRequestEntity[]> {
 		return this.refundRequestRepository.filter(filter);
+	}
+
+	static isDraftStatusId(statusId?: number | null): boolean {
+		return isRefundRequestDraftStatusId(statusId);
+	}
+
+	static shouldHideFromBackoffice(statusId?: number | null): boolean {
+		return shouldHideRefundRequestFromBackoffice(statusId);
 	}
 
 	async getStatuses(): Promise<RefundRequestStatusEntity[]> {
@@ -113,7 +134,11 @@ export class RefundRequestService {
 		);
 	}
 
-	async create(accountId: number, input: RefundRequestCreateType): Promise<RefundRequestEntity> {
+	async create(
+		accountId: number,
+		input: RefundRequestCreateType,
+		options: RefundRequestCreateOptionsType = {},
+	): Promise<RefundRequestEntity> {
 		const account = await this.em.findOne(
 			AccountEntity,
 			{ id: accountId },
@@ -150,11 +175,10 @@ export class RefundRequestService {
 			input.qualitySubtype,
 		);
 
-		const status = await this.em.findOne(RefundRequestStatusEntity, {
-			id: RefundRequestService.CREATED_STATUS_ID,
-		});
+		const createStatusId = resolveRefundRequestCreateStatusId(options.lifecycle);
+		const status = await this.em.findOne(RefundRequestStatusEntity, { id: createStatusId });
 		if (!status) {
-			throw new BadRequestException('Статус заявки по умолчанию не найден');
+			throw new BadRequestException(`Статус заявки с id ${createStatusId} не найден`);
 		}
 
 		const documentDate = this.parseDate(input.documentDate);
@@ -304,7 +328,9 @@ export class RefundRequestService {
 		}
 
 		await this.em.flush();
-		await this.closeRecentRequests(refund, input.recentRequestIds ?? null);
+		if (shouldRunRefundRequestPostSubmitSideEffects(options)) {
+			await this.closeRecentRequests(refund, input.recentRequestIds ?? null);
+		}
 		return refund;
 	}
 
@@ -358,6 +384,20 @@ export class RefundRequestService {
 		}
 
 		return !RefundRequestService.CLOSED_STATUS_IDS.includes(Number(refund.status.id));
+	}
+
+	async runPostSubmitSideEffects(
+		refundRequestId: RefundRequestId,
+		recentRequestIds?: RefundRequestId[] | null,
+	): Promise<void> {
+		const refund = await this.em.findOne(RefundRequestEntity, { id: refundRequestId } as any, {
+			populate: ['status'],
+		});
+		if (!refund) {
+			throw new BadRequestException('Заявка на возврат не найдена');
+		}
+
+		await this.closeRecentRequests(refund, recentRequestIds ?? null);
 	}
 
 	private parseDate(value: string | number | undefined): Date | null {

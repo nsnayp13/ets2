@@ -38,6 +38,7 @@ export class RefundRequestEntity {
 	@Property({ nullable: true, length: 64 })
 	qualitySubtype?: RefundRequestQualitySubtypeType | null;
 
+	/** `statusId = 1` — draft, `statusId = 2` — первая post-submit стадия отправленной заявки. */
 	@ManyToOne(() => RefundRequestStatusEntity)
 	status!: RefundRequestStatusEntity;
 
@@ -79,7 +80,7 @@ export class RefundRequestEntity {
 	@Property({ columnType: 'boolean', nullable: true, fieldName: 'deliver_to_warehouse' })
 	deliverToWarehouse: boolean | null = null;
 
-	/** Интеграция Bitrix24 (сделка, открытая линия и т.д.). */
+	/** Интеграция Bitrix24 (сделка, открытая линия и т.д.) появляется только после submit, не в draft. */
 	@Property({ columnType: 'jsonb', nullable: true, default: null })
 	bitrix?: {
 		dealId?: string;

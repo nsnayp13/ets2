@@ -29,7 +29,13 @@ import { AvatarModule } from 'primeng/avatar';
 import { MenuModule } from 'primeng/menu';
 import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { TagModule } from 'primeng/tag';
-import { ProductOutput, OfferCalculated, ProductSearch, StockType } from '@common/back-gql/graphql';
+import {
+	AccountDetail,
+	ProductOutput,
+	OfferCalculated,
+	ProductSearch,
+	StockType,
+} from '@common/back-gql/graphql';
 import { Subject, debounceTime, distinctUntilChanged, switchMap, takeUntil, map } from 'rxjs';
 import { OffersListComponent } from '../../../shared/components/offers-list/offers-list.component';
 import { OffersService } from '../../site/offers-page/services/offers.service';
@@ -39,6 +45,7 @@ import { BasketFacade } from '../../../shared/facades/basket.facade';
 import { CREATE_ORDER } from '../../../shared/graphql/basket/basket.mutations';
 import { firstValueFrom } from 'rxjs';
 import { OfferRequestFacade } from '../../../shared/facades/offer-request.facade';
+import { ACCOUNT_DETAIL_QUERY } from '../../../layout/site-layout/graphql/account-detail.query';
 import {
 	ProductListComponent,
 	ProductSelectedEvent,
@@ -109,6 +116,12 @@ interface ProductOutputExtended extends ProductOutput {
 	],
 })
 export class ProcenkiComponent implements OnInit, OnDestroy, AfterViewInit {
+	private readonly accountMinOrderSumCache = new Map<number, number | null>();
+	private readonly currencyFormatter = new Intl.NumberFormat('ru-RU', {
+		minimumFractionDigits: 0,
+		maximumFractionDigits: 2,
+	});
+
 	private apollo = inject(Apollo);
 	private messageService = inject(MessageService);
 	private offersService = inject(OffersService);
@@ -1021,6 +1034,55 @@ export class ProcenkiComponent implements OnInit, OnDestroy, AfterViewInit {
 		return product._stockType as StockType | null | undefined;
 	}
 
+	private formatCurrency(value: number): string {
+		return `${this.currencyFormatter.format(value)} ₽`;
+	}
+
+	private async getAccountMinOrderSum(accountId: number): Promise<number | null> {
+		if (this.accountMinOrderSumCache.has(accountId)) {
+			return this.accountMinOrderSumCache.get(accountId) ?? null;
+		}
+
+		try {
+			const result = await firstValueFrom(
+				this.apollo.query<{ accountDetail: AccountDetail }>({
+					query: ACCOUNT_DETAIL_QUERY,
+					variables: { id: accountId },
+					fetchPolicy: 'network-only',
+				}),
+			);
+			const minOrderSum = result.data?.accountDetail?.minOrderSum;
+			const normalized =
+				minOrderSum != null && Number(minOrderSum) > 0 ? Number(minOrderSum) : null;
+			this.accountMinOrderSumCache.set(accountId, normalized);
+			return normalized;
+		} catch (error) {
+			this.logger.warn('[Procenki] Unable to load account minOrderSum', error);
+			return null;
+		}
+	}
+
+	private async canCreateOrder(
+		accountId: number | null | undefined,
+		basketTotal: number,
+	): Promise<boolean> {
+		if (!accountId) return true;
+
+		const minOrderSum = await this.getAccountMinOrderSum(accountId);
+		if (minOrderSum == null || basketTotal >= minOrderSum) {
+			return true;
+		}
+
+		this.messageService.add({
+			severity: 'warn',
+			summary: 'Минимальная сумма заказа',
+			detail:
+				`Для этого аккаунта минимальная сумма заказа — ${this.formatCurrency(minOrderSum)}. ` +
+				`Текущая сумма корзины — ${this.formatCurrency(basketTotal)}.`,
+		});
+		return false;
+	}
+
 	/**
 	 * Обработчик нажатия на кнопку "Оформить заказ"
 	 */
@@ -1028,6 +1090,7 @@ export class ProcenkiComponent implements OnInit, OnDestroy, AfterViewInit {
 		const currentOfferRequest = this.offerRequestFacade.currentOfferRequest();
 		const basketId = currentOfferRequest?.basketId || currentOfferRequest?.basket?.id;
 		const offerRequestId = currentOfferRequest?.id;
+		const basketTotal = Number(this.basketSum() ?? currentOfferRequest?.basket?.sum ?? 0);
 
 		if (!basketId) {
 			this.messageService.add({
@@ -1035,6 +1098,10 @@ export class ProcenkiComponent implements OnInit, OnDestroy, AfterViewInit {
 				summary: 'Ошибка',
 				detail: 'Корзина не найдена',
 			});
+			return;
+		}
+
+		if (!(await this.canCreateOrder(currentOfferRequest?.accountId, basketTotal))) {
 			return;
 		}
 

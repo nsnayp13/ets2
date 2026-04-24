@@ -1,0 +1,41 @@
+<section class="widget-frame">
+	<header class="widget-frame__header">
+		<div class="min-w-0">
+			@if (eyebrow()) {
+				<p class="widget-frame__eyebrow">{{ eyebrow() }}</p>
+			}
+			<h2 class="widget-frame__title">{{ title() }}</h2>
+			@if (subtitle()) {
+				<p class="widget-frame__subtitle">{{ subtitle() }}</p>
+			}
+		</div>
+
+		<div class="widget-frame__actions">
+			<ng-content select="[frame-actions]"></ng-content>
+			@if (statusLabel()) {
+				<p-tag [value]="statusLabel()" [severity]="tagSeverity(statusTone())"></p-tag>
+			}
+		</div>
+	</header>
+
+	@if (loading()) {
+		<div class="widget-frame__state">
+			<ng-content select="[frame-loading]"></ng-content>
+		</div>
+	} @else if (error()) {
+		<div class="widget-frame__message widget-frame__message--error">{{ error() }}</div>
+	} @else if (empty()) {
+		<div class="widget-frame__message">
+			<p class="widget-frame__message-title">{{ emptyTitle() }}</p>
+			<p class="widget-frame__message-text">{{ emptyMessage() }}</p>
+		</div>
+	} @else {
+		<div [class]="bodyClass()">
+			<ng-content select="[frame-body]"></ng-content>
+		</div>
+	}
+
+	<div class="widget-frame__footer">
+		<ng-content select="[frame-footer]"></ng-content>
+	</div>
+</section>

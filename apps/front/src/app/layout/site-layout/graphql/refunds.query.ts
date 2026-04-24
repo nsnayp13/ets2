@@ -5,6 +5,7 @@ export const GET_REFUND_REQUESTS = gql`
 		refundRequests(filter: $filter) {
 			id
 			uuid
+			isDraft
 			dateCreate
 			documentNumber
 			documentDate

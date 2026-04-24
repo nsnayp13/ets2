@@ -11,6 +11,7 @@ type RefundRequestId = Scalars['RefundRequestId']['output'];
 export interface RefundRequestSummary {
 	id: RefundRequestId;
 	uuid?: string | null;
+	isDraft?: boolean | null;
 	dateCreate?: string | null;
 	documentNumber: string;
 	documentDate?: string | null;
@@ -100,7 +101,11 @@ export interface RefundRequestSummary {
 										</td>
 										<td class="px-4 py-2.5">
 											<span
-												class="inline-flex px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800"
+												class="inline-flex px-2 py-0.5 rounded text-xs font-medium"
+												[class.bg-blue-100]="row.isDraft || row.statusId === 1"
+												[class.text-blue-800]="row.isDraft || row.statusId === 1"
+												[class.bg-gray-100]="!row.isDraft && row.statusId !== 1"
+												[class.text-gray-800]="!row.isDraft && row.statusId !== 1"
 											>
 												{{ row.statusName }}
 											</span>
@@ -111,7 +116,7 @@ export interface RefundRequestSummary {
 												queryParamsHandling="merge"
 												class="text-blue-600 hover:underline font-medium"
 											>
-												Открыть
+												{{ row.isDraft ? 'Продолжить' : 'Открыть' }}
 											</a>
 										</td>
 									</tr>
@@ -169,6 +174,7 @@ export class RefundsPageComponent {
 						(item): RefundRequestSummary => ({
 							id: item.id,
 							uuid: item.uuid ?? null,
+							isDraft: item.isDraft ?? null,
 							dateCreate: item.dateCreate ?? null,
 							documentNumber: item.documentNumber,
 							documentDate: item.documentDate ?? null,

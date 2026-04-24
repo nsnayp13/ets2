@@ -1,7 +1,7 @@
 import { EntityRepository } from '@mikro-orm/core';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { BasketEntity } from './basket.entity';
 import { AccountEntity } from '../account/account.entity';
 // Basket and Item models moved to apps/back, using interfaces instead
@@ -14,12 +14,17 @@ import {
 } from './basket.interface';
 import { OfferCalculationService } from '../offer/offer-calculation.service';
 import { OfferEntity } from '../offer/offer.entity';
-import { NotFoundException } from '@nestjs/common';
 import { ItemStatusEntity } from '../item/item-status.entity';
 import { HitEntity } from '../hit/hit.entity';
 import { OfferCalculatedInterface } from '../offer/offer-calculated.interface';
 import { OfferFacade } from '../offer/offer.facade';
 import { UserEntity } from '../user/user.entity';
+
+type BasketQuantityValidationParams = {
+	qty: number;
+	multyQty?: number | null;
+	rest?: number | null;
+};
 
 @Injectable()
 export class BasketService {
@@ -139,6 +144,18 @@ export class BasketService {
 		});
 	}
 
+	async findAllForAccountEnsuringFirstWorkingBasket(
+		account: AccountEntity,
+	): Promise<BasketInterface[]> {
+		const baskets = await this.findAllForAccount(account);
+		if (baskets.length > 0) {
+			return baskets;
+		}
+
+		const createdBasket = await this.create(account, { visible: true });
+		return [{ ...createdBasket, sum: 0 }];
+	}
+
 	async findOneForAccount(id: number, account: AccountEntity): Promise<BasketInterface | null> {
 		const basket = await this.basketRepo.findOne(
 			{
@@ -204,6 +221,38 @@ export class BasketService {
 			numberListId: basket.numberListId,
 			offers: calculatedOffersResults[index],
 		}));
+	}
+
+	getBasketQuantityValidation(params: BasketQuantityValidationParams): {
+		isAllowed: boolean;
+		isLastRemainder: boolean;
+		message?: string;
+	} {
+		const qty = params.qty;
+		const multyQty = params.multyQty && params.multyQty > 0 ? params.multyQty : 1;
+		const rest = params.rest && params.rest > 0 ? params.rest : null;
+		const isLastRemainder = rest !== null && qty === rest;
+		const isAllowed = qty % multyQty === 0 || isLastRemainder;
+
+		if (isAllowed) {
+			return { isAllowed: true, isLastRemainder };
+		}
+
+		const canUseLastRemainder = rest !== null && rest % multyQty !== 0;
+		return {
+			isAllowed: false,
+			isLastRemainder: false,
+			message: canUseLastRemainder
+				? `Количество должно быть кратно ${multyQty} или равно последнему остатку ${rest}`
+				: `Количество должно быть кратно ${multyQty}`,
+		};
+	}
+
+	assertAllowedBasketQuantity(params: BasketQuantityValidationParams): void {
+		const validation = this.getBasketQuantityValidation(params);
+		if (!validation.isAllowed) {
+			throw new BadRequestException(validation.message);
+		}
 	}
 
 	async create(
@@ -341,8 +390,11 @@ export class BasketService {
 
 		// Проверка кратности (пропускаем если ignoreMultyQty = true)
 		if (!ignoreMultyQty) {
-			const multyQty = calculated.multyQty ?? 1;
-			if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+			this.assertAllowedBasketQuantity({
+				qty,
+				multyQty: calculated.multyQty,
+				rest: calculated.rest,
+			});
 		}
 
 		// Проверка цены
@@ -440,8 +492,11 @@ export class BasketService {
 		if (!calculated.inSale) throw new Error('Позиция не продаётся');
 
 		// Проверка кратности
-		const multyQty = calculated.multyQty ?? 1;
-		if (qty % multyQty !== 0) throw new Error(`Количество должно быть кратно ${multyQty}`);
+		this.assertAllowedBasketQuantity({
+			qty,
+			multyQty: calculated.multyQty,
+			rest: calculated.rest,
+		});
 
 		// Если количество 0, удаляем товар из корзины
 		if (qty <= 0) {

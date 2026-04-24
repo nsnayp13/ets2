@@ -1,0 +1,69 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Операционная зона"
+	title="Отгрузки за сегодня"
+	subtitle="Текущий выход по клиентам или по документам."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !state().data?.realizations?.length"
+	emptyTitle="Сегодня отгрузок нет"
+	emptyMessage="По выбранному менеджеру не найдено документов отгрузки.">
+	<div frame-actions class="widget-filter-row">
+		@for (modeOption of modeOptions; track modeOption) {
+			<button
+				type="button"
+				class="widget-chip"
+				[class.widget-chip--active]="mode() === modeOption"
+				(click)="setMode(modeOption)">
+				{{ modeOption === 'by-client' ? 'По клиентам' : 'По документам' }}
+			</button>
+		}
+	</div>
+
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3, 4]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="shipment-summary">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Документы</p>
+				<p class="widget-metric__value">{{ state().data?.realizations?.length ?? 0 }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Итого отгружено</p>
+				<p class="widget-metric__value">{{ canShowAbsoluteSums() ? formatRub(total()) : '—' }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@if (mode() === 'by-client') {
+				@for (row of byClient().slice(0, 12); track row.clientId) {
+					<div class="widget-list-item">
+						<div class="min-w-0">
+							<p class="widget-list-item__title">{{ row.name }}</p>
+							<p class="widget-list-item__meta">{{ row.docCount }} док.</p>
+						</div>
+						<p class="widget-list-item__title">{{ canShowAbsoluteSums() ? formatRub(row.sum) : 'Суммы скрыты' }}</p>
+					</div>
+				}
+			} @else {
+				@for (row of byDoc().slice(0, 12); track row.id) {
+					<div class="widget-list-item">
+						<div class="min-w-0">
+							<p class="widget-list-item__title">{{ row.docName }}</p>
+							<p class="widget-list-item__meta">{{ row.clientName }} · {{ row.dateLabel }}</p>
+						</div>
+						<p class="widget-list-item__title">{{ canShowAbsoluteSums() ? formatRub(row.sum) : 'Суммы скрыты' }}</p>
+					</div>
+				}
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<span>Итог по отгрузкам</span>
+		<strong>{{ canShowAbsoluteSums() ? formatRub(total()) : '—' }}</strong>
+	</div>
+</ets-manager-dashboard-widget-frame>

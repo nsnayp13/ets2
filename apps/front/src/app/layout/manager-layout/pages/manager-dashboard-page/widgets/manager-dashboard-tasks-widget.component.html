@@ -1,0 +1,59 @@
+<ets-manager-dashboard-widget-frame
+	eyebrow="Исполнение"
+	title="Открытые задачи"
+	subtitle="Очередь задач менеджера с локальными фильтрами по срочности."
+	[loading]="state().loading"
+	[error]="state().error"
+	[empty]="!state().loading && !state().error && !rows().length"
+	emptyTitle="Нет открытых задач"
+	emptyMessage="У менеджера сейчас нет активных задач.">
+	<div frame-actions class="widget-filter-row">
+		@for (modeOption of modeOptions; track modeOption) {
+			<button
+				type="button"
+				class="widget-chip"
+				[class.widget-chip--active]="mode() === modeOption"
+				(click)="setMode(modeOption)">
+				{{ modeOption === 'all' ? 'Все' : modeOption === 'overdue' ? 'Просроченные' : 'Без срока' }}
+			</button>
+		}
+	</div>
+
+	<div frame-loading class="flex flex-col gap-2">
+		@for (_ of [1, 2, 3]; track $index) {
+			<p-skeleton height="4rem" styleClass="w-full rounded-xl"></p-skeleton>
+		}
+	</div>
+
+	<div frame-body class="flex flex-col gap-4">
+		<div class="tasks-summary">
+			<div class="widget-metric">
+				<p class="widget-metric__label">Открыто</p>
+				<p class="widget-metric__value">{{ totals().open }}</p>
+			</div>
+			<div class="widget-metric">
+				<p class="widget-metric__label">Просрочено</p>
+				<p class="widget-metric__value">{{ totals().overdue }}</p>
+			</div>
+		</div>
+
+		<div class="widget-scroll-list">
+			@for (task of rows().slice(0, 10); track task.id) {
+				<button type="button" class="task-item" (click)="openTask(task.id)">
+					<div class="min-w-0">
+						<p class="task-item__title">{{ task.title }}</p>
+						<p class="task-item__meta">{{ task.clientName }}</p>
+					</div>
+					<div class="text-right">
+						<p-tag [value]="task.outOfDate ? 'Просрочено' : 'Открыто'" [severity]="tagSeverity(task.priorityTone)"></p-tag>
+						<p class="task-item__meta mt-2">{{ task.deadlineLabel }}</p>
+					</div>
+				</button>
+			}
+		</div>
+	</div>
+
+	<div frame-footer class="widget-footer">
+		<button type="button" class="footer-link" (click)="openTasksPage()">Открыть весь список задач</button>
+	</div>
+</ets-manager-dashboard-widget-frame>

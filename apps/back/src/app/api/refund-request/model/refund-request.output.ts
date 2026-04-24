@@ -32,6 +32,9 @@ export class RefundRequestOutput {
 	@Field(() => Int, { nullable: true })
 	statusId?: number | null;
 
+	@Field(() => Boolean)
+	isDraft!: boolean;
+
 	@Field(() => String)
 	contactFullName: string;
 

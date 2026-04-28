@@ -30,7 +30,8 @@ export type OperatorActionId =
 	| 'replan-repair'
 	| 'cancel-repair'
 	| 'mark-warehouse-return'
-	| 'mark-delivered-to-client';
+	| 'mark-delivered-to-client'
+	| 'delete-job';
 
 export interface OperatorActionDef {
 	id: OperatorActionId;
@@ -538,6 +539,7 @@ function buildWorkflowActions(job: Job): OperatorActionDef[] {
 		actions.push({ id: 'mark-delivered-to-client', label: 'Доставлено клиенту' });
 	}
 
+	actions.push({ id: 'delete-job', label: 'Удалить заявку', variant: 'danger' });
 	return actions;
 }
 

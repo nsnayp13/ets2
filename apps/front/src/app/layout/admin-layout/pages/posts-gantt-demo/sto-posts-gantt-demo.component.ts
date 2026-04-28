@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
+import { DrawerModule } from 'primeng/drawer';
 import {
 	DEFAULT_POSTS,
 	HALF_WORKDAY_SLOTS,
@@ -66,6 +67,7 @@ import {
 	isLockedStage,
 	kanbanJobDraggableToGantt,
 	localDateKey,
+	normalizeRepairApprovalTimer,
 	slotToMeta,
 	type StageInteractionState,
 } from './sto-posts-gantt.logic';
@@ -74,6 +76,7 @@ import {
 	type OperatorActionId,
 } from './sto-operator-board.projection';
 import { REPAIR_KANBAN_COLUMNS } from './sto-repair-kanban.columns';
+import { StoRepairBoardService } from './sto-repair-board.service';
 import type { GanttModel, Job, PostDef, Stage, StageEntry } from './sto-posts-gantt.types';
 
 interface QuickNearestPostRow {
@@ -92,6 +95,8 @@ interface RepairPlanRow {
 	placementStartSlot: number | null;
 	placementActualDuration: number | null;
 }
+
+type StageFormAction = 'mark-warehouse-in' | 'mark-delivered-to-repair' | 'mark-warehouse-return';
 
 interface BlockLayout {
 	trackId: string;
@@ -112,7 +117,7 @@ type InteractionInternal = StageInteractionState & { pointerId: number };
 @Component({
 	selector: 'ets-sto-posts-gantt-demo',
 	standalone: true,
-	imports: [CommonModule, FormsModule],
+	imports: [CommonModule, FormsModule, DrawerModule],
 	templateUrl: './sto-posts-gantt-demo.component.html',
 	styleUrl: './sto-posts-gantt-demo.component.css',
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,6 +125,7 @@ type InteractionInternal = StageInteractionState & { pointerId: number };
 export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDestroy {
 	private readonly sanitizer = inject(DomSanitizer);
 	private readonly ngZone = inject(NgZone);
+	private readonly stoRepairBoardService = inject(StoRepairBoardService);
 
 	readonly gridRoot = viewChild<ElementRef<HTMLElement>>('gridRoot');
 	readonly boardScroll = viewChild<ElementRef<HTMLElement>>('boardScroll');
@@ -137,7 +143,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		startDate.setDate(startDate.getDate() - POSTS_GANTT_DAYS_BEFORE_TODAY);
 		const days = createCalendarDaysFromDate(startDate, POSTS_GANTT_VISIBLE_DAY_COUNT);
 		return {
-			posts: DEFAULT_POSTS,
+			posts: [...DEFAULT_POSTS],
 			days,
 			jobs: [],
 			allowCrossPostRepair: false,
@@ -168,13 +174,13 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	readonly quickModalOpen = signal(false);
 	readonly quickModalTitle = signal('');
 	quickName = '';
+	quickNameplate = '';
+	quickPlannedPickupDate = '';
 	quickSelectedPostId = DEFAULT_POSTS[0]?.id ?? 'post-1';
 	quickDuration = '4';
 	quickFastAgreement = false;
 	quickArrivalDate = '';
 	quickArrivalHour = String(START_HOUR);
-	readonly quickHintSafeHtml = signal<SafeHtml | null>(null);
-	readonly quickHintWarn = signal(false);
 	readonly quickNearestPostRows = signal<QuickNearestPostRow[]>([]);
 	readonly quickCanConfirmCreate = signal(false);
 	readonly repairPlanModalOpen = signal(false);
@@ -185,15 +191,36 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	readonly repairPlanHintWarn = signal(false);
 	readonly repairPlanRows = signal<RepairPlanRow[]>([]);
 	readonly repairPlanCanConfirm = signal(false);
+	readonly stageFormModalOpen = signal(false);
+	readonly stageFormTitle = signal('');
+	readonly stageFormJobId = signal<string | null>(null);
+	stageFormAction: StageFormAction | null = null;
+	stageFormDateLabel = '';
+	stageFormDriverLabel = '';
+	stageFormDate = '';
+	stageFormDriverName = '';
+	/** Только для `mark-delivered-to-repair`: склад и ремзона в одной форме. */
+	stageFormWarehouseDate = '';
+	stageFormWarehouseDriverName = '';
+	stageFormRepairDate = '';
+	stageFormRepairDriverName = '';
 	readonly currentTimeMs = signal(Date.now());
+	readonly detailDrawerJobId = signal<string | null>(null);
+	readonly selectedJobForDrawer = computed(() => {
+		const jobId = this.detailDrawerJobId();
+		return jobId ? this.model.jobs.find(job => job.id === jobId) ?? null : null;
+	});
+	readonly detailDrawerVisible = computed(() => this.selectedJobForDrawer() !== null);
 
 	readonly nowLineLeftPx = signal<number | null>(null);
 	readonly hoveredJobId = signal<string | null>(null);
 
 	private initialTodayScrollDone = false;
 	private nowLineIntervalId: number | null = null;
+	private boardSyncChain: Promise<void> = Promise.resolve();
 
 	ngOnInit(): void {
+		void this.loadBoard().catch(error => console.error('Failed to load STO board', error));
 		this.ngZone.runOutsideAngular(() => {
 			window.setInterval(() => {
 				this.ngZone.run(() => {
@@ -213,6 +240,50 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		}
 	}
 
+	private async loadBoard(): Promise<void> {
+		const board = await this.stoRepairBoardService.loadBoard();
+		this.model.posts = board.posts;
+		this.model.jobs = board.jobs;
+		this.model.allowCrossPostRepair = board.allowCrossPostRepair;
+		this.model.jobs.forEach((job: Job) => normalizeRepairApprovalTimer(job, this.model));
+
+		if (!this.model.posts.some((post: PostDef) => post.id === this.quickSelectedPostId)) {
+			this.quickSelectedPostId = this.model.posts[0]?.id ?? this.quickSelectedPostId;
+		}
+		if (
+			this.detailDrawerJobId() != null &&
+			!this.model.jobs.some(job => job.id === this.detailDrawerJobId())
+		) {
+			this.detailDrawerJobId.set(null);
+		}
+
+		this.touch();
+	}
+
+	private cloneJob(job: Job): Job {
+		return {
+			...job,
+			stageDiagnostic: job.stageDiagnostic ? { ...job.stageDiagnostic } : null,
+			stageRepair: job.stageRepair ? { ...job.stageRepair } : null,
+		};
+	}
+
+	private queueBoardSync(): void {
+		this.model.jobs.forEach((job: Job) => normalizeRepairApprovalTimer(job, this.model));
+		const jobsSnapshot = this.model.jobs.map(job => this.cloneJob(job));
+
+		this.boardSyncChain = this.boardSyncChain
+			.then(() => this.stoRepairBoardService.saveJobs(jobsSnapshot))
+			.catch(async error => {
+				console.error('Failed to sync STO board', error);
+				try {
+					await this.loadBoard();
+				} catch (reloadError) {
+					console.error('Failed to reload STO board after sync error', reloadError);
+				}
+			});
+	}
+
 	private touch(): void {
 		this.refreshTick.update(v => v + 1);
 		this.scheduleLayout();
@@ -229,7 +300,10 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	private setCurrentTimeMs(nextNowMs: number): void {
 		this.currentTimeMs.set(nextNowMs);
-		expireReservations(this.model, nextNowMs);
+		const didExpireReservation = expireReservations(this.model, nextNowMs);
+		if (didExpireReservation) {
+			this.queueBoardSync();
+		}
 		this.touch();
 	}
 
@@ -317,8 +391,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	private syncNowLineAndScroll(): void {
 		const grid = this.gridRoot()?.nativeElement;
-		const scrollEl = this.boardScroll()?.nativeElement;
-		if (!grid || !scrollEl) {
+		if (!grid) {
 			return;
 		}
 
@@ -369,19 +442,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		const fractionalSlotIndex = dayIndex * HOURS_PER_DAY + hoursFromChartStart;
 		this.nowLineLeftPx.set(rowLabelWidth + fractionalSlotIndex * slotWidth);
 
-		if (!this.initialTodayScrollDone) {
-			const firstSlotIndex = dayIndex * HOURS_PER_DAY;
-			const firstDaySlot = grid.querySelector<HTMLElement>(
-				`[data-slot-post="${firstPostId}"][data-slot-i="${firstSlotIndex}"]`,
-			);
-			if (firstDaySlot) {
-				const sRect = scrollEl.getBoundingClientRect();
-				const slotRect = firstDaySlot.getBoundingClientRect();
-				const nextScrollLeft = scrollEl.scrollLeft + (slotRect.left - sRect.left) - 12;
-				scrollEl.scrollLeft = Math.max(0, nextScrollLeft);
-			}
-			this.initialTodayScrollDone = true;
-		}
+		this.initialTodayScrollDone = true;
 	}
 
 	readonly kanbanColumnsWithJobs = computed(() => {
@@ -535,6 +596,64 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		return getColor(getJob(this.model, jobId)?.colorId ?? 'indigo');
 	}
 
+	openJobDrawer(jobId: string): void {
+		if (!this.model.jobs.some(job => job.id === jobId)) {
+			return;
+		}
+		this.detailDrawerJobId.set(jobId);
+	}
+
+	onDetailDrawerVisibleChange(visible: boolean): void {
+		if (!visible) {
+			this.detailDrawerJobId.set(null);
+		}
+	}
+
+	jobStatusLabel(job: Job): string {
+		return getJobStatus(job).label;
+	}
+
+	kanbanColumnLabel(columnId: Job['repairKanbanColumnId']): string {
+		return REPAIR_KANBAN_COLUMNS.find(column => column.id === columnId)?.title ?? columnId;
+	}
+
+	formatOptionalDateTime(value?: number | null): string {
+		return value != null ? formatDateTimeLabel(new Date(value)) : '—';
+	}
+
+	formatOptionalDate(value?: number | null): string {
+		return value != null ? localDateKey(new Date(value)) : '—';
+	}
+
+	formatText(value?: string | null): string {
+		return value?.trim() || '—';
+	}
+
+	formatStagePlacement(stage: Stage | null): string {
+		if (!stage) {
+			return '—';
+		}
+		return `${getPostName(this.model, stage.postId)} • ${formatWindow(stage, this.model)}`;
+	}
+
+	formatStageStatus(stage: Stage | null): string {
+		if (!stage) {
+			return '—';
+		}
+		switch (stage.status) {
+			case 'planned':
+				return 'Запланирован';
+			case 'done':
+				return 'Выполнен';
+			case 'reserved':
+				return 'В резерве';
+			case 'confirmed':
+				return 'Подтвержден';
+			default:
+				return stage.status;
+		}
+	}
+
 	blockBackgroundFor(colorId: string, status: Stage['status'], highlighted: boolean): string {
 		if (highlighted) {
 			return status === 'reserved'
@@ -585,6 +704,118 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			this.syncWorkflowAfterJobAction(job, action);
 		}
 		this.touch();
+		this.queueBoardSync();
+	}
+
+	private openStageForm(job: Job, action: StageFormAction): void {
+		this.stageFormAction = action;
+		this.stageFormJobId.set(job.id);
+
+		if (action === 'mark-warehouse-in') {
+			this.stageFormTitle.set(`Поступление на склад: ${job.name}`);
+			this.stageFormDateLabel = 'Дата поступления на склад';
+			this.stageFormDriverLabel = 'Водитель';
+			this.stageFormDate = this.formatDateInput(job.warehouseReceivedAt);
+			this.stageFormDriverName = job.warehouseDriverName ?? '';
+		} else if (action === 'mark-delivered-to-repair') {
+			this.stageFormTitle.set(`Доставка на СТО: ${job.name}`);
+			this.stageFormDateLabel = '';
+			this.stageFormDriverLabel = '';
+			this.stageFormDate = '';
+			this.stageFormDriverName = '';
+			this.stageFormWarehouseDate = this.formatDateInput(job.warehouseReceivedAt);
+			this.stageFormWarehouseDriverName = job.warehouseDriverName ?? '';
+			this.stageFormRepairDate = this.formatDateInput(job.repairDispatchedAt);
+			this.stageFormRepairDriverName = job.repairDriverName ?? '';
+		} else {
+			this.stageFormTitle.set(`Возврат на склад: ${job.name}`);
+			this.stageFormDateLabel = 'Дата возвращения на склад';
+			this.stageFormDriverLabel = 'Водитель (возвращение на склад)';
+			this.stageFormDate = this.formatDateInput(job.returnedToWarehouseAt);
+			this.stageFormDriverName = job.returnDriverName ?? '';
+		}
+
+		this.stageFormModalOpen.set(true);
+	}
+
+	closeStageForm(): void {
+		this.stageFormModalOpen.set(false);
+		this.stageFormTitle.set('');
+		this.stageFormJobId.set(null);
+		this.stageFormAction = null;
+		this.stageFormDateLabel = '';
+		this.stageFormDriverLabel = '';
+		this.stageFormDate = '';
+		this.stageFormDriverName = '';
+		this.stageFormWarehouseDate = '';
+		this.stageFormWarehouseDriverName = '';
+		this.stageFormRepairDate = '';
+		this.stageFormRepairDriverName = '';
+	}
+
+	onStageFormBackdrop(event: MouseEvent): void {
+		if (event.target === event.currentTarget) {
+			this.closeStageForm();
+		}
+	}
+
+	onStageFormSubmit(event: Event): void {
+		event.preventDefault();
+		const jobId = this.stageFormJobId();
+		const action = this.stageFormAction;
+		const job = jobId ? getJob(this.model, jobId) : undefined;
+		if (!job || !action) {
+			return;
+		}
+
+		if (action === 'mark-delivered-to-repair') {
+			if (
+				!this.stageFormWarehouseDate ||
+				!this.stageFormWarehouseDriverName.trim() ||
+				!this.stageFormRepairDate ||
+				!this.stageFormRepairDriverName.trim()
+			) {
+				return;
+			}
+			const warehouseMs = this.parseDateInput(this.stageFormWarehouseDate);
+			const repairMs = this.parseDateInput(this.stageFormRepairDate);
+			if (warehouseMs == null || repairMs == null) {
+				return;
+			}
+			job.warehouseReceivedAt = warehouseMs;
+			job.warehouseDriverName = this.stageFormWarehouseDriverName.trim();
+			job.repairDispatchedAt = repairMs;
+			job.repairDriverName = this.stageFormRepairDriverName.trim();
+			job.repairKanbanColumnId = 'delivery-to-repair';
+			this.closeStageForm();
+			this.touch();
+			this.queueBoardSync();
+			return;
+		}
+
+		if (!this.stageFormDate || !this.stageFormDriverName.trim()) {
+			return;
+		}
+
+		const dateMs = this.parseDateInput(this.stageFormDate);
+		const driverName = this.stageFormDriverName.trim();
+		if (dateMs == null) {
+			return;
+		}
+
+		if (action === 'mark-warehouse-in') {
+			job.warehouseReceivedAt = dateMs;
+			job.warehouseDriverName = driverName;
+			job.repairKanbanColumnId = 'warehouse-in';
+		} else if (action === 'mark-warehouse-return') {
+			job.returnedToWarehouseAt = dateMs;
+			job.returnDriverName = driverName;
+			job.repairKanbanColumnId = 'warehouse-return';
+		}
+
+		this.closeStageForm();
+		this.touch();
+		this.queueBoardSync();
 	}
 
 	runOperatorAction(jobId: string, action: OperatorActionId): void {
@@ -609,15 +840,18 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			case 'cancel-repair':
 				this.runJobAction(jobId, 'cancel-repair');
 				return;
+			case 'delete-job':
+				this.requestDeleteJob(jobId);
+				return;
 			case 'mark-warehouse-in':
-				job.repairKanbanColumnId = 'warehouse-in';
-				break;
+				this.openStageForm(job, 'mark-warehouse-in');
+				return;
 			case 'mark-delivered-to-repair':
-				job.repairKanbanColumnId = 'delivery-to-repair';
-				break;
+				this.openStageForm(job, 'mark-delivered-to-repair');
+				return;
 			case 'mark-warehouse-return':
-				job.repairKanbanColumnId = 'warehouse-return';
-				break;
+				this.openStageForm(job, 'mark-warehouse-return');
+				return;
 			case 'mark-delivered-to-client':
 				job.repairKanbanColumnId = 'delivered-to-client';
 				break;
@@ -633,6 +867,67 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 				return;
 		}
 
+		this.touch();
+		this.queueBoardSync();
+	}
+
+	requestDeleteJob(jobId: string): void {
+		void this.deleteJobQueued(jobId);
+	}
+
+	private async deleteJobQueued(jobId: string): Promise<void> {
+		const job = getJob(this.model, jobId);
+		if (!job) {
+			return;
+		}
+
+		if (!window.confirm(`Удалить заявку "${job.name}"?`)) {
+			return;
+		}
+
+		this.model.jobs = this.model.jobs.filter((item: Job) => item.id !== jobId);
+		if (this.repairPlanJobId() === jobId) {
+			this.closeRepairPlanModal();
+		}
+		this.touch();
+
+		this.boardSyncChain = this.boardSyncChain
+			.then(async () => {
+				const deleted = await this.stoRepairBoardService.deleteJob(jobId);
+				if (!deleted) {
+					await this.loadBoard();
+				}
+			})
+			.catch(async error => {
+				console.error('Failed to delete STO job', error);
+				try {
+					await this.loadBoard();
+				} catch (reloadError) {
+					console.error('Failed to reload STO board after delete error', reloadError);
+				}
+			});
+	}
+
+	private async deleteJob(jobId: string): Promise<void> {
+		const job = getJob(this.model, jobId);
+		if (!job) {
+			return;
+		}
+
+		if (!window.confirm(`Удалить заявку "${job.name}"?`)) {
+			return;
+		}
+
+		const deleted = await this.stoRepairBoardService.deleteJob(jobId);
+		if (!deleted) {
+			await this.loadBoard();
+			return;
+		}
+
+		this.model.jobs = this.model.jobs.filter((item: Job) => item.id !== jobId);
+		if (this.repairPlanJobId() === jobId) {
+			this.closeRepairPlanModal();
+		}
 		this.touch();
 	}
 
@@ -879,6 +1174,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 		this.closeRepairPlanModal();
 		this.touch();
+		this.queueBoardSync();
 	}
 
 	onDayHeadEnter(event: MouseEvent, dayIndex: number): void {
@@ -957,6 +1253,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		applyJobDrop(job, postId, slotIndex, this.model, this.currentTimeMs());
 		this.draggedJobId.set(null);
 		this.touch();
+		this.queueBoardSync();
 	}
 
 	onSlotDblClick(postId: string, slotIndex: number): void {
@@ -1106,11 +1403,16 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			window.removeEventListener('pointermove', onMove);
 			window.removeEventListener('pointerup', onUp);
 			const current = this.interaction();
+			let didCommitPreview = false;
 			if (current?.preview.valid) {
 				commitStagePreview(current, this.model);
+				didCommitPreview = true;
 			}
 			this.interaction.set(null);
 			this.touch();
+			if (didCommitPreview) {
+				this.queueBoardSync();
+			}
 		};
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
@@ -1311,6 +1613,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 	private resetQuickForm(): void {
 		this.quickName = '';
+		this.quickNameplate = '';
 		this.quickDuration = '4';
 		this.quickFastAgreement = false;
 		const firstPlannableSlot = Math.min(
@@ -1319,6 +1622,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		);
 		const firstPlannableDate =
 			getSlotStartDate(firstPlannableSlot, this.model) ?? this.currentTimeDate();
+		this.quickPlannedPickupDate = localDateKey(firstPlannableDate);
 		this.quickArrivalDate = localDateKey(firstPlannableDate);
 		this.quickArrivalHour = String(firstPlannableDate.getHours());
 	}
@@ -1382,12 +1686,6 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 
 		if (minSlot >= this.totalSlots) {
 			this.quickCanConfirmCreate.set(false);
-			this.quickHintWarn.set(true);
-			this.quickHintSafeHtml.set(
-				this.sanitizer.bypassSecurityTrustHtml(
-					`После ${this.formatQuickArrivalReference(arrivalReference)} в текущем горизонте нет доступных слотов.`,
-				),
-			);
 			return;
 		}
 
@@ -1398,30 +1696,9 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 			this.quickFastAgreement,
 			{ minDiagnosticStartSlotIndex: minSlot },
 		);
-		this.quickCanConfirmCreate.set(chain != null);
-
-		if (!chain) {
-			const postName = getPostName(this.model, this.quickSelectedPostId);
-			this.quickHintWarn.set(true);
-			this.quickHintSafeHtml.set(
-				this.sanitizer.bypassSecurityTrustHtml(
-					`«${postName}»: нет окна под дефектовку ${diagnosticRequested} ч и ремонт 8 ч.`,
-				),
-			);
-			return;
-		}
-
-		const repairKind = this.quickFastAgreement
-			? 'Резерв сразу после дефектовки'
-			: `Резерв через ${HALF_WORKDAY_SLOTS} ч`;
-		const diagLine = formatPlacement(chain.diagnostic, diagnosticRequested, this.model, {
-			omitPost: true,
-		});
-		const repLine = formatPlacement(chain.repair, 8, this.model, { omitPost: true });
-		const postName = getPostName(this.model, this.quickSelectedPostId);
-		const summary = `Приезд на СТО: ${this.formatQuickArrivalReference(arrivalReference)}. «${postName}». Дефектовка: ${diagLine}. ${repairKind}. Ремонт: ${repLine}.`;
-		this.quickHintWarn.set(false);
-		this.quickHintSafeHtml.set(this.sanitizer.bypassSecurityTrustHtml(summary));
+		this.quickCanConfirmCreate.set(
+			chain != null && Boolean(this.quickPlannedPickupDate) && Boolean(this.quickNameplate.trim()),
+		);
 	}
 
 	private getQuickArrivalReferenceDate(): Date {
@@ -1452,6 +1729,19 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		return `${localDateKey(date)} ${String(date.getHours()).padStart(2, '0')}:00`;
 	}
 
+	private formatDateInput(value?: number | null): string {
+		return value != null ? localDateKey(new Date(value)) : '';
+	}
+
+	private parseDateInput(value: string): number | null {
+		const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+		if (!match) {
+			return null;
+		}
+
+		return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0, 0).getTime();
+	}
+
 	private getRequestedQuickDuration(): number {
 		const value = Number(this.quickDuration);
 		if (Number.isFinite(value) && value > 0) {
@@ -1463,11 +1753,23 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 	onQuickSubmit(event: Event): void {
 		event.preventDefault();
 		const arrivalReference = this.getQuickArrivalReferenceDate();
+		const plannedPickupAt = this.parseDateInput(this.quickPlannedPickupDate);
+		if (plannedPickupAt == null || !this.quickNameplate.trim()) {
+			return;
+		}
 		const job: Job = {
 			id: createJobId(this.model.jobs),
 			name: this.quickName.trim() || `Новая КПП ${this.model.jobs.length + 1}`,
 			car: '',
 			colorId: getNextColorId(this.model.jobs),
+			plannedPickupAt,
+			nameplate: this.quickNameplate.trim(),
+			warehouseReceivedAt: null,
+			warehouseDriverName: null,
+			repairDispatchedAt: null,
+			repairDriverName: null,
+			returnedToWarehouseAt: null,
+			returnDriverName: null,
 			repairKanbanColumnId: 'repair-request',
 			arrivalToStoAt: arrivalReference.getTime(),
 			stageDiagnostic: null,
@@ -1520,6 +1822,7 @@ export class StoPostsGanttDemoComponent implements OnInit, AfterViewInit, OnDest
 		this.model.jobs.unshift(job);
 		this.closeQuickModal();
 		this.touch();
+		this.queueBoardSync();
 	}
 
 	@HostListener('window:resize')

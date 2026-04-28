@@ -98,6 +98,8 @@ import { CompanyService } from './company/company.service';
 import { ClientPotentialQueryService } from './client-potential-query/client-potential-query.service';
 import { ClientAnalysService } from './client-analys/client-analys.service';
 import { CompanyWizardService } from './company';
+import { StoPostService } from './sto-post/sto-post.service';
+import { StoRepairJobService } from './sto-repair-job/sto-repair-job.service';
 
 @Module({
 	imports: [
@@ -173,6 +175,8 @@ import { CompanyWizardService } from './company';
 		CompanyService,
 		ClientPotentialQueryService,
 		ClientAnalysService,
+		StoPostService,
+		StoRepairJobService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceKAWww,
@@ -264,6 +268,8 @@ import { CompanyWizardService } from './company';
 		CompanyService,
 		ClientPotentialQueryService,
 		ClientAnalysService,
+		StoPostService,
+		StoRepairJobService,
 		// OData Services
 		OdataBuilderServiceKA,
 		OdataBuilderServiceKAWww,

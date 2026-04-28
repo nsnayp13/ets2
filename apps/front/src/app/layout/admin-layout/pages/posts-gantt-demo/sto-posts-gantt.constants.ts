@@ -1,33 +1,33 @@
 import type { PostDef } from './sto-posts-gantt.types';
 
-/** Слотов в сутки: 9:00–17:59 (18:00 в рабочий день не входит). */
+/** Slots per workday: 09:00-17:59. */
 export const HOURS_PER_DAY = 9;
 export const START_HOUR = 9;
-/** Не включаем в сетку (для подписей и согласованности с «до 18 не включая 18»). */
 export const WORKDAY_END_HOUR_EXCLUSIVE = 18;
+
 /**
- * Полдня в слотах: зазор между концом дефектовки и **поиском** слота ремонта в резерве,
- * если ремонт ещё не согласован (согласован — ремонт в план сразу после дефектовки).
+ * Half a workday in slots.
+ * Used as the gap between diagnostic and repair search when repair is not yet approved.
  */
 export const HALF_WORKDAY_SLOTS = Math.floor(HOURS_PER_DAY / 2);
 
-/**
- * Горизонт диаграммы: начинаем с сегодняшнего дня и показываем ещё 10 календарных дней вперёд.
- */
+/** Visible gantt horizon: today plus 10 calendar days ahead. */
 export const POSTS_GANTT_DAYS_BEFORE_TODAY = 0;
 export const POSTS_GANTT_DAYS_AFTER_TODAY = 10;
 export const POSTS_GANTT_VISIBLE_DAY_COUNT =
 	POSTS_GANTT_DAYS_BEFORE_TODAY + 1 + POSTS_GANTT_DAYS_AFTER_TODAY;
-/**
- * Окно согласования ремонта после дефектовки: 4 рабочих часа, а не просто 4 астрономических.
- * Если рабочий день закончился, остаток переносится на следующий рабочий день с 09:00.
- */
+
+/** Approval window after diagnostic in working hours. */
 export const REPAIR_APPROVAL_AFTER_DIAGNOSTIC_WORK_HOURS = 4;
 export const RESERVATION_CHECK_INTERVAL_MS = 5 * 1000;
 
 export const DEFAULT_POSTS: PostDef[] = [
-	{ id: 'post-1', name: 'Пост 1' },
-	{ id: 'post-2', name: 'Пост 2' },
+	{ id: 'post-1', name: 'Пост 1 Андреев А' },
+	{ id: 'post-2', name: 'Пост 2 Солопов А' },
+	{ id: 'post-3', name: 'Пост 3 Прохоренков А' },
+	{ id: 'post-4', name: 'Пост 4 Шапкин И' },
+	{ id: 'post-5', name: 'Пост 5 Горбачев Д' },
+	{ id: 'post-6', name: 'Пост 6 Кузьмин И' },
 ];
 
 export const COLORS: { id: string; value: string }[] = [

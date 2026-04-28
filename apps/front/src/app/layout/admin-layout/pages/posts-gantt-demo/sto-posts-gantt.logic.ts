@@ -460,6 +460,38 @@ export function buildRepairApprovalExpiresAt(from: Date): number {
 	return addWorkingHours(from, REPAIR_APPROVAL_AFTER_DIAGNOSTIC_WORK_HOURS).getTime();
 }
 
+export function getDiagnosticCompletionAt(job: Job, model: GanttModel): Date | null {
+	if (!job.stageDiagnostic || job.stageDiagnostic.status !== 'done') {
+		return null;
+	}
+
+	return getSlotStartDate(job.stageDiagnostic.startSlot + job.stageDiagnostic.duration, model);
+}
+
+export function normalizeRepairApprovalTimer(job: Job, model: GanttModel): boolean {
+	const diagnosticCompletedAt = getDiagnosticCompletionAt(job, model);
+	const shouldHaveTimer =
+		diagnosticCompletedAt != null &&
+		(job.stageRepair?.status === 'reserved' ||
+			(!job.stageRepair && job.repairKanbanColumnId === 'approval'));
+
+	if (!shouldHaveTimer) {
+		if (job.repairApprovalExpiresAt != null) {
+			job.repairApprovalExpiresAt = null;
+			return true;
+		}
+		return false;
+	}
+
+	const nextExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
+	if (job.repairApprovalExpiresAt !== nextExpiresAt) {
+		job.repairApprovalExpiresAt = nextExpiresAt;
+		return true;
+	}
+
+	return false;
+}
+
 function formatReservationDeadline(expiresAt: number): string {
 	const date = new Date(expiresAt);
 	const weekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' })
@@ -543,6 +575,7 @@ export function getStageCaption(stage: Stage): string {
 export function expireReservations(model: GanttModel, nowMs: number = Date.now()): boolean {
 	let didReleaseAnyReservation = false;
 	model.jobs.forEach((job: Job) => {
+		normalizeRepairApprovalTimer(job, model);
 		if (
 			job.stageRepair &&
 			job.stageRepair.status === 'reserved' &&
@@ -1725,12 +1758,7 @@ export function handleJobAction(
 	const nowMs = options?.nowMs ?? now.getTime();
 
 	if (action === 'finish-diagnostic' && job.stageDiagnostic) {
-		const diagnosticCompletedAt = alignDoneStageToCurrentHour(
-			job,
-			'stageDiagnostic',
-			now,
-			model,
-		);
+		alignDoneStageToCurrentHour(job, 'stageDiagnostic', now, model);
 		job.stageDiagnostic.status = 'done';
 		job.diagnosticDone = true;
 
@@ -1753,16 +1781,13 @@ export function handleJobAction(
 					repairPlacement.startSlot,
 					repairPlacement.actualDuration,
 				);
-				job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
 				job.repairReservedAt = nowMs;
 			} else {
 				job.repairKanbanColumnId = 'approval';
-				job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
 				job.needsReplan = true;
 			}
 		} else if (job.stageRepair.status === 'reserved' && job.repairApprovalExpiresAt == null) {
 			/* Ремонт зарезервирован ещё при приёме; отсчёт для клиента — только после дефектовки. */
-			job.repairApprovalExpiresAt = buildRepairApprovalExpiresAt(diagnosticCompletedAt);
 			job.repairReservedAt = job.repairReservedAt ?? nowMs;
 		}
 	}
@@ -1804,6 +1829,8 @@ export function handleJobAction(
 	if (action === 'clear-replan') {
 		job.needsReplan = false;
 	}
+
+	normalizeRepairApprovalTimer(job, model);
 }
 
 export function buildJobTooltip(job: Job, model: GanttModel, nowMs: number = Date.now()): string {
@@ -1980,6 +2007,10 @@ export function createDemoJobs(): Job[] {
 			car: 'Ford Focus',
 			colorId: 'rose',
 			repairKanbanColumnId: 'delivery-to-repair',
+			warehouseReceivedAt: demoArrivalAt(0, 8),
+			warehouseDriverName: 'Сидоров',
+			repairDispatchedAt: demoArrivalAt(0, 10),
+			repairDriverName: 'Козлов',
 			arrivalToStoAt: demoArrivalAt(0, 9),
 			stageDiagnostic: createStage('diagnostic', 'planned', 'post-1', slotIndexFrom(0, 0), 4),
 			stageRepair: null,
@@ -1993,6 +2024,10 @@ export function createDemoJobs(): Job[] {
 			car: 'Volvo XC60',
 			colorId: 'emerald',
 			repairKanbanColumnId: 'approval',
+			warehouseReceivedAt: demoArrivalAt(1, 8),
+			warehouseDriverName: 'Сидоров',
+			repairDispatchedAt: demoArrivalAt(1, 9),
+			repairDriverName: 'Козлов',
 			arrivalToStoAt: demoArrivalAt(1, 9),
 			stageDiagnostic: createStage('diagnostic', 'done', 'post-2', slotIndexFrom(1, 0), 4),
 			stageRepair: createStage('repair', 'reserved', 'post-2', slotIndexFrom(1, 4), 8),
@@ -2007,6 +2042,10 @@ export function createDemoJobs(): Job[] {
 			car: 'Nissan X-Trail',
 			colorId: 'violet',
 			repairKanbanColumnId: 'repair',
+			warehouseReceivedAt: demoArrivalAt(0, 8),
+			warehouseDriverName: 'Сидоров',
+			repairDispatchedAt: demoArrivalAt(0, 10),
+			repairDriverName: 'Козлов',
 			arrivalToStoAt: demoArrivalAt(0, 13),
 			stageDiagnostic: createStage('diagnostic', 'planned', 'post-1', slotIndexFrom(0, 4), 4),
 			stageRepair: createStage('repair', 'confirmed', 'post-1', slotIndexFrom(1, 0), 8),
@@ -2074,6 +2113,8 @@ export function createDemoJobs(): Job[] {
 			car: 'Mazda 6',
 			colorId: 'emerald',
 			repairKanbanColumnId: 'warehouse-in',
+			warehouseReceivedAt: demoArrivalAt(0, 16),
+			warehouseDriverName: 'Складов',
 			arrivalToStoAt: demoArrivalAt(0, 16),
 			stageDiagnostic: null,
 			stageRepair: null,
@@ -2087,6 +2128,8 @@ export function createDemoJobs(): Job[] {
 			car: 'Subaru Outback',
 			colorId: 'violet',
 			repairKanbanColumnId: 'warehouse-in',
+			warehouseReceivedAt: demoArrivalAt(1, 11),
+			warehouseDriverName: 'Складов',
 			arrivalToStoAt: demoArrivalAt(1, 11),
 			stageDiagnostic: null,
 			stageRepair: null,
@@ -2100,6 +2143,10 @@ export function createDemoJobs(): Job[] {
 			car: 'BMW X3',
 			colorId: 'indigo',
 			repairKanbanColumnId: 'delivery-to-repair',
+			warehouseReceivedAt: demoArrivalAt(0, 8),
+			warehouseDriverName: 'Сидоров',
+			repairDispatchedAt: demoArrivalAt(0, 12),
+			repairDriverName: 'Козлов',
 			arrivalToStoAt: demoArrivalAt(0, 12),
 			stageDiagnostic: null,
 			stageRepair: null,
@@ -2113,6 +2160,12 @@ export function createDemoJobs(): Job[] {
 			car: 'Lada Vesta',
 			colorId: 'cyan',
 			repairKanbanColumnId: 'warehouse-return',
+			warehouseReceivedAt: demoArrivalAt(0, 8),
+			warehouseDriverName: 'Сидоров',
+			repairDispatchedAt: demoArrivalAt(0, 10),
+			repairDriverName: 'Козлов',
+			returnedToWarehouseAt: demoArrivalAt(0, 17),
+			returnDriverName: 'Возвратов',
 			arrivalToStoAt: demoArrivalAt(0, 9),
 			stageDiagnostic: null,
 			stageRepair: null,

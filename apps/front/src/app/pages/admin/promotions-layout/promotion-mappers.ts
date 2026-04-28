@@ -277,20 +277,24 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 
 	/**
 	 * Клиент категории А (март–май 2026).
-	 * Ожидает summary с groupBy [CLIENT, MONTH] за декабрь–май: помесячные продажи по клиентам.
-	 * Новые клиенты: 0 за дек–фев. Старые: <500k за дек–фев. В зачёт: promoSum (март–май) ≥500k и prevSum <500k.
+	 * Ожидает summary с groupBy [CLIENT, MONTH] за декабрь–май: помесячная реализация.
+	 * Предыдущий квартал (дек 2025 – фев 2026): сумма за период строго меньше 500 тыс. ₽ (новые клиенты — 0 за период).
+	 * В зачёт: в хотя бы одном из мар–май сумма месяца ≥ 500 тыс. ₽ и сумма за предыдущий квартал < 500 тыс. ₽.
+	 * В колонке «Сумма» — общая реализация за март–май.
 	 */
 	clientCategoryA: (summary: SaleSummary[]): Record<string, unknown>[] => {
 		const THRESHOLD = 500_000;
-		type MonthRow = {
+		type ClientAgg = {
 			prevSum: number;
-			promoSum: number;
+			mar: number;
+			apr: number;
+			may: number;
 			client?: {
 				company?: { id?: number; name?: string };
 				responsible?: { id?: number; shortName?: string; headUser?: { id?: number; shortName?: string } };
 			};
 		};
-		const byClient = new Map<number, MonthRow>();
+		const byClient = new Map<number, ClientAgg>();
 
 		for (const s of summary) {
 			const clientId = s.clientId ?? 0;
@@ -298,7 +302,13 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			const sum = Number(s.sum) || 0;
 			let row = byClient.get(clientId);
 			if (!row) {
-				row = { prevSum: 0, promoSum: 0, client: (s as { client?: MonthRow['client'] }).client };
+				row = {
+					prevSum: 0,
+					mar: 0,
+					apr: 0,
+					may: 0,
+					client: (s as { client?: ClientAgg['client'] }).client,
+				};
 				byClient.set(clientId, row);
 			}
 			// Парсим месяц по YYYY-MM (UTC), чтобы не зависеть от часового пояса
@@ -306,7 +316,9 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			const m = monthStr.length >= 7 ? parseInt(monthStr.slice(5, 7), 10) - 1 : -1; // 1-12 → 0-11
 			if (y === 2025 && m === 11) row.prevSum += sum; // Dec 2025
 			else if (y === 2026 && m >= 0 && m <= 1) row.prevSum += sum; // Jan, Feb 2026
-			else if (y === 2026 && m >= 2 && m <= 4) row.promoSum += sum; // Mar, Apr, May 2026
+			else if (y === 2026 && m === 2) row.mar += sum;
+			else if (y === 2026 && m === 3) row.apr += sum;
+			else if (y === 2026 && m === 4) row.may += sum;
 		}
 
 		// Группируем по руководителю ОП (headUser), а не по ответственному менеджеру (responsible) — в таблице колонка «Руководитель».
@@ -321,8 +333,10 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			}
 		>();
 		for (const [clientId, row] of byClient) {
-			if (row.promoSum < THRESHOLD || row.prevSum >= THRESHOLD) continue;
-			if (!clientId) continue;
+			const qualifiesMonth =
+				row.mar >= THRESHOLD || row.apr >= THRESHOLD || row.may >= THRESHOLD;
+			if (!qualifiesMonth || row.prevSum >= THRESHOLD || !clientId) continue;
+			const totalThreeMonths = row.mar + row.apr + row.may;
 			const resp = row.client?.responsible;
 			const headId = resp?.headUser?.id;
 			const groupKey = headId != null ? headId : (resp?.id ?? 0);
@@ -331,19 +345,18 @@ export const promotionMappers: Record<string, PromotionSummaryMapper> = {
 			const companyId =
 				typeof rawCompanyId === 'number' && Number.isFinite(rawCompanyId) ? rawCompanyId : undefined;
 			const companyName = (row.client?.company?.name ?? '').trim();
-			const promoSum = row.promoSum;
 			const label = companyName || (companyId != null ? `Компания ${companyId}` : `Клиент ${clientId}`);
 			const existing = byResponsible.get(groupKey);
 			if (existing) {
 				existing.clientCount += 1;
-				existing.sum += promoSum;
-				existing.clientList.set(clientId, { companyName: label, sum: promoSum, companyId });
+				existing.sum += totalThreeMonths;
+				existing.clientList.set(clientId, { companyName: label, sum: totalThreeMonths, companyId });
 			} else {
 				byResponsible.set(groupKey, {
 					responsibleName: name,
 					clientCount: 1,
-					clientList: new Map([[clientId, { companyName: label, sum: promoSum, companyId }]]),
-					sum: promoSum,
+					clientList: new Map([[clientId, { companyName: label, sum: totalThreeMonths, companyId }]]),
+					sum: totalThreeMonths,
 				});
 			}
 		}

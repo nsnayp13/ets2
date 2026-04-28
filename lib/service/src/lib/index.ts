@@ -440,6 +440,12 @@ export * from './offer-request';
 // FileStorage module
 export * from './file-storage';
 
+// StoPost module
+export * from './sto-post';
+
+// StoRepairJob module
+export * from './sto-repair-job';
+
 export * from './section/section.repository';
 export * from './department/department.repository';
 export * from './department/department-map/department-map.repository';

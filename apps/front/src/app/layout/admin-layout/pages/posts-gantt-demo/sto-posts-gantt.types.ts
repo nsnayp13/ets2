@@ -1,5 +1,3 @@
-/** Этапы ремонтного Kanban (UI; порядок = порядок колонок). */
-/** Порядок колонок совпадает с лентой стадий CRM (кат. 22), затем ветки LOSE/APOLOGY из той же воронки. */
 export type RepairKanbanColumnId =
 	| 'repair-request'
 	| 'warehouse-in'
@@ -28,15 +26,20 @@ export interface Job {
 	name: string;
 	car: string;
 	colorId: string;
-	/** Колонка Kanban под блоком заявок (демо/UI). */
+	plannedPickupAt?: number | null;
+	nameplate?: string | null;
+	warehouseReceivedAt?: number | null;
+	warehouseDriverName?: string | null;
+	repairDispatchedAt?: number | null;
+	repairDriverName?: string | null;
+	returnedToWarehouseAt?: number | null;
+	returnDriverName?: string | null;
 	repairKanbanColumnId: RepairKanbanColumnId;
-	/** Самый ранний момент, когда КПП может физически приехать на СТО. */
 	arrivalToStoAt: number | null;
 	stageDiagnostic: Stage | null;
 	stageRepair: Stage | null;
 	diagnosticDone: boolean;
 	needsReplan: boolean;
-	/** Срок согласования ремонта; задаётся только после завершённой дефектовки (слот «в резерве» может быть раньше без таймера). */
 	repairApprovalExpiresAt: number | null;
 	repairConfirmedAt?: number;
 	repairReservedAt?: number;
@@ -51,12 +54,11 @@ export interface DayInfo {
 	longLabel: string;
 	shortDateLabel: string;
 	dayLabel: string;
-	/** Локальная дата колонки YYYY-MM-DD (для «сегодня» и линии времени). */
 	dateKey: string;
 }
 
 export interface GanttModel {
-	posts: readonly PostDef[];
+	posts: PostDef[];
 	days: readonly DayInfo[];
 	jobs: Job[];
 	allowCrossPostRepair: boolean;

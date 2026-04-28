@@ -124,6 +124,9 @@ import { DashOraProductMoveStatusEntity } from './dash-ora-product-move/dash-ora
 import { DashOraProductMoveEntity } from './dash-ora-product-move/dash-ora-product-move.entity';
 import { DashPdzStatusEntity } from './dash-pdz/dash-pdz-status.entity';
 import { DashPdzEntity } from './dash-pdz/dash-pdz.entity';
+import { StoPostEntity } from './sto-post/sto-post.entity';
+import { StoRepairJobEntity } from './sto-repair-job/sto-repair-job.entity';
+import { StoRepairStageEntity } from './sto-repair-job/sto-repair-stage.entity';
 import { UserAccessDivisionEntity } from './user/user-access-division.entity';
 
 // Массив всех сущностей для использования в MikroOrmModule.forFeature
@@ -252,6 +255,9 @@ export const ALL_ENTITIES = [
 	DashOraProductMoveEntity,
 	DashPdzStatusEntity,
 	DashPdzEntity,
+	StoPostEntity,
+	StoRepairJobEntity,
+	StoRepairStageEntity,
 	UserAccessDivisionEntity,
 	StatusDebtEntity,
 ];

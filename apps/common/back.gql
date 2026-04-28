@@ -2267,6 +2267,7 @@ type Mutation {
   deleteOzonDepartment(id: ID!): Boolean!
   deleteRefundBrandResponsible(id: Int!): Boolean!
   deleteRefundDocument(id: Int!): Boolean!
+  deleteStoRepairJob(jobId: String!): Boolean!
   deleteTableState(id: Int!): Boolean!
   deleteTask(id: String!): Boolean!
   deleteUser(id: Int!): Boolean!
@@ -2298,6 +2299,8 @@ type Mutation {
   saveDepartmentMapDirections(input: DepartmentMapSaveDirectionsInput!): [DepartmentMapOutput!]!
   savePartnerPeriodMapDirections(input: PartnerPeriodMapSaveDirectionsInput!): [PartnerPeriodMapOutput!]!
   saveRoleComponentRights(input: ComponentRoleRightsSaveInput!): [ComponentUserRightOutput!]!
+  saveStoRepairJob(input: StoRepairJobSaveInput!): StoRepairJobOutput!
+  saveStoRepairJobs(input: [StoRepairJobSaveInput!]!): [StoRepairJobOutput!]!
   saveTableState(input: UserTableFilterCreateInput!): UserTableFilterOutput!
   saveUserComponentRights(input: ComponentUserRightsSaveInput!): [ComponentUserRightOutput!]!
   sendOfferRequestMessage(input: SendOfferRequestMessageInput!): String!
@@ -3256,6 +3259,7 @@ type Query {
   searchContractors(filter: ContractorSearchFilterInput!): [ContractorOutput!]!
   section(id: Int!): SectionOutput
   sections: [SectionOutput!]!
+  stoRepairBoard: StoRepairBoardOutput!
   summary(filter: RealizationSummaryFilterInput!): [SaleSummary!]!
   tableStates(filter: UserTableFilterFilterInput!): [UserTableFilterOutput!]!
   task(id: String!): TaskOutput
@@ -3946,6 +3950,86 @@ type StatusDebtOutput {
 
   """Приоритет"""
   priority: Int
+}
+
+type StoPostOutput {
+  code: String!
+  id: Int!
+  isActive: Boolean!
+  name: String!
+  responsibleName: String!
+  sortOrder: Int!
+}
+
+type StoRepairBoardOutput {
+  allowCrossPostRepair: Boolean!
+  jobs: [StoRepairJobOutput!]!
+  posts: [StoPostOutput!]!
+}
+
+type StoRepairJobOutput {
+  arrivalToStoAt: DateTime
+  car: String!
+  colorId: String!
+  createdByUserId: Int
+  dateCreate: DateTime!
+  dateModified: DateTime!
+  diagnosticDone: Boolean!
+  id: String!
+  name: String!
+  nameplate: String
+  needsReplan: Boolean!
+  plannedPickupAt: DateTime
+  repairApprovalExpiresAt: DateTime
+  repairConfirmedAt: DateTime
+  repairDispatchedAt: DateTime
+  repairDriverName: String
+  repairKanbanColumnId: String!
+  repairReservedAt: DateTime
+  returnDriverName: String
+  returnedToWarehouseAt: DateTime
+  stageDiagnostic: StoRepairStageOutput
+  stageRepair: StoRepairStageOutput
+  warehouseDriverName: String
+  warehouseReceivedAt: DateTime
+}
+
+input StoRepairJobSaveInput {
+  arrivalToStoAt: DateTime
+  car: String!
+  colorId: String!
+  diagnosticDone: Boolean!
+  id: String!
+  name: String!
+  nameplate: String
+  needsReplan: Boolean!
+  plannedPickupAt: DateTime
+  repairApprovalExpiresAt: DateTime
+  repairConfirmedAt: DateTime
+  repairDispatchedAt: DateTime
+  repairDriverName: String
+  repairKanbanColumnId: String!
+  repairReservedAt: DateTime
+  returnDriverName: String
+  returnedToWarehouseAt: DateTime
+  stageDiagnostic: StoRepairStageInput
+  stageRepair: StoRepairStageInput
+  warehouseDriverName: String
+  warehouseReceivedAt: DateTime
+}
+
+input StoRepairStageInput {
+  duration: Int!
+  postId: String!
+  startSlot: Int!
+  status: String!
+}
+
+type StoRepairStageOutput {
+  duration: Int!
+  postId: String!
+  startSlot: Int!
+  status: String!
 }
 
 """Тип наличия товара"""

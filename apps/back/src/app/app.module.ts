@@ -255,6 +255,8 @@ import {
 } from './api/offer-request/offer-request.resolver';
 import { OfferRequestController } from './api/offer-request/offer-request.controller';
 import { ProductReportController } from './api/products/product-report.controller';
+import { StoRepairBoardResolver } from './api/sto-repair-board/sto-repair-board.resolver';
+import { StoRepairBoardOutputMapper } from './api/sto-repair-board/mappers/sto-repair-board-output.mapper';
 import { OldEtsQueryController } from './api/old-ets-query/old-ets-query.controller';
 import { OfferRequestOutputMapper } from './api/offer-request/mappers/offer-request-output.mapper';
 import { OfferRequestItemOutputMapper } from './api/offer-request/mappers/offer-request-item-output.mapper';
@@ -639,6 +641,8 @@ import { PubSubModule } from './pubsub/pubsub.module';
 		OfferRequestOutputMapper,
 		OfferRequestItemOutputMapper,
 		OfferRequestMessageOutputMapper,
+		StoRepairBoardResolver,
+		StoRepairBoardOutputMapper,
 		ProductOutputMapper,
 		ProductImageOutputMapper,
 		ProductParamOutputMapper,

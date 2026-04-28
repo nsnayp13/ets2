@@ -2213,6 +2213,8 @@ export type Mutation = {
   saveDepartmentMapDirections: Array<DepartmentMapOutput>;
   savePartnerPeriodMapDirections: Array<PartnerPeriodMapOutput>;
   saveRoleComponentRights: Array<ComponentUserRightOutput>;
+  saveStoRepairJob: StoRepairJobOutput;
+  saveStoRepairJobs: Array<StoRepairJobOutput>;
   saveTableState: UserTableFilterOutput;
   saveUserComponentRights: Array<ComponentUserRightOutput>;
   sendOfferRequestMessage: Scalars['String']['output'];
@@ -2598,6 +2600,16 @@ export type MutationSavePartnerPeriodMapDirectionsArgs = {
 
 export type MutationSaveRoleComponentRightsArgs = {
   input: ComponentRoleRightsSaveInput;
+};
+
+
+export type MutationSaveStoRepairJobArgs = {
+  input: StoRepairJobSaveInput;
+};
+
+
+export type MutationSaveStoRepairJobsArgs = {
+  input: Array<StoRepairJobSaveInput>;
 };
 
 
@@ -3586,6 +3598,7 @@ export type Query = {
   searchContractors: Array<ContractorOutput>;
   section?: Maybe<SectionOutput>;
   sections: Array<SectionOutput>;
+  stoRepairBoard: StoRepairBoardOutput;
   summary: Array<SaleSummary>;
   tableStates: Array<UserTableFilterOutput>;
   task?: Maybe<TaskOutput>;
@@ -4660,6 +4673,74 @@ export type StatusDebtOutput = {
   name?: Maybe<Scalars['String']['output']>;
   /** Приоритет */
   priority?: Maybe<Scalars['Int']['output']>;
+};
+
+export type StoPostOutput = {
+  __typename?: 'StoPostOutput';
+  code: Scalars['String']['output'];
+  id: Scalars['Int']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  responsibleName: Scalars['String']['output'];
+  sortOrder: Scalars['Int']['output'];
+};
+
+export type StoRepairBoardOutput = {
+  __typename?: 'StoRepairBoardOutput';
+  allowCrossPostRepair: Scalars['Boolean']['output'];
+  jobs: Array<StoRepairJobOutput>;
+  posts: Array<StoPostOutput>;
+};
+
+export type StoRepairJobOutput = {
+  __typename?: 'StoRepairJobOutput';
+  arrivalToStoAt?: Maybe<Scalars['DateTime']['output']>;
+  car: Scalars['String']['output'];
+  colorId: Scalars['String']['output'];
+  createdByUserId?: Maybe<Scalars['Int']['output']>;
+  dateCreate: Scalars['DateTime']['output'];
+  dateModified: Scalars['DateTime']['output'];
+  diagnosticDone: Scalars['Boolean']['output'];
+  id: Scalars['String']['output'];
+  name: Scalars['String']['output'];
+  needsReplan: Scalars['Boolean']['output'];
+  repairApprovalExpiresAt?: Maybe<Scalars['DateTime']['output']>;
+  repairConfirmedAt?: Maybe<Scalars['DateTime']['output']>;
+  repairKanbanColumnId: Scalars['String']['output'];
+  repairReservedAt?: Maybe<Scalars['DateTime']['output']>;
+  stageDiagnostic?: Maybe<StoRepairStageOutput>;
+  stageRepair?: Maybe<StoRepairStageOutput>;
+};
+
+export type StoRepairJobSaveInput = {
+  arrivalToStoAt?: InputMaybe<Scalars['DateTime']['input']>;
+  car: Scalars['String']['input'];
+  colorId: Scalars['String']['input'];
+  diagnosticDone: Scalars['Boolean']['input'];
+  id: Scalars['String']['input'];
+  name: Scalars['String']['input'];
+  needsReplan: Scalars['Boolean']['input'];
+  repairApprovalExpiresAt?: InputMaybe<Scalars['DateTime']['input']>;
+  repairConfirmedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  repairKanbanColumnId: Scalars['String']['input'];
+  repairReservedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  stageDiagnostic?: InputMaybe<StoRepairStageInput>;
+  stageRepair?: InputMaybe<StoRepairStageInput>;
+};
+
+export type StoRepairStageInput = {
+  duration: Scalars['Int']['input'];
+  postId: Scalars['String']['input'];
+  startSlot: Scalars['Int']['input'];
+  status: Scalars['String']['input'];
+};
+
+export type StoRepairStageOutput = {
+  __typename?: 'StoRepairStageOutput';
+  duration: Scalars['Int']['output'];
+  postId: Scalars['String']['output'];
+  startSlot: Scalars['Int']['output'];
+  status: Scalars['String']['output'];
 };
 
 /** Тип наличия товара */
